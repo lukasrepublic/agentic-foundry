@@ -28,7 +28,7 @@ Reuses (imports, never edits):
     validator resolves to `RE_BASELINE_NEEDED`, not `AUTHORIZED`, under that narrower predicate, which
     would make it invisible to a sweep gated on `is_authorized()` alone (the exact STALE case this atom
     exists to surface would then never reach classification). Gating on "was ever frozen" instead keeps
-    every atom that has been through `/foundry:authorize` in scope, including ones whose frozen block
+    every atom that has been through the Ready gate (spec-first-r1: authorization retired) in scope, including ones whose frozen block
     has since gone stale against the CURRENT structural/consistency floors or snapshot — precisely the
     backfill population this sweep reports on. A wholly unauthorized DRAFT/CONTRACT_FROZEN contract
     (no `authorized:` block at all) is excluded either way (AC-GCB-5).

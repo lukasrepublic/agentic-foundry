@@ -8,7 +8,7 @@ content sha256 in `.foundry/stack-profile.lock`. Tier 1 (D2): LOAD profile skill
 generic worker — never generate.
 
 Threat model — TRUSTED OPERATOR (memory `staged-security-threat-model`). A profile is operator-curated
-machinery, authorized at the normal /foundry:authorize gate. This validator/loader is a mechanical
+machinery, authorized at the normal Ready gate. This validator/loader is a mechanical
 mistake-catcher: the content sha256 + requires_core + fail-closed resolution catch a MISTAKE (unpinned /
 typo'd / drifted / core-incompatible profile), NOT a hostile pack author. The adversarial pack-trust
 hardening (signed locks, full-transitive hashing, co-residence containment, boot/skills security-review) is

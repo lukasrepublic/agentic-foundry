@@ -64,7 +64,7 @@ machine's own team directory actually looks like), then the documented `session-
 form — rather than betting on one.
 
 Reuses (never re-implements): `foundry_release.load_release` (release/atom resolution — the same
-primitive `derive_closure`/the merge gate use), `foundry_authz.is_authorized` (the factory-lane
+primitive `derive_closure`/the merge gate use), `foundry_authz.is_ready` (the factory-lane
 recompute-match), and `foundry_command_deck_watch.done_when_escalate_when` (the contract-or-charter
 `done_when` reader the tick prompt already renders from). The charter-committed check is this
 module's own code (AC-FLH-3's ONE allowed subprocess, `git -C <project> log -1 --format=%H --
@@ -221,7 +221,8 @@ def _charter_committed(charter_ref: str, project_dir: str) -> bool:
 
 
 def is_atom_authorized(atom, project_dir: str) -> bool:
-    """AC-FLH-1: a factory atom whose contract re-derives AUTHORIZED (`foundry_authz.is_authorized`
+    # NOTE: name kept for compatibility; the meaning is READY (spec-first-r1).
+    """AC-FLH-1: a factory atom whose spec re-derives READY (`foundry_authz.is_ready`
     — never re-implemented) or a charter atom whose charter exists and is committed
     (`_charter_committed` above, the module's one allowed subprocess). Raises `FloorHookError` for
     an atom carrying neither shape (a malformed manifest `foundry_release` itself would normally
@@ -237,7 +238,7 @@ def is_atom_authorized(atom, project_dir: str) -> bool:
         )
     spec_path = os.path.join(project_dir, spec_ref)
     contract_path = os.path.join(project_dir, contract_ref)
-    return bool(fa.is_authorized(spec_path, contract_path))
+    return bool(fa.is_ready(spec_path, contract_path))
 
 
 # --------------------------------------------------------------------------------------------- #

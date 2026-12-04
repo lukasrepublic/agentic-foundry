@@ -6,7 +6,7 @@
 # Fires when Claude Code spawns a subagent with `isolation: worktree`. Reads the hook
 # envelope on stdin ({session_id, name, cwd, …}); consumes the oldest pending dispatch
 # manifest from <workspace>/.foundry/dispatch-queue/ under a portable mkdir-lock;
-# bind-checks the manifest's target_repo against the atom's AUTHORIZED contract (AC-5,
+# bind-checks the manifest's target_repo against the atom's READY contract (AC-5,
 # fail-closed); claims a worktree OF the named product repo via foundry-wt; writes
 # .agent/assignment.json; and PRINTS THE WORKTREE PATH ON STDOUT — the command-hook
 # cwd-override the harness adopts as the spawned worker's cwd.
@@ -54,20 +54,12 @@ _log()    { mkdir -p "$1/.foundry" 2>/dev/null || true; printf '%s worktree-crea
 # and the spec it names (its own `spec_ref` field) into the worktree at their SAME
 # relative repository paths under the worktree root (stage-by-COPY, never a symlink —
 # the worker sees a stable snapshot even if the parent workspace mutates afterward),
-# then preflights the STAGED copies — never the source — against the frozen
-# authorization: BOTH must be readable AND their recomputed hashes must equal the
-# `authorized.spec_sha256` / `authorized.contract_sha256` on the (staged) contract's
-# own trailer. The hash bases mirror the authorization freeze exactly (imported from
-# the canonical `foundry_contract` module, never reimplemented): `spec_sha256` over
-# the staged spec's normative region (`foundry_contract.spec_sha256`), `contract_sha256`
-# over the staged contract's PROPER region — bytes BEFORE the frozen
-# `# === FOUNDRY-AUTHORIZED-TRAILER …` sentinel (`foundry_contract.contract_sha256_bytes`)
-# — so comparing against the frozen trailer values is non-circular (the hash never
-# covers the trailer that stores it). The staged contract is also re-validated with
-# `foundry_contract.validate_contract_bytes` (the SAME structural/integrity floor
-# authorize + the merge gate apply — including the sentinel-injection guard) — never
-# reimplemented here — so a staged contract that fails that floor is untrustworthy
-# even if its hash happens to match.
+# then preflights the STAGED copies — never the source: BOTH must be readable, and the
+# staged contract is re-validated with `foundry_contract.validate_contract_bytes` (the SAME
+# structural/integrity floor the readiness gate applies — including the sentinel-injection
+# guard), never reimplemented here. There is NO hash comparison (spec-first-r1: readiness is
+# "committed + Definition of Ready", checked upstream by `foundry_authz.is_ready`); a legacy
+# `authorized:` trailer on the contract is ignored.
 #
 # BOTH staging destinations (contract AND spec) are containment-checked BEFORE any
 # write: the realpath-normalized destination must resolve strictly under the
@@ -80,8 +72,8 @@ _log()    { mkdir -p "$1/.foundry" 2>/dev/null || true; printf '%s worktree-crea
 # confines).
 #
 # Prints exactly ONE typed token to stdout and returns 0 (pass) or 1 (fail):
-#   OK | spec-unreadable | spec-absent | spec-hash-mismatch | spec-path-escape
-#      | contract-unreadable | contract-absent | contract-hash-mismatch
+#   OK | not-ready | spec-unreadable | spec-absent | spec-path-escape
+#      | contract-unreadable | contract-absent
 #      | contract-path-escape | contract-integrity
 # On any non-OK token the caller MUST treat the worker as hard-failed — no stdout
 # worktree path, non-success — closing the false-green class this atom exists for
@@ -146,6 +138,15 @@ spec_ref = (c_data.get("spec_ref") or "").strip()
 if not spec_ref:
     _fail("spec-absent")
 spec_src = _resolve(ws, spec_ref)
+# READINESS at spawn (review:340 Risk): the SOURCE spec + contract must be Ready (committed,
+# clean, Definition of Ready) before anything is staged. Fail-closed on any error.
+try:
+    import foundry_authz as _fa
+    _ready = _fa.is_ready(spec_src, contract_src)
+except Exception:
+    _ready = False
+if not _ready:
+    _fail("not-ready")
 spec_rel = spec_ref if not os.path.isabs(spec_ref) else _rel_under(ws, spec_ref)
 staged_spec = _staged_path_or_fail(wt, spec_rel, "spec-path-escape")
 
@@ -166,15 +167,15 @@ for src, dst in ((contract_src, staged_contract), (spec_src, staged_spec)):
     except Exception:
         pass
 
-# 3. PREFLIGHT the STAGED copies against the frozen authorization — contract first
-#    (its trailer carries the frozen hashes the spec is checked against).
+# 3. PREFLIGHT the STAGED copies — both must exist and the contract must pass the integrity
+#    floor. No hash comparison: readiness (committed + Definition of Ready) is checked upstream
+#    by foundry_authz.is_ready; a legacy `authorized:` trailer is ignored.
 if not os.path.exists(staged_contract):
     _fail("contract-absent")
 try:
     with open(staged_contract, "rb") as fh:
         staged_c_raw = fh.read()
     staged_c_data = yaml.safe_load(staged_c_raw) or {}
-    contract_hash = fc.contract_sha256_bytes(staged_c_raw)
 except Exception:
     _fail("contract-unreadable")
 
@@ -188,18 +189,13 @@ except Exception:
 if not integrity_ok:
     _fail("contract-integrity")
 
-frozen = staged_c_data.get("authorized") or {}
-if contract_hash != frozen.get("contract_sha256"):
-    _fail("contract-hash-mismatch")
-
 if not os.path.exists(staged_spec):
     _fail("spec-absent")
 try:
-    spec_hash = fc.spec_sha256(staged_spec)
+    with open(staged_spec, "rb") as fh:
+        fh.read(1)
 except Exception:
     _fail("spec-unreadable")
-if spec_hash != frozen.get("spec_sha256"):
-    _fail("spec-hash-mismatch")
 
 print("OK")
 sys.exit(0)
@@ -246,7 +242,7 @@ PY
     _log "$WS" "DROPPED-MALFORMED-MANIFEST $(basename "$m")"
     rm -f "$m"; _unlock "$LOCK"; return 3   # malformed manifest: fail-closed (AC-WNP-2)
   fi
-  # AC-5: deterministic bind — manifest target_repo MUST equal the authorized contract target_repo.
+  # AC-5: deterministic bind — manifest target_repo MUST equal the ready contract target_repo.
   if [ -n "$contract" ]; then
     local cpath; case "$contract" in /*) cpath="$contract" ;; *) cpath="$WS/$contract" ;; esac
     if ! "$WTBIN" bind-check "$tr" "$cpath" >/dev/null 2>&1; then
@@ -268,7 +264,7 @@ PY
 
   # AC-WNI-1/-2: stage the atom's spec + acceptance-contract into the worktree at their
   # same relative repo paths (stage-by-COPY), then hard-preflight the staged copies
-  # against the frozen authorization BEFORE the worker is allowed to see the worktree at
+  # (integrity floor, no hash bind) BEFORE the worker is allowed to see the worktree at
   # all. A jail that hides the spec must fail fast and typed here, not silently report
   # exit:0 downstream (gap G7 — the design-partner false-green class this atom closes). A manifest
   # with an EMPTY/absent contract_ref is itself the un-mitigated gap (the manifest
@@ -369,7 +365,7 @@ import foundry_contract as fc
 
 spec_path = os.path.join(ws, "spec.md")
 with open(spec_path, "w") as f:
-    f.write("# demo spec\n\n<!-- normative -->\ndemo acceptance criteria body\n<!-- /normative -->\n")
+    f.write("# demo spec\n\n<!-- normative -->\n- **AC-DEMO-1** (Requirement): demo holds.\n<!-- /normative -->\n")
 
 spec_hash = fc.spec_sha256(spec_path)
 proper = (
@@ -400,6 +396,8 @@ frozen = fc.freeze_proper_and_trailer(proper_b, trailer)
 with open(os.path.join(ws, "contract.yaml"), "wb") as f:
     f.write(frozen)
 PY
+  # spec-first-r1: the fixture must be READY (committed, clean) for the redirect cases.
+  ( cd "$ws" && git add spec.md contract.yaml && git -c user.email=t@t -c user.name=t commit -q -m fixture )
   local wsP; wsP="$(cd "$ws" && pwd -P)"
 
   # ---- AC-WNP-1: GENUINELY-EMPTY queue -> creates + emits a NATIVE workspace worktree, exit 0 ----

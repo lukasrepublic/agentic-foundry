@@ -196,9 +196,9 @@ def build_plan(release, *, project_dir=None, tasks_dir=None, authorized_fn=None)
     `authorized_fn` is injectable FOR TESTS ONLY (mirrors `foundry_release.derive_closure`'s own
     `authorized_fn`/`merged_fn` injection points); the production default is
     `foundry_release._default_authorized`, which already re-derives BOTH shapes correctly: a
-    factory-lane atom via `foundry_authz.is_authorized` (contract `AUTHORIZED` state), a
+    factory-lane atom via `foundry_authz.is_ready` (spec READY: Definition of Ready + committed), a
     charter-lane atom via `git log -1 -- <charter_ref>` (the charter is committed) — AC-MTL-3's own
-    "contract not AUTHORIZED / charter not committed" vocabulary, verbatim.
+    "spec not Ready / charter not committed" vocabulary, verbatim.
     """
     pd = fr._project_dir(project_dir)
     authorized_fn = authorized_fn or (lambda a: fr._default_authorized(a, pd))

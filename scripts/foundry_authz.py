@@ -1,34 +1,22 @@
-"""foundry_authz — the per-spec authorization state machine + operator registry +
-the freeze-write behind /foundry:authorize (§22.6 / §22.1 / §22.12).
+"""foundry_authz — spec READINESS (Definition of Ready) + operator registry
+(spec-first-r1; supersedes the per-spec authorization state machine of §22.6).
 
-State machine (§22.6 Figure 4):
+A factory-lane spec is READY when (1) spec and acceptance-contract both exist, (2) the
+structural Definition of Ready holds (`validate_spec_contract`: every AC covered by a
+checkpoint, done_when well-formed, freeze floors 1-4), and (3) both files are committed in
+git. There is NO hash freeze, NO signature and NO auth_seq: an edited-and-committed spec stays
+READY, and nothing reconciles specs to code after release. A legacy `authorized:` trailer on a
+contract is ignored (it must still parse).
 
-    DRAFT ──audit──► HARDENED ──contract authored──► CONTRACT_FROZEN
-                                                          │ /foundry:authorize
-                                                          ▼
-                                                     AUTHORIZED
-    ANY change to spec_sha256 OR contract_sha256 invalidates the record →
-    RE-BASELINE (re-enter the full forward path; never a lighter re-sign — NIST CM-3).
-
-This module determines the state from committed artifacts and performs the
-authorize freeze-write. It does NOT re-implement the §8 audit (HARDENED is gated by
-the existing adversarial-spec-audit trail, checked by the skill, not here).
+    DRAFT ──(DoR passes + committed)──► READY
 
 operator_id is resolved against .claude/foundry-operators.json (the §19.5 item-0
-operator-identity substrate). Without the registry operator_id is unvalidated free
-text and the §22.5a attribution silently degrades — so resolution FAILS CLOSED when
-the registry is absent or the id is unregistered.
+operator-identity substrate). Resolution FAILS CLOSED when the registry is absent or the id
+is unregistered.
 
-(The delegable-authorization-envelope apparatus — the WAVE-authorization/`drift_policy`
-opt-in, `envelope_auto_rebaseline(...)`, and the hash-chained `.foundry/authz-ledger.jsonl`
-ledger primitives — was retired by [Atom: feat-foundry-btb-subtraction-merge-side]:
-its consumer, the atom-admission gate, is deleted, and the dead consumer path this module
-carried for it was removed with it. This module now carries the
-front-authorization core only.
-
-Public surface: `resolve_operator(...)` / `load_operators(...)` (the operator-registry
-resolution above), `spec_state(...)` (the state-machine read), and `authorize(...)` (the
-freeze-write) — see each function's own docstring below.)
+Public surface: `is_ready(...)` / `spec_state(...)` (the readiness read; `is_authorized` is a
+thin compatibility alias of `is_ready`), `resolve_operator(...)` / `load_operators(...)`, and
+the DEPRECATED `authorize(...)` freeze-write (kept only because retiring scripts import it).
 """
 from __future__ import annotations
 
@@ -37,6 +25,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 from datetime import datetime, timezone
 
 import foundry_contract as fc
@@ -45,9 +34,12 @@ _HERE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # State labels.
 DRAFT = "DRAFT"
-CONTRACT_FROZEN = "CONTRACT_FROZEN"   # contract validates (floors 1-4) but unauthorized
-AUTHORIZED = "AUTHORIZED"
-RE_BASELINE_NEEDED = "RE_BASELINE_NEEDED"  # authorized block present but a hash drifted
+READY = "READY"
+# Legacy labels, retained only so retiring importers still resolve the names. AUTHORIZED is now
+# an alias of READY; the other two are no longer produced.
+AUTHORIZED = READY
+CONTRACT_FROZEN = "CONTRACT_FROZEN"
+RE_BASELINE_NEEDED = "RE_BASELINE_NEEDED"
 
 
 class AuthzError(Exception):
@@ -104,41 +96,57 @@ def _authorized_block(contract_path: str) -> dict | None:
     return blk if isinstance(blk, dict) else None
 
 
+def _is_committed(path: str) -> bool:
+    """True iff the file's CURRENT content is committed: `git log -1 -- <path>` is non-empty AND
+    `git diff --quiet HEAD -- <path>` exits 0 (no uncommitted edits, staged or not). Fail-safe
+    False on any error or timeout (review:340 Risk — "has history" is not "is committed")."""
+    cwd = os.path.dirname(os.path.abspath(path)) or "."
+    name = os.path.basename(path)
+    try:
+        r = subprocess.run(["git", "-C", cwd, "log", "-1", "--format=%H", "--", name],
+                           capture_output=True, text=True, timeout=10)
+        if r.returncode != 0 or not r.stdout.strip():
+            return False
+        d = subprocess.run(["git", "-C", cwd, "diff", "--quiet", "HEAD", "--", name],
+                           capture_output=True, text=True, timeout=10)
+    except Exception:
+        return False
+    return d.returncode == 0
+
+
 def spec_state(spec_path: str, contract_path: str) -> tuple[str, list[str]]:
-    """Return (state, notes). Determines the authorization state from committed
-    artifacts alone."""
-    notes: list[str] = []
+    """Return (READY | DRAFT, reasons). READY needs both files, a passing Definition of
+    Ready (`validate_spec_contract`) and both committed. No hash comparison."""
+    reasons: list[str] = []
+    if not os.path.exists(spec_path):
+        reasons.append("spec file does not exist")
     if not os.path.exists(contract_path):
-        return DRAFT, ["no acceptance-contract.yaml beside the spec"]
-
-    ok, errors, _warn = validate_spec_contract(spec_path, contract_path)
-    blk = _authorized_block(contract_path)
-
+        reasons.append("no acceptance-contract.yaml beside the spec")
+    if reasons:
+        return DRAFT, reasons
+    try:
+        ok, errors, _warn = validate_spec_contract(spec_path, contract_path)
+    except Exception as e:  # fail-closed
+        ok, errors = False, [f"contract unreadable: {e}"]
     if not ok:
-        # An unauthorized invalid contract is still DRAFT; an AUTHORIZED record over a
-        # now-invalid contract is a re-baseline (the contract changed under the auth).
-        if blk is None:
-            return DRAFT, ["contract does not pass freeze floors: " + "; ".join(errors)]
-        return RE_BASELINE_NEEDED, ["authorized record over a contract that no longer validates"]
+        reasons.append("Definition of Ready failed: " + "; ".join(errors))
+    if not _is_committed(spec_path):
+        reasons.append("spec is not committed")
+    if not _is_committed(contract_path):
+        reasons.append("contract is not committed")
+    if reasons:
+        return DRAFT, reasons
+    return READY, ["ready; Definition of Ready passes and both files are committed"]
 
-    if blk is None:
-        return CONTRACT_FROZEN, ["contract validates; awaiting /foundry:authorize"]
 
-    # Authorized block present — verify the frozen hashes still match the artifacts.
-    cur_contract_hash = fc.contract_sha256(contract_path)
-    cur_spec_hash = fc.spec_sha256(spec_path) if os.path.exists(spec_path) else None
-    if blk.get("contract_sha256") != cur_contract_hash:
-        notes.append("contract_sha256 drift since authorization")
-        return RE_BASELINE_NEEDED, notes
-    if cur_spec_hash is not None and blk.get("spec_sha256") != cur_spec_hash:
-        notes.append("spec_sha256 (normative region) drift since authorization")
-        return RE_BASELINE_NEEDED, notes
-    return AUTHORIZED, ["authorized; hashes match current spec + contract"]
+def is_ready(spec_path: str, contract_path: str) -> bool:
+    state, _ = spec_state(spec_path, contract_path)
+    return state == READY
 
 
 def is_authorized(spec_path: str, contract_path: str) -> bool:
-    state, _ = spec_state(spec_path, contract_path)
-    return state == AUTHORIZED
+    """Compatibility alias of `is_ready` (spec-first-r1)."""
+    return is_ready(spec_path, contract_path)
 
 
 # --------------------------------------------------------------------------- #
@@ -329,7 +337,8 @@ def _yaml_trailer(block: dict) -> str:
 def authorize(spec_path: str, contract_path: str, operator_id: str,
               merge_autonomy_mode: str, authorized_at: str,
               reauth_after_impl: bool = False) -> dict:
-    """Freeze the authorization onto acceptance-contract.yaml. Computes the
+    """DEPRECATED (spec-first-r1): authorization/signing is retired; readiness is
+    `is_ready`. Retained only for scripts being retired. Freeze the authorization onto acceptance-contract.yaml. Computes the
     monotonic auth_seq + supersedes from any prior block, writes the trailer below
     the sentinel. Returns the authorized block (for logging). The CALLER is
     responsible for operator confirmation + §22.5a logging (the skill)."""
