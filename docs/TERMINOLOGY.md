@@ -109,6 +109,102 @@ first playbook, `cut-release`):
 - **EXIT CRITERIA** (exit-gate) — one of: **deterministic-seam** (a machine verdict flips PASS) · **convergence-plateau** (K rounds no-new) · **disposition-complete** (every item routed) · **completeness-bar** (a threshold met) · **advisory** (surfaces, doesn't block).
 - **FLOORS TOUCHED** — which always-on guardrails its *actions* trip (authorize? merge floor? security?). Floors are **orthogonal** — declared, never inlined as steps.
 
+## 7. The two-layer dictionary
+
+Foundry uses two layers of words. The sections above define the machinery words (skill, hook, gate).
+The sections from here to the sources define the words for the work itself.
+
+- **The Agile layer (layer one)** names planning, people and outcomes.
+- **The agentic layer (layer two)** names execution.
+
+Rule: write the term people read, then the internal key in brackets, for example "Story (`atom`)". The
+internal key is the name in files, schema keys and commands. The key does not change (only readable text changes; file names, schema keys and commands stay). The only renames are the skill renames in the planned renames section.
+
+### 7.1 Agile layer terms
+
+| Term | Definition in foundry | Internal key |
+|---|---|---|
+| **Epic** | A large body of work that is split into Stories. In foundry: a programme. | `program:` key in `release.yaml` |
+| **Story** | One small change that can finish on its own. In foundry: an atom, with its spec file. | `atom`, `atoms:` in `release.yaml` |
+| **Acceptance Criteria** | The conditions that one Story must meet. Each has a stable AC-ID. In foundry they are also machine-testable. | AC-IDs, contract `checkpoints` |
+| **Definition of Ready** | The check that a Story passes before work starts. In foundry: the signed front-authorization. | front-authorization, `/foundry:authorize` |
+| **Definition of Done** | The team-wide quality standard that every Increment meets. In foundry: the merge floor. | merge floor (`docs/merge-floor.md`) |
+| **Increment** | A usable, Done result that could be released. In foundry: a shipped version. | release tag |
+| **Release review** | The inspection of the Increment with the Product Owner. In foundry: certify, then operator sign-off. | `certify-local`, `certify-staging`, operator sign-off |
+| **Retrospective** | The inspection of the way of working, with improvements. In foundry: the learning loop. | `learn-distill` (renamed to `retro`, see the planned renames section), its report `.foundry/learnings/DISTILL_REPORT-<date>.md` |
+| **Product Owner** | The person who is accountable for value and who accepts the work. In foundry: the operator. | operator, `.claude/foundry-operators.json` |
+| **WIP limit** | A cap on how many items are in progress at one time. In foundry: the deck slots and one build agent per atom. | deck slots |
+| **Spike** | A short research task that reduces uncertainty before building. | `research-first`, `research-capture` |
+| **Impediment** | Something that blocks progress. | blocker (`schema/blocker.schema.json`) |
+| **Class of service** | A policy for how one type of work flows. | atom `lane` in `release.yaml` (`factory`, `charter`); the PR label `lane:light` marks a charter-lane PR |
+| **Throughput** | The number of items finished per unit of time. | the `throughput` field of the command-deck tick cost line (`skills/command-deck/tick-prompt.template.md`) |
+
+### 7.2 Agentic layer terms
+
+| Term | Definition in foundry | Internal key |
+|---|---|---|
+| **spec** | The complete written input for an agent: requirements and design. | spec file (`feat-<slug>.md`) |
+| **plan** | The ordered approach that is approved before work starts. | release plan, waves |
+| **task** | The unit that one agent executes. | dispatch, `TaskCreated` hook |
+| **run** | One execution of an agent or loop, from start to stop. | session, tick |
+| **budget** | A limit on spend or effort: tokens, tool calls, turns, cost. It replaces the calendar timebox. | call cap, wait cap, review-round cap |
+| **guardrail** | A deterministic limit that the model cannot override. | hooks, deny rules, git guard |
+| **eval** | A repeatable measurement of agent quality. | `evals/` |
+| **harness** | The code around the model: loop, tools, context, state, guardrails and verification. Foundry is a harness. | the foundry plugin |
+| **verification loop** | The machine checks that run on every change (tests, CI, guardrails) before human review. | `verify`, merge floor |
+| **reviewer agent** | A separate agent in a fresh context that reviews work. It can block. It cannot certify. | `pr-reviewer`, `security-reviewer` |
+| **context** | The information in the model window. It is a limited resource that must be managed. | `skill:context`, compact hooks |
+
+### 7.3 Terms that stay
+
+- **wave** stays. A wave is a group of items whose dependencies are all done. A wave is **not** an Increment.
+  An Increment is a Done result. A wave is a planning group.
+- **intake** stays. It is already a Kanban term for work that enters the flow.
+
+## 8. Terms not adopted
+
+| Term | Reason |
+|---|---|
+| **Sprint** | A fixed time box fits human capacity planning. Agent work runs as continuous flow with budgets. |
+| **velocity** | Story points estimate human effort. For agents the useful measures are throughput and cost per item. |
+| **Bolt** | The term comes from one vendor (AWS AI-DLC). Other sources do not share it. |
+| **Unit of Work** | The term comes from one vendor (AWS AI-DLC). Other sources keep "Epic". |
+
+## 9. Planned renames (one table)
+
+This is the only table of renames for this release. Each old name stays for one release as a stub skill.
+The stub says "renamed to X" and does nothing else. Later atoms update this table, not the prose.
+
+| Old name | New name |
+|---|---|
+| `sd-discover` | `dev-discover` |
+| `sd-plan-tests` | `dev-plan-tests` |
+| `sd-test` | `dev-test` |
+| `sd-verify` | `dev-verify` |
+| `sd-debug` | `dev-debug` |
+| `sd-review` | `dev-review` |
+| `sd-document` | `dev-document` |
+| `report-citation-graph` | `citation-graph` |
+| `learn-distill` | `retro` |
+| `learn-capture` | `retro-capture` |
+| `index` | `help` |
+
+Planned for a later release, not this one: the `id-*` skills become `infra-*`.
+
+## 10. Source status
+
+Each source below was fetched when this dictionary was written and used to check the Agile layer definitions.
+
+| Source | Status |
+|---|---|
+| [Scrum Guide](https://scrumguides.org/scrum-guide.html) | Fetched. Confirms Definition of Done, Increment, Product Owner, Retrospective and impediment. |
+| [Kanban Guide](https://kanbanguides.org/english/) | Fetched. Confirms WIP and throughput. It does not define "class of service". |
+| [Agile Alliance glossary](https://www.agilealliance.org/agile101/agile-glossary/) | Fetched. Confirms Epic, Definition of Ready and Retrospective. It has no entry for Spike. |
+| [SAFe glossary](https://framework.scaledagile.com/glossary/) | Not readable: the server refused the request. No definition relies on it. |
+| [Building effective agents](https://www.anthropic.com/research/building-effective-agents) | Fetched. Confirms the workflow and agent definitions and the evaluator-optimizer pattern. |
+
+"Spike" and "Class of service" use the common practitioner meaning. No fetched source defines them.
+
 ## Sources
 
 Anthropic *Building Effective Agents* (workflow-vs-agent; the five patterns) · Anthropic *Agent Skills*

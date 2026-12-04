@@ -80,7 +80,7 @@ always-escalate security exceptions and the category-error override.
 
 **Record the decision (ADR-style).** Write an ADR-style **decision record** to the **configured
 governance-record decisions location** — `governance.decisions_path` in `.claude/foundry-project.json`
-(defaults to **`.foundry/decisions/`**, mirroring `sd-discover`'s `.foundry/discovery/`) — carrying the
+(defaults to **`.foundry/decisions/`**, mirroring `dev-discover`'s `.foundry/discovery/`) — carrying the
 fields **`{framed-decision, sources, chosen-approach, grounding}`** — the framed fork (phase 1), the
 corroborating sources (phase 2, including any *"no live research available — parametric, lower confidence"*
 disclosure), the chosen approach (phase 4), and the grounding (phase 3). **OR** declare this record shape

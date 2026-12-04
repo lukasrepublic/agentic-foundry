@@ -13,7 +13,7 @@ that *establish* a baseline — `id-import` (greenfield — codify live infra th
 topology) — `id-discover` **assumes** a baseline and **surveys the change**: a **read-only inventory**
 of the target infra (the relevant IaC roots, the in-scope live resources) plus the **change surface**
 the intended change touches, so the downstream spine (id-implement → id-validate → id-plan → id-impact)
-starts idiom-faithful and correctly scoped. It is the infra analog of the `sd-discover` brownfield
+starts idiom-faithful and correctly scoped. It is the infra analog of the `dev-discover` brownfield
 survey — same role at the same SDLC position (survey BEFORE implement) over infra instead of an
 application codebase. It **NEVER mutates** — discovery is read-only inventory; it does not `apply`,
 scaffold, or reconcile.
