@@ -138,7 +138,7 @@ _SDLC_MAP = {
 # Infrastructure delivery skills share one prefix; they are the "build" step of infra work.
 _SDLC_PREFIX = {"id-": "build", "infra-": "build"}
 
-_STUB_MARK = re.compile(r"renamed to", re.IGNORECASE)
+_STUB_MARK = re.compile(r"renamed to|^description:\s*retired\b", re.IGNORECASE | re.MULTILINE)
 
 
 def sdlc_step(name):
