@@ -6,7 +6,7 @@ description: 'Submit a triaged learning UPSTREAM to the framework as a GitHub en
 # /foundry:upstream-submit
 
 The cross-repo promotion stage of the self-improvement loop. The within-repo loop
-(`learn-capture → learn-distill`) distills session learnings into *local* HBK/memory/skill
+(`retro-capture → retro`) distills session learnings into *local* HBK/memory/skill
 candidates. Most learnings stop there — they are adopter-local. This verb handles the few that
 belong **upstream in the framework**, carrying them across the adopter→framework **trust
 boundary** without leaking proprietary context and without bypassing the both-modes floor.
@@ -14,7 +14,7 @@ boundary** without leaking proprietary context and without bypassing the both-mo
 ## When to trigger
 
 - "submit this upstream", "/foundry:upstream-submit", "file a framework enhancement request".
-- After `learn-distill` surfaces a candidate that passes the **triage filters** below.
+- After `retro` surfaces a candidate that passes the **triage filters** below.
 - NEVER for adopter-local specifics (seed data, infra naming, version locks, cost figures).
 
 ## Triage first — does this belong upstream? (apply filters in order)
@@ -115,7 +115,7 @@ Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` n
 
 ## Relationship to existing primitives
 
-- `learn-distill` — the within-repo loop this extends with the cross-repo promotion stage.
+- `retro` — the within-repo loop this extends with the cross-repo promotion stage.
 - `/foundry:intake` — the maintainer's front door; an ER is a pluggable intake source.
 - generalized from an internal maintainer process note (not shipped in this repo)
   across the adopter trust boundary.

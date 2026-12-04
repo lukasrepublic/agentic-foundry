@@ -35,7 +35,8 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:research-first` | Runs the research-first discipline at a design fork before anything is built |
 | `/foundry:research-capture` | Records prior-art grounding gathered during a research pass |
 | `/foundry:grounding-conformance` | Checks a spec's citations still resolve to the sources they claim |
-| `/foundry:report-citation-graph` | Renders the citation graph linking specs, code, and grounding sources |
+| `/foundry:citation-graph` | Renders the citation graph linking specs, code, and grounding sources |
+| `/foundry:report-citation-graph` | Renamed to `/foundry:citation-graph`. Use that (stub; removed after one minor release) |
 | `/foundry:help` | Lists every shipped skill, agent, hook, workflow, script and MCP server in depth (`/foundry:help <name>` for one item), derived on demand so it cannot drift. `/foundry:index` is renamed to it. |
 | `/foundry:skill-authoring` | Walks through drafting a new skill to the shipped skill-authoring shape |
 
@@ -120,7 +121,9 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 |---|---|
 | `/foundry:fleet` | Renders `/list-agents` annotated with each session's foundry programme |
 | `/foundry:repos` | Fleet verbs over the repos{} registry — sync (clone/fetch), status, foreach, validate |
-| `/foundry:learn-capture` | Records a learning surfaced during a session for later distillation |
-| `/foundry:learn-distill` | Turns captured learnings into a durable update to the shipped guidance |
+| `/foundry:retro-capture` | Records a learning surfaced during a session for later distillation |
+| `/foundry:learn-capture` | Renamed to `/foundry:retro-capture`. Use that (stub; removed after one minor release) |
+| `/foundry:retro` | Turns captured learnings into a durable update to the shipped guidance |
+| `/foundry:learn-distill` | Renamed to `/foundry:retro`. Use that (stub; removed after one minor release) |
 
 Live catalog, always current: run `/foundry:help` in any wired session.

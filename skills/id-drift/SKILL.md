@@ -24,7 +24,7 @@ It **NEVER auto-reconciles** — detection is read-only; the operator (via `id-s
 decides the fix. The same empty-plan predicate `id-baseline`/`id-import` accept on is REUSED — not a new
 bar.
 
-The cadence/schedule itself is the native scheduler's concern (a wrap, like the learn-distill tick);
+The cadence/schedule itself is the native scheduler's concern (a wrap, like the retro tick);
 `id-drift` is the per-tick **PROCEDURE** the schedule fires.
 
 ## ADVISORY — not a gate, no machine-adjudicated GREEN verdict
