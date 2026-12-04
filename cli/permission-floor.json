@@ -425,7 +425,7 @@
     },
     {
       "script": "foundry_sandbox_signature.py",
-      "rationale": "library: no argparse/__main__; sandbox-apply signature helpers, dormant per plugins/foundry-infra/skills/infra-sandboxed-apply"
+      "rationale": "library: no argparse/__main__; sandbox-apply signature helpers, dormant per plugins/foundry-infra/skills/sandboxed-apply"
     },
     {
       "script": "foundry_security_review.py",

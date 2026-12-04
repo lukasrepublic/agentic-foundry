@@ -13,6 +13,7 @@ import { PROJECTED_TIERS, loadMap, buildSettings, classifyDrift } from './permis
 import { buildManagedFiles, DECLARED_PATH_SET } from './scaffold.mjs';
 import { planManagedFiles, applyPlan, exitCodeForPlan } from './reconcile.mjs';
 import { renderPreview, TRUST_HANDOFF_TEXT } from './preview.mjs';
+import { infraPluginKey, settingsEnablePlugin } from './infraOptIn.mjs';
 import { validateSlug, resolveIdentity, wireIdentity, plannedMachineScopeWrites } from './identity.mjs';
 import {
   resolveTarget, readTarget, applyAdditions, planReconcile, writeTargetAtomically, renderPlan,
@@ -127,7 +128,9 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
     }
 
     const yesMode = isYesMode(parsed.values, isTTY);
-    const answers = await resolveAnswers(QUESTION_TABLE, parsed, { yesMode, input, output });
+    const answers = await resolveAnswers(QUESTION_TABLE, parsed, {
+      yesMode, input, output, probe: { cwd, pins: loadPins(pkgDir) },
+    });
 
     const targetRoot = path.resolve(cwd, answers.dir);
     const nonEmpty = isNonEmptyDir(targetRoot);
@@ -154,7 +157,8 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
     const physicalRoot = physicalResolve(targetRoot);
     const map = loadMap(path.join(pkgDir, 'permission-floor.json'));
     const pins = loadPins(pkgDir);
-    const settingsObj = buildSettings(map, pins);
+    const withInfra = answers.withInfra === true;
+    const settingsObj = buildSettings(map, pins, { withInfra });
     if (!wrapperIsOurs(physicalRoot)) delete settingsObj.statusLine;
     const settingsBytes = Buffer.from(`${JSON.stringify(settingsObj, null, 2)}\n`, 'utf-8');
 
@@ -168,7 +172,22 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
     const plan = planManagedFiles(managedFiles);
     const machineScopeWrites = slug ? plannedMachineScopeWrites({ slug, targetRoot, homeDir }) : [];
 
-    print(renderPreview({ plan, machineScopeWrites, map }));
+    // AC-IIO-4/-5: what the run does with `foundry-infra`. The key is written only when this run
+    // CREATES .claude/settings.json; an existing file is never merged (AC-BCL-9), so the operator is
+    // told the install command instead (printed after the write phase, AC-IIO-5).
+    const settingsRow = plan.find((f) => f.relPath === '.claude/settings.json');
+    const infraKey = withInfra ? infraPluginKey(pins) : null;
+    const infraEnabledByRun = Boolean(withInfra && settingsRow && settingsRow.action === 'create');
+    const infraAlreadyEnabled = Boolean(
+      withInfra && !infraEnabledByRun && settingsEnablePlugin(path.join(physicalRoot, '.claude', 'settings.json'), infraKey),
+    );
+    const infraManual = Boolean(withInfra && !infraEnabledByRun && !infraAlreadyEnabled);
+    const infraRow = !withInfra ? null
+      : infraEnabledByRun ? `  [enable] ${infraKey} in .claude/settings.json (enabledPlugins, after ${pins.plugin_name})`
+        : infraAlreadyEnabled ? `  [present] ${infraKey} is already enabled in .claude/settings.json`
+          : `  [unchanged] ${infraKey} NOT added: .claude/settings.json already exists and is never merged`;
+
+    print(renderPreview({ plan, machineScopeWrites, map, infraRow }));
 
     // gitignore-block-reconcile (ER #177, AC-GBR-1/-2/-3): the generic managed-file row above
     // already covers `.gitignore` for the CREATE case (absent -> the full template lands verbatim,
@@ -344,8 +363,12 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
     const gitignoreWrote = Boolean(
       gitignorePlan && (gitignorePlan.action === 'converged' || gitignorePlan.action === 'appended'),
     );
+    if (infraManual) {
+      print(`foundry-infra not enabled: run \`claude plugin install ${infraKey} --scope project\``);
+    }
     print(TRUST_HANDOFF_TEXT(targetRoot, {
       isGitRepo,
+      infraKey: infraEnabledByRun ? infraKey : null,
       // only when a reconcile actually wrote — a dry run, a no-op second run, or a plain scaffold
       // all keep the standard hand-off. The gitignore-block-reconcile counts too: it is the SAME
       // kind of write to an already-trusted workspace floorPlan's own comment describes, just to a
@@ -359,7 +382,7 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
     // only ever returns 0 or 2, so a refusal simply forces 2 rather than deferring to it.
     const gitignoreRefused = Boolean(gitignorePlan && gitignorePlan.action === 'refused');
     return {
-      exitCode: gitignoreRefused ? 2 : exitCodeForPlan(plan),
+      exitCode: gitignoreRefused || infraManual ? 2 : exitCodeForPlan(plan),
       output: lines.join('\n'),
     };
   } catch (e) {

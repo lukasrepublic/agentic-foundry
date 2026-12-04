@@ -116,11 +116,11 @@ def _mutate_enumeration_desynced(tmp_path):
     relpath = support.CLAUSE_REL_PATH
     path = tmp_path / relpath
     text = path.read_text(encoding="utf-8")
-    line_to_remove = "- `plugins/foundry-infra/skills/id-apply/SKILL.md`"
+    line_to_remove = "- `plugins/foundry-infra/skills/apply/SKILL.md`"
     assert line_to_remove in text, "fixture precondition: expected skills-section list item not found"
     lines = [ln for ln in text.split("\n") if ln != line_to_remove]
     path.write_text("\n".join(lines), encoding="utf-8")
-    return "plugins/foundry-infra/skills/id-apply/SKILL.md"
+    return "plugins/foundry-infra/skills/apply/SKILL.md"
 
 
 _MUTATIONS = {

@@ -238,18 +238,18 @@ claude plugin install foundry-infra@agentic-foundry
 Both plugins ship from one commit and carry one version.
 
 **The namespace changed.** These verbs moved from `/foundry:<name>` to `/foundry-infra:<name>`:
-`/foundry-infra:id-apply`, `/foundry-infra:id-architect`, `/foundry-infra:id-baseline`, `/foundry-infra:id-discover`, `/foundry-infra:id-document`, `/foundry-infra:id-drift`, `/foundry-infra:id-impact`, `/foundry-infra:id-implement`, `/foundry-infra:id-import`, `/foundry-infra:id-plan`, `/foundry-infra:id-promote`, `/foundry-infra:id-review`, `/foundry-infra:id-rollback`, `/foundry-infra:id-simulate`, `/foundry-infra:id-sync`, `/foundry-infra:id-test`, `/foundry-infra:id-validate`, `/foundry-infra:id-verify`, `/foundry-infra:infra-sandboxed-apply`, `/foundry-infra:data-tier-cutover`, `/foundry-infra:dashboards-as-code`, `/foundry-infra:decommission-gate`.
+`/foundry-infra:apply`, `/foundry-infra:architect`, `/foundry-infra:baseline`, `/foundry-infra:discover`, `/foundry-infra:document`, `/foundry-infra:drift`, `/foundry-infra:impact`, `/foundry-infra:implement`, `/foundry-infra:import`, `/foundry-infra:plan`, `/foundry-infra:promote`, `/foundry-infra:review`, `/foundry-infra:rollback`, `/foundry-infra:simulate`, `/foundry-infra:sync`, `/foundry-infra:test`, `/foundry-infra:validate`, `/foundry-infra:verify`, `/foundry-infra:sandboxed-apply`, `/foundry-infra:data-tier-cutover`, `/foundry-infra:dashboards-as-code`, `/foundry-infra:decommission-gate`.
 The agent `foundry:infra-engineer` is now `foundry-infra:infra-engineer`.
 
 **Migration for an existing infra adopter.**
 
 1. Run `claude plugin install foundry-infra@agentic-foundry`, and enable it in the scopes that run infra work.
-2. Use the `/foundry-infra:` names. In this release, each old `/foundry:<name>` verb is a forwarding stub that names the new verb and the install command. A stub costs no skill-listing context.
+2. Use the `/foundry-infra:` names. The old `/foundry:<name>` verbs no longer exist, and no stub names the new verb. The updater and the doctor report a workspace file that still names one.
 3. Update your own scripts, scheduled jobs and notes that name an old `/foundry:<name>` verb.
 4. Check your permission rules. The scripts `foundry-decommission.py` and `foundry-dashboard-fidelity.py` moved with the plugin. A rule with the old path `~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py` (or `.../foundry-dashboard-fidelity.py`) is now stale and matches nothing. The updater retires it. Do not add a new allow rule for `cache/*/foundry-infra/*/scripts/foundry-decommission.py`: that script runs shell commands, so it stays on your normal permission mode. The `foundry-infra` hook allows its other scripts.
 5. Run `/foundry:doctor`. When a locked stack profile declares `infra_binding` and `foundry-infra` is not enabled, the doctor prints an advisory `infra-plugin` line with the install command. The line never changes the doctor result.
 
-The forwarding stubs are removed in v1.22.0.
+The old `/foundry:<name>` verbs are removed in v1.22.0.
 
 ## Start here
 
@@ -272,8 +272,8 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That is the whole discipline. The other ~61 skills are an **optional catalog** — release-wave
-fan-out, infra-delivery (`id-*`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
+That is the whole discipline. The other ~39 skills are an **optional catalog** — release-wave
+fan-out, infra-delivery (`foundry-infra`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
 citation-graph MCP, fleet/status tooling. Use six verbs, ignore the rest, and add lanes when you
 need them. Want zero ceremony for a small change? `/foundry:mode-interactive` is the
 documented escape hatch — pure native Claude Code, no pipeline.

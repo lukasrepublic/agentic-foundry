@@ -8,8 +8,12 @@ import { RefusalError } from './util.mjs';
  * function performs no I/O). */
 export function parseArgv(argv, table) {
   const byFlag = new Map(table.map((r) => [r.flag, r]));
+  // A negation flag is derived from the same record (AC-IIO-1): `--<negationFlag>` sets the value
+  // to false. It takes no value: A negation flag with an inline value is a refusal, because "not no" has two readings.
+  const byNegation = new Map(table.filter((r) => r.negationFlag).map((r) => [r.negationFlag, r]));
   const values = {};
   const provided = new Set();
+  const seenFlags = new Set();
 
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i];
@@ -23,7 +27,26 @@ export function parseArgv(argv, table) {
       inline = name.slice(eq + 1);
       name = name.slice(0, eq);
     }
+    const negRec = byNegation.get(name);
+    if (negRec) {
+      if (inline !== null) {
+        throw new RefusalError(`--${name} takes no value (got ${JSON.stringify(inline)})`, name);
+      }
+      seenFlags.add(name);
+      if (seenFlags.has(negRec.flag)) {
+        throw new RefusalError(`--${negRec.flag} and --${name} contradict each other; give only one`, name);
+      }
+      values[negRec.id] = false;
+      provided.add(negRec.id);
+      continue;
+    }
     const rec = byFlag.get(name);
+    if (rec && rec.negationFlag) {
+      seenFlags.add(name);
+      if (seenFlags.has(rec.negationFlag)) {
+        throw new RefusalError(`--${rec.flag} and --${rec.negationFlag} contradict each other; give only one`, name);
+      }
+    }
     if (!rec) {
       throw new RefusalError(`unknown flag: --${name}`, name);
     }
@@ -56,8 +79,12 @@ export function parseArgv(argv, table) {
 export function renderHelp(table, { programName = 'create-agentic-workspace' } = {}) {
   const lines = [`Usage: ${programName} [options]`, ''];
   for (const rec of table) {
-    const flagCol = rec.type === 'boolean' ? `--${rec.flag}` : `--${rec.flag} <value>`;
-    const req = rec.required ? ' (required)' : rec.default !== undefined && rec.default !== '' ? ` (default: ${rec.default})` : '';
+    const flagCol = rec.type === 'boolean'
+      ? (rec.negationFlag ? `--${rec.flag} | --${rec.negationFlag}` : `--${rec.flag}`)
+      : `--${rec.flag} <value>`;
+    // A record with `defaultFrom` states its default rule in the description, not a fixed value.
+    const req = rec.required ? ' (required)'
+      : rec.default !== undefined && rec.default !== '' && !rec.defaultFrom ? ` (default: ${rec.default})` : '';
     const choices = rec.choices ? ` [choices: ${rec.choices.join('|')}]` : '';
     lines.push(`  ${flagCol.padEnd(24)} ${rec.prompt}${choices}${req}`);
     // The description renders as an indented continuation beneath its flag line (AC-WPD-10),

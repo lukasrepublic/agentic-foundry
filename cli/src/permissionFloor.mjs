@@ -217,7 +217,7 @@ export const DRIFT_CLASSES = Object.freeze([
  * closed-world REGISTRY of every script (AC-PFM-2), never projected. */
 export const PROJECTED_TIERS = Object.freeze(['deny']);
 
-export function buildSettings(map, pins) {
+export function buildSettings(map, pins, { withInfra = false } = {}) {
   const byTier = { allow: [], ask: [], deny: [] };
   for (const e of map.entries) {
     if (PROJECTED_TIERS.includes(e.tier)) byTier[e.tier].push(e.rule);
@@ -273,7 +273,12 @@ export function buildSettings(map, pins) {
   return {
     permissions: { allow: byTier.allow, ask: byTier.ask, deny: byTier.deny },
     extraKnownMarketplaces: { [pins.marketplace_name]: marketplaceEntry },
-    enabledPlugins: { [`${pins.plugin_name}@${pins.marketplace_name}`]: true },
+    // AC-IIO-3: `foundry-infra` is the SECOND key, only on an explicit opt-in. The default argument
+    // keeps every existing caller byte-identical.
+    enabledPlugins: {
+      [`${pins.plugin_name}@${pins.marketplace_name}`]: true,
+      ...(withInfra ? { [`${pins.infra_plugin_name}@${pins.marketplace_name}`]: true } : {}),
+    },
     // v1.18.3 (AC-BCL-4(c) amended, operator directive 2026-09-30): the status line ships with the
     // scaffold — a new workspace had none. The one value permitted, naming the framework wrapper the
     // create path writes beside it (statuslineWiring.mjs). Grants nothing; the trust dialog gates it.

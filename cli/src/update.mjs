@@ -29,6 +29,7 @@ import {
   readInstalledPluginsRegistry, scopeRecordsFor,
 } from './pluginRefresh.mjs';
 import { runCleanupPhase } from './cleanup.mjs';
+import { infraPluginKey } from './infraOptIn.mjs';
 import { loadPythonRequirements, ensurePythonDeps, renderPythonDepsRow } from './pythonDeps.mjs';
 
 export { ALLOWED_CLAUDE_SUBCOMMANDS };
@@ -78,10 +79,18 @@ function planLocalRetirement({ physicalRoot, map, trackedSettingsObj }) {
   }
 }
 
+/** The first non-empty line of a failed child process's error output (stderr, then stdout, then the
+ * error message), stripped of control characters and capped at 200 characters (AC-IIO-12). */
+export function firstErrorLine(e) {
+  const pick = (v) => String(v == null ? '' : v).split('\n').map((l) => l.trim()).find((l) => l) || '';
+  const line = pick(e && e.stderr) || pick(e && e.stdout) || pick(e && e.message) || 'no error output';
+  return line.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 200);
+}
+
 export function renderSummary(phases) {
   const lines = ['Summary:'];
   for (const p of phases) {
-    const verdict = p.verdict === 'skipped' ? `skipped: ${p.reason}` : p.verdict;
+    const verdict = (p.verdict === 'skipped' || p.verdict === 'failed') && p.reason ? `${p.verdict}: ${p.reason}` : p.verdict;
     lines.push(`  [${p.name}] ${verdict}`);
   }
   return lines.join('\n');
@@ -158,6 +167,10 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     const scopes = defaultScopes({ cwd, configDir });
     const snapshot = snapshotScopes(scopes);
     const enabledScopes = enabledScopeNames(snapshot, pluginKey);
+    // AC-IIO-10/-11: from the SAME pre-mutation snapshot. The updater only UPDATES foundry-infra
+    // where a scope already enables it; it never adds the key and never runs `plugin install`.
+    const infraKey = infraPluginKey(pins);
+    const infraScopes = enabledScopeNames(snapshot, infraKey);
 
     const registry = readInstalledPluginsRegistry(configDir);
     const isInstalled = isInstalledInScopeFactory(registry, pluginKey, cwd);
@@ -239,6 +252,9 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     previewLines.push(`  claude plugin marketplace update ${marketplaceName}`);
     for (const scopeName of enabledScopes) {
       previewLines.push(`  claude plugin update ${pluginKey} --scope ${scopeName}`);
+    }
+    for (const scopeName of infraScopes) {
+      previewLines.push(`  claude plugin update ${infraKey} --scope ${scopeName}`);
     }
     // C3 / AC-UAW-7: the concrete cleanup candidate list cannot be known until Phases 1-2 have
     // refreshed the manifest, so it cannot be named here by path — but the SHAPE of what it may
@@ -329,6 +345,19 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     for (const scopeName of enabledScopes) {
       runPluginUpdate({ scope: scopeName, pluginKey, env, cwd, claudeBin });
     }
+    // AC-IIO-11/-12: foundry-infra, after the foundry update. A failure is reported and the run
+    // continues (the foundry update and the reconcile are complete and useful without it); it ends
+    // as verdict `failed` and exit 2, the same precedent as `python-deps`.
+    const infraFailures = [];
+    for (const scopeName of infraScopes) {
+      try {
+        runPluginUpdate({ scope: scopeName, pluginKey: infraKey, env, cwd, claudeBin });
+      } catch (e) {
+        const reason = `claude plugin update ${infraKey} --scope ${scopeName} failed: ${firstErrorLine(e)}`;
+        infraFailures.push(reason);
+        print(reason);
+      }
+    }
     // v1.18.0 (AC-V118C-5): the verdict is what THIS workspace has installed, read back from the
     // platform's own registry — never whether the marketplace clone moved in this run (a machine's
     // second workspace read "already current" whatever it installed).
@@ -338,6 +367,13 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       verdict: installedAfter && installedAfter !== installedBefore ? 'changed' : 'already current',
       ...(installedAfter ? {} : { reason: 'installed version unreadable from installed_plugins.json' }),
     });
+
+    if (infraScopes.length > 0) {
+      phases.push(infraFailures.length > 0
+        ? { name: 'plugin-update-infra', verdict: 'failed', reason: infraFailures.join('; ') }
+        : { name: 'plugin-update-infra', verdict: 'ran' });
+    }
+    const infraFailed = infraFailures.length > 0;
 
     // ── Phase 2b (v1.18.2): the plugin's Python runtime deps — install only what is missing ──────
     // FOUNDRY_PYTHON names another interpreter (a venv's), and lets tests keep pip off the machine.
@@ -489,7 +525,7 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     const gitignoreRefused = Boolean(freshGitignorePlan && freshGitignorePlan.action === 'refused');
     // v1.18.2: a python dep that could not be installed leaves the plugin's scripts broken — exit 2
     // (attention needed; the row above names what is missing and why), like a refused gitignore.
-    return { exitCode: anyDrifted || gitignoreRefused || pythonDeps.verdict === 'failed' ? 2 : 0, output: lines.join('\n') };
+    return { exitCode: anyDrifted || gitignoreRefused || pythonDeps.verdict === 'failed' || infraFailed ? 2 : 0, output: lines.join('\n') };
   } catch (e) {
     if (e instanceof RefusalError) {
       print(`refused: ${e.message}`);

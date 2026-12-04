@@ -233,7 +233,7 @@ class TestRealizationVerdict:
         v = realization.derive_realization_verdict(
             _evidence(plan_empty=False, argocd_applicable=True, artifact_applicable=True))
         assert v["verdict"] == "NOT_LANDED" and v["classification"] == "PARTIAL_APPLY"
-        assert "id-rollback" in v["remediation"]
+        assert "rollback" in v["remediation"]
 
     def test_artifact_mismatch_stale(self):
         v = realization.derive_realization_verdict(
@@ -639,7 +639,7 @@ class TestIdApplyGate:
     # is present, and BOTH prompt-injection rules survive. Parsed by section, not a joined-text substring.
     def test_id_apply_skill_names_no_posture_and_keeps_both_injection_rules(self):
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                             "plugins", "foundry-infra", "skills", "id-apply", "SKILL.md")
+                             "plugins", "foundry-infra", "skills", "apply", "SKILL.md")
         with open(path, encoding="utf-8") as f:
             text = f.read()
         frontmatter, body = text.split("---", 2)[1:3]

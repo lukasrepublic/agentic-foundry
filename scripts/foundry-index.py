@@ -118,7 +118,7 @@ SDLC_STEPS = ["specify", "build", "verify", "release", "operate", "learn", "setu
 _SDLC_MAP = {
     "intake": "specify", "extract-spec": "specify", "spec-review": "specify", "audit": "specify",
     "research-first": "specify", "research-capture": "specify", "context": "specify",
-    "dispatch": "build", "command-deck": "build", "work-isolation": "build", "infra-sandboxed-apply": "build",
+    "dispatch": "build", "command-deck": "build", "work-isolation": "build", "sandboxed-apply": "build",
     "merge-when-green": "build", "revert": "build", "repos": "build", "fleet": "build",
     "dev-debug": "build", "dev-document": "build", "dev-plan-tests": "build", "dev-test": "build",
     "dev-review": "verify", "dev-verify": "verify", "dev-discover": "specify",

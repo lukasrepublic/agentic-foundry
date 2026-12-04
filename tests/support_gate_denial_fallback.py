@@ -56,7 +56,7 @@ CEREMONY_SKILLS = (
     "plugins/foundry-infra/skills/decommission-gate/SKILL.md",
     "skills/release/SKILL.md",
     "skills/upstream-submit/SKILL.md",
-    "plugins/foundry-infra/skills/id-apply/SKILL.md",
+    "plugins/foundry-infra/skills/apply/SKILL.md",
 )
 
 POINTER_PATH_LITERAL = "docs/harness-denial-fallback.md"

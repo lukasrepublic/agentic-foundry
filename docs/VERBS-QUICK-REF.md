@@ -67,25 +67,25 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 
 | Verb | What it produces |
 |---|---|
-| `/foundry-infra:id-discover` | Surveys existing infra so the delivery lane has real ground truth to start from |
-| `/foundry-infra:id-baseline` | Records the current infra state as the baseline a plan is diffed against |
-| `/foundry-infra:id-architect` | Drafts the target infra architecture a plan will implement |
-| `/foundry-infra:id-plan` | Produces the change plan an infra delivery will apply |
-| `/foundry-infra:id-simulate` | Dry-runs a plan against the target so its effect is known before it applies |
-| `/foundry-infra:id-impact` | Reports what a plan would change before anyone approves it |
-| `/foundry-infra:id-review` | Routes an infra plan through reviewer scrutiny before it applies |
-| `/foundry-infra:id-validate` | Checks a plan against policy and schema before it is allowed to apply |
-| `/foundry-infra:id-implement` | Writes the infra-as-code that carries out an approved plan |
-| `/foundry-infra:id-apply` | Applies an approved infra plan to the target environment |
-| `/foundry-infra:infra-sandboxed-apply` | Applies a plan inside a sandboxed target before touching anything real |
-| `/foundry-infra:id-verify` | Confirms an applied change matches what the plan said would happen |
-| `/foundry-infra:id-test` | Runs the infra-delivery lane's own test suite against a change |
-| `/foundry-infra:id-document` | Writes the record of what an infra delivery changed and why |
-| `/foundry-infra:id-promote` | Moves a verified infra change from one environment tier to the next |
-| `/foundry-infra:id-drift` | Detects where a live environment has drifted from its declared plan |
-| `/foundry-infra:id-sync` | Reconciles a drifted environment back to its declared plan |
-| `/foundry-infra:id-rollback` | Rolls an applied infra change back to its prior known-good state |
-| `/foundry-infra:id-import` | Brings existing, unmanaged infra under this lane's management |
+| `/foundry-infra:discover` | Surveys existing infra so the delivery lane has real ground truth to start from |
+| `/foundry-infra:baseline` | Records the current infra state as the baseline a plan is diffed against |
+| `/foundry-infra:architect` | Drafts the target infra architecture a plan will implement |
+| `/foundry-infra:plan` | Produces the change plan an infra delivery will apply |
+| `/foundry-infra:simulate` | Dry-runs a plan against the target so its effect is known before it applies |
+| `/foundry-infra:impact` | Reports what a plan would change before anyone approves it |
+| `/foundry-infra:review` | Routes an infra plan through reviewer scrutiny before it applies |
+| `/foundry-infra:validate` | Checks a plan against policy and schema before it is allowed to apply |
+| `/foundry-infra:implement` | Writes the infra-as-code that carries out an approved plan |
+| `/foundry-infra:apply` | Applies an approved infra plan to the target environment |
+| `/foundry-infra:sandboxed-apply` | Applies a plan inside a sandboxed target before touching anything real |
+| `/foundry-infra:verify` | Confirms an applied change matches what the plan said would happen |
+| `/foundry-infra:test` | Runs the infra-delivery lane's own test suite against a change |
+| `/foundry-infra:document` | Writes the record of what an infra delivery changed and why |
+| `/foundry-infra:promote` | Moves a verified infra change from one environment tier to the next |
+| `/foundry-infra:drift` | Detects where a live environment has drifted from its declared plan |
+| `/foundry-infra:sync` | Reconciles a drifted environment back to its declared plan |
+| `/foundry-infra:rollback` | Rolls an applied infra change back to its prior known-good state |
+| `/foundry-infra:import` | Brings existing, unmanaged infra under this lane's management |
 | `/foundry-infra:data-tier-cutover` | Walks a data-tier migration through a governed cutover sequence |
 | `/foundry-infra:decommission-gate` | Gates the teardown of infra that is no longer in use |
 | `/foundry-infra:dashboards-as-code` | Generates monitoring dashboards from the same declared plan as the infra |

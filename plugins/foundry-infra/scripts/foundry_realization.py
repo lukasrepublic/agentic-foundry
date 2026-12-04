@@ -23,13 +23,13 @@ happened — you can't un-merge); its consequence is a NAMED incident path (`fea
 a tracked state, the design's fix for the fail-open "merge already deployed, nobody checks" gap.
 
 PURE: `argocd_adjudicate` + `derive_realization_verdict` perform NO I/O, no network, no cluster call.
-`emit_realization_evidence` consumes already-read snapshots (the caller — `id-sync`/`id-verify` —
+`emit_realization_evidence` consumes already-read snapshots (the caller — `/foundry-infra:sync`/`/foundry-infra:verify` —
 owns the live reads); it derives `post_apply_plan_empty` via the BUILT `parse_actions_detail`.
 """
 import importlib.util
 import os
 
-# The id-rollback incident path every NOT_LANDED names (the design's "never silently dropped" fix).
+# The rollback incident path every NOT_LANDED names (the design's "never silently dropped" fix).
 _REMEDIATION = (
     "open the feat-foundry-id-rollback incident path: git revert -> reconcile -> re-verify landed"
 )
@@ -63,7 +63,7 @@ def argocd_adjudicate(*, sync_status, health_status):
 
     This atom DEFINES it (it is NOT imported from gitops-surfaces — that is a pre-merge git-diff plane,
     a different concern). It has NO `tier` (v2.6 deleted blast-from-adjudicator) and NO `diff`/`intended`
-    (post-merge has no git-diff). `id-sync`/`id-verify` (and `derive_realization_verdict`) CONSUME it.
+    (post-merge has no git-diff). `/foundry-infra:sync`/`/foundry-infra:verify` (and `derive_realization_verdict`) CONSUME it.
 
     Returns {"verdict": "GREEN"|"RED", "reason": str}.
     """
@@ -201,7 +201,7 @@ def derive_realization_verdict(evidence):
 
     Returns {"verdict": "LANDED"|"NOT_LANDED", "classification": str|None,
              "remediation": str|None, "reasons": [str, ...]}. Every NOT_LANDED carries a `remediation`
-    naming the id-rollback path; the verdict is an OBSERVATION + incident trigger, NOT a merge block.
+    naming the rollback path; the verdict is an OBSERVATION + incident trigger, NOT a merge block.
     """
     evidence = evidence or {}
     argocd = evidence.get("argocd") or {}
