@@ -7,7 +7,7 @@ each refusal to its recovery, in the order you'll meet them in the loop.
  where it failed          what refused              your move
  ──────────────           ────────────              ─────────
  spec-review     ──▶      Phase-0 pre-lint          fix the named defect, re-run (free)
- authorize       ──▶      a freeze floor            re-specify the contract, never relax the gate
+ ready check     ──▶      a Definition of Ready    re-specify the spec/contract, never relax the gate
  dispatch/PR     ──▶      spec-link CI job          add `Spec: <path>` to the PR body
  merge           ──▶      git-discipline hook       fix the red check; no bypass exists
  certify-local   ──▶      missing journeys/boot     write the journey / add the boot recipe
@@ -20,11 +20,11 @@ nothing to re-run. `OVERSIZE:` means decompose: the spec size ceiling (fourteen 
 thousand words) has no override flag, deliberately. `DANGLING-REFERENCE:` names the citation that doesn't resolve;
 fix the reference or remove the claim.
 
-## 2. `authorize` refused to freeze
+## 2. The Definition of Ready check says the spec is not Ready
 
 - **No review evidence** → run `/foundry:spec-review` first; its recorded row is the
   precondition and there is no routine skip.
-- **A freeze floor failed** → the output names it (empty `allowed_paths`, a checkpoint whose
+- **A Ready check failed** → the output names it (empty `allowed_paths`, a checkpoint whose
   locator can't bind, a bijection break between AC-IDs and checkpoints). The contract is
   under-specified: re-author it. **The gate is never the thing to relax.**
 

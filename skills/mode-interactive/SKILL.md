@@ -13,11 +13,11 @@ queue; the retro shows this beats the dispatch ceremony for most work.
 ## When to trigger
 
 - Default for a single atom / small change. "implement `<atom>` interactively", "/foundry:mode-interactive".
-- Use `mode-autonomous` instead only for scale fan-out over an authorized release.
+- Use `mode-autonomous` instead only for scale fan-out over a Ready release.
 
 ## Procedure
 
-1. Confirm the atom is AUTHORIZED (`/foundry:authorize` first if not).
+1. Confirm the atom is Ready (`foundry_authz.is_ready`); if not, finish spec-review and commit the spec first.
 2. Implement inline against the frozen `acceptance-contract.yaml` (do not weaken checkpoints).
 3. Run the live-seam walk (real boot + Chrome MCP / real seam) against each frozen checkpoint locator.
    - **Fast lane for breadth (page-context fetch + SSE tail).** For *many* cases against the
@@ -38,7 +38,7 @@ queue; the retro shows this beats the dispatch ceremony for most work.
 `mode-interactive` and `mode-autonomous` differ ONLY at the two ends — **who paces the
 loop** (operator vs `/loop`) and **who reviews before the merge** (operator diff-review vs
 a fresh-context pr-reviewer pass — advisory, never the merge approval; the floor's green
-checks admit either way). The middle (authorized-spec → implement → certification →
+checks admit either way). The middle (Ready spec → implement → certification →
 the merge floor) is identical and invariant in both.
 
 ## Anti-patterns

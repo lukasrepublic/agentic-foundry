@@ -76,4 +76,4 @@ stay separate operations so `--lock` never silently re-points an adopter's exist
 - **Re-locking to make a RED go away without checking the drift is trusted** — `--relock` adopts whatever
   `packs/` now holds; only run it when the advance is one you expect (a plugin update / profile bump).
 - **Treating it as a floor** — the stack-profile lock is a *mistake-catcher* (unpinned/typo'd/drifted/
-  core-incompatible profile), not a gate. The enforcing floors (front-authorization, the merge floor — branch protection + CI) are elsewhere; this is the convenience re-lock for a trusted profile-version advance.
+  core-incompatible profile), not a gate. The enforcing floors (Definition of Ready, the merge floor — branch protection + CI) are elsewhere; this is the convenience re-lock for a trusted profile-version advance.

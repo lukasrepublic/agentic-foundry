@@ -1,9 +1,9 @@
 ---
 name: spec-review
-description: 'Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — THE DEFAULT review verb before front-authorization, the multi-pass deep audit is opt-in only (measured: multi-pass runs do not converge, and paying findings land in rounds 1-2). Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 BINDING size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out THREE fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3, the operators merge of the spec to the workspace main, IS the authorization. workflows/spec-audit.js (the multi-pass engine) stays dormant-invocable for an exceptional deep audit — it is NEVER the default path. Trigger when a spec is drafted/refined and needs review before authorization.'
+description: 'Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — THE DEFAULT review verb before Definition of Ready, the multi-pass deep audit is opt-in only (measured: multi-pass runs do not converge, and paying findings land in rounds 1-2). Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 BINDING size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out THREE fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3, the operators merge of the spec to the workspace main, IS the authorization. workflows/spec-audit.js (the multi-pass engine) stays dormant-invocable for an exceptional deep audit — it is NEVER the default path. Trigger when a spec is drafted/refined and needs review before authorization.'
 ---
 
-# /foundry:spec-review — the single-pass review (THE default before authorization)
+# /foundry:spec-review — the single-pass review (THE default before Ready)
 
 The single-pass review realigns the review step to the industry-consensus shape (Spec-Kit/Kiro).
 The prior multi-pass remediate-between-passes engine
@@ -23,9 +23,8 @@ section it enforces (§12 the size ceiling, §13 EARS/AC quality, §14 prior art
 ## When to trigger
 
 - A spec is drafted or refined (via `/foundry:intake` or a direct edit) and needs review before
-  `/foundry:authorize` (for a code atom) or before merging to the workspace `main` (front-
-  authorization, CONSTITUTION.md §I.1).
-- "/foundry:spec-review `<spec>`", "review this spec", "is this spec ready to authorize".
+  committing the spec as Ready (for a code atom) or before merging to the workspace `main` (Definition of Ready, CONSTITUTION.md §I.1).
+- "/foundry:spec-review `<spec>`", "review this spec", "is this spec Ready".
 - **Default ON** for any non-`trivial`-tier atom.
 
 ### The `trivial` tier (feat-foundry-ceremony-tiering, AC-CTR-13)
@@ -61,7 +60,7 @@ generalized from the retired engine's G-2/G-3/G-4 preconditions).
      `gate_reference_closure(spec_path, project_dir=...)` (`scripts/foundry_audit_preconditions.py`,
      the retired engine's G-4 gate, kept as a cheap deterministic lint).
      Every `[[feat-slug]]` / `its authorizing spec` / bare `AC-<PREFIX>-<N>` reference in the spec's
-     normative region must resolve to a live, non-superseded corpus atom (authorized if the
+     normative region must resolve to a live, non-superseded corpus atom (Ready if the
      reference is load-bearing) — a dangling reference FAILS, naming it.
 
    `foundry-spec-lint.py` exits 0 (`OK`, both checks clean) or 1 (prints each finding to stderr,
@@ -82,7 +81,7 @@ generalized from the retired engine's G-2/G-3/G-4 preconditions).
    ```
    Do this **before Phase 1 dispatches for any atom of that release** — the sweep is cheap
    (stdlib-only, always a fresh walk), and running it every time a release atom reaches Phase 0 is
-   how "before any of them is authorized" (AC-CTR-1) holds without extra bookkeeping of which atom
+   how "before any of them is Ready" (AC-CTR-1) holds without extra bookkeeping of which atom
    went first. Parse the single JSON document on stdout:
    - `counts.broken == 0` (exit `0`) → continue to Phase 1 as normal — the release corpus is
      coherent as far as this sweep can tell.
@@ -96,8 +95,8 @@ generalized from the retired engine's G-2/G-3/G-4 preconditions).
      `target` did not resolve** (`resolved: null` — the broken citation is itself the trace of the
      drift; do not require it to resolve to name the other side). Emit **one Block per finding,
      naming BOTH owning atoms' spec paths** (never only the citing side) — this is "a contradiction
-     between two atoms Blocks authorization naming both owners," not a one-sided broken-link note.
-     **Authorization of EITHER named atom stays refused until that Block is cleared** (a corrected
+     between two atoms Blocks Ready naming both owners," not a one-sided broken-link note.
+     **Ready state of EITHER named atom stays refused until that Block is cleared** (a corrected
      citation, or a reconciled claim recorded in both specs) — refuse Phase 0 for both until then.
    - `provenance.source == "error"` (exit `2`) is an **operational failure** (missing or
      mis-resolved corpus root, or the walk found zero nodes) — REFUSE Phase 0 the same as any
@@ -205,9 +204,9 @@ questions quoting the same defect pay for the same fix twice if you triage them 
   well-formed refutation (a concrete reason the finding does not hold) demotes it, and only that
   one finding.
 
-## Phase 3 — record the review evidence, then operator merge = authorization
+## Phase 3 — record the review evidence, then commit = Ready
 
-**Record the review, content-bound to the spec (before authorize, not instead of it).** A
+**Record the review, content-bound to the spec (before the spec is committed as Ready).** A
 single-pass review is now the NORMAL case, not an exception — so it earns its own evidence row,
 the same way the retired engine's audits did, rather than routing through the operator-exception
 skip token every time. Run:
@@ -228,16 +227,14 @@ record `plateau-clean`; escalate to the operator instead, per the Anti-patterns 
 **This row is what `foundry_audit_ledger.find_audit` reads** — it matches on `spec_sha256` +
 `rounds >= 1` + a verdict in the explicit PASS allowlist (`converged`, `plateau-clean`,
 `plateau-security`, `plateau`; audit-ledger-allowlist), which a `plateau-clean` row satisfies with no
-special-casing. Since v1.11.0 the row is **informational** to `/foundry:authorize`
-(authorize-drops-audit-precondition): authorize prints `§8 audit: recorded (verdict=…) —
-informational` when a row exists and proceeds either way; `--skip-audit-reason` is a deprecated no-op.
+special-casing. The row is **informational** to the Definition of Ready check; it proceeds either way.
 Record the row regardless — it is the audit's own evidence trail.
 
-**Then the operator merge.** The operator reviews the consolidated findings + the revised spec
-diff, and **merging the spec to the workspace `main` IS the front-authorization** (CONSTITUTION.md
+**Then commit.** The operator reviews the consolidated findings + the revised spec
+diff, and **a spec that passes spec-review and is committed IS Ready** (CONSTITUTION.md
 §I.1 — "approval is the spec merged to the workspace main; git history is the ledger"). For a code
-atom that also carries a sibling `acceptance-contract.yaml`, `/foundry:authorize` still performs
-the mechanical freeze (spec + contract hash binding), now finding the row recorded above.
+atom that also carries a sibling `acceptance-contract.yaml`, `foundry_authz.is_ready` checks the contract's
+testable ACs and `done_when` (no hash freeze, no signature).
 
 ## Anti-patterns
 
@@ -271,4 +268,4 @@ the mechanical freeze (spec + contract hash binding), now finding the row record
 - In: `<spec>` (+ its sibling `acceptance-contract.yaml` if present).
 - Out: a Phase-0 pass/REFUSE, the three (or four, security-flagged) Phase-1 findings sets
   (categorized Block/Risk/Nit per `spec-reviewer`'s convention), the Phase-2 revised spec, and the
-  Phase-3 authorization (the merge itself).
+  Phase-3 Ready state (the spec committed).

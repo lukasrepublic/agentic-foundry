@@ -1,6 +1,6 @@
 ---
 name: intake
-description: The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + front-authorization. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
+description: The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + Definition of Ready. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
 ---
 
 # /foundry:intake
@@ -8,7 +8,7 @@ description: The front door (/foundry:intake, phase 0 of the pipeline). Ingest a
 Phase 0 — the front of the pipeline. Turns fuzzy inputs into a routed atom: a **charter**
 (the default lane) or a deterministic atomic **spec** (the factory lane, reserved for the
 security set — see "Lane routing" below). The factory-lane pipeline is CLOSED: `intake →
-spec-review (the single-pass review default) → authorize → release-shape → implement →
+spec-review (the single-pass review default) → commit (Ready) → release-shape → implement →
 certification run → the merge floor → closeout → deploy-observe`. (`/foundry:audit`'s
 multi-pass engine stays dormant-invocable for an exceptional deep audit — see
 `skills/audit/SKILL.md` — it is never the default step here.) The charter lane skips
@@ -67,7 +67,7 @@ downstream pipeline.
 6. **Hand off** — charter lane → the noninteractive build (isolated worktree → PR → CI green
    + fresh-context review → operator merge, per `skills/mode/SKILL.md`). Factory lane →
    `/foundry:spec-review` (the default single-pass review — see `skills/spec-review/SKILL.md`)
-   → contract-author → `/foundry:authorize`. Intake never authorizes, reviews, or implements;
+   → contract-author → commit the Ready spec (Definition of Ready). Intake never reviews or implements;
    it produces the charter or the spec.
 7. **Create the release's integration branch — the LAST step, and ONLY when this intake is
    opening a brand-new release** (branch-and-worktree-discipline, AC-BWD-4, v1.16.0; a no-op for
@@ -87,9 +87,9 @@ warrants ceremony before the fact). Foundry's two lanes implement that split:
 - **Charter lane — the default.** A one-page charter (`context/charter-template.md`), no
   frozen acceptance-contract, no §8 audit precondition. This is the lane for ordinary product
   work: it is cheap to redo, reviewed live in the PR, and the operator's merge is the
-  authorization.
+  go-ahead.
 - **Factory lane — reserved for the security set.** Route to the full spec + frozen
-  acceptance-contract + `/foundry:authorize` + mandatory review when, and only when, the atom
+  acceptance-contract + the Definition of Ready (`ready`) + mandatory review when, and only when, the atom
   is `security: true`, OR its scope names one of: **auth**, **secrets**, **custody**, a
   **production mutation**, or a **cross-repo pin**, OR its acceptance-contract's
   `mandatory_review` field names a security review. Any one of these routes to the factory
@@ -131,11 +131,8 @@ CONSTITUTION.md §III names as the checked standard:
   written to **wave-1 depth** — the depth needed to build wave 1, not the depth needed to
   survive review (CONSTITUTION §12; `.foundry/decisions/2026-09-18-spec-is-a-living-document.md`).
 - **`## Amendments`** — a required non-normative section (the spec is a living document,
-  adjusted during implementation when reality requires it, without re-entering the front gate —
-  except an amendment that widens scope (allowed_paths/denied_paths, requires_capabilities,
-  identifier tokens in checkpoints) or touches a security-surface atom (mandatory_review names
-  security), which re-enters `/foundry:authorize`). intake emits it **empty** — header row only,
-  no amendment recorded yet; the `amend` verb is what fills it later.
+  adjusted during implementation when reality requires it, before release. After release the spec is a frozen record and a later change gets a new spec
+  (the `amend` verb is retired). intake emits it **empty** — header row only.
 
 ## Discovery-interview discipline
 
@@ -319,14 +316,14 @@ python3 scripts/foundry_intake_grounding.py --project-dir <code-repo-root> \
 
 (equivalently, import `foundry_intake_grounding.intake_schema_defects(declared_artifacts,
 project_dir)` directly). Each declared artifact is `{kind, classification, identifier}` — the exact
-shape the authorize-time `system_grounding` block later freezes, so the intake *prevent* verdict and
-the authorize *freeze* verdict are the same function of the same snapshot.
+shape the Definition of Ready grounding check reads, so the intake *prevent* verdict and
+the Ready verdict are the same function of the same snapshot.
 
 **A returned defect BLOCKS the hand-off to `/foundry:spec-review`.** Treat any non-empty
 `intake_schema_defects(...)` result as a blocking finding: do not proceed to step 5 (hand off to
 `/foundry:spec-review`) until the author resolves every returned defect (re-ground the declaration to
 `alter`/`exists`, or correct the identifier). This is the *prevent* half of the reality-grounding
-gate — the review pipeline's `reality-divergence` HALT and the authorize-time freeze remain the load-bearing
+gate — the review pipeline's `reality-divergence` HALT and the Definition of Ready grounding check remain the load-bearing
 downstream floors; this check is not itself a new enforcement floor, it just makes the author less
 likely to hand them a stale spec.
 
@@ -354,4 +351,4 @@ no schema source wired.
 - **Inventing requirements** instead of asking via `AskUserQuestion`.
 - **Authoring a non-atomic spec** (multiple capabilities in one) — split it.
 - **Skipping design-asset load** for a UI spec (builds blind → off-design,).
-- **Authorizing/implementing in intake** — that's the downstream gates.
+- **Implementing in intake** — that's the downstream gates.

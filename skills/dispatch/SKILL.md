@@ -293,7 +293,7 @@ harness version with the new number.
   minimal `target_repo` manifest is REQUIRED for multi-repo — that is not the bespoke queue.)
 - **Driving a MULTI-REPO wave through `release-wave.js`** (the `Workflow` sandbox can't write
   the manifest) — dispatch per-atom from the main loop instead.
-- **Dispatching an un-authorized atom.** Front-authorization is unconditional.
+- **Dispatching an atom that is not Ready.** Definition of Ready is unconditional.
 - **Spawning a writing subagent from a plain operator session** (hook-block) — do the work inline there.
 - **Reaching for the retired process-spawn fallback.** It was removed;
   native `Agent`/`Workflow` is the only path (AC-DNW-1/-2).

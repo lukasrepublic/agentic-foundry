@@ -1,6 +1,6 @@
 ---
 name: upstream-submit
-description: 'Submit a triaged learning UPSTREAM to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh ISSUE. The ER is a REQUEST (a new /foundry:intake source), never a contribution to foundry main, so front-authorization is preserved. Trigger when a distilled learning would benefit EVERY adopter, not just this product.'
+description: 'Submit a triaged learning UPSTREAM to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh ISSUE. The ER is a REQUEST (a new /foundry:intake source), never a contribution to foundry main, so Definition of Ready is preserved. Trigger when a distilled learning would benefit EVERY adopter, not just this product.'
 ---
 
 # /foundry:upstream-submit
@@ -82,7 +82,7 @@ Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` n
    invocation the verb makes, including the read-only label probe above — it is a `gh` call like
    any other, and it always runs AFTER the leak scan, never before.
 5. **That's it on the adopter side.** The maintainer triages the issue and, if accepted, runs it
-   through `/foundry:intake → audit → authorize → build` — the ER is just a new intake source.
+   through `/foundry:intake → spec-review → commit the Ready spec → build` — the ER is just a new intake source.
    You'll see it land in a foundry version bump (the CHANGELOG entry cites its `ER #<n>`
    marker); check `claude plugin list` against the marketplace tag, then
    `claude plugin update <plugin>@<marketplace>` (the id must be marketplace-qualified — a bare plugin
@@ -108,7 +108,7 @@ Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` n
   Generify + eyes-on are the other two layers; a novel proprietary noun you never declared can
   still slip through a bare scan.
 - **Trying to PR into foundry `main`** — the channel is an *issue* by design. A direct
-  contribution-to-`main` would bypass front-authorization; acceptance is a maintainer-gated
+  contribution-to-`main` would bypass Definition of Ready; acceptance is a maintainer-gated
   factory run.
 - **Reinventing a native primitive (b) or an L1 substrate (c)** instead of requesting guidance.
 - **On a harness denial** of the `gh issue create` invocation, see `docs/harness-denial-fallback.md` and STOP: hand back the exact denied command; never retry it, and never route around it with a different `gh` identity.

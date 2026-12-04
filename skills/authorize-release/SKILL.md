@@ -12,6 +12,3 @@ What to do instead:
 3. Commit the spec. A committed, Ready spec is the gate.
 
 After release, code and tests are the source of truth. A shipped spec is a frozen historical record. A later change gets a new spec.
-
-<!-- Kept until the docs wave prunes docs/harness-denial-fallback.md and the gate-denial-fallback test enumeration (three-way set check): -->
-- **On a harness denial** (e.g. the classifier blocks a command), see `docs/harness-denial-fallback.md` and STOP: hand the operator the exact denied invocation; never retry it or route around the classifier.

@@ -12,7 +12,7 @@ terms, a [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`) waiting for a 
 | `changes/<name>/tasks.md` | the dispatch loop | tasks become the implementation plan of a dispatched atom |
 | `specs/` (current behavior) | extracted baseline specs | run `/foundry:extract-spec` per capability as work touches it — same delta philosophy |
 | archive-on-merge | git history + the frozen contract | approval is the spec merged to the workspace main; the ledger is git |
-| — (no equivalent) | `acceptance-contract.yaml` + authorization | the new artifacts: observable checkpoints, operator-signed freeze |
+| — (no equivalent) | `acceptance-contract.yaml` + Definition of Ready | the new artifacts: observable checkpoints, a Ready check |
 
 ## Steps
 
@@ -23,7 +23,7 @@ terms, a [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`) waiting for a 
    proposal; it gains AC-IDs, the normative region, and a drafted acceptance contract.
 3. **Add the observable checkpoints** — the one new discipline (see the same step in
    [migrate-from-spec-kit.md](migrate-from-spec-kit.md); it's identical here).
-4. **Standard loop from there**: spec-review → authorize → dispatch → certify-local →
+4. **Standard loop from there**: spec-review → commit (Ready) → dispatch → certify-local →
    sign-off.
 
 ## What you gain over archive-on-merge

@@ -32,7 +32,7 @@ It therefore does **NOT depend on any coverage-delta attributability guard** —
 *attributable change* (`base.coverage < candidate.coverage`) at the retired merge-gate machinery and
 was **structurally unsatisfiable for brownfield adoption** anyway: the IaC already exists, so
 `base.coverage == candidate.coverage`. Adoption records a *drift-free report + observation*, not a
-machine-computed verdict. The both-modes floor is unchanged: front-authorization, **the merge floor**
+machine-computed verdict. The both-modes floor is unchanged: Definition of Ready, **the merge floor**
 (the adopter's branch protection + CI checks — see `docs/merge-floor.md`) **remains the merge
 authority**, security review, and typed contracts. Running `id-baseline` makes the operator confident
 an adopted IaC repo equals reality — it is craft guidance **FOR** the trusted operator, not a defense

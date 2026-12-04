@@ -9,7 +9,7 @@ What you'll produce, artifact by artifact:
 ```
  you type                      what appears in your repo
  ────────                      ─────────────────────────
- /foundry:init            ──▶  .claude/foundry-operators.json   (who may authorize)
+ /foundry:init            ──▶  .claude/foundry-operators.json   (who the operators are)
                                .claude/foundry-project.json     (project config)
 
  /foundry:intake "…"      ──▶  specs/features/<product>/<domain>/<cap>/
@@ -18,8 +18,8 @@ What you'll produce, artifact by artifact:
 
  /foundry:spec-review     ──▶  review recorded, content-bound to the spec's hash
 
- /foundry:authorize       ──▶  acceptance-contract.yaml gains a frozen, signed
-                                 `authorized:` block             (the point of no drift)
+ git commit               ──▶  the reviewed spec is committed: it is Ready
+                                 (Definition of Ready; no signing step)
 
  /foundry:dispatch        ──▶  an isolated worktree → a PR → YOUR checks decide the merge
 
@@ -166,15 +166,16 @@ Deterministic pre-lints first (size ceiling, reference closure — zero tokens),
 fresh-context reviewer questions (prior-art; steel-man + adversarial; per-AC rubric), one
 remediation round, and the review is recorded content-bound to the spec's hash.
 
-## 3. Authorize (the front gate)
+## 3. Ready (the front gate)
 
 ```
-/foundry:authorize specs/features/app/export/csv/feat-export-csv.md
+git add specs/features/app/export/csv/ && git commit -m "spec: export csv"
 ```
 
-You see every checkpoint; you confirm; the spec + contract hashes are frozen and signed with
-your operator id. **An unauthorized spec cannot reach `main` through the factory — there is
-no skip.** (Authorization is yours; the tool only does the freezing.)
+A spec is **Ready** when it passes the Definition of Ready (spec-review done, testable ACs
+covered by checkpoints, `done_when` well-formed) and its current content is committed.
+**Implementation starts only from a Ready spec — there is no skip.** There is no signing step
+(retired in 1.20.0). After release, the code and tests are the source of truth.
 
 ## 4. Build
 
@@ -211,7 +212,7 @@ automation's job ends at making problems visible; the judgment is yours.
 
 ---
 
-**The whole loop:** `intake → spec-review → authorize → dispatch → floor → certify-local →
+**The whole loop:** `intake → spec-review → commit (Ready) → dispatch → floor → certify-local →
 accept`. Six verbs plus your own CI. Everything else in the catalog is optional — see
 [docs/VERBS-QUICK-REF.md](VERBS-QUICK-REF.md) for the full list.
 
