@@ -150,27 +150,6 @@ def _base_commit():
     return None
 
 
-def test_moved_skill_content_unchanged_except_namespace_edits():
-    """Atom-scoped: compares against the merge base. After the atom lands, the old path holds the stub and
-    the comparison has nothing to check (the stub-removal follow-up deletes this test)."""
-    base = _base_commit()
-    if base is None:
-        pytest.skip("no merge base with the integration branch or origin/main in this checkout")
-    checked = 0
-    for name in MOVED_SKILLS:
-        rc, old = _git("show", f"{base}:skills/{name}/SKILL.md")
-        if rc != 0 or "has moved" in old[:400] and old.count("\n") < 20:
-            continue
-        with open(os.path.join(INFRA, "skills", name, "SKILL.md"), encoding="utf-8") as f:
-            new = f.read()
-        assert new.strip() == _namespace_edit(old).strip(), f"{name}: content changed beyond the namespace edit"
-        checked += 1
-    if checked == 0:
-        pytest.skip("atom already merged into the merge base; nothing to compare")
-
-
-# ---------------------------------------------------------------------------------- AC-FIS-4
-
 def test_infra_scripts_moved_and_floor_rows_repointed():
     for n in MOVED_SCRIPTS:
         assert os.path.isfile(os.path.join(INFRA, "scripts", n)), n
