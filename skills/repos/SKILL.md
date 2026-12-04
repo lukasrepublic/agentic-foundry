@@ -50,7 +50,7 @@ operator's move (or the child repo's own loop), never this control plane's.
   with only https/ssh/file admitted, submodule recursion off. A cloned or fetched-into checkout's
   own hostile `.git/config` cannot direct or execute anything at one of **those** invocations.
   **Stated residual:** `foreach` children run with the ambient environment minus only `GIT_DIR`
-  and `GIT_WORK_TREE` (per AC-WRV-5 as authorized) and receive **no** `-c` hardening at all — if
+  and `GIT_WORK_TREE` (per AC-WRV-5 as specified) and receive **no** `-c` hardening at all — if
   the child command you pass to `foreach` is itself `git` (e.g. `foreach -- git status`), a
   governed checkout's own `.git/config` (`core.fsmonitor`, `core.pager`, and anything else it
   sets) **can** direct that child. Approving `foreach -- git status` at the ask tier means trusting

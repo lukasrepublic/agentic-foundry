@@ -1,6 +1,6 @@
 ---
 name: release
-description: The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from authorized (recompute-match) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
+description: The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
 ---
 
 # /foundry:release
@@ -46,7 +46,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_release.py" ...   # (driven via t
   atom set + `depends_on` graph), else load + **validate** + show the existing manifest. Fail-closed on a
   malformed manifest (missing field, bad `state`, empty atoms, duplicate atom id, dangling `depends_on`, or a
   **dependency cycle**). Shows the topological atom order.
-- **`status <id>`** — show the release state + per-atom evidence (`authorized` / `merged-on-main`) so the
+- **`status <id>`** — show the release state + per-atom evidence (`authorized` — the field name is kept; it means Ready — / `merged-on-main`) so the
   operator sees exactly what closure would re-derive.
 - **`plan <id>`** — `backlog → planned`: re-derives that the graph is acyclic + every atom's spec + contract
   exist.
@@ -60,7 +60,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_release.py" ...   # (driven via t
   `close` already uses (Ready check, merged-on-main contract-sha history match),
   plus supersession-as-state, the process-spawn dispatch-claim surface, and the dependency-gated
   `runnable` flag. `state` is exactly one of `{superseded, merged, dispatched, unauthorized,
-  runnable, blocked, UNKNOWN}` — an unresolvable derivation input (missing target repo, unreadable
+  runnable, blocked, UNKNOWN}` (`unauthorized` is a kept name; it means not Ready) — an unresolvable derivation input (missing target repo, unreadable
   contract, a git failure) reports `UNKNOWN` with the failing probe in `probe_error`, dominating
   every other bucket. `--summary` emits a compact <=2KB YAML digest (release pointer + all seven
   per-state counts + the next runnable atoms in manifest-DAG order); `--strict` exits non-zero if

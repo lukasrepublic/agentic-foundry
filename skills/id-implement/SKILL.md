@@ -46,8 +46,8 @@ The authored IaC is the realization of the **frozen intended-change manifest** �
 checkpoint's operator-frozen **`intended`** set (`{resource, action, attr?}`) in the
 acceptance-contract — and **stays in sync** with
 it. An edit that would realize an action **NOT in the frozen `intended` set** (an unfrozen
-add/change/replace/destroy) is **out of contract** and must be **re-authored or re-authorized**,
-never silently shipped (widening the `intended` set is a re-authorization, per the contract-intended
+add/change/replace/destroy) is **out of contract** and must be **re-authored** as a revised Ready spec and contract,
+never silently shipped (widening the `intended` set needs a revised Ready contract, per the contract-intended
 atom). This keeps the implementer from self-certifying: the bound is the frozen contract, and the
 downstream read-only `id-plan` plan is what lets a human attribute the change (no live component
 computes a `plan ≡ intended` verdict today — see the honest disclosure above).

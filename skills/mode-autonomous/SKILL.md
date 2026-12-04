@@ -1,6 +1,6 @@
 ---
 name: mode-autonomous
-description: The autonomous implementation driver (/foundry:mode-autonomous). WRAP composing the native /loop (outer session cadence) + the foundry-release-wave Workflow (per-wave fan-out) + the native merge floor (ci.yml + btb-gates). Replaces impl-wizard's impl-progress.yaml wave-state with the Workflow journal + native scheduling. Trigger to drive an authorized release's atoms toward merge (the auto-merge grant was RESTORED 2026-08-13 by operator decision, bounded by the git-discipline hook's checks-green clause — --admin stays blocked outright and a plain merge needs every check passing). NOT /foundry:command-deck, which is the PROGRAMME-level clock — a recurring watcher armed over one release that re-measures, dispatches and reports once per tick; reach for this one when you are driving an already-authorized release's atoms through implementation right now, and for the command deck when you want a programme watched unattended.
+description: The autonomous implementation driver (/foundry:mode-autonomous). WRAP composing the native /loop (outer session cadence) + the foundry-release-wave Workflow (per-wave fan-out) + the native merge floor (ci.yml + btb-gates). Replaces impl-wizard's impl-progress.yaml wave-state with the Workflow journal + native scheduling. Trigger to drive a release's Ready atoms toward merge (the auto-merge grant was RESTORED 2026-08-13 by operator decision, bounded by the git-discipline hook's checks-green clause — --admin stays blocked outright and a plain merge needs every check passing). NOT /foundry:command-deck, which is the PROGRAMME-level clock — a recurring watcher armed over one release that re-measures, dispatches and reports once per tick; reach for this one when you are driving a release's Ready atoms through implementation right now, and for the command deck when you want a programme watched unattended.
 ---
 
 # /foundry:mode-autonomous
@@ -303,9 +303,10 @@ at every question fork (an AskUserQuestion the driver would otherwise raise) the
 
    This parking rule is **instruction-level defense-in-depth, not the invariant carrier**: the
    actual invariant is held by the deterministic downstream floors — an auto-answered
-   authorization-adjacent fork CANNOT effect authorization or a merge, because the merge path
-   requires the operator ceremony and the self-authorization classifier blocks agent self-authorization
-   regardless of what a driver answers. This section grants no authority; it only decides which
+   authorization-adjacent fork CANNOT effect a merge, because the merge path
+   requires the merge floor (required checks + branch protection) and the git-discipline hook blocks a
+   merge whose checks report fail or pending (the affirmative-success rule, `may_land`, closes the
+   all-skipped gap), regardless of what a driver answers. This section grants no authority; it only decides which
    *advisory* forks proceed without stopping the loop.
 3. **For a genuine two-way-door fork** (none of the carve-outs above apply): choose the
    recommended option (else the most-reversible option), record the auto-answer (AC-AFP-4):
@@ -335,5 +336,5 @@ directly; see `skills/mode/SKILL.md`).
 - **Hand-rolling the per-wave iteration** — it's the `Workflow` tool.
 - **Auto-answering a security-flagged, authorization-adjacent, or ambiguous fork.** The carve-out
   is closed and fail-closed — never widen it, never treat an unclassifiable fork as reversible.
-- **Treating the auto-answer as authorization.** It is advisory only; the operator ceremony +
-  the self-authorization classifier are the only invariant carriers.
+- **Treating the auto-answer as approval.** It is advisory only; the merge floor, the
+  git-discipline hook and the `may_land` affirmative-success rule are the invariant carriers.

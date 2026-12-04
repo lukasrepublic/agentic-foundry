@@ -56,9 +56,9 @@ registry whose entries are missing every field but the key still passes.
 
 3. **Remediate — the OPERATOR edits, not the agent.** Drift is a report, and remediation is a human step.
    **An agent running this skill MUST NOT edit `.claude/foundry-operators.json`**: key membership under
-   `operators` is sufficient for `resolve_operator`, so writing that file mints an authorizer, which is exactly
+   `operators` is sufficient for `resolve_operator`, so writing that file mints an operator identity, which is exactly
    why the tool structurally refuses to. Report the drift and let the operator edit it. (For
-   `.claude/foundry-project.json` — no authorization role — an agent edit is ordinary work, at the operator's
+   `.claude/foundry-project.json` — no operator-identity role — an agent edit is ordinary work, at the operator's
    request.) Then either fix the drift or `adopt` to bless it. Commit
    `.claude/foundry-config-baseline.json` — it is shared team state, like the config it tracks.
 
@@ -71,7 +71,7 @@ registry whose entries are missing every field but the key still passes.
 
 - **It never writes either managed config file.** No verb, no flag. That is the atom's shape, not a policy
   setting: `resolve_operator` treats key membership in `operators` as sufficient, so any automated write into
-  the registry would be a write primitive into the authorization substrate. There is no such path here.
+  the registry would be a write primitive into the operator registry. There is no such path here.
 - **It cannot tell you a value is *stale***, only that *you* changed it. Staleness would need a canonical
   shipped default document, which the plugin does not have (`/foundry:init` is an agent-driven skill, and
   `foundry-project.json` is inherently project-specific). Deferred, deliberately.

@@ -83,8 +83,8 @@ the plan, or flips a gate.
 
 5. **Write the rollback note — sourced from the realization-frame `id-rollback` incident path.** The
    **rollback note** describes how to roll the change back: the **realization-frame incident path**
-   (**`id-rollback`** its authorizing spec) — the **`git revert`** the offending commit
-   (restoring the prior **authorized** IaC — the reused prior authorization, still merge-floor-gated)
+   (**`id-rollback`**) — the **`git revert`** the offending commit
+   (restoring the prior **merged** IaC — the reused prior Ready spec and contract, still merge-floor-gated)
    → drive the **idempotent reconcile** toward the reverted IaC → **verify-landed** (confirm reality
    matches the reverted IaC). The **rollback note is sourced from `id-rollback`** (the realization-frame
    revert path), **NOT** from the `infra_binding.apply` mutation slot — the forward apply command is

@@ -13,7 +13,7 @@ description: 'DORMANT-INVOCABLE, non-default deep audit (/foundry:audit) via the
 > findings rather than resolving them. It is kept **dormant-invocable** — the operator may still run
 > `/foundry:audit <spec>` directly for an **exceptional deep audit** (a genuinely contested atom
 > where the operator wants the full five-phase sweep) — but it is **never** triggered automatically,
-> never the mandatory gate before authorization, and never the assumed step in a normal atom's
+> never the mandatory gate before the Definition of Ready, and never the assumed step in a normal atom's
 > pipeline. `workflows/spec-audit.js` itself is unmodified (denied path — it stays byte-identical,
 > available for this dormant invocation).
 
@@ -55,7 +55,7 @@ not the code"**: it is forbidden from grading implementation behavior, runtime o
 "displays/works correctly" — runtime proof belongs to the merge floor's CI checks + certification, and crossing the boundary would duplicate the
 gate. Findings ride a distinct **`requirement-quality`** `class` whose `location` names the AC-ID it concerns
 (traceability). The class is **advisory — it NEVER gates the convergence predicate and adds no merge
-authority**; it sharpens the spec pre-authorize. (Contrast the `category-error` class, which DOES dominate.)
+authority**; it sharpens the spec before it is Ready. (Contrast the `category-error` class, which DOES dominate.)
 
 ## Risk tiers (T0–T3) — proportionate ceremony, hard caps (feat-foundry-audit-tier-caps)
 
@@ -147,7 +147,9 @@ un-anchored (rejected/un-applied) reviser output.
 - **Fail-safe blast-radius escalation** over BOTH critic findings AND the reviser diff (ambiguous ⇒
   escalate) → a **security/auth/secrets/supply-chain** finding or edit halts at **`NEEDS-OPERATOR`**.
 - **Draft-only precondition** — the engine reads the **sibling `acceptance-contract.yaml`** trailer and
-  REFUSES to auto-remediate a Ready atom (Definition of Ready floor preserved).
+  REFUSES to auto-remediate a spec whose contract carries a legacy authorized trailer or block.
+  Since 1.20.0 a Ready or shipped spec carries no trailer, so this guard does NOT protect it: the
+  operator's review of the diff before commit is the protection.
 
 Ledger status ∈ `{open, pending-fix, fixed-verified, accepted-residual}`, threaded across phases + passes.
 
@@ -202,10 +204,10 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
   `--release <id>` when auditing inside a release wave; omit it and release-dropped never fires
   (vacuously live). A `completed` release's manifest never kills a subject even if absent from it.
   **No bypass** — fix the spec (drop `status: superseded`, or restore release membership).
-- **G-4 reference closure (AC-APC-3).** Every `[[feat-slug]]` / `its authorizing spec` / bare
+- **G-4 reference closure (AC-APC-3).** Every `[[feat-slug]]` / `[Atom: <id>]` / bare
   (non-bold, non-self) `AC-<PREFIX>-<N>` reference in the subject's `<!-- normative -->` region
-  must resolve to a live, authorized corpus atom -> else the binder **REFUSES**, naming every
-  dangling reference (nonexistent / superseded / unauthorized-and-required). **No bypass** — fix
+  must resolve to a live, Ready corpus atom -> else the binder **REFUSES**, naming every
+  dangling reference (nonexistent / superseded / not-Ready-and-required). **No bypass** — fix
   the referenced atom or the reference itself.
 - **Fail-closed toward AUDITING (AC-APC-4), never toward suppression.** An error reading a gate's
   OWN inputs (an unreadable ledger, an unparseable release manifest, an unreadable spec/corpus)
@@ -281,12 +283,13 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
    so it does not reopen the fidelity wall) **and** (b) you **re-read the on-disk sibling
    `acceptance-contract.yaml` and confirm it carries NO authorized trailer** (`FOUNDRY-AUTHORIZED-TRAILER`).
    The file-capable actor that owns the write independently enforces the draft-only floor at the write
-   boundary, so a frozen atom's spec can never be overwritten.
+   boundary for a spec with a legacy trailer. A Ready or shipped spec has no trailer and is not
+   protected by this check.
    Then **delete the per-run `scriptPath`** (the binder's system-temp bound script) — each run's script embeds
    the full spec+contract text, so removing it after the workflow returns avoids unbounded accumulation in
    `$TMPDIR` (the OS temp reaper is only the fallback, not the cleanup path).
 5. **Judge by terminus, not by a zero-finding count.** `CONVERGED` requires a clean verification sweep;
-   the other four are deterministic halts the operator dispositions (re-ground, review at authorize, or —
+   the other four are deterministic halts the operator dispositions (re-ground, review before the spec is Ready, or —
    for `KILLED` — re-run once the underlying cause, e.g. a usage-limit reset, is resolved). Never grind
    for a fake green zero.
 6. **Review the auto-remediation diff before committing the spec as Ready.** Guarded-auto bypasses nothing: the
@@ -309,25 +312,25 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
    treats a row as informational and proceeds either
    way; `--skip-audit-reason` is a deprecated no-op. Record the row anyway: it is what makes the audit
    auditable. Also note the terminus + tier in the spec's Changelog section for humans.
-   (Threat model: the row binds to the signed `spec_sha256` and makes the audit auditable; it is the
+   (Threat model: the row binds to the `spec_sha256` (the normative-region hash) and makes the audit auditable; it is the
    proportionate, non-crypto enforcement. See `scripts/foundry_audit_ledger.py`.)
 8. **Persist findings-carry for the NEXT re-audit (AC-ATC-6).** After recording, persist the run's FINAL
    ledger so a later re-audit of the SAME atom loads it (and derives **T1** instead of T2/T3, AC-ATC-1):
    ```
    echo '<JSON array of Object.values(ledger)>' | scripts/foundry-audit-prepare.py <target> --save-findings
    ```
-   Skip this step for a `T0` run (no ledger was populated) or when the atom is about to be authorized and
-   frozen (no further re-audit is expected).
+   Skip this step for a `T0` run (no ledger was populated) or when the atom is about to become Ready
+   (no further re-audit is expected).
 
 <!-- steer-mode:start -->
 ## Operator-steer mode (OPT-IN — auto stays the default)
 
-**AUTO is the default.** A plain `/foundry:audit <spec>` runs the authorized guarded-auto engine to a
+**AUTO is the default.** A plain `/foundry:audit <spec>` runs the shipped guarded-auto engine to a
 terminus and is **never blocked waiting on the operator**. **Operator-steer engages ONLY on an explicit
 steer request** — a `--steer` flag, or the phrasing "with operator steering" / "interactive audit". The
 skill **MUST NOT silently default to steer**; absent an explicit steer request, auto runs. (AC-AOS-1)
 
-**Steer REUSES the authorized engine — it does not redefine it (AC-AOS-2).** When steer is engaged the
+**Steer REUSES the shipped engine — it does not redefine it (AC-AOS-2).** When steer is engaged the
 skill orchestrates, in the **skill MAIN-LOOP** (the only place `AskUserQuestion` is callable — the
 background `Workflow` cannot solicit input mid-run), the **same** ordered phases
 **prior-art -> requirement-quality -> steel-man -> adversarial -> red-team**, the same **ledger** + status
@@ -393,14 +396,14 @@ path).
 ## Outputs
 
 - The structured engine result (`terminus` + `passes` + `ledger` + `events`) + the auto-remediated spec
-  diff (reviewed at authorize) + the spec's Changelog audit-trail entry.
+  diff (reviewed before the spec is Ready) + the spec's Changelog audit-trail entry.
 
 ## Anti-patterns
 
 - **Chasing a zero-finding `CONVERGED`.** Convergence is a clean verification sweep, not a zero count;
   a `NEEDS-REGROUND` / `NEEDS-OPERATOR` halt is the correct outcome, not a failure to grind harder.
 - **Adding a mechanism layer to close a meta-regress finding** ("who verifies the verifier") — bound it at
-  the human root-of-trust (the operator review at authorize); the control-plane caps the blast radius.
+  the human root-of-trust (the operator review before the spec is Ready); the control-plane caps the blast radius.
 - **Invoking this engine as the default review step for a normal atom.** It is dormant-invocable
   for an exceptional deep audit ONLY (a deliberate disposition since the v0.25.0 review-pipeline
   realignment) — `/foundry:spec-review` is the default;

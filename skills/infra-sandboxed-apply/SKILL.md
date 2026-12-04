@@ -40,7 +40,7 @@ real infrastructure. Nothing in this procedure widens that boundary.
 
 This is an **ADVISORY** craft procedure + mechanical mistake-catcher **FOR** the trusted operator. It
 was designed to produce walk-evidence for the since-retired bespoke merge gate; it does
-**NOT** self-certify a merge, does not authorize, and does not merge. The decision authority it
+**NOT** self-certify a merge, does not approve, and does not merge. The decision authority it
 named, `decide_sandbox_apply`, was retired with `scripts/foundry_walk_evidence.py` — neither ships today (see the dormancy note: this file is design intent, not a live procedure).
 
 ## Threat model — TRUSTED OPERATOR, SECURITY-CLASS (it touches apply authority)

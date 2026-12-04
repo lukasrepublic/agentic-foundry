@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: Dispatch one authorized atom's implementation to a worker via the NATIVE Agent tool (/foundry:dispatch). The lean replacement for the bespoke dispatch-queue + dispatch-agent stack — no queue/flock/manifest for SINGLE-REPO adopters. A MULTI-REPO adopter (workspace ⟷ product-clone) adds a minimal target_repo manifest + WorktreeCreate redirect + foundry-wt. Trigger to implement an AUTHORIZED atom in an isolated worktree, or point at workflows/release-wave.js for single-repo multi-atom fan-out.
+description: Dispatch one Ready atom's implementation to a worker via the NATIVE Agent tool (/foundry:dispatch). The lean replacement for the bespoke dispatch-queue + dispatch-agent stack — no queue/flock/manifest for SINGLE-REPO adopters. A MULTI-REPO adopter (workspace ⟷ product-clone) adds a minimal target_repo manifest + WorktreeCreate redirect + foundry-wt. Trigger to implement a Ready atom (one that meets the Definition of Ready) in an isolated worktree, or point at workflows/release-wave.js for single-repo multi-atom fan-out.
 ---
 
 # /foundry:dispatch
@@ -15,8 +15,8 @@ hygiene) — native primitives subsume it.
 > **Single-repo only.** Native `isolation:worktree` worktrees the **session repo** (the
 > workspace). It CANNOT reach a separate gitignored **product clone**, so a **multi-repo**
 > adopter (workspace ⟷ product-repo, e.g. acme-app, or self-hosting `agentic-foundry/`)
-> still needs a re-extracted minimum: an explicit **`target_repo`** (a frozen+authorized
-> contract field), a per-spawn **dispatch manifest**, the **`WorktreeCreate` hook**
+> still needs a re-extracted minimum: an explicit **`target_repo`** (a committed
+> contract field of a Ready spec), a per-spawn **dispatch manifest**, the **`WorktreeCreate` hook**
 > (`foundry-worktree-create.sh`) that redirects the worktree to the named product repo via
 > **`foundry-wt`**, and worktree-time binding of the worker to that named repo (so its PR can only
 > land there). See *Multi-repo dispatch* below. This is NOT the heavyweight bespoke queue — it is
@@ -58,22 +58,22 @@ multi-atom fan-out).
 
 ## Procedure (single atom)
 
-1. **Resolve** the atom spec + its frozen `acceptance-contract.yaml`; confirm AUTHORIZED.
+1. **Resolve** the atom spec + its committed `acceptance-contract.yaml`; confirm it is Ready (`foundry_authz.is_ready`: the Definition of Ready is met).
 2. **Invoke the native `Agent` tool** — no queue, no manifest:
    - `subagent_type`: the engineer agent (`foundry:app-engineer` / `foundry:infra-engineer` / `foundry:framework-engineer` per the atom's surface).
    - `isolation: "worktree"` — native worktree (auto-cleaned if unchanged). The
      `foundry-cwd-enforce` write-jail composes on top.
    - `schema`: the structured result (below) — REPLACES reading `.agent/result.json`.
    - `prompt`: the worker contract — a **claim check** (AC-WCD-1), not an inline payload:
-     > Implement AUTHORIZED atom whose spec + frozen `acceptance-contract.yaml` are BY PATH
+     > Implement the Ready atom whose spec + committed `acceptance-contract.yaml` are BY PATH
      > under `$CLAUDE_PROJECT_DIR/specs/features/…` — resolve and Read them in your own
      > context; do not expect either inlined here beyond a per-artifact cap of `<N>` chars
      > (`$CLAUDE_PROJECT_DIR/.foundry/dispatch-inline-cap`, default 2048 — a short quoted
      > checkpoint is fine, the whole normative region or the whole contract is not). Any
      > code-repo evidence artifact you produce (walk-evidence, test/build logs) resolves
      > relative to your OWN worktree root — never `$CLAUDE_PROJECT_DIR`. Do NOT weaken any
-     > frozen acceptance-contract checkpoint. Run the live-seam walk (real boot + Chrome
-     > MCP / real seam) against each frozen checkpoint's locator. Follow
+     > committed acceptance-contract checkpoint. Run the live-seam walk (real boot + Chrome
+     > MCP / real seam) against each committed checkpoint's locator. Follow
      > `context/branch-discipline.md` — build on `atom/<id>` cut from the release's integration
      > branch, one push only after your local suite (and doctor) is green, and target the PR at
      > `release/<version>` (never `main`) whenever the release manifest names one. Cut the PR via
@@ -89,7 +89,7 @@ multi-atom fan-out).
    from inside a session. Merge per the atom's `merge_autonomy_mode` (Regular → operator/diff-review; Lean → pr-reviewer pass + merge-on-green (reviewer advisory, never the merge approval)).
 
 Run-duration capture is retired; `scripts/foundry-autonomy-instrument.py` (report-only, six ratios
-mined from transcripts + the authorization corpus) is the standing successor
+mined from transcripts + the spec corpus) is the standing successor
 (feat-yield-and-silent-yield-instrument, autonomy-continuation R1).
 
 ## Worker return contract (claim-check) — AC-WCD-2
@@ -122,7 +122,7 @@ authority.
 ## Multi-atom fan-out
 
 Run `workflows/release-wave.js` through the `Workflow` tool with `args` = the
-list of authorized atom spec paths. It pipelines each atom `implement → verify`
+list of Ready atom spec paths. It pipelines each atom `implement → verify`
 independently (native concurrency cap + journaling + `resumeFromRunId`), replacing the
 bespoke fan-out-hygiene checklist + the durable queue for the in-session case.
 
@@ -174,11 +174,11 @@ runs the **definition-of-done self-gate** — the ci.yml command battery + the b
 between the dispatch-recorded base sha and the worktree HEAD):
 
 What the shipped probe actually runs (its fixed prompt in `workflows/release-wave.js`): the
-ci.yml command battery locally against the candidate branch, every frozen `checkpoints[]`
+ci.yml command battery locally against the candidate branch, every committed `checkpoints[]`
 locator (against the candidate AND against the dispatch-recorded base sha), and a check that
 the PR carries its btb-gates lane signal. The dispatch-recorded base sha is captured ONCE, up
 front, by a fixed framework-authored probe BEFORE any implement worker starts. (The
-authorizing spec also designed allowed-paths diff-subset and `git merge-base` equality checks
+originating spec also designed allowed-paths diff-subset and `git merge-base` equality checks
 — those are design intent not yet in the shipped probe prompt; the `security-path` CI gate and
 reviewer pass cover scope today.)
 
@@ -211,26 +211,26 @@ Live-seam: `python3 -m pytest tests/ -q` green in the worktree (the converted su
 
 ## Multi-repo dispatch
 
-When the atom's authorized contract carries a **`target_repo`** that is a product-repo KEY
+When the atom's Ready contract carries a **`target_repo`** that is a product-repo KEY
 (not `workspace`), dispatch is **main-loop only** and adds a minimal hand-off (the
 `Workflow` sandbox cannot write files, so `release-wave.js` cannot drive multi-repo —
 dispatch per-atom from `/foundry:dispatch` under `/foundry:mode-autonomous`'s `/loop`):
 
 1. **Write the manifest** to `<workspace>/.foundry/dispatch-queue/<task>.json` *before* the
    `Agent` spawn: `{target_repo, task, agent, dispatcher_session_id, contract_ref}`
-   (atomic temp+rename). `target_repo` MUST equal the authorized contract's `target_repo`.
+   (atomic temp+rename). `target_repo` MUST equal the Ready contract's `target_repo`.
 2. **Spawn** the worker (`Agent`, `isolation: "worktree"`). The `WorktreeCreate` hook
    (`foundry-worktree-create.sh`) consumes the oldest manifest, runs `foundry-wt bind-check`
    (manifest == contract `target_repo`, fail-closed) + `foundry-wt claim <target_repo> …`,
    **stages the atom's spec + acceptance-contract into the claimed worktree** (stage-by-copy, same
-   relative path) and **hard-preflights** the staged copies against the frozen
-   `authorized.spec_sha256`/`contract_sha256` (feat-foundry-worktree-on-native-isolation,
+   relative path) and **hard-preflights** the source spec + contract for readiness (`foundry_authz.is_ready`:
+   committed, clean, Definition of Ready met; a legacy `authorized:` block is ignored) (feat-foundry-worktree-on-native-isolation,
    AC-WNI-1/-2 — closes a recorded design gap, a jail that previously hid the spec and still reported a
    false-green `exit:0`; see `skills/work-isolation/SKILL.md` → *Spec-staged-and-preflighted
    jail*), and only then prints the **product-repo** worktree path → the worker's cwd. Any
    preflight failure hard-fails the spawn instead (typed diagnostic in `.foundry/dispatch.log`,
    no stdout path). The write-jail then jails to the product worktree (unchanged).
-3. **The merge venue.** Steps 1-2 already bind the worker's worktree to the authorized `target_repo`
+3. **The merge venue.** Steps 1-2 already bind the worker's worktree to the Ready contract's `target_repo`
    (manifest bind-check + spec/contract preflight) — the worker's PR is cut FROM that worktree, so it
    can only land against its own repo. The merge floor (`docs/merge-floor.md` — branch protection /
    required CI checks, plus `hooks/foundry-git-discipline.sh` within sessions) then governs admission
