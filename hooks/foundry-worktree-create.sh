@@ -72,7 +72,7 @@ _log()    { mkdir -p "$1/.foundry" 2>/dev/null || true; printf '%s worktree-crea
 # confines).
 #
 # Prints exactly ONE typed token to stdout and returns 0 (pass) or 1 (fail):
-#   OK | spec-unreadable | spec-absent | spec-path-escape
+#   OK | not-ready | spec-unreadable | spec-absent | spec-path-escape
 #      | contract-unreadable | contract-absent
 #      | contract-path-escape | contract-integrity
 # On any non-OK token the caller MUST treat the worker as hard-failed — no stdout
@@ -138,6 +138,15 @@ spec_ref = (c_data.get("spec_ref") or "").strip()
 if not spec_ref:
     _fail("spec-absent")
 spec_src = _resolve(ws, spec_ref)
+# READINESS at spawn (review:340 Risk): the SOURCE spec + contract must be Ready (committed,
+# clean, Definition of Ready) before anything is staged. Fail-closed on any error.
+try:
+    import foundry_authz as _fa
+    _ready = _fa.is_ready(spec_src, contract_src)
+except Exception:
+    _ready = False
+if not _ready:
+    _fail("not-ready")
 spec_rel = spec_ref if not os.path.isabs(spec_ref) else _rel_under(ws, spec_ref)
 staged_spec = _staged_path_or_fail(wt, spec_rel, "spec-path-escape")
 
@@ -356,7 +365,7 @@ import foundry_contract as fc
 
 spec_path = os.path.join(ws, "spec.md")
 with open(spec_path, "w") as f:
-    f.write("# demo spec\n\n<!-- normative -->\ndemo acceptance criteria body\n<!-- /normative -->\n")
+    f.write("# demo spec\n\n<!-- normative -->\n- **AC-DEMO-1** (Requirement): demo holds.\n<!-- /normative -->\n")
 
 spec_hash = fc.spec_sha256(spec_path)
 proper = (
@@ -387,6 +396,8 @@ frozen = fc.freeze_proper_and_trailer(proper_b, trailer)
 with open(os.path.join(ws, "contract.yaml"), "wb") as f:
     f.write(frozen)
 PY
+  # spec-first-r1: the fixture must be READY (committed, clean) for the redirect cases.
+  ( cd "$ws" && git add spec.md contract.yaml && git -c user.email=t@t -c user.name=t commit -q -m fixture )
   local wsP; wsP="$(cd "$ws" && pwd -P)"
 
   # ---- AC-WNP-1: GENUINELY-EMPTY queue -> creates + emits a NATIVE workspace worktree, exit 0 ----

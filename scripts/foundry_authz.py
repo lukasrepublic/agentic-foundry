@@ -97,15 +97,21 @@ def _authorized_block(contract_path: str) -> dict | None:
 
 
 def _is_committed(path: str) -> bool:
-    """True iff `git log -1 -- <path>` is non-empty (the file has a commit on the current
-    history — same rule as foundry_release._charter_authorized). Fail-safe False."""
+    """True iff the file's CURRENT content is committed: `git log -1 -- <path>` is non-empty AND
+    `git diff --quiet HEAD -- <path>` exits 0 (no uncommitted edits, staged or not). Fail-safe
+    False on any error or timeout (review:340 Risk — "has history" is not "is committed")."""
+    cwd = os.path.dirname(os.path.abspath(path)) or "."
+    name = os.path.basename(path)
     try:
-        r = subprocess.run(["git", "-C", os.path.dirname(os.path.abspath(path)) or ".",
-                            "log", "-1", "--format=%H", "--", os.path.basename(path)],
-                           capture_output=True, text=True)
+        r = subprocess.run(["git", "-C", cwd, "log", "-1", "--format=%H", "--", name],
+                           capture_output=True, text=True, timeout=10)
+        if r.returncode != 0 or not r.stdout.strip():
+            return False
+        d = subprocess.run(["git", "-C", cwd, "diff", "--quiet", "HEAD", "--", name],
+                           capture_output=True, text=True, timeout=10)
     except Exception:
         return False
-    return r.returncode == 0 and bool(r.stdout.strip())
+    return d.returncode == 0
 
 
 def spec_state(spec_path: str, contract_path: str) -> tuple[str, list[str]]:

@@ -100,3 +100,15 @@ def test_legacy_authorized_trailer_with_wrong_hash_is_ignored(repo):
                 "  merge_autonomy_mode: lean\n")
     _commit(repo)
     assert fa.is_ready(spec, contract) is True
+
+
+def test_committed_spec_with_uncommitted_edit_is_draft(repo):
+    """review:340 Risk: 'has git history' is not 'is committed' — a dirty working copy is DRAFT."""
+    spec, contract = _atom(repo)
+    _commit(repo)
+    with open(spec, "a") as f:
+        f.write("\nUncommitted edit.\n")
+    state, reasons = fa.spec_state(spec, contract)
+    assert state == fa.DRAFT and any("not committed" in r for r in reasons), reasons
+    _commit(repo, "commit the edit")
+    assert fa.is_ready(spec, contract) is True
