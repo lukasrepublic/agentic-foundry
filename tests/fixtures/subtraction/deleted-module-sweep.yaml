@@ -118,11 +118,6 @@ allowlist:
     reason: >-
       Comparative docstring listing the retired provenance-chain scripts by name; not an import
       or invocation.
-  - path: scripts/foundry_reconcile.py
-    token: 'foundry[_-]merge[_-]gate'
-    reason: >-
-      Docstring explaining the reconcile check never mutates real state, contrasted against the
-      retired merge gate's `evaluate`; not an import or invocation.
   - path: scripts/foundry_realization.py
     token: 'foundry[_-]walk[_-]evidence'
     reason: >-
@@ -202,17 +197,6 @@ allowlist:
       Skill prose recording there is no wiring-hash check in the current doctor (foundry-wiring
       -hash.py and foundry-merge-gate.py both retired); a retirement note, not an invocation
       instruction.
-  - path: skills/drift-sweep/SKILL.md
-    token: 'foundry[_-]merge[_-]gate'
-    reason: >-
-      Skill prose recording the bespoke foundry-merge-gate.py this line originally named was
-      retired in the v0.24.0 subtraction; a retirement note, not an invocation instruction.
-  - path: skills/drift-sweep/SKILL.md
-    token: 'foundry[_-]drift[_-]sweep'
-    reason: >-
-      This skill's OWN frontmatter/body honestly names itself CURRENTLY DORMANT because the
-      scripts/foundry_drift_sweep.py engine it drives was retired; a self-documenting dormancy
-      note, not a live invocation (the skill is not wired to run this engine).
   - path: skills/grounding-conformance/SKILL.md
     token: 'foundry[_-]merge[_-]gate'
     reason: >-

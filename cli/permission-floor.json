@@ -64,11 +64,6 @@
       "rationale": "bare invocation runs the thin 5-check health probe; read-only, fail-open; exact rule deliberately — flag-qualified forms fall through to a prompt so no allow-prefix can reach the --heal ceremony (security review 2026-08-02)."
     },
     {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-done-when-backfill.py --dry-run:*)",
-      "tier": "allow",
-      "rationale": "read-only report of every acceptance-contract.yaml lacking a top-level done_when and its derivation; writes nothing (AC-SUB-3)"
-    },
-    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-env-hygiene.py:*)",
       "tier": "allow",
       "rationale": "status/reap over machine-scoped worker sandbox envs; confined to isolated per-worker state"
@@ -117,11 +112,6 @@
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-prepublication-leak-scan.py:*)",
       "tier": "allow",
       "rationale": "pre-visibility-flip leak scan; read-only denylist/term-matching over the tree"
-    },
-    {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-project-rtm.py:*)",
-      "tier": "allow",
-      "rationale": "read-only requirements-traceability-matrix report over committed governance records"
     },
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-release-acceptance.py:*)",
@@ -262,11 +252,6 @@
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py record:*)",
       "tier": "ask",
       "rationale": "ceremony: leading subcommand, writes a decommission record"
-    },
-    {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-done-when-backfill.py --apply:*)",
-      "tier": "ask",
-      "rationale": "writes a derived done_when: block into every acceptance-contract.yaml it backfills across the workspace's whole spec corpus; the --dry-run flag above is the read-only tier (AC-SUB-3)"
     },
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-doctor.py --heal:*)",
@@ -439,10 +424,6 @@
     {
       "script": "foundry_realization.py",
       "rationale": "library: no argparse/__main__; loads foundry_plan_model.py dynamically for the empties-check"
-    },
-    {
-      "script": "foundry_reconcile.py",
-      "rationale": "library: no argparse/__main__; reconciliation helpers imported by other scripts"
     },
     {
       "script": "foundry_sandbox_signature.py",
