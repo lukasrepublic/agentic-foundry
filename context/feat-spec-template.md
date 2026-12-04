@@ -3,6 +3,8 @@
 > **Human-readable intent.** What this atom does and why — the user-facing behavior, in
 > prose a human writes and reads. One atom = one capability-behavior.
 
+Status: Draft | Ready | Done. After Done the spec is not edited; a new change gets a new spec.
+
 ## Prior art / industry grounding
 
 <!-- REQUIRED for any non-obvious atom (a new capability, an approach/architecture choice, an
@@ -53,19 +55,6 @@ syntax, and keep them DECLARATIVE — imperative, UI-scripted scenarios are a do
 <!-- Flag uncertainty rather than guessing (GitHub Spec Kit `[NEEDS CLARIFICATION: <question>]`;
 Example Mapping's red Question card). Record resolved forks + their rationale, and leave any open
 question as an inline `[NEEDS CLARIFICATION: <question>]` marker so it blocks a false assumption. -->
-
-## Amendments
-
-<!-- The spec is a living document (`.foundry/decisions/2026-09-18-spec-is-a-living-document.md`):
-adjusted during implementation when reality requires it, without re-entering the front gate —
-except an amendment that widens scope (allowed_paths/denied_paths, requires_capabilities,
-identifier tokens in checkpoints) or touches a security-surface atom (mandatory_review names
-security), which re-enters /foundry:authorize.
-Record each amendment as a row — this section is outside the normative region and adds no AC.
-Leave the table empty (header only) until the first amendment lands. -->
-
-| date | what changed | why reality required it | auth_seq |
-|---|---|---|---|
 
 ## UI/UX artifact slots (design/ sibling dir — for a UI-bearing atom only)
 

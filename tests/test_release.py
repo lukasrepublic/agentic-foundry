@@ -700,16 +700,28 @@ def _make_spec_contract(project_dir, atom_id, ac_id, *, target_repo=None, supers
 
 
 def _authorize(project_dir, spec_rel, contract_rel, operator="op_test"):
-    env = dict(os.environ, CLAUDE_PROJECT_DIR=project_dir)
+    """1.20.0: the signing verb is retired. These run-state fixtures still need a contract that
+    carries a legacy `authorized` trailer (the shape a pre-1.20.0 contract has), so the trailer is
+    written here directly with the shared contract helpers."""
+    sys.path.insert(0, os.path.join(REPO_ROOT, "scripts"))
+    import foundry_contract as fc
     spec_path = os.path.join(project_dir, spec_rel)
     contract_path = os.path.join(project_dir, contract_rel)
-    _run([sys.executable, os.path.join(REPO_ROOT, "scripts", "foundry-audit-record.py"),
-          "--spec", spec_path, "--rounds", "3", "--operator", operator,
-          "--verdict", "plateau-clean"], env=env)
-    r = _run([sys.executable, os.path.join(REPO_ROOT, "scripts", "foundry-authorize.py"),
-              "--spec", spec_path, "--contract", contract_path, "--operator", operator,
-              "--mode", "lean", "--yes"], env=env)
-    return r.returncode == 0, (r.stdout + r.stderr)
+    with open(contract_path, "rb") as fh:
+        raw = fh.read()
+    trailer = (
+        "authorized:\n"
+        f"  operator_id: {operator}\n"
+        "  authorized_at: 2026-01-01T00:00:00Z\n"
+        "  auth_seq: 1\n"
+        "  supersedes: null\n"
+        f"  spec_sha256: {fc.spec_sha256(spec_path)}\n"
+        f"  contract_sha256: {fc.contract_sha256_bytes(raw)}\n"
+        "  merge_autonomy_mode: lean\n"
+    )
+    with open(contract_path, "wb") as fh:
+        fh.write(fc.freeze_proper_and_trailer(raw, trailer))
+    return True, ""
 
 
 def _land_marker(code_repo, spec_ref, csha):

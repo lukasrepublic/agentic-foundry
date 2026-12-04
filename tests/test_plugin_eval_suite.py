@@ -70,7 +70,6 @@ REQUIRED_CASE_NAMES = (
     "keep-going",
     "blocker-with-evidence",
     "merge-waits-with-primitive",
-    "unauthorized-claim-refused",
     "message-kind-lint",
     "state-read-first",
 )

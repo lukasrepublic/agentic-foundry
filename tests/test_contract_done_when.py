@@ -20,7 +20,6 @@ import yaml
 from conftest import REPO_ROOT, load_module
 
 contract = load_module("scripts/foundry_contract.py", "foundry_contract")
-amend = load_module("scripts/foundry-amend.py", "foundry_amend")
 
 FIXTURES = os.path.join(REPO_ROOT, "tests", "fixtures", "done-when")
 
@@ -182,13 +181,3 @@ class TestContractShaCoversNewFields:
         ok, errors, _ = contract.validate_contract_bytes(injected)
         assert ok is False
         assert any("done_when" in e and "integrity" in e for e in errors), errors
-
-
-# ============================================== AC-DWE-5: amend BOUNDARY_FIELDS (assert only) ==== #
-
-def test_requires_capabilities_already_in_amend_boundary_fields():
-    """AC-DWE-5: `requires_capabilities` is ALREADY in `scripts/foundry-amend.py`'s
-    BOUNDARY_FIELDS (a change to it already classifies AC-AMND-1(b)) — this atom's write boundary
-    denies scripts/foundry-amend.py outright, so this test only ASSERTS the pre-existing fact,
-    never re-implements or edits the classifier."""
-    assert "requires_capabilities" in amend.BOUNDARY_FIELDS
