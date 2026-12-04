@@ -1,9 +1,11 @@
 ---
 name: retro-capture
-description: The direct/lean interactive-session learnings PRODUCER (/foundry:retro-capture). Opt-in since v1.18 (FOUNDRY_SESSION_LEARNINGS=on) — when enabled, a once-per-session Stop hook injects a reflection turn that distills the session and emits records via the capture CLI into the .foundry/session-learnings partition /foundry:retro consumes. This skill documents that mechanism + the manual capture escape hatch. Trigger on "note this for the retro", to capture the current session's learnings on demand, or to understand the Stop-reflection producer. Formerly learn-capture.
+description: 'Capture session learnings into .foundry/session-learnings (/foundry:retro-capture), by hand or via the opt-in Stop-hook reflection. Use for "note this for the retro".'
 ---
 
 # /foundry:retro-capture
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The direct/lean interactive-session learnings PRODUCER (/foundry:retro-capture). Opt-in since v1.18 (FOUNDRY_SESSION_LEARNINGS=on) — when enabled, a once-per-session Stop hook injects a reflection turn that distills the session and emits records via the capture CLI into the .foundry/session-learnings partition /foundry:retro consumes. This skill documents that mechanism + the manual capture escape hatch. Trigger on "note this for the retro", to capture the current session's learnings on demand, or to understand the Stop-reflection producer. Formerly learn-capture.
 
 The third learnings PRODUCER (feat-foundry-session-learnings-capture) — for the plain operator-driven
 direct/lean session that returns no value, spawns no worker, and leaves no worktree. Siblings: the

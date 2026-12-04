@@ -1,9 +1,11 @@
 ---
 name: id-impact
-description: Two advisory pre-merge reads of an infra-delivery change. (v2) The POLICY-RISK read — surface foundry_plan_model.parse_policy_findings output {rule, resource, severity, gating} and distinguish hard-FAIL-shaped (gating==deny) vs ackable-shaped (gating==warn ∧ severity==high ⇒ freeze a policy:high-blast-ack {rule, resource}) vs advisory, per the ADR C1 gating table. (v1, KEPT) The fast pre-policy blast_radius tier hint LOW / MEDIUM / HIGH (Karpenter-aware) — match each plan action against the active profile's machine-evaluable blast_radius rules. ADVISORY + read-only; it surfaces the findings + the tier hint for the operator/reviewer to weigh at the merge floor — the bespoke verdict machinery that once mechanically enforced the gating table was retired, so this read is not machine-enforced today (see docs/merge-floor.md).
+description: 'Advisory pre-merge read of an infra change: policy-risk findings (deny / high-blast ack / advisory) and a LOW/MEDIUM/HIGH blast-radius tier hint. Use before merging an infra change.'
 ---
 
 # id-impact — two advisory pre-merge reads (policy-risk findings + the KEPT blast-radius tier hint)
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Two advisory pre-merge reads of an infra-delivery change. (v2) The POLICY-RISK read — surface foundry_plan_model.parse_policy_findings output {rule, resource, severity, gating} and distinguish hard-FAIL-shaped (gating==deny) vs ackable-shaped (gating==warn ∧ severity==high ⇒ freeze a policy:high-blast-ack {rule, resource}) vs advisory, per the ADR C1 gating table. (v1, KEPT) The fast pre-policy blast_radius tier hint LOW / MEDIUM / HIGH (Karpenter-aware) — match each plan action against the active profile's machine-evaluable blast_radius rules. ADVISORY + read-only; it surfaces the findings + the tier hint for the operator/reviewer to weigh at the merge floor — the bespoke verdict machinery that once mechanically enforced the gating table was retired, so this read is not machine-enforced today (see docs/merge-floor.md).
 
 > **v2 amendment (additive).** `id-impact` now gives the operator **two advisory pre-merge reads** of a
 > change, BEFORE the spec is committed as Ready: **(1)** the **policy-risk findings** (the REAL change-risk) — surface

@@ -1,9 +1,11 @@
 ---
 name: dev-debug
-description: 'The disciplined debug/fix loop the generic agent runs when a dev-verify / dev-test run FAILS (/foundry:dev-debug, software-delivery debug step, step 9). A PROCEDURE — reproduce → isolate → root-cause → minimal-fix → re-verify, ONE hypothesis per iteration (NOT shotgun edits), BOUNDED so it converges (the failure is fixed and re-verified) or escalates to the operator with a structured hand-off. Advisory: it disciplines a debugging process; it does NOT gate, approve, or merge.'
+description: 'Disciplined debug loop (/foundry:dev-debug): reproduce, isolate, root-cause, minimal fix, re-verify, one hypothesis per iteration; escalates if it does not converge. Use when a dev-verify or dev-test run fails.'
 ---
 
 # /foundry:dev-debug — the disciplined reproduce → isolate → root-cause → minimal-fix → re-verify loop
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The disciplined debug/fix loop the generic agent runs when a dev-verify / dev-test run FAILS (/foundry:dev-debug, software-delivery debug step, step 9). A PROCEDURE — reproduce → isolate → root-cause → minimal-fix → re-verify, ONE hypothesis per iteration (NOT shotgun edits), BOUNDED so it converges (the failure is fixed and re-verified) or escalates to the operator with a structured hand-off. Advisory: it disciplines a debugging process; it does NOT gate, approve, or merge.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **debug** step (step 9). Fires when a `dev-verify` /
 `dev-test` run goes **RED**. Without a procedure the agent tends toward

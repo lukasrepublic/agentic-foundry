@@ -1,9 +1,11 @@
 ---
 name: deploy-status
-description: Observe-only deploy status (/foundry:deploy-status). Deploy is CD-owned (ArgoCD App-of-Apps, GitOps); Foundry OBSERVES sync + health AND cross-checks deployed-artifact identity vs the expected merged commit (STALE/NOT-ROLLED), it does not push deploys. Production deploy is operator-gated under BOTH modes. Trigger to check what's deployed / sync+health / whether the merged commit actually rolled, never to trigger a deploy.
+description: Observe deploy sync, health and deployed-artifact identity against the merged commit (/foundry:deploy-status). Observe-only; never triggers a deploy. Use to check what is deployed or whether a merged commit rolled out.
 ---
 
 # /foundry:deploy-status
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Observe-only deploy status (/foundry:deploy-status). Deploy is CD-owned (ArgoCD App-of-Apps, GitOps); Foundry OBSERVES sync + health AND cross-checks deployed-artifact identity vs the expected merged commit (STALE/NOT-ROLLED), it does not push deploys. Production deploy is operator-gated under BOTH modes. Trigger to check what's deployed / sync+health / whether the merged commit actually rolled, never to trigger a deploy.
 
 Observe-only. Deploy = **CD** (ArgoCD App-of-Apps, GitOps from the infra
 repo); Foundry does NOT own the deploy action — it observes. Production deploy is

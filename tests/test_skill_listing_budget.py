@@ -1,0 +1,176 @@
+"""tests/test_skill_listing_budget.py — the skill-listing budget lint (context-diet-r1, decision D2).
+
+Claude Code loads the `name` + `description` of every model-invocable skill into context at session
+start. The listing has a budget (about 1% of the context window). Over budget, Claude Code drops the
+descriptions of the least-used skills, and Claude is less likely to choose those skills on its own.
+A skill with `disable-model-invocation: true` is not in the listing. Sources: the Agent Skills
+specification (agentskills.io/specification: `description` is 1 to 1,024 characters) and the Claude
+Code skills and prompt-caching docs (a skill `model:` without `context: fork` switches the model in
+the main conversation and breaks the prompt cache).
+
+Three rules, each a real assertion over the shipped skills/ tree:
+
+1. Every skills/*/SKILL.md `description` is at most 1,024 characters.
+2. The total description characters of the skills WITHOUT `disable-model-invocation: true` is at
+   most LISTING_CEILING_CHARS.
+3. A skill that sets `model:` also sets `context: fork`.
+
+Each rule has a meta-test: a fixture tree that breaks the rule must produce a violation, and a clean
+fixture tree must produce none. A green real-tree run therefore cannot be vacuous.
+"""
+from __future__ import annotations
+
+import glob
+import os
+import re
+
+import yaml
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKILLS_DIR = os.path.join(REPO_ROOT, "skills")
+
+# Agent Skills specification limit for `description`.
+MAX_DESCRIPTION_CHARS = 1024
+
+# Pinned 2026-12-04 (context-diet-r1, D2): measured post-trim total of model-invocable descriptions
+# = 11,675 chars (54 non-stub model-invocable skills = 10,771 + the 15 retired/rename stubs = 904).
+# Baseline before the trim was 55,584 chars. Ceiling = 11,675 + 10%, rounded down = 12,842.
+# Raise it only by a deliberate, reviewed edit.
+# Re-pinned 2026-12-04 after the D4 stub removal (review:#346 R4): 54 model-invocable skills =
+# 10,835 chars; ceiling = 10,835 + 10%, rounded down = 11,918.
+LISTING_CEILING_CHARS = 11918
+
+_FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+
+
+def load_skills(skills_dir):
+    """Return [(name, frontmatter_dict)] for every skills/*/SKILL.md, name-sorted."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(skills_dir, "*", "SKILL.md"))):
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        m = _FRONTMATTER.match(text)
+        assert m, f"{path}: no YAML frontmatter block"
+        fm = yaml.safe_load(m.group(1))
+        assert isinstance(fm, dict), f"{path}: frontmatter is not a mapping"
+        out.append((os.path.basename(os.path.dirname(path)), fm))
+    return out
+
+
+def is_model_invocable(fm):
+    return fm.get("disable-model-invocation") is not True
+
+
+def listing_total(skills):
+    return sum(len(fm.get("description") or "") for _, fm in skills if is_model_invocable(fm))
+
+
+def violations(skills, ceiling=LISTING_CEILING_CHARS):
+    """All rule violations as (rule, skill-or-None, detail) tuples; empty means compliant."""
+    found = []
+    for name, fm in skills:
+        desc = fm.get("description") or ""
+        if len(desc) == 0 or len(desc) > MAX_DESCRIPTION_CHARS:
+            found.append(("description-length", name, len(desc)))
+        if "model" in fm and fm.get("context") != "fork":
+            found.append(("model-without-fork", name, fm.get("context")))
+    total = listing_total(skills)
+    if total > ceiling:
+        found.append(("listing-ceiling", None, total))
+    return found
+
+
+# ── the real tree ────────────────────────────────────────────────────────────────────────────
+
+def test_shipped_skills_tree_is_not_empty():
+    skills = load_skills(SKILLS_DIR)
+    assert len(skills) >= 50, f"expected the shipped skills tree, found {len(skills)} skills"
+    assert listing_total(skills) > 0
+
+
+def test_every_description_is_within_the_agent_skills_limit():
+    bad = [v for v in violations(load_skills(SKILLS_DIR)) if v[0] == "description-length"]
+    assert bad == [], f"descriptions over {MAX_DESCRIPTION_CHARS} chars: {bad}"
+
+
+def test_model_invocable_listing_total_is_within_the_pinned_ceiling():
+    skills = load_skills(SKILLS_DIR)
+    total = listing_total(skills)
+    assert total <= LISTING_CEILING_CHARS, (
+        f"model-invocable description total {total} > ceiling {LISTING_CEILING_CHARS}; trim a "
+        "description, move prose into the body, or set disable-model-invocation on an operator verb")
+
+
+def test_every_skill_with_model_also_forks_context():
+    bad = [v for v in violations(load_skills(SKILLS_DIR)) if v[0] == "model-without-fork"]
+    assert bad == [], f"skills with model: but no context: fork: {bad}"
+
+
+# ── meta-tests: each rule must fire on a fixture that breaks it ─────────────────────────────────
+
+def _write_skill(root, name, frontmatter):
+    d = os.path.join(root, name)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8") as fh:
+        fh.write("---\n" + yaml.safe_dump(frontmatter, sort_keys=False) + "---\n\n# " + name + "\n")
+
+
+def _clean_tree(root):
+    _write_skill(root, "alpha", {"name": "alpha", "description": "Do alpha. Use when alpha."})
+    _write_skill(root, "beta", {"name": "beta", "description": "Do beta.",
+                                "disable-model-invocation": True})
+    _write_skill(root, "gamma", {"name": "gamma", "description": "Do gamma.",
+                                 "model": "haiku", "context": "fork"})
+
+
+def test_meta_clean_fixture_has_no_violations(tmp_path):
+    _clean_tree(str(tmp_path))
+    skills = load_skills(str(tmp_path))
+    assert len(skills) == 3
+    assert violations(skills, ceiling=100) == []
+
+
+def test_meta_overlong_description_is_convicted(tmp_path):
+    _clean_tree(str(tmp_path))
+    _write_skill(str(tmp_path), "long", {"name": "long", "description": "x" * (MAX_DESCRIPTION_CHARS + 1),
+                                         "disable-model-invocation": True})
+    found = violations(load_skills(str(tmp_path)), ceiling=100)
+    assert found == [("description-length", "long", MAX_DESCRIPTION_CHARS + 1)]
+
+
+def test_meta_empty_description_is_convicted(tmp_path):
+    _clean_tree(str(tmp_path))
+    _write_skill(str(tmp_path), "empty", {"name": "empty", "description": "",
+                                          "disable-model-invocation": True})
+    found = violations(load_skills(str(tmp_path)), ceiling=100)
+    assert found == [("description-length", "empty", 0)]
+
+
+def test_meta_exactly_the_limit_is_allowed(tmp_path):
+    _write_skill(str(tmp_path), "edge", {"name": "edge", "description": "x" * MAX_DESCRIPTION_CHARS,
+                                         "disable-model-invocation": True})
+    assert violations(load_skills(str(tmp_path)), ceiling=0) == []
+
+
+def test_meta_listing_over_ceiling_is_convicted(tmp_path):
+    _clean_tree(str(tmp_path))
+    skills = load_skills(str(tmp_path))
+    total = listing_total(skills)
+    # alpha (25) + gamma (9); beta is hidden by disable-model-invocation and must not count.
+    assert total == len("Do alpha. Use when alpha.") + len("Do gamma.")
+    assert violations(skills, ceiling=total) == []
+    assert violations(skills, ceiling=total - 1) == [("listing-ceiling", None, total)]
+
+
+def test_meta_disable_model_invocation_must_be_literal_true(tmp_path):
+    # A string "true" is not the boolean the harness reads; the skill must still count.
+    _write_skill(str(tmp_path), "s", {"name": "s", "description": "Do s.",
+                                      "disable-model-invocation": "true"})
+    assert listing_total(load_skills(str(tmp_path))) == len("Do s.")
+
+
+def test_meta_model_without_fork_is_convicted(tmp_path):
+    _clean_tree(str(tmp_path))
+    _write_skill(str(tmp_path), "switcher", {"name": "switcher", "description": "Do s.", "model": "opus"})
+    found = violations(load_skills(str(tmp_path)), ceiling=100)
+    assert found == [("model-without-fork", "switcher", None)]
