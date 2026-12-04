@@ -1,8 +1,11 @@
 # Glossary
 
 The vocabulary, in one place. Terms link to the doc that owns them.
-The Agile and agentic terms (Story, Epic, Definition of Ready and others) are defined in
-[TERMINOLOGY.md](TERMINOLOGY.md#7-the-two-layer-dictionary). This glossary does not restate them.
+The Agile terms (Story, Epic, Definition of Ready and others) are defined in
+[TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms). The agentic-layer terms are listed
+[below](#agentic-layer-terms), one line each. Their primary sources are in
+[TERMINOLOGY.md](TERMINOLOGY.md#72-agentic-layer-terms). Terms that no longer describe current
+behaviour are listed under [Retired terms](#retired-terms).
 
 - **Atom / atomic spec** — a Story in the Agile layer (see
   [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): one spec file with stable
@@ -31,11 +34,12 @@ The Agile and agentic terms (Story, Epic, Definition of Ready and others) are de
   repo — treat the ids as provenance stamps, not links. Your own atoms' ids resolve in YOUR
   workspace the same way.
 - **The both-modes floor** — the four never-relaxed invariants that hold in every mode:
-  Definition of Ready, the merge floor, security review on sensitive paths, typed contracts +
+  Definition of Ready (factory lane), the merge floor, security review on sensitive paths, typed contracts +
   git discipline. "Both modes" is historical (attended/autonomous); the floor predates and
   outlives the mode names.
-- **The merge floor** — the tiered enforcement between a PR and `main` (branch
-  protection/CI + the git-discipline hook). Not a bespoke gate. See
+- **The merge floor** — required checks + branch protection (the merge floor), plus the
+  git-discipline hook in the session. It is the tiered enforcement between a PR and `main`.
+  Not a bespoke gate. See
   [merge-floor.md](merge-floor.md).
 - **Tier A / Tier B** — server-enforced required checks vs always-reporting advisory
   checks (labeled as such), per your platform plan. See [merge-floor.md](merge-floor.md).
@@ -54,7 +58,7 @@ The Agile and agentic terms (Story, Epic, Definition of Ready and others) are de
   failure, in under a second. See [QUICKSTART](QUICKSTART.md).
 - **Intake** — the front door: fuzzy ask → interactive discovery → atomic spec + contract.
 - **Spec-review** — the single-pass default review: deterministic pre-lints, three
-  fresh-context reviewer questions, one remediation round, recorded content-bound.
+  fresh-context reviewer questions, at most two remediation rounds, recorded content-bound.
 - **Deep spec audit** — the multi-pass adversarial engine (`/foundry:audit`). Dormant,
   opt-in only — measured, multi-pass review does not out-find single-pass, so single-pass
   is the default.
@@ -75,9 +79,7 @@ The Agile and agentic terms (Story, Epic, Definition of Ready and others) are de
   or state-machine file behind them.
 - **Charter** — the one-page unit of work of the charter lane (the default lane): a Goal,
   acceptance criteria, `Done when`, `Escalate when`, the write scope, verification, the merge
-  rule and an `## Amendments` table — committed to the workspace, no separate spec/contract pair. See [context/charter-template.md](../context/charter-template.md).
-- **Amendment** — **Retired in 1.20.0.** A shipped spec is a frozen historical record; a later change
-  gets a new spec. See [skills/amend/SKILL.md](../skills/amend/SKILL.md).
+  rule and a status — committed to the workspace, no separate spec/contract pair. See [context/charter-template.md](../context/charter-template.md).
 - **Blocker** — a candidate escalation with a required shape (a claim, its evidence, what was
   attempted, and a `why_operator` drawn from the closed `escalate_when` set) — one without
   evidence is a Next Task, not a blocker. See
@@ -98,3 +100,83 @@ The Agile and agentic terms (Story, Epic, Definition of Ready and others) are de
 - **`next_action`** — the optional single next thing to do, written to a wave's `state.yaml` so
   the next tick prompt or fresh session opens with it instead of re-deriving it; a write replaces
   it rather than accumulating. See [schema/wave-state.schema.json](../schema/wave-state.schema.json).
+
+## Agentic layer terms
+
+One line each: the standard term, then the Foundry thing it names. Primary sources are in
+[TERMINOLOGY.md §7.2](TERMINOLOGY.md#72-agentic-layer-terms).
+
+- **Agent harness** — everything around the model that makes it an agent: the loop, tools, context,
+  state, permissions, guardrails and verification. Claude Code is the agent harness. Foundry (the
+  `foundry` plugin) is a harness extension for spec-first agentic software delivery.
+- **Harness engineering** — the design of guides, sensors and feedback loops around agents. In
+  Foundry: the hooks, skills, reviewer agents and CI jobs.
+- **Guide (feedforward control)** — a control that steers the agent before it acts. In Foundry:
+  CLAUDE.md files, skills, the spec and its acceptance contract, SessionStart hooks.
+- **Sensor (feedback control)** — a control that shows the agent a result so it can correct itself.
+  In Foundry: tests, `verify`, CI jobs, reviewer findings, the `TaskCompleted` hook.
+- **Deterministic control** — a check that code runs, with the same result each time. It enforces.
+  In Foundry: PreToolUse hooks, the `TaskCompleted` evidence gate, tests, required checks.
+- **Inferential control** — a check that an LLM runs (LLM-as-judge). It advises. In Foundry: the
+  findings of the spec, PR and security reviewer agents.
+- **Orchestrator-workers** — one agent splits the work and sends the parts to worker agents. In
+  Foundry: `command-deck` (the session orchestrates; each tick dispatches workers) and
+  `mode-autonomous`.
+- **Evaluator-optimizer** — one agent produces, a second agent evaluates, and the first one improves,
+  in a loop. In Foundry: spec-review with at most two remediation rounds; build, then review, then fix.
+- **Parallelization** — run independent parts at the same time (sectioning), or run one task more than
+  once and compare (voting). In Foundry: `workflows/release-wave.js` fans out a wave; `dispatch` gives
+  each worker its own git worktree.
+- **Routing** — classify an input and send it to the correct handler. In Foundry: `intake` selects
+  the lane (charter or factory) and the builder persona.
+- **Verification loop** — the machine checks that run on every change before human review. In
+  Foundry: tests, `verify`, `merge-when-green`, CI jobs.
+- **Backpressure** — sensors that push a failure back to the agent, so that it corrects the work
+  before it continues. In Foundry: a red test or CI check goes back to the builder; the
+  `TaskCompleted` hook refuses "done" without `done_when` evidence.
+- **Approval gate** — a point where a named human decision is necessary before work continues. In
+  Foundry: the commit of a reviewed, Ready spec; the security review label on security paths;
+  operator sign-off.
+- **Risk-tiered oversight** — the human approval effort increases with the risk of the change. In
+  Foundry: Tier A/B required checks on every PR, a head-pinned security review on security paths,
+  operator sign-off last on each release.
+- **Context engineering** — select the smallest set of high-signal tokens for each step. In Foundry:
+  layered CLAUDE.md files, skills, the citation graph, the compaction hook.
+- **Progressive disclosure** — load a short description first and the full content only when it is
+  necessary. In Foundry: each skill's `description` is always loaded and its body loads on use; `help`
+  is the catalogue.
+- **Just-in-time retrieval** — keep references (paths, IDs) in context and load the content when it is
+  necessary. In Foundry: the `foundry-graph` MCP server (`graph_node`, `graph_neighbors`,
+  `graph_backlinks`); specs cite paths and AC-IDs.
+- **Compaction** — summarize a long context and continue from the summary. In Foundry: native
+  `/compact`, then `hooks/foundry-compact-reinject.sh` restores the pinned context.
+- **Agentic memory (structured note-taking)** — the agent writes notes outside the context window and
+  reads them later. In Foundry: Claude Code auto memory, the wave `state.yaml`, command-deck notes.
+- **Sub-agent isolation** — each subagent works in its own context window and returns only a summary.
+  In Foundry: the fresh-context reviewer agents and the builder personas.
+- **Handoff (agent to agent)** — one agent passes control and state to another agent. In Foundry: a
+  `context` snapshot that a new session resumes, and a wave `state.yaml` with its `next_action`. For
+  the handoff to the operator, see **Handoff** above.
+- **Spec-first** — write and review a spec before the code, and use it for the task at hand. Foundry
+  is spec-first: the spec guides its Story until release. After release, code and tests are the source
+  of truth.
+- **Spec-anchored** — keep the spec and update it with the code for the life of the feature. Foundry
+  does not do this.
+- **Spec-as-source** — the spec is the only artifact that humans edit, and code is generated from it.
+  Foundry does not do this.
+- **Definition of Ready** — the check that a Story passes before work starts. See the
+  **Definition of Ready (`ready`)** entry above.
+- **Definition of Done** — the team-wide quality standard that every Increment meets. In Foundry:
+  the merge floor, plus each Story's `done_when` evidence.
+
+## Retired terms
+
+These terms do not describe current behaviour. They stay here so that old text can be read.
+
+- **Front-authorization** — **Retired in 1.20.0.** The Definition of Ready replaced it.
+- **Signing / signed spec / frozen hashes** — **Retired in 1.20.0.** There is no signature and no
+  hash freeze. A committed, Ready spec is the gate.
+- **Amendment** — **Retired in 1.20.0.** A shipped spec is a frozen historical record. A later change
+  gets a new spec. See [skills/amend/SKILL.md](../skills/amend/SKILL.md).
+- **Reconcile spec to code** — **Retired in 1.20.0.** After release, code and tests are the source of
+  truth. Specs are not reconciled to code.

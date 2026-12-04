@@ -26,13 +26,13 @@ for its precise referent (named here) · **RESERVED/RENAMED**: usage corrected t
 | **tool** | An executable, model-invoked function that acts or fetches data. In MCP, one of three server primitives. | A **tool** *does* (side effects); an MCP **resource** *reads* (no side effects); a **skill** *instructs*. | ADOPT |
 | **workflow** | "LLMs and tools orchestrated through **predefined code paths**" (patterns: prompt-chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer). | A **workflow** = fixed orchestration code (foundry's `release-wave` fan-out); an **agent** = model-directed. | ADOPT — **reserved** for the predefined-path sense |
 | **playbook** | A **task-triggered, model-invoked skill that loops to an EXIT CRITERION**, with governance floors orthogonal. The artifact is a `SKILL.md`; the *pattern* is what SRE calls a **playbook** (judgment-bearing procedural guidance) vs a **runbook** (fixed steps). | A **playbook** is *judgment-bearing + looping* (foundry's `cut-release`); a **workflow** is *a fixed code path*; a plain **skill** need not loop. | **NEW** (replaces "micro-workflow") |
-| **command / slash-command** | User-invoked control: `/<name>` (or `/<plugin>:<name>`) explicitly runs a skill. The *user* decides, vs the model deciding by `description`. | Same artifact as a **skill**, two trigger modes: explicit (`/cut-release`) vs model-matched. | ADOPT |
+| **command** | User-invoked control (the Claude Code docs name; do not say "slash command"): `/<name>` (or `/<plugin>:<name>`) explicitly runs a skill. The *user* decides, vs the model deciding by `description`. | Same artifact as a **skill**, two trigger modes: explicit (`/cut-release`) vs model-matched. | ADOPT |
 | **verb** | The action token of a command (`kubectl <verb> <resource>`, `git <verb>`) — the learnable CLI shape. | A **verb** is the *intent*; the **object/resource** is the *target*. | ADOPT |
 | **hook** | A command/prompt that fires **deterministically on a lifecycle event** (edit, tool call, session start, stop). | A **hook** is *event-triggered + deterministic*; a **skill/playbook** is *task-triggered + model-mediated*. | ADOPT |
 | **MCP** | Open protocol exposing server **primitives** — tools (executable), resources (read-only data), prompts (templates). | An MCP **resource** ≠ a **tool**: resource = read, no side effects; tool = action. | ADOPT |
 | **primitive** | A first-class platform building block (MCP: tools/resources/prompts; Claude Code: skills/subagents/commands/hooks). | A **primitive** is a *capability type*; an **atom** is a *unit of work built from them*. | ADOPT |
 | **gate** | A **quality gate**: a checkpoint enforcing a codified threshold before progression ("standards made automatic"). | A **gate** *blocks progression on a check* (a required status check on `main`); a **floor** is *which invariants it enforces*. | ADOPT |
-| **floor** | An **always-on, non-relaxable invariant/control** (Definition of Ready, the merge floor, security review, typed contracts). Industry referent: **guardrail / baseline control**. | A **floor** is the *standing invariant*; a **gate** is the *enforcement point* where a floor is re-derived. | GLOSS — "always-on guardrail" |
+| **floor** | An **always-on, non-relaxable invariant/control** (Definition of Ready in the factory lane, the merge floor, security review, typed contracts). Industry referent: **guardrail / baseline control**. | A **floor** is the *standing invariant*; a **gate** is the *enforcement point* where a floor is re-derived. | GLOSS — "always-on guardrail" |
 | **exit-gate** | The **loop-termination condition (exit criteria / stop condition)** of a playbook. | An **exit-gate** *ends a loop*; the **merge floor** *blocks a merge*. | GLOSS — "exit criteria / stop condition" |
 | **engine** | A **pure, total, fail-closed decision function** (`decide_apply`, `classify_gitops`). Industry referent: **decision / policy engine** (cf. OPA). | An **engine** is *deterministic computation over inputs*; a **gate** *uses* its verdict to block. | GLOSS — "decision/policy engine" |
 | **atom** | The **atomic unit of delivered change** — one Ready spec, built to merge in one PR. Industry referents: **work item / change unit / increment**. | An **atom** is a *unit of change*; a **primitive** is a *capability type*; a **floor** is an *invariant over atoms*. | GLOSS — "atomic work-item" |
@@ -57,11 +57,11 @@ verb-object form and the model learns the natural-language aliases.
 
 ## 4. Example prompts per machinery type
 
-| Machinery | How it triggers | Explicit / slash form | Natural-language trigger (lives in the `description`) |
+| Machinery | How it triggers | Explicit command form | Natural-language trigger (lives in the `description`) |
 |---|---|---|---|
 | **Playbook** (guarded looping skill) | Model-invoked by `description` match; loops to its exit criteria | `/foundry:cut-release v0.7.0` | "cut the v0.7.0 release" · "ship the release" |
 | **Skill** (model-invoked) | Model reads `description`, decides to load | `/foundry:intake` (also user-invocable) | "turn this PRD into a spec" → `intake` · "capture this session's learnings" → `retro-capture` |
-| **Slash-command** (explicit) | The **user** decides; deterministic | `/foundry:spec-review <spec-path>` | "review the spec at `<path>`" (the natural-language alias of the same skill) |
+| **Command** (explicit) | The **user** decides; deterministic | `/foundry:spec-review <spec-path>` | "review the spec at `<path>`" (the natural-language alias of the same skill) |
 | **Subagent** (delegated) | Dispatched into an isolated context; summary returns | (via the dispatch/Agent path) | "run a security review on the PR #51 diff" → `security-reviewer` · "give me a fresh code-review pass" → `pr-reviewer` |
 
 **Verb-object ⟷ natural-language, side by side** (the unprefixed names below illustrate the
@@ -127,7 +127,7 @@ internal key is the name in files, schema keys and commands. The key does not ch
 | **Epic** | A large body of work that is split into Stories. In foundry: a programme. | `program:` key in `release.yaml` |
 | **Story** | One small change that can finish on its own. In foundry: an atom, with its spec file. | `atom`, `atoms:` in `release.yaml` |
 | **Acceptance Criteria** | The conditions that one Story must meet. Each has a stable AC-ID. In foundry they are also machine-testable. | AC-IDs, contract `checkpoints` |
-| **Definition of Ready** | The check that a Story passes before work starts. In foundry: a spec is `ready` (`foundry_authz.is_ready`): spec-review done, testable ACs covered by checkpoints, `done_when` well-formed, content committed. Not a signature. | `ready`, `foundry_authz.is_ready` |
+| **Definition of Ready** | The check that a Story passes before work starts (an agile practice; not in the Scrum Guide). In foundry: a spec is `ready` (`foundry_authz.is_ready`): spec-review done, testable ACs covered by checkpoints, `done_when` well-formed, content committed. Not a signature. | `ready`, `foundry_authz.is_ready` |
 | **Definition of Done** | The team-wide quality standard that every Increment meets. In foundry: the merge floor. | merge floor (`docs/merge-floor.md`) |
 | **Increment** | A usable, Done result that could be released. In foundry: a shipped version. | release tag |
 | **Release review** | The inspection of the Increment with the Product Owner. In foundry: certify, then operator sign-off. | `certify-local`, `certify-staging`, operator sign-off |
@@ -141,19 +141,64 @@ internal key is the name in files, schema keys and commands. The key does not ch
 
 ### 7.2 Agentic layer terms
 
-| Term | Definition in foundry | Internal key |
-|---|---|---|
-| **spec** | The complete written input for an agent: requirements and design. | spec file (`feat-<slug>.md`) |
-| **plan** | The ordered approach that is approved before work starts. | release plan, waves |
-| **task** | The unit that one agent executes. | dispatch, `TaskCreated` hook |
-| **run** | One execution of an agent or loop, from start to stop. | session, tick |
-| **budget** | A limit on spend or effort: tokens, tool calls, turns, cost. It replaces the calendar timebox. | call cap, wait cap, review-round cap |
-| **guardrail** | A deterministic limit that the model cannot override. | hooks, deny rules, git guard |
-| **eval** | A repeatable measurement of agent quality. | `evals/` |
-| **harness** | The code around the model: loop, tools, context, state, guardrails and verification. Foundry is a harness. | the foundry plugin |
-| **verification loop** | The machine checks that run on every change (tests, CI, guardrails) before human review. | `verify`, merge floor |
-| **reviewer agent** | A separate agent in a fresh context that reviews work. It can block. It cannot certify. | `pr-reviewer`, `security-reviewer` |
-| **context** | The information in the model window. It is a limited resource that must be managed. | `skill:context`, compact hooks |
+Foundry is a harness extension for spec-first agentic software delivery. Claude Code is the agent harness.
+Foundry extends it. Each row names one primary source. Short source names are expanded in the key below
+the table.
+
+| Term | Definition in foundry | Internal key | Primary source |
+|---|---|---|---|
+| **spec** | The complete written input for an agent: requirements and design. | spec file (`feat-<slug>.md`) | Böckeler SDD |
+| **plan** | The ordered approach that is approved before work starts. | release plan, waves | Anthropic long-running apps |
+| **task** | The unit that one agent executes. | dispatch, `TaskCreated` hook | Claude Code docs |
+| **run** | One execution of an agent or loop, from start to stop. | session, tick | OpenAI Agents SDK |
+| **budget** | A limit on spend or effort: tokens, tool calls, turns, cost. It replaces the calendar timebox. | call cap, wait cap, review-round cap | Anthropic context engineering |
+| **guardrail** | A check on input, output or tool use that can stop a run (a tripwire). In Foundry, guardrails are deterministic hooks and deny rules. | hooks, deny rules, git guard | OpenAI Agents SDK guardrails |
+| **eval** | A repeatable measurement of agent quality (task, trial, grader, transcript, outcome). | `evals/` | Anthropic evals |
+| **agent harness** | Everything around the model that makes it an agent: loop, tools, context, state, permissions, guardrails and verification. "Agent = model + harness". Claude Code is the harness. Foundry is a harness extension. | the foundry plugin | Claude Code glossary; Anthropic effective harnesses |
+| **harness engineering** | The design of guides, sensors and feedback loops around agents. | hooks, skills, reviewer agents, CI jobs | OpenAI harness engineering; Böckeler |
+| **guide** | A feedforward control. It steers the agent before it acts. | CLAUDE.md, skills, spec + contract, SessionStart hooks | Böckeler |
+| **sensor** | A feedback control. It shows the agent a result so that it can correct itself. | tests, `verify`, CI jobs, `TaskCompleted` hook | Böckeler |
+| **deterministic control** | A check that code runs, with the same result each time (tests, linters, hooks, CI). It enforces. | PreToolUse hooks, required checks | Böckeler; Claude Code features overview |
+| **inferential control** | A check that an LLM runs (LLM-as-judge). It advises. A deterministic check or a human acts on its findings. | reviewer agent findings (Block / Risk / Nit) | Böckeler |
+| **agentic loop** | Gather context, act, verify, repeat. | the session | Claude Code glossary |
+| **routing** | Classify an input and send it to the correct handler. | `intake` lane and persona choice | Anthropic building effective agents |
+| **parallelization** | Run independent parts at the same time (sectioning), or run one task more than once and compare (voting). | `workflows/release-wave.js`, `dispatch` worktrees | Anthropic building effective agents |
+| **orchestrator-workers** | One agent splits the work and sends the parts to worker agents. | `command-deck`, `mode-autonomous` | Anthropic building effective agents |
+| **evaluator-optimizer** | One agent produces, a second agent evaluates, the first one improves, in a loop. | spec-review rounds; build, review, fix | Anthropic building effective agents |
+| **handoff** | One agent passes control and state to another agent. | `context` snapshot/resume, wave `state.yaml` `next_action`, blocker handoff | OpenAI Agents SDK handoffs |
+| **verification loop** | The machine checks that run on every change (tests, CI, guardrails) before human review. | `verify`, `merge-when-green`, merge floor | Claude Code glossary |
+| **backpressure** | Sensors that push a failure back to the agent, so that it corrects the work before it continues. | red tests and CI, `TaskCompleted` evidence gate | Thoughtworks Radar |
+| **approval gate** | A point where a named human decision is necessary before work continues. | Ready spec commit, security review label, operator sign-off | Thoughtworks Radar |
+| **risk-tiered oversight** | Human approval effort increases with the risk of the change. Name the decision; do not say "human-in-the-loop" alone. | Tier A/B checks, head-pinned security label, operator sign-off | Thoughtworks Radar |
+| **reviewer agent** | A separate agent in a fresh context that reviews work. Its findings advise. It does not approve or merge. | `pr-reviewer`, `security-reviewer` | Anthropic building effective agents |
+| **context** | The information in the model window. It is a limited resource (an attention budget) that must be managed. | `skill:context`, compact hooks | Anthropic context engineering |
+| **context engineering** | Select the smallest set of high-signal tokens for each step. | CLAUDE.md layers, skills, citation graph | Anthropic context engineering |
+| **progressive disclosure** | Load a short description first and the full content only when it is necessary. | skill `description` vs body, `help` | Anthropic Agent Skills; Thoughtworks Radar |
+| **just-in-time retrieval** | Keep references (paths, IDs) in context and load the content when it is necessary. | `foundry-graph` MCP server | Anthropic context engineering |
+| **compaction** | Summarize a long context and continue from the summary. | `/compact`, `hooks/foundry-compact-reinject.sh` | Anthropic context engineering |
+| **agentic memory** | Structured notes that the agent writes outside the context window and reads later. | auto memory, wave `state.yaml` | Anthropic context engineering |
+| **sub-agent isolation** | A delegate agent works in its own context window and returns only a summary. | fresh-context reviewers, builder personas | Anthropic context engineering |
+| **spec-first** | Write and review a spec before the code, and use it for the task at hand. Foundry is spec-first. After release, code and tests are the source of truth. | Ready spec | Böckeler SDD |
+| **spec-anchored** | Keep the spec and update it with the code for the life of the feature. Foundry does not do this. | (none) | Böckeler SDD |
+| **spec-as-source** | The spec is the only artifact that humans edit, and code is generated from it. Foundry does not do this. | (none) | Böckeler SDD |
+
+Definition of Ready and Definition of Done are Agile-layer terms. See §7.1.
+
+Source key:
+
+- **Claude Code glossary** — <https://code.claude.com/docs/en/glossary>
+- **Claude Code features overview** — <https://code.claude.com/docs/en/features-overview>
+- **Anthropic effective harnesses** — <https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents>
+- **Anthropic long-running apps** — <https://www.anthropic.com/engineering/harness-design-long-running-apps>
+- **Anthropic building effective agents** — <https://www.anthropic.com/engineering/building-effective-agents>
+- **Anthropic context engineering** — <https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents>
+- **Anthropic evals** — <https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents>
+- **Anthropic Agent Skills** — <https://agentskills.io>
+- **OpenAI harness engineering** — <https://openai.com/index/harness-engineering>
+- **OpenAI Agents SDK** — <https://openai.github.io/openai-agents-python/> (handoffs, guardrails)
+- **Böckeler** — <https://martinfowler.com/articles/harness-engineering.html>
+- **Böckeler SDD** — <https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html>
+- **Thoughtworks Radar** — <https://www.thoughtworks.com/radar>
 
 ### 7.3 Terms that stay
 
@@ -169,6 +214,25 @@ internal key is the name in files, schema keys and commands. The key does not ch
 | **velocity** | Story points estimate human effort. For agents the useful measures are throughput and cost per item. |
 | **Bolt** | The term comes from one vendor (AWS AI-DLC). Other sources do not share it. |
 | **Unit of Work** | The term comes from one vendor (AWS AI-DLC). Other sources keep "Epic". |
+
+### Terms we do not use
+
+These words are not used for current behaviour. Use the replacement.
+
+| Term | Use instead | Reason |
+|---|---|---|
+| **slash command** | command, or skill | The Claude Code docs say "command". |
+| **routine** | scheduled task | The Claude Code docs say "scheduled task". |
+| **headless** | non-interactive mode | The Claude Code docs say "non-interactive mode". |
+| **swarm** | orchestrator-workers, parallelization | "Coding agent swarms" is a Thoughtworks Radar Caution item. Name the pattern. |
+| **human-in-the-loop** (alone) | approval gate, risk-tiered oversight | Name the decision that the human makes. A bare label invites "human-in-the-loop theater" (Radar Caution). |
+| **spec-as-source** | spec-first | Foundry does not generate code from a spec that humans maintain. See §7.2. |
+| **control plane**, **AgentOps**, **loop engineering** (undefined) | name the thing | Use these words only with a definition at first use. |
+| **self-healing** | verification loop, backpressure | Name the sensor and the correction. |
+| **front-authorization**, **authorize** | Definition of Ready | Retired in 1.20.0. A committed, Ready spec is the gate. |
+| **signing**, **signed spec**, **frozen hashes** | Ready spec | Retired in 1.20.0. There is no signature and no hash freeze. |
+| **amendment** | a new spec | Retired in 1.20.0. A shipped spec is a frozen record. A later change gets a new spec. |
+| **reconcile spec to code** | (none) | Retired in 1.20.0. After release, code and tests are the source of truth. |
 
 ## 9. Planned renames (one table)
 
@@ -204,6 +268,9 @@ Each source below was fetched when this dictionary was written and used to check
 | [Building effective agents](https://www.anthropic.com/research/building-effective-agents) | Fetched. Confirms the workflow and agent definitions and the evaluator-optimizer pattern. |
 
 "Spike" and "Class of service" use the common practitioner meaning. No fetched source defines them.
+
+The agentic-layer rows in §7.2 each name a primary source in their own column. This table does not
+record a fetch status for those sources.
 
 ## Sources
 
