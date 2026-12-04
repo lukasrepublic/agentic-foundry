@@ -1486,7 +1486,7 @@ COVERED_CLAIMS = [
         "claim_id": "skill-catalog-count",
         "doc": "README.md",
         "mutation_class": "add-unit",
-        "tokens": frozenset({"71"}),  # v1.19.0: + 7 sd-* rename stubs
+        "tokens": frozenset({"72"}),  # v1.19.0: + 7 sd-* rename stubs, + help (index kept as a stub)
         "derive": _derive_skill_catalog_count,
         "check": _check_skill_catalog_count,
         "make_mutated": _mutate_skill_catalog_count,
