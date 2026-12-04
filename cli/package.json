@@ -36,6 +36,10 @@
     "marketplace_name": "agentic-foundry",
     "marketplace_repo": "lukasrepublic/agentic-foundry",
     "plugin_name": "foundry",
+    "infra_plugin_name": "foundry-infra",
+    "infra_profile_ids": [
+      "aws-eks-karpenter"
+    ],
     "plugin_version": "1.18.5",
     "pins_researched": "2026-08-02"
   }
