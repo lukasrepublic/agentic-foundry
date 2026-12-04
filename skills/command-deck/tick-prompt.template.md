@@ -144,6 +144,8 @@ DISPATCHING
   scope to close a finding.
 - DO NOT INVENT REVIEW OR SECURITY MACHINERY FOR A GAP THE OPERATOR'S OWN GATE ALREADY COVERS. The
   operator is present and tests every release before it ships. Price any proposed control against that first.
+  This never waives an existing control: the Definition of Ready, the security review on
+  auth/secrets/supply-chain atoms, and the merge floor still apply to every atom.
 - `git add` EXPLICIT PATHS ONLY. Never -A, never -u while a worker holds files.
 - RECOMMEND AGAINST INTEREST. State when a recommendation cuts against what was asked, and state
   the strongest case for the option you rejected.

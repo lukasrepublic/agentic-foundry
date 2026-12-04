@@ -147,7 +147,9 @@ un-anchored (rejected/un-applied) reviser output.
 - **Fail-safe blast-radius escalation** over BOTH critic findings AND the reviser diff (ambiguous ⇒
   escalate) → a **security/auth/secrets/supply-chain** finding or edit halts at **`NEEDS-OPERATOR`**.
 - **Draft-only precondition** — the engine reads the **sibling `acceptance-contract.yaml`** trailer and
-  REFUSES to auto-remediate a Ready atom (Definition of Ready floor preserved).
+  REFUSES to auto-remediate a spec whose contract carries a legacy authorized trailer or block.
+  Since 1.20.0 a Ready or shipped spec carries no trailer, so this guard does NOT protect it: the
+  operator's review of the diff before commit is the protection.
 
 Ledger status ∈ `{open, pending-fix, fixed-verified, accepted-residual}`, threaded across phases + passes.
 
@@ -281,7 +283,8 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
    so it does not reopen the fidelity wall) **and** (b) you **re-read the on-disk sibling
    `acceptance-contract.yaml` and confirm it carries NO authorized trailer** (`FOUNDRY-AUTHORIZED-TRAILER`).
    The file-capable actor that owns the write independently enforces the draft-only floor at the write
-   boundary, so a frozen atom's spec can never be overwritten.
+   boundary for a spec with a legacy trailer. A Ready or shipped spec has no trailer and is not
+   protected by this check.
    Then **delete the per-run `scriptPath`** (the binder's system-temp bound script) — each run's script embeds
    the full spec+contract text, so removing it after the workflow returns avoids unbounded accumulation in
    `$TMPDIR` (the OS temp reaper is only the fallback, not the cleanup path).

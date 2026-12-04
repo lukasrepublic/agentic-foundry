@@ -305,7 +305,8 @@ at every question fork (an AskUserQuestion the driver would otherwise raise) the
    actual invariant is held by the deterministic downstream floors — an auto-answered
    authorization-adjacent fork CANNOT effect a merge, because the merge path
    requires the merge floor (required checks + branch protection) and the git-discipline hook blocks a
-   merge without green checks, regardless of what a driver answers. This section grants no authority; it only decides which
+   merge whose checks report fail or pending (the affirmative-success rule, `may_land`, closes the
+   all-skipped gap), regardless of what a driver answers. This section grants no authority; it only decides which
    *advisory* forks proceed without stopping the loop.
 3. **For a genuine two-way-door fork** (none of the carve-outs above apply): choose the
    recommended option (else the most-reversible option), record the auto-answer (AC-AFP-4):
@@ -335,5 +336,5 @@ directly; see `skills/mode/SKILL.md`).
 - **Hand-rolling the per-wave iteration** — it's the `Workflow` tool.
 - **Auto-answering a security-flagged, authorization-adjacent, or ambiguous fork.** The carve-out
   is closed and fail-closed — never widen it, never treat an unclassifiable fork as reversible.
-- **Treating the auto-answer as approval.** It is advisory only; the merge floor + the
-  git-discipline hook are the only invariant carriers.
+- **Treating the auto-answer as approval.** It is advisory only; the merge floor, the
+  git-discipline hook and the `may_land` affirmative-success rule are the invariant carriers.
