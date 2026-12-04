@@ -144,7 +144,7 @@ factory dispatches a worker into that repo's working tree.
 > so the factory *looks* available while the corpus, registry and manifest are all absent.
 
 Set it up: **[the control-plane guide](https://github.com/lukasrepublic/agentic-handbook/blob/main/docs/control-plane.md)**
-— the on-disk layout, step-by-step multi-repo setup, and shipping an atom across two repos. The
+— the on-disk layout, step-by-step multi-repo setup, and shipping a [Story](docs/TERMINOLOGY.md#71-agile-layer-terms) (`atom`) across two repos. The
 workspace itself starts from the **[agentic-handbook](https://github.com/lukasrepublic/agentic-handbook)**
 template.
 

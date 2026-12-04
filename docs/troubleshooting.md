@@ -37,7 +37,7 @@ Doctor renders one ADVISORY line, never `[adv ]`-paired with the seven structura
 never RED by design — a stale-permission workspace must never wedge a session. The line has two
 parts:
 
-- **Capability preflight**, over every atom (contract or charter) of every active release:
+- **Capability preflight**, over every [Story](TERMINOLOGY.md#71-agile-layer-terms) (`atom`) (contract or charter) of every active release:
   `preflight over <n> active atom(s): <d> denied[, <c> not pre-granted]`. Only `denied` — a
   declared capability a deny rule would refuse — is a problem. `not pre-granted` means the
   session's permission mode (auto mode's classifier, or a prompt) decides at run time; it is

@@ -77,7 +77,7 @@ seam where a spec becomes an authorized, floor-gated, certified change.
 repo, but a *fresh* adopter cannot currently reach it: `/foundry:certify-local` takes its boot
 recipe only from an active stack profile, and no shipped code path creates the
 `.foundry/stack-profile.lock` a profile resolves through. The `repos.<key>.boot_command` field the
-schema advertises for this is read by nothing. Two atoms are specified to close it
+schema advertises for this is read by nothing. Two [Stories](TERMINOLOGY.md#71-agile-layer-terms) (`atom`) are specified to close it
 (`boot-recipe-precedence`, `stack-profile-lock-create`) and are awaiting authorization.
 
 *Claims about other tools reflect mid-2026 public documentation; corrections welcome —

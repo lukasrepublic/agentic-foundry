@@ -11,7 +11,7 @@ artifacts, most of your work is already done.
 |---|---|---|
 | `spec.md` (feature spec) | `feat-<capability>.md` (atomic spec) | Split to one capability per file; each criterion gets a **stable AC-ID** (`AC-CAP-1`); the requirements live in a delimited `<!-- normative -->` region |
 | `plan.md` | stays yours | Foundry doesn't govern planning; keep using it |
-| `tasks.md` | the dispatch loop | tasks become dispatched atoms; ordering becomes the wave plan |
+| `tasks.md` | the dispatch loop | tasks become dispatched [Stories](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`); ordering becomes the wave plan |
 | constitution / principles | your workspace `CLAUDE.md` | same job, same place |
 | — (no equivalent) | `acceptance-contract.yaml` | **the new artifact**: observable checkpoints per AC-ID, frozen at authorization |
 

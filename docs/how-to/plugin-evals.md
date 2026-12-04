@@ -6,7 +6,7 @@ The plugin's behavior is certified two ways today: the pytest suite (`python3 -m
 this plugin in an empty workspace, scored by graders, with a no-plugin baseline so the report
 shows what the plugin actually contributes.
 
-**This is never run in CI by this atom.** Every run, and every `llm`/`baseline` grader, is a real
+**This is never run in CI by this [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`).** Every run, and every `llm`/`baseline` grader, is a real
 model call billed against your plan or API key. `.github/workflows/` gains nothing here — this
 page is the recipe for the operator to enable it, on their own machine or in their own CI, when
 they choose to.

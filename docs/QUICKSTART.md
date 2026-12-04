@@ -182,7 +182,7 @@ no skip.** (Authorization is yours; the tool only does the freezing.)
 /foundry:dispatch feat-export-csv
 ```
 
-An implementer persona builds the atom in an **isolated git worktree** against the frozen
+An implementer persona builds the [Story](TERMINOLOGY.md#71-agile-layer-terms) (`atom`) in an **isolated git worktree** against the frozen
 contract and opens a PR. Merges wait on your repo's own checks — details in **the full
 install**, below.
 

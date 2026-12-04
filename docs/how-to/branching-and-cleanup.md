@@ -1,4 +1,4 @@
-# How to keep branch/worktree hygiene: one push per atom, one deploy per release
+# How to keep branch/worktree hygiene: one push per [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`), one deploy per release
 
 `context/branch-discipline.md` is the full discipline (cited by
 `skills/mode-autonomous/SKILL.md`, `skills/command-deck/SKILL.md`,

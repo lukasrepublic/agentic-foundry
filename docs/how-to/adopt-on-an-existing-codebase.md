@@ -38,7 +38,7 @@ extract it into a spec, and run the loop on it — the rest of the codebase does
    AC-IDs grounded in **observed behavior** — what the code does today, stated testably.
 
 3. **Review, authorize, and change it through the loop.** From here it's the standard six
-   verbs. Your first authorized atom is the *change* to the capability, with the extracted
+   verbs. Your first authorized [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`) is the *change* to the capability, with the extracted
    spec as its baseline.
 
 4. **Grow coverage capability-by-capability.** Each time work touches a new area, extract

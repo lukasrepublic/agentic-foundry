@@ -118,7 +118,7 @@ The sections from here to the sources define the words for the work itself.
 - **The agentic layer (layer two)** names execution.
 
 Rule: write the term people read, then the internal key in brackets, for example "Story (`atom`)". The
-internal key is the name in files, schema keys and commands. The key does not change (only readable text changes; file names, schema keys and commands stay). The only renames are the skill renames in the planned renames section.
+internal key is the name in files, schema keys and commands. The key does not change (only readable text changes; file names, schema keys and commands stay). The only renames are the skill renames in the renames section.
 
 ### 7.1 Agile layer terms
 
@@ -131,7 +131,7 @@ internal key is the name in files, schema keys and commands. The key does not ch
 | **Definition of Done** | The team-wide quality standard that every Increment meets. In foundry: the merge floor. | merge floor (`docs/merge-floor.md`) |
 | **Increment** | A usable, Done result that could be released. In foundry: a shipped version. | release tag |
 | **Release review** | The inspection of the Increment with the Product Owner. In foundry: certify, then operator sign-off. | `certify-local`, `certify-staging`, operator sign-off |
-| **Retrospective** | The inspection of the way of working, with improvements. In foundry: the learning loop. | `learn-distill` (renamed to `retro`, see the planned renames section), its report `.foundry/learnings/DISTILL_REPORT-<date>.md` |
+| **Retrospective** | The inspection of the way of working, with improvements. In foundry: the learning loop. | `retro`, its report `.foundry/learnings/DISTILL_REPORT-<date>.md` |
 | **Product Owner** | The person who is accountable for value and who accepts the work. In foundry: the operator. | operator, `.claude/foundry-operators.json` |
 | **WIP limit** | A cap on how many items are in progress at one time. In foundry: the deck slots and one build agent per atom. | deck slots |
 | **Spike** | A short research task that reduces uncertainty before building. | `research-first`, `research-capture` |
