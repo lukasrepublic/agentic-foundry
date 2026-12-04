@@ -58,7 +58,7 @@ export function isYesMode(values, isTTY) {
  * (naming the flag) on an unanswered required record. Interactively: prompt only records marked
  * `interactive: true` and not already provided by a flag; a non-interactive record always takes
  * its provided value or its default. */
-export async function resolveAnswers(table, parsed, { yesMode, input, output, ctx = null }) {
+export async function resolveAnswers(table, parsed, { yesMode, input, output, probe = null }) {
   const { values, provided } = parsed;
   const resolved = { ...values };
 
@@ -75,8 +75,8 @@ export async function resolveAnswers(table, parsed, { yesMode, input, output, ct
       if (provided.has(rawRec.id)) continue;
       // `defaultFrom` (AC-IIO-2): a default that depends on an earlier answer is resolved here, once,
       // and used by yes-mode, by the prompt's `[y]`/`[n]` token and by an empty answer alike.
-      const rec = rawRec.defaultFrom && ctx
-        ? { ...rawRec, default: Boolean(rawRec.defaultFrom(resolved, ctx)) }
+      const rec = rawRec.defaultFrom && probe
+        ? { ...rawRec, default: Boolean(rawRec.defaultFrom(resolved, probe)) }
         : rawRec;
       if (yesMode || !rec.interactive) {
         if (rec.required) {

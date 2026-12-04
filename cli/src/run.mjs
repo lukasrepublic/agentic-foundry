@@ -129,7 +129,7 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
 
     const yesMode = isYesMode(parsed.values, isTTY);
     const answers = await resolveAnswers(QUESTION_TABLE, parsed, {
-      yesMode, input, output, ctx: { cwd, pins: loadPins(pkgDir) },
+      yesMode, input, output, probe: { cwd, pins: loadPins(pkgDir) },
     });
 
     const targetRoot = path.resolve(cwd, answers.dir);

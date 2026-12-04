@@ -101,7 +101,7 @@ test('AC-IIO-1: withInfra record, negation flag derived from the record, help sh
 async function defaultFor(dir, argv = []) {
   const parsed = parseArgv(['--dir', dir, '--existing', ...argv], QUESTION_TABLE);
   const res = await resolveAnswers(QUESTION_TABLE, parsed, {
-    yesMode: true, input: process.stdin, output: sink(), ctx: { cwd: os.tmpdir(), pins: PINS },
+    yesMode: true, input: process.stdin, output: sink(), probe: { cwd: os.tmpdir(), pins: PINS },
   });
   return res.withInfra;
 }
@@ -150,7 +150,7 @@ test('AC-IIO-2: default Yes only for a capped regular lock naming a pinned infra
     const out = answeringSink(input, '\n');
     const parsed = parseArgv(['--dir', dir, '--existing'], QUESTION_TABLE);
     const res = await resolveAnswers(QUESTION_TABLE, parsed, {
-      yesMode: false, input, output: out, ctx: { cwd: os.tmpdir(), pins: PINS },
+      yesMode: false, input, output: out, probe: { cwd: os.tmpdir(), pins: PINS },
     });
     const promptLine = out.text().split('\n').find((l) => l.startsWith(QUESTION_TABLE.find((r) => r.id === 'withInfra').prompt));
     assert.ok(promptLine && promptLine.includes(token), `${promptLine} should show ${token}`);

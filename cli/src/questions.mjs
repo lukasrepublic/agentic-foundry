@@ -20,8 +20,8 @@ import path from 'node:path';
 import { lockDeclaresInfraProfile } from './infraOptIn.mjs';
 
 // `negationFlag` (AC-IIO-1): a boolean record may name a second flag that sets the value to false.
-// `defaultFrom(resolvedSoFar, ctx)` (AC-IIO-2): a record whose default depends on an earlier answer
-// resolves it here; `ctx` is { cwd, pins }. The static `default` is the fallback.
+// `defaultFrom(resolvedSoFar, probe)` (AC-IIO-2): a record whose default depends on an earlier answer
+// resolves it here; `probe` is { cwd, pins }. The static `default` is the fallback.
 
 export const QUESTION_TABLE = [
   {
@@ -66,7 +66,7 @@ export const QUESTION_TABLE = [
       'claude plugin install command instead and exits 2.\n' +
       'Enter alone takes the default. y, yes, true or 1 mean yes.',
     default: false,
-    defaultFrom: (resolved, ctx) => lockDeclaresInfraProfile(path.resolve(ctx.cwd, resolved.dir), ctx.pins),
+    defaultFrom: (resolved, probe) => lockDeclaresInfraProfile(path.resolve(probe.cwd, resolved.dir), probe.pins),
     interactive: true,
   },
   {
