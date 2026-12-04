@@ -36,7 +36,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:research-capture` | Records prior-art grounding gathered during a research pass |
 | `/foundry:grounding-conformance` | Checks a spec's citations still resolve to the sources they claim |
 | `/foundry:report-citation-graph` | Renders the citation graph linking specs, code, and grounding sources |
-| `/foundry:index` | Lists every shipped skill, playbook and agent with how to trigger it, derived from the tree on demand so it cannot drift |
+| `/foundry:help` | Lists every shipped skill, agent, hook, workflow, script and MCP server in depth (`/foundry:help <name>` for one item), derived on demand so it cannot drift. `/foundry:index` is renamed to it. |
 | `/foundry:skill-authoring` | Walks through drafting a new skill to the shipped skill-authoring shape |
 
 ## Authorize and build
@@ -116,4 +116,4 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:learn-capture` | Records a learning surfaced during a session for later distillation |
 | `/foundry:learn-distill` | Turns captured learnings into a durable update to the shipped guidance |
 
-Live catalog, always current: run `/foundry:index` in any wired session.
+Live catalog, always current: run `/foundry:help` in any wired session.
