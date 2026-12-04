@@ -32,7 +32,7 @@ for its precise referent (named here) · **RESERVED/RENAMED**: usage corrected t
 | **MCP** | Open protocol exposing server **primitives** — tools (executable), resources (read-only data), prompts (templates). | An MCP **resource** ≠ a **tool**: resource = read, no side effects; tool = action. | ADOPT |
 | **primitive** | A first-class platform building block (MCP: tools/resources/prompts; Claude Code: skills/subagents/commands/hooks). | A **primitive** is a *capability type*; an **atom** is a *unit of work built from them*. | ADOPT |
 | **gate** | A **quality gate**: a checkpoint enforcing a codified threshold before progression ("standards made automatic"). | A **gate** *blocks progression on a check* (a required status check on `main`); a **floor** is *which invariants it enforces*. | ADOPT |
-| **floor** | An **always-on, non-relaxable invariant/control** (Definition of Ready, the merge floor, security review, typed contracts). Industry referent: **guardrail / baseline control**. | A **floor** is the *standing invariant*; a **gate** is the *enforcement point* where a floor is re-derived. | GLOSS — "always-on guardrail" |
+| **floor** | An **always-on, non-relaxable invariant/control** (Definition of Ready in the factory lane, the merge floor, security review, typed contracts). Industry referent: **guardrail / baseline control**. | A **floor** is the *standing invariant*; a **gate** is the *enforcement point* where a floor is re-derived. | GLOSS — "always-on guardrail" |
 | **exit-gate** | The **loop-termination condition (exit criteria / stop condition)** of a playbook. | An **exit-gate** *ends a loop*; the **merge floor** *blocks a merge*. | GLOSS — "exit criteria / stop condition" |
 | **engine** | A **pure, total, fail-closed decision function** (`decide_apply`, `classify_gitops`). Industry referent: **decision / policy engine** (cf. OPA). | An **engine** is *deterministic computation over inputs*; a **gate** *uses* its verdict to block. | GLOSS — "decision/policy engine" |
 | **atom** | The **atomic unit of delivered change** — one Ready spec, built to merge in one PR. Industry referents: **work item / change unit / increment**. | An **atom** is a *unit of change*; a **primitive** is a *capability type*; a **floor** is an *invariant over atoms*. | GLOSS — "atomic work-item" |
@@ -127,7 +127,7 @@ internal key is the name in files, schema keys and commands. The key does not ch
 | **Epic** | A large body of work that is split into Stories. In foundry: a programme. | `program:` key in `release.yaml` |
 | **Story** | One small change that can finish on its own. In foundry: an atom, with its spec file. | `atom`, `atoms:` in `release.yaml` |
 | **Acceptance Criteria** | The conditions that one Story must meet. Each has a stable AC-ID. In foundry they are also machine-testable. | AC-IDs, contract `checkpoints` |
-| **Definition of Ready** | The check that a Story passes before work starts. In foundry: a spec is `ready` (`foundry_authz.is_ready`): spec-review done, testable ACs covered by checkpoints, `done_when` well-formed, content committed. Not a signature. | `ready`, `foundry_authz.is_ready` |
+| **Definition of Ready** | The check that a Story passes before work starts (an agile practice; not in the Scrum Guide). In foundry: a spec is `ready` (`foundry_authz.is_ready`): spec-review done, testable ACs covered by checkpoints, `done_when` well-formed, content committed. Not a signature. | `ready`, `foundry_authz.is_ready` |
 | **Definition of Done** | The team-wide quality standard that every Increment meets. In foundry: the merge floor. | merge floor (`docs/merge-floor.md`) |
 | **Increment** | A usable, Done result that could be released. In foundry: a shipped version. | release tag |
 | **Release review** | The inspection of the Increment with the Product Owner. In foundry: certify, then operator sign-off. | `certify-local`, `certify-staging`, operator sign-off |
@@ -152,7 +152,7 @@ the table.
 | **task** | The unit that one agent executes. | dispatch, `TaskCreated` hook | Claude Code docs |
 | **run** | One execution of an agent or loop, from start to stop. | session, tick | OpenAI Agents SDK |
 | **budget** | A limit on spend or effort: tokens, tool calls, turns, cost. It replaces the calendar timebox. | call cap, wait cap, review-round cap | Anthropic context engineering |
-| **guardrail** | A deterministic limit that the model cannot override. | hooks, deny rules, git guard | OpenAI Agents SDK guardrails |
+| **guardrail** | A check on input, output or tool use that can stop a run (a tripwire). In Foundry, guardrails are deterministic hooks and deny rules. | hooks, deny rules, git guard | OpenAI Agents SDK guardrails |
 | **eval** | A repeatable measurement of agent quality (task, trial, grader, transcript, outcome). | `evals/` | Anthropic evals |
 | **agent harness** | Everything around the model that makes it an agent: loop, tools, context, state, permissions, guardrails and verification. "Agent = model + harness". Claude Code is the harness. Foundry is a harness extension. | the foundry plugin | Claude Code glossary; Anthropic effective harnesses |
 | **harness engineering** | The design of guides, sensors and feedback loops around agents. | hooks, skills, reviewer agents, CI jobs | OpenAI harness engineering; Böckeler |

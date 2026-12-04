@@ -34,7 +34,7 @@ behaviour are listed under [Retired terms](#retired-terms).
   repo — treat the ids as provenance stamps, not links. Your own atoms' ids resolve in YOUR
   workspace the same way.
 - **The both-modes floor** — the four never-relaxed invariants that hold in every mode:
-  Definition of Ready, the merge floor, security review on sensitive paths, typed contracts +
+  Definition of Ready (factory lane), the merge floor, security review on sensitive paths, typed contracts +
   git discipline. "Both modes" is historical (attended/autonomous); the floor predates and
   outlives the mode names.
 - **The merge floor** — required checks + branch protection (the merge floor), plus the
@@ -58,7 +58,7 @@ behaviour are listed under [Retired terms](#retired-terms).
   failure, in under a second. See [QUICKSTART](QUICKSTART.md).
 - **Intake** — the front door: fuzzy ask → interactive discovery → atomic spec + contract.
 - **Spec-review** — the single-pass default review: deterministic pre-lints, three
-  fresh-context reviewer questions, one remediation round, recorded content-bound.
+  fresh-context reviewer questions, at most two remediation rounds, recorded content-bound.
 - **Deep spec audit** — the multi-pass adversarial engine (`/foundry:audit`). Dormant,
   opt-in only — measured, multi-pass review does not out-find single-pass, so single-pass
   is the default.
