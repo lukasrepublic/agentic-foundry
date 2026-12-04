@@ -1,9 +1,12 @@
 ---
 name: post-upgrade
-description: 'The judgement half of a plugin upgrade (/foundry:post-upgrade). `npx update-agentic-workspace@<version>` does the deterministic half — marketplace refresh, plugin update, managed-file reconcile, the permission floor, the permissions seed, the statusline wiring — and ends by writing `.foundry/upgrade-report.json` and naming this skill. This skill reads that report, COMMITS what the updater wrote, then walks the steps a script cannot honestly do: standing grants, `requires_capabilities` on UNFROZEN contracts, a truth pass over the adopter''s own prose against the CHANGELOG sections the upgrade crossed, retired-artifact cleanup, branch garbage collection, verification, one PR. It RUNS TO THE END: every step has a default, and the only stops are the preconditions. Refuses without a fresh report from THIS environment. Never edits a frozen contract, never deletes a branch the gc did not classify merged, never enables agent teams. Trigger right after an upgrade, when the updater''s last line names it, or when the operator says "/foundry:post-upgrade", "finish the upgrade", "post-upgrade cleanup".'
+description: 'Finish a plugin upgrade (/foundry:post-upgrade): read .foundry/upgrade-report.json, commit what the updater wrote, then run grants, prose truth pass, cleanup, branch gc and verification in one PR. Use right after an upgrade.'
+disable-model-invocation: true
 ---
 
 # /foundry:post-upgrade — finish what the updater cannot
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The judgement half of a plugin upgrade (/foundry:post-upgrade). `npx update-agentic-workspace@<version>` does the deterministic half — marketplace refresh, plugin update, managed-file reconcile, the permission floor, the permissions seed, the statusline wiring — and ends by writing `.foundry/upgrade-report.json` and naming this skill. This skill reads that report, COMMITS what the updater wrote, then walks the steps a script cannot honestly do: standing grants, `requires_capabilities` on UNFROZEN contracts, a truth pass over the adopter's own prose against the CHANGELOG sections the upgrade crossed, retired-artifact cleanup, branch garbage collection, verification, one PR. It RUNS TO THE END: every step has a default, and the only stops are the preconditions. Refuses without a fresh report from THIS environment. Never edits a frozen contract, never deletes a branch the gc did not classify merged, never enables agent teams. Trigger right after an upgrade, when the updater's last line names it, or when the operator says "/foundry:post-upgrade", "finish the upgrade", "post-upgrade cleanup".
 
 An upgrade has two halves. `update-agentic-workspace` owns the deterministic one and leaves a report.
 This skill owns the other: committing what the updater wrote (so the workspace's `main` matches what
@@ -109,7 +112,7 @@ Print both lists, then carry on — they are the inventory the truth pass works 
    `tofu destroy -auto-approve`; when no checkpoint uses one, record "nothing can be denied" and move
    on. A contract of a shipped spec is a frozen record and is not touched; a later change gets a new spec.
 4. **Stack-profile lock.** If the doctor's `stack-profile-lock` line says the lock is behind the
-   profile version this plugin ships, run the relock command it names (`/foundry:relock`) and commit
+   profile version this plugin ships, run the relock script it names (`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-stack-profile.py" --relock`; `/foundry:relock` is operator-typed only) and commit
    the lock. Any other `stack-profile-lock` finding goes under *For the operator*.
 5. **Truth pass — PROSE.** Over `CLAUDE.md`, `docs/`, the prose files under `.claude/`
    (`.claude/*.md`), the `//`-prefixed comment keys in `.claude/settings.json` (they are prose, not

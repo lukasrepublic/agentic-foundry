@@ -1,9 +1,11 @@
 ---
 name: citation-graph
-description: Build/refresh the citation-graph cache + expose it natively via MCP (/foundry:citation-graph). Rebuilds .foundry/graph.json (materialized backlinks = delta-1) and serves it through the foundry-graph MCP server. Trigger to refresh the graph or query "what cites X" / "what does X cite". Formerly report-citation-graph.
+description: 'Build or refresh the citation-graph cache and serve it via the foundry-graph MCP server (/foundry:citation-graph). Use to refresh the graph or ask "what cites X" / "what does X cite".'
 ---
 
 # /foundry:citation-graph
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Build/refresh the citation-graph cache + expose it natively via MCP (/foundry:citation-graph). Rebuilds .foundry/graph.json (materialized backlinks = delta-1) and serves it through the foundry-graph MCP server. Trigger to refresh the graph or query "what cites X" / "what does X cite". Formerly report-citation-graph.
 
 The graph layer — a WRAP over native MCP. Plain-text files are the source of
 truth; the graph is a derived, reproducible cache.

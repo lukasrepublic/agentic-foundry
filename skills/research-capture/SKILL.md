@@ -1,9 +1,11 @@
 ---
 name: research-capture
-description: The durable research-evidence-trail discipline. At a deep-research-bearing research-first gate, persist the FULL claim-level trail (verified ∧ REFUTED) as <run-id>-<slug>.md at the configured governance.research_path (defaults to .foundry/research/) from the research-artifact template, and author the ADR at the configured governance.decisions_path (defaults to .foundry/decisions/) with a `## Refuted / disconfirming evidence` section — so a later auditor can check whether the claimed "industry consensus" was real. A discipline (a template + an author convention), NOT a code helper. Trigger after a deep-research run feeds a design decision. Glossary term Spike evidence. Also trigger on "record the spike".
+description: 'Persist the full claim-level research trail (verified and refuted) and an ADR with a refuted-evidence section. Use after a deep-research run feeds a design decision, or to "record the spike".'
 ---
 
 # /foundry:research-capture — durably persist the research gate's full evidence trail
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The durable research-evidence-trail discipline. At a deep-research-bearing research-first gate, persist the FULL claim-level trail (verified ∧ REFUTED) as <run-id>-<slug>.md at the configured governance.research_path (defaults to .foundry/research/) from the research-artifact template, and author the ADR at the configured governance.decisions_path (defaults to .foundry/decisions/) with a `## Refuted / disconfirming evidence` section — so a later auditor can check whether the claimed "industry consensus" was real. A discipline (a template + an author convention), NOT a code helper. Trigger after a deep-research run feeds a design decision. Glossary term Spike evidence. Also trigger on "record the spike".
 
 The research-first `record` phase writes a **distilled** decision record (at the configured
 `governance.decisions_path`, defaults to `.foundry/decisions/`) — the *why*. But the **full claim-level evidence** behind a `deep-research` run (every verified claim, its

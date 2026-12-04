@@ -1,9 +1,11 @@
 ---
 name: dev-plan-tests
-description: 'The test-planning craft skill (software-delivery SDLC step 5). Run it AFTER Definition of Ready has frozen an atom''s ACs and BEFORE implementation, to derive a per-AC test plan — happy / edge / negative cases plus the change-attributable baseline case for each pre-change checkpoint — mapped to the acceptance-contract checkpoints, and emit a test-plan note keyed to the AC-IDs. ADVISORY craft: it produces a plan, it never gates, approves, or merges; the merge floor (the adopter''s branch protection + CI checks — see the plugin''s docs/merge-floor.md) is the merge authority.'
+description: 'Derive a per-AC test plan (/foundry:dev-plan-tests): happy, edge, negative and baseline cases mapped to acceptance-contract checkpoints. Use after an atom is Ready and before implementation.'
 ---
 
 # dev-plan-tests — derive a per-AC test plan before implementation (SDLC step 5)
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The test-planning craft skill (software-delivery SDLC step 5). Run it AFTER Definition of Ready has frozen an atom's ACs and BEFORE implementation, to derive a per-AC test plan — happy / edge / negative cases plus the change-attributable baseline case for each pre-change checkpoint — mapped to the acceptance-contract checkpoints, and emit a test-plan note keyed to the AC-IDs. ADVISORY craft: it produces a plan, it never gates, approves, or merges; the merge floor (the adopter's branch protection + CI checks — see the plugin's docs/merge-floor.md) is the merge authority.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **step 5 is test-planning**: the craft step that sits
 **between Definition of Ready** (the ACs are frozen) **and implementation** (code is written).

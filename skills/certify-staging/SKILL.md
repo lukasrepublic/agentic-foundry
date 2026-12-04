@@ -1,9 +1,11 @@
 ---
 name: certify-staging
-description: Emit the staging certification checklist for a release (/foundry:certify-staging <release>, introduced in the v0.25.0 certification realignment, CONSTITUTION.md §V factory-mode tail). Fills context/staging-checklist-template.md from the release manifest + the staging binding in .claude/foundry-project.json, observes deploy state via the kept /foundry:deploy-status surface, and STOPS — promotion stays CD-owned and operator-gated. REFUSES naming the missing prerequisite when no `staging` binding exists in .claude/foundry-project.json. Trigger after certify-local + operator acceptance, before any staging→production promotion decision. Glossary term Release review evidence. Also trigger on "prepare the release review".
+description: Emit the staging certification checklist for a release (/foundry:certify-staging <release>) and observe deploy state; promotion stays operator-gated. Use after certify-local and operator acceptance, before a staging to production decision.
 ---
 
 # /foundry:certify-staging `<release>`
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Emit the staging certification checklist for a release (/foundry:certify-staging <release>, introduced in the v0.25.0 certification realignment, CONSTITUTION.md §V factory-mode tail). Fills context/staging-checklist-template.md from the release manifest + the staging binding in .claude/foundry-project.json, observes deploy state via the kept /foundry:deploy-status surface, and STOPS — promotion stays CD-owned and operator-gated. REFUSES naming the missing prerequisite when no `staging` binding exists in .claude/foundry-project.json. Trigger after certify-local + operator acceptance, before any staging→production promotion decision. Glossary term Release review evidence. Also trigger on "prepare the release review".
 
 The release train's LAST certification step before promotion (CONSTITUTION.md §V `factory` mode:
 … → certify locally → operator acceptance → **staging**). A thin procedure that emits a

@@ -1,9 +1,11 @@
 ---
 name: dev-review
-description: 'The two-lens advisory review procedure the generic agent runs at the software-delivery review step (/foundry:dev-review, software-delivery review step). A PROCEDURE — it DISPATCHES the MERGED pr-reviewer general code lens (agents/pr-reviewer.md) ALWAYS, plus the security-reviewer security lens (agents/security-reviewer.md) WHEN the change touches auth/IAM, secrets/credentials, or supply-chain/dependencies, then collates the categorized findings for the operator. It does NOT re-implement review (the agents own the review craft). Advisory: it surfaces findings to the operator; it does NOT gate, approve, or merge — the merge floor (the adopter''s branch protection + CI checks) is the merge authority.'
+description: 'Two-lens advisory review (/foundry:dev-review): dispatches pr-reviewer always and security-reviewer when auth, secrets or supply chain change, then collates findings. Use at the review step of a change.'
 ---
 
 # /foundry:dev-review — the two-lens advisory review procedure (general always + security on high-risk)
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The two-lens advisory review procedure the generic agent runs at the software-delivery review step (/foundry:dev-review, software-delivery review step). A PROCEDURE — it DISPATCHES the MERGED pr-reviewer general code lens (agents/pr-reviewer.md) ALWAYS, plus the security-reviewer security lens (agents/security-reviewer.md) WHEN the change touches auth/IAM, secrets/credentials, or supply-chain/dependencies, then collates the categorized findings for the operator. It does NOT re-implement review (the agents own the review craft). Advisory: it surfaces findings to the operator; it does NOT gate, approve, or merge — the merge floor (the adopter's branch protection + CI checks) is the merge authority.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **review** step. A separate-context review pass over a change
 before it walks to the merge floor. Without a procedure the implementing agent reviews in its own

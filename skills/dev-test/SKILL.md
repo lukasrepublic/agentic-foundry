@@ -1,9 +1,11 @@
 ---
 name: dev-test
-description: 'The disciplined test-recipe gate the generic agent runs for the software-delivery TEST step (/foundry:dev-test, step 8). A PROCEDURE — invoke the MERGED foundry-verify.py executor, read the run record''s records whose phase == "test_recipe" (unit / integration / e2e), surface the profile''s numeric coverage_gate and advise confirming coverage meets it, and reach a fail-closed verdict (no-profile / zero / >1 resolved is NEVER green; green requires an exactly-one profile whose test_recipe records all passed). Reads ONLY the test_recipe phase — the static_validation phase belongs to the separate dev-verify step. Advisory: it disciplines a test-reading process; it does NOT gate, approve, or merge.'
+description: 'Run and read the stack profile''s test recipes (/foundry:dev-test): unit, integration, e2e and coverage gate, fail-closed. Use at the test step of a change.'
 ---
 
 # /foundry:dev-test — the test-recipe gate (run the executor, read the test_recipe phase, surface the coverage gate, reach a fail-closed verdict)
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The disciplined test-recipe gate the generic agent runs for the software-delivery TEST step (/foundry:dev-test, step 8). A PROCEDURE — invoke the MERGED foundry-verify.py executor, read the run record's records whose phase == "test_recipe" (unit / integration / e2e), surface the profile's numeric coverage_gate and advise confirming coverage meets it, and reach a fail-closed verdict (no-profile / zero / >1 resolved is NEVER green; green requires an exactly-one profile whose test_recipe records all passed). Reads ONLY the test_recipe phase — the static_validation phase belongs to the separate dev-verify step. Advisory: it disciplines a test-reading process; it does NOT gate, approve, or merge.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **test** step (step 8). It runs the project's **behavioral**
 test suite (unit / integration / e2e) through the merged executor and reads its verdict from the

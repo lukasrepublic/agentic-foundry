@@ -1,9 +1,11 @@
 ---
 name: grounding-conformance
-description: Advisory grounding-conformance backfill sweep — classifies every frozen acceptance-contract.yaml in the corpus as GROUNDED / UNGROUNDED / STALE against the current system-state snapshot (from the system-state snapshot tool), reusing the system_grounding contract block's structural AND consistency validators (the system_grounding validators), and emits a deterministic backfill worklist naming every non-conformant atom. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), is not a branch-protection required status, never rewrites a frozen contract. Trigger to measure how much of the AUTHORIZED corpus is reality-grounded and to surface the atoms still needing a system_grounding block backfilled or re-audited. Glossary term Grounding conformance. Also trigger on "check spec grounding".
+description: 'Advisory sweep that classifies every frozen acceptance contract as GROUNDED, UNGROUNDED or STALE against the system-state snapshot and emits a backfill worklist (/foundry:grounding-conformance). Use to "check spec grounding". Not a merge gate.'
 ---
 
 # /foundry:grounding-conformance
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Advisory grounding-conformance backfill sweep — classifies every frozen acceptance-contract.yaml in the corpus as GROUNDED / UNGROUNDED / STALE against the current system-state snapshot (from the system-state snapshot tool), reusing the system_grounding contract block's structural AND consistency validators (the system_grounding validators), and emits a deterministic backfill worklist naming every non-conformant atom. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), is not a branch-protection required status, never rewrites a frozen contract. Trigger to measure how much of the AUTHORIZED corpus is reality-grounded and to surface the atoms still needing a system_grounding block backfilled or re-audited. Glossary term Grounding conformance. Also trigger on "check spec grounding".
 
 An operator/agent **ADVISORY** sweep that answers **"how much of the frozen corpus is reality-grounded,
 and which atoms are not?"** — the **coverage** analogue of the retired drift-sweep (a batch sweep, which answered
