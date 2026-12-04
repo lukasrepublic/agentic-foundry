@@ -380,7 +380,7 @@ def test_no_old_namespace_reference_outside_stubs_and_changelog():
         if rel in stubs or rel == "CHANGELOG.md" or rel.startswith(_SKIP_PREFIXES):
             continue
         # this file names the old form on purpose
-        if rel == "tests/test_foundry_infra_split.py":
+        if rel in ("tests/test_foundry_infra_split.py", "tests/test_infra_verb_rename.py"):
             continue
         try:
             with open(os.path.join(REPO_ROOT, rel), encoding="utf-8") as f:

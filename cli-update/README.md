@@ -44,6 +44,11 @@ and want it to stay that way, disable it again after the update, or migrate that
 2. **Plugin update** — `claude plugin update <plugin>@<marketplace>` once for every scope whose
    settings enable it, verified by reading back the refreshed cache manifest rather than trusting
    the invoked CLI's own success line.
+   **`foundry-infra`:** the updater never adds `foundry-infra`. It updates `foundry-infra` only in a scope
+   whose settings already enable it, with `claude plugin update foundry-infra@<marketplace> --scope <scope>`,
+   once per scope, after the `foundry` update. If that command fails, the updater prints one line with
+   the command and the first line of its error output, shows a `failed` `plugin-update-infra` row in the
+   summary and in `.foundry/upgrade-report.json`, runs its remaining phases, and exits `2`.
 3. **Cleanup, opt-in (`--cleanup`)** — remove a stale or duplicate marketplace registration (superseded
    plugin-cache versions are listed, never removed — since v1.18.2, because a running session may still
    use one). **This is destructive** and off by default: without
@@ -120,6 +125,7 @@ Same convention as the sibling package, and worth reading before you wire this i
 | `0`  | the run completed |
 | `2`  | the run completed, but `.gitignore`'s managed block could not be reconciled (malformed sentinels — reported, left alone) |
 | `2`  | the run completed, but a Python module the plugin's scripts import is still missing (the `python deps` row names it and why pip could not install it) |
+| `2`  | the run completed, but a `claude plugin update` of `foundry-infra` failed (a `failed` `plugin-update-infra` row names the command and the error) |
 | `1`  | the run refused, or an invocation failed |
 
 **`2` is a success, not an error.** Since v1.18.0 a file that already exists is never "drifted" on

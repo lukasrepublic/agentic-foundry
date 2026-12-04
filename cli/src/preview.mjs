@@ -2,12 +2,14 @@
 // write, and every capability the CLI will declare, before the first byte lands.
 import { renderCapabilityLines } from './permissionFloor.mjs';
 
-export function renderPreview({ plan, machineScopeWrites, map }) {
+export function renderPreview({ plan, machineScopeWrites, map, infraRow = null }) {
   const lines = [];
   lines.push('The following paths will be written or reconciled under the target root:');
   for (const f of plan) {
     lines.push(`  [${f.action}] ${f.relPath}`);
   }
+  // AC-IIO-4: one row for the foundry-infra opt-in, before the write-phase confirmation.
+  if (infraRow) lines.push(infraRow);
   lines.push('');
   if (machineScopeWrites.length > 0) {
     lines.push('The following machine-scope writes will be made (outside the target root):');
@@ -43,7 +45,7 @@ export function renderPreview({ plan, machineScopeWrites, map }) {
 // the only consent moment there will be. Saying otherwise points the operator at a review that will
 // not happen — the one claim this tool cannot afford to get wrong, since "declares, never grants" is
 // its whole posture. (bootstrap-cli R8, answered 2026-08-12.)
-export const TRUST_HANDOFF_TEXT = (dir, { isGitRepo = true, reconciledExisting = false } = {}) => `
+export const TRUST_HANDOFF_TEXT = (dir, { isGitRepo = true, reconciledExisting = false, infraKey = null } = {}) => `
 ${reconciledExisting ? `The workspace has been written, and the permission-floor rules above were added to a workspace
 that is ALREADY TRUSTED. On that path there is no second consent ceremony: the preview and the
 confirmation you just gave were it, and the added \`allow\` rules are in effect from the next
@@ -63,4 +65,8 @@ you accept it — the dialog lists them.`}
 
 Once the session is open, run \`/foundry:doctor\` — it compares this written floor against the
 installed plugin's own copy of the map, the one independent check that did not travel through npm.
-`;
+${infraKey ? `
+Claude Code installs foundry-infra when you trust the folder. If Claude Code reports that the
+install failed, the /foundry-infra:* verbs are not available: run \`/foundry:doctor\` and
+\`claude plugin install ${infraKey} --scope project\`.
+` : ''}`;

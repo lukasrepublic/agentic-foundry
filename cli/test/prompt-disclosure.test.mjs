@@ -126,6 +126,6 @@ test('AC-WPD-12: every rendered line derives from the question table, not a seco
   const probe = QUESTION_TABLE.map((r) =>
     r.id === 'stageMode' ? { ...r, description: 'PROBE-SENTINEL-TEXT' } : r);
   assert.ok(renderHelp(probe).includes('PROBE-SENTINEL-TEXT'), '--help must read the table');
-  assert.ok(renderPromptBlock(probe[2]).includes('PROBE-SENTINEL-TEXT'), 'the prompt must read the table');
+  assert.ok(renderPromptBlock(probe.find((r) => r.id === 'stageMode')).includes('PROBE-SENTINEL-TEXT'), 'the prompt must read the table');
   assert.ok(!help.includes('PROBE-SENTINEL-TEXT'), 'the real render is unaffected by the probe');
 });
