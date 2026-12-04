@@ -53,14 +53,14 @@ Run: {{MEASUREMENT_COMMAND}}
 forecast. Carry the TOTAL, not just the count. A denominator that SHRINKS between ticks is a
 destruction signal; a completion % that JUMPS is usually a stale tree.
 
-§2 THREE SECTIONS, BULLETS ONLY, TWELVE LINES TOTAL ACROSS ALL THREE. The executive report is a
+§2 THREE SECTIONS (Done / Next / Impediments), BULLETS ONLY, TWELVE LINES TOTAL ACROSS ALL THREE. The executive report is a
 status, not a transcript: an atom id, a PR number, a commit sha go in a trailing `ids:` line (or in
 a blocker's `handoff` fields) — never spelled out mid-sentence — and prose names the human-readable
 thing (an atom's short name, a programme), never the machinery. If a section would run over its
 share, collapse detail into the `ids:` line and keep the bullet to one clause.
-- Tasks Accomplished — what actually landed, by atom id.
-- Next Tasks — MY queue, including CI waits and my own unfinished work. NEVER call these blockers.
-- Blockers — ONLY what needs an OPERATOR ACTION I cannot take: a permission denial I must surface,
+- Done — what actually landed, by atom id.
+- Next — MY queue, including CI waits and my own unfinished work. NEVER call these impediments.
+- Impediments — ONLY what needs an OPERATOR ACTION I cannot take: a permission denial I must surface,
   an interactive credential step, atoms awaiting authorization, or a genuine no-consensus fork
   after research. If none, write "None." Do NOT pad with my own pending work.
   BEFORE NAMING A PERMISSION DENIAL AS A BLOCKER, CONSULT `.foundry/permissions.yaml` FIRST
@@ -71,6 +71,8 @@ share, collapse detail into the `ids:` line and keep the bullet to one clause.
   grant → surface the request as today.
   REPORT ONLY WHAT CHANGED OR IS STILL OPEN. A resolved blocker is not news. Before naming any
   blocker, CHECK YOUR OWN PRIOR ACTIONS: you may already have done the thing.
+- Cost line, one per report: `throughput <K> (items closed) | WIP <N> (agents started) | budget <C> (longest agent calls)`.
+  The numbers are the same as before; only the labels are new.
 
 §3 ACT — this is the point of the tick.
 Dispatch the ready atoms, respecting the declared order in {{MANIFEST_PATH}}. READ that manifest's
@@ -161,10 +163,10 @@ ready atom's `done_when` locators actually pass, write `.foundry/evidence/<atom>
 `met` row per locator (`{"locator", "status": "met", "evidence": "<the command's captured last
 line>", "at": "<UTC>"}`, plus the record's own top-level `atom`/`recorded_by`/`at`) BEFORE marking
 the task complete — a team session's `TaskCompleted` hook reads this record and refuses completion
-without it. A refused completion is a Next Task, not a blocker: fix the gap the hook named and
+without it. A refused completion is a Next item, not an impediment: fix the gap the hook named and
 retry; never escalate a refused completion to the operator.
 
-§5c A BLOCKER WITHOUT EVIDENCE IS A NEXT TASK. Before you write §2's Blockers section, write every
+§5c A BLOCKER WITHOUT EVIDENCE IS A NEXT ITEM. Before you write §2's Impediments section, write every
 candidate blocker as JSON matching `schema/blocker.schema.json` — `claim`, `evidence` (≥1: a
 command's captured output, a file path, a URL, or verbatim error text — not a restatement of the
 claim), `attempted` (≥1: what you actually tried before escalating), `why_operator` (the SAME closed
@@ -172,8 +174,8 @@ claim), `attempted` (≥1: what you actually tried before escalating), `why_oper
   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/foundry_blocker_check.py --in <path to the candidate JSON>
   Feed it the candidate list; it prints `{blockers: […], next_tasks: […]}` on exit 0, or REFUSES
   (exit 2) on malformed input — an instrument failure, not permission to skip the lint. Report
-  ONLY the `blockers` partition under §2's Blockers section; fold every `next_tasks` entry (with
-  its reason) into Next Tasks instead. Do not hand-report a blocker the check has not seen.
+  ONLY the `blockers` partition under §2's Impediments section; fold every `next_tasks` entry (with
+  its reason) into Next instead. Do not hand-report a blocker the check has not seen.
   When a candidate's `why_operator` is `credential-step` or `external-provisioning`, it carries a
   `handoff` (`cwd`, `command`, `why`, `expect`) — the runnable action as data, not prose the
   operator has to reconstruct.
