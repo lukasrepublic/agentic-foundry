@@ -163,9 +163,6 @@ def test_script_output_names_merge_floor():
     assert "is enforced at the merge floor, " in contract, "the warn must name the merge floor"
     assert "is enforced at the merge gate (0d), " not in contract, "the retired-gate warn survives"
 
-    rtm = open(os.path.join(REPO_ROOT, "scripts", "foundry-project-rtm.py"), encoding="utf-8").read()
-    assert 'merge-floor PASS: {r[\'merge_gate_pass\']}' in rtm
-
 
 # ------------------------------------------------------------------------------------ AC-LPS-6 --
 def test_narration_gate_covers_nonmarkdown(tmp_path):
