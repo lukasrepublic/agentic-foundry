@@ -68,7 +68,7 @@ def violations(skills, ceiling=LISTING_CEILING_CHARS):
     found = []
     for name, fm in skills:
         desc = fm.get("description") or ""
-        if len(desc) > MAX_DESCRIPTION_CHARS:
+        if len(desc) == 0 or len(desc) > MAX_DESCRIPTION_CHARS:
             found.append(("description-length", name, len(desc)))
         if "model" in fm and fm.get("context") != "fork":
             found.append(("model-without-fork", name, fm.get("context")))
@@ -134,6 +134,14 @@ def test_meta_overlong_description_is_convicted(tmp_path):
                                          "disable-model-invocation": True})
     found = violations(load_skills(str(tmp_path)), ceiling=100)
     assert found == [("description-length", "long", MAX_DESCRIPTION_CHARS + 1)]
+
+
+def test_meta_empty_description_is_convicted(tmp_path):
+    _clean_tree(str(tmp_path))
+    _write_skill(str(tmp_path), "empty", {"name": "empty", "description": "",
+                                          "disable-model-invocation": True})
+    found = violations(load_skills(str(tmp_path)), ceiling=100)
+    assert found == [("description-length", "empty", 0)]
 
 
 def test_meta_exactly_the_limit_is_allowed(tmp_path):

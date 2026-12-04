@@ -1,6 +1,6 @@
 ---
 name: mode-autonomous
-description: 'Autonomous implementation driver (/foundry:mode-autonomous): /loop plus the release-wave Workflow plus the native merge floor, driving a release''s Ready atoms to merge. Use to implement a release now; use command-deck to watch a programme.'
+description: 'Autonomous implementation driver (/foundry:mode-autonomous): /loop plus the release-wave Workflow plus the native merge floor, driving a release''s Ready atoms to merge (checks-green only, never --admin). Use to implement a release now; use command-deck to watch a programme.'
 ---
 
 # /foundry:mode-autonomous

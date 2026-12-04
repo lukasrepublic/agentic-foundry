@@ -1,6 +1,6 @@
 ---
 name: id-sync
-description: 'Post-merge GitOps reconcile and observe (infra-delivery step 13): sync ArgoCD to the merged commit, then record the realization read (LANDED / NOT-LANDED). Use after an infra change merges.'
+description: 'Post-merge GitOps reconcile and observe (infra-delivery step 13): sync ArgoCD pinned to the merged commit, then record LANDED / NOT-LANDED. Never force-sync or prune, never tofu apply. Use after an infra change merges.'
 ---
 
 # id-sync — the POST-MERGE GitOps reconcile-and-observe driver (infra-delivery step 13)

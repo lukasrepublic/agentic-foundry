@@ -112,7 +112,7 @@ Print both lists, then carry on — they are the inventory the truth pass works 
    `tofu destroy -auto-approve`; when no checkpoint uses one, record "nothing can be denied" and move
    on. A contract of a shipped spec is a frozen record and is not touched; a later change gets a new spec.
 4. **Stack-profile lock.** If the doctor's `stack-profile-lock` line says the lock is behind the
-   profile version this plugin ships, run the relock command it names (`/foundry:relock`) and commit
+   profile version this plugin ships, run the relock script it names (`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-stack-profile.py" --relock`; `/foundry:relock` is operator-typed only) and commit
    the lock. Any other `stack-profile-lock` finding goes under *For the operator*.
 5. **Truth pass — PROSE.** Over `CLAUDE.md`, `docs/`, the prose files under `.claude/`
    (`.claude/*.md`), the `//`-prefixed comment keys in `.claude/settings.json` (they are prose, not
