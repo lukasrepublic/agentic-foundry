@@ -15,12 +15,22 @@ Three rules, each a real assertion over the shipped skills/ tree:
    most LISTING_CEILING_CHARS.
 3. A skill that sets `model:` also sets `context: fork`.
 
+Cache-safety guards (context-diet-r1, decision D2, part B), same source (prompt-caching doc):
+
+4. No script that hooks/hooks.json runs changes the model or toggles an MCP server. Both break the
+   prompt cache. The check is a static scan for `claude mcp` and `--model`.
+
+Agents (agents/*.md) are deliberately NOT held to rule 3. An agent that sets `model:` runs as a
+subagent in its own context window, so the main conversation keeps its model and its cache. Only a
+skill without `context: fork` runs in the main loop and so switches the main model.
+
 Each rule has a meta-test: a fixture tree that breaks the rule must produce a violation, and a clean
 fixture tree must produce none. A green real-tree run therefore cannot be vacuous.
 """
 from __future__ import annotations
 
 import glob
+import json
 import os
 import re
 
@@ -174,3 +184,56 @@ def test_meta_model_without_fork_is_convicted(tmp_path):
     _write_skill(str(tmp_path), "switcher", {"name": "switcher", "description": "Do s.", "model": "opus"})
     found = violations(load_skills(str(tmp_path)), ceiling=100)
     assert found == [("model-without-fork", "switcher", None)]
+
+
+# ── cache-safety: no hook changes the model or toggles an MCP server ────────────────────────────
+
+HOOKS_JSON = os.path.join(REPO_ROOT, "hooks", "hooks.json")
+_BREAKS_CACHE = re.compile(r"\bclaude\s+mcp\b|--model\b")
+
+
+def hook_scripts(hooks_json_path=HOOKS_JSON, plugin_root=REPO_ROOT):
+    """Absolute paths of every script a hook command runs (first token of the command)."""
+    with open(hooks_json_path, encoding="utf-8") as fh:
+        doc = json.load(fh)
+    out = []
+    for groups in doc["hooks"].values():
+        for group in groups:
+            for h in group["hooks"]:
+                first = h["command"].split("\"/", 1)[-1].split()[0] if "${CLAUDE_PLUGIN_ROOT}" in h["command"] else None
+                if first:
+                    out.append(os.path.join(plugin_root, first))
+    return sorted(set(out))
+
+
+def cache_breaking_lines(paths):
+    """(path, line-number) for each non-comment line that runs `claude mcp` or passes `--model`."""
+    found = []
+    for path in paths:
+        with open(path, encoding="utf-8") as fh:
+            for n, line in enumerate(fh, 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                if _BREAKS_CACHE.search(line):
+                    found.append((path, n))
+    return found
+
+
+def test_hook_scripts_are_found():
+    paths = hook_scripts()
+    assert len(paths) >= 10, paths
+    assert all(os.path.isfile(p) for p in paths), [p for p in paths if not os.path.isfile(p)]
+
+
+def test_no_hook_changes_the_model_or_toggles_an_mcp_server():
+    assert cache_breaking_lines(hook_scripts()) == []
+
+
+def test_meta_hook_scan_convicts_a_model_switch_and_an_mcp_toggle(tmp_path):
+    bad = tmp_path / "bad.sh"
+    bad.write_text("#!/bin/sh\n# claude mcp add x (comment, ignored)\nclaude mcp add foo\n"
+                   "claude --model opus -p hi\n", encoding="utf-8")
+    good = tmp_path / "good.sh"
+    good.write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+    assert cache_breaking_lines([str(bad), str(good)]) == [(str(bad), 3), (str(bad), 4)]
+    assert cache_breaking_lines([str(good)]) == []
