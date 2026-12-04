@@ -3,11 +3,11 @@ name: dev-document
 description: The documentation craft skill (software-delivery document step / SDLC step 12). A PROCEDURE skill the generic agent runs to produce or refresh the docs a change requires — public API/contract docs, the changelog entry, and operator-facing usage — DERIVED from the authorized spec + the orchestrator-supplied diff and MATCHED to the surrounding repo's existing doc conventions (where docs live, the changelog format, the API-doc style). Trigger after a change is implemented + verified and its docs must be written/refreshed. ADVISORY craft guidance for the trusted operator — a mistake-catcher for the missing changelog entry / stale API doc / convention mismatch — NOT a gate, never blocks or auto-merges, and does NOT itself flip the software-delivery workflow's document step.
 ---
 
-# /dev-document — the documentation craft skill (SDLC step 12, software-delivery `document`)
+# /foundry:dev-document — the documentation craft skill (SDLC step 12, software-delivery `document`)
 
 After a change is implemented and verified, the docs it requires must be produced or refreshed so a
 reviewer and the next operator can understand the change without re-reading the diff. This skill is the
-craft sibling of the other `sd-*` SDLC-step skills. It carries the load-bearing **doc-derivation
+craft sibling of the other `dev-*` SDLC-step skills. It carries the load-bearing **doc-derivation
 procedure** the trusted agent executes at runtime.
 
 ## ADVISORY (not a gate)
@@ -35,7 +35,7 @@ The skill **MANDATES** this derivation procedure — docs are **DERIVED**, never
    `acceptance-contract.yaml` — as the statement of **intended behavior** (the spec'd surface set).
 2. **Read the orchestrator-supplied diff / changed-file set** as the statement of **what actually
    changed**. This skill does **NOT** compute its own provenance — the diff/changed-file set is the
-   **orchestrator-supplied input seam** (the same seam the other `sd-*` skills and the review agents use).
+   **orchestrator-supplied input seam** (the same seam the other `dev-*` skills and the review agents use).
 3. **Detect the surrounding repo's doc conventions** — where docs live (a `docs/` dir, `CHANGELOG.md`,
    `README`, inline docstrings), the existing **changelog format**, and the existing **API-doc style** —
    and **MATCH them rather than imposing a new format**. A doc that does not match the repo's existing
