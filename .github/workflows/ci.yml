@@ -239,10 +239,10 @@ jobs:
       - name: Install deps (PyYAML/jsonschema + the Claude Code CLI for the first-party validators)
         run: |
           pip install -r requirements-dev.txt
-          # TODO(standing-versions): @anthropic-ai/claude-code has no pin in docs/standing-versions.md
-          # yet (only actions/checkout|setup-python|setup-node are researched + pinned there). Floats
-          # on latest until a version is researched + added to the matrix+lock — track before the next
-          # infra-upgrade reconciliation pass (docs/standing-versions.md §4).
-          npm install -g @anthropic-ai/claude-code
+          # Pinned 2026-12-04 (research timestamp). The float on latest broke this gate: 2.1.336
+          # (2026-12-03) made `plugin validate --strict` fail on this tree (new network.hosts and
+          # icon checks), while 2.1.335 passes. A CLI upgrade is now a deliberate one-line change
+          # here, made together with whatever plugin.json changes the new validator asks for.
+          npm install -g @anthropic-ai/claude-code@2.1.335
       - name: Release acceptance-gate over the checked-out artifact
         run: python3 scripts/foundry-release-acceptance.py --tree .
