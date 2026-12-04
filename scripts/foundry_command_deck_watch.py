@@ -397,7 +397,7 @@ def _snapshot(m: dict, advisory: bool = False) -> str:
     """
     counts = " · ".join(f"{k} {v}" for k, v in sorted(m["counts"].items())) or "(no rows derived)"
     lines = [
-        f"{m['programme']} — {m['total']} atoms, release state {m['release_state']}.",
+        f"{m['programme']} — {m['total']} atoms, release state {fr.display_state(m['release_state'])}.",
         f"Counts at arm time: {counts}.",
         f"Open wave: {m['open_wave'] if m['open_wave'] is not None else 'none — no unfinished wave'}.",
     ]
@@ -501,7 +501,7 @@ def render_prompt(programme: str, project_dir=None, branch="main", cron=DEFAULT_
 # ── CLI ──────────────────────────────────────────────────────────────────────────────────────
 
 def _render_status(m: dict) -> None:
-    print(f"COMMAND DECK — {m['programme']}  [{m['release_state']}]")
+    print(f"COMMAND DECK — {m['programme']}  [{fr.display_state(m['release_state'])}]")
     print(f"  measured    {m['measured_at']}")
     print(f"  atoms       {m['total']} total · " +
           (" · ".join(f"{k} {v}" for k, v in sorted(m["counts"].items())) or "no rows derived"))
@@ -566,7 +566,7 @@ def main(argv=None):
         if not args.programme:
             print("no programme given; in-flight programmes:")
             for r in cd.list_inflight(args.root):
-                print(f"  {r['id']}  [{r['state']}]  {r['description'][:80]}")
+                print(f"  {r['id']}  [{fr.display_state(r['state'])}]  {r['description'][:80]}")
             return 2
 
         if args.cmd == "prompt":
