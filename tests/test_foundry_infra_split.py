@@ -787,17 +787,8 @@ def test_meta_mutating_verb_check_convicts_a_model_invocable_skill(tmp_path):
     assert fm.get("disable-model-invocation") is not True
 
 
-def test_changelog_gets_no_release_section_from_this_atom():
-    """The deck adds the `## v1.21.0` section at release; the CHANGELOG text sits in the PR body."""
-    base = _base_commit()
-    if base is None:
-        pytest.skip("no merge base in this checkout")
-    rc, old = _git("show", f"{base}:CHANGELOG.md")
-    with open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
-        new = f.read()
-    assert rc == 0
-    heads = lambda t: re.findall(r"(?m)^## v[\d.]+", t)  # noqa: E731
-    assert heads(new) == heads(old)
+# test_changelog_gets_no_release_section_from_this_atom (AC-FIS-12, CHANGELOG half) was atom-scoped. The
+# v1.21.0 release commit removed it when it added the CHANGELOG section that the test guarded against.
 
 
 # ---------------------------------------------------------------------------------- AC-FIS-13
