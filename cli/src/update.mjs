@@ -19,7 +19,7 @@ import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from '
 import { planManifestTrueUp, applyManifestTrueUp, renderManifestTrueUpRows } from './manifestTrueUp.mjs';
 import { buildUpgradeReport, writeUpgradeReport, installedVersionBefore, versionOrNull, NEXT_LINE } from './upgradeReport.mjs';
 import { planStatuslineWiring, applyStatuslineWiring, renderStatuslineRows, statuslineChanged } from './statuslineWiring.mjs';
-import { loadRetiredCatalogue, planRetiredArtifacts, applyRetiredArtifacts, renderRetiredArtifactRows } from './retiredArtifacts.mjs';
+import { loadRetiredCatalogue, planRetiredArtifacts, applyRetiredArtifacts, renderRetiredArtifactRows, planRetiredVerbs, renderRetiredVerbRows } from './retiredArtifacts.mjs';
 import { planRetirements, applyRetirements, askRootKeys } from './floorReconcile.mjs';
 import {
   ALLOWED_CLAUDE_SUBCOMMANDS, resolveClaudeOnPath, runClaude,
@@ -425,6 +425,8 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     if (flags.cleanup && retiredPlan.present > 0) retiredRemoved = applyRetiredArtifacts(retiredPlan, physicalRoot);
     for (const r of retiredPlan.rows) if (r.state === 'removed') removed.push(r.relPath);
     for (const row of renderRetiredArtifactRows(retiredPlan, { cleanup: flags.cleanup })) print(row);
+    // context-diet-r1 D4: removed plugin verbs a workspace file still names — reported, never rewritten.
+    for (const row of renderRetiredVerbRows(planRetiredVerbs({ physicalRoot, catalogue: retiredCatalogue }))) print(row);
 
     // settings.local.json (hotfix-v1.17.4): the tracked-file reconcile never reads it, so a
     // version-pinned floor row an old init left there survived every upgrade. Only RETIREMENT is

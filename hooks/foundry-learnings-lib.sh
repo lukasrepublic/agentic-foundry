@@ -66,7 +66,7 @@ _resolve_buffer_root_walkup() {  # [start_dir]
   return 0
 }
 
-# Destination = the partition /foundry:learn-distill consumes (.foundry/session-learnings/**).
+# Destination = the partition /foundry:retro consumes (.foundry/session-learnings/**).
 _dest_root() { printf '%s/.foundry/session-learnings' "$(_foundry_root)"; }
 
 _sanitize() { printf '%s' "${1:-}" | tr -c 'A-Za-z0-9._-' '-'; }
@@ -200,7 +200,7 @@ _write_records() {  # src_file session_id task_id channel
 
 # ----- per-session marker (direct-session producer; pure once-per-session re-entrancy guard) ----- #
 # Lives OUTSIDE the .foundry/session-learnings partition (so it is never globbed as a record by
-# /foundry:learn-distill, nor pruned by the buffer). Content is `requested` | `done`. session_id-scoped.
+# /foundry:retro, nor pruned by the buffer). Content is `requested` | `done`. session_id-scoped.
 _marker_dir()  { printf '%s/.foundry/session-markers' "$(_foundry_root)"; }
 _marker_path() { printf '%s/%s' "$(_marker_dir)" "$(_sanitize "${1:-unknown}")"; }
 _marker_state(){ cat "$(_marker_path "${1:-unknown}")" 2>/dev/null || true; }

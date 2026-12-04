@@ -24,10 +24,10 @@ def _w(path, text):
 @pytest.fixture
 def plugin(tmp_path):
     r = str(tmp_path)
-    _w(f"{r}/skills/authorize/SKILL.md",
-       '---\nname: authorize\ndescription: Gate. Trigger when the operator says "authorize <spec>" or "sign it".\n---\n'
-       "# authorize\nSee /foundry:verify and scripts/tool.py. Ask qa-engineer.\n")
-    _w(f"{r}/skills/verify/SKILL.md", "---\nname: verify\ndescription: Verify things.\n---\nCalls /foundry:authorize.\n")
+    _w(f"{r}/skills/spec-review/SKILL.md",
+       '---\nname: spec-review\ndescription: Gate. Trigger when the operator says "review <spec>" or "check it".\n---\n'
+       "# spec-review\nSee /foundry:verify and scripts/tool.py. Ask qa-engineer.\n")
+    _w(f"{r}/skills/verify/SKILL.md", "---\nname: verify\ndescription: Verify things.\n---\nCalls /foundry:spec-review.\n")
     _w(f"{r}/skills/oddball/SKILL.md", "---\nname: oddball\ndescription: Not in the map.\n---\nbody\n")
     _w(f"{r}/skills/index/SKILL.md",
        "---\nname: index\ndescription: Renamed to /foundry:help. Use that.\n---\n\nRenamed to /foundry:help. Use that.\n")
@@ -55,13 +55,13 @@ def snapshot(d):
 def test_nm10_1_full_catalogue_sections(plugin):
     text, rc = fi.help_text(None, plugin)
     assert rc == 0
-    for heading in ("### verify", "### authorize", "### other", "## Hooks", "## Workflows", "## Scripts",
+    for heading in ("### verify", "### specify", "### other", "## Hooks", "## Workflows", "## Scripts",
                     "## MCP servers", "## Context foundry injects", "## Settings and permissions"):
         assert heading in text
     cat = fi.build_catalogue(plugin)
     steps = {i["name"]: i["step"] for i in cat["skills"]}
-    assert steps["authorize"] == "authorize" and steps["oddball"] == "other"
-    assert "authorize <spec>" in text
+    assert steps["spec-review"] == "specify" and steps["oddball"] == "other"
+    assert "review <spec>" in text
     qa = next(a for a in cat["agents"] if a["name"] == "qa-engineer")
     assert qa["tools"] == "Read, Bash" and qa["model"] == "haiku"
     assert "tools: Read, Bash; model: haiku" in text
@@ -74,10 +74,10 @@ def test_nm10_1_full_catalogue_sections(plugin):
 
 
 def test_nm10_2_detail_view(plugin):
-    text, rc = fi.help_text("authorize", plugin)
+    text, rc = fi.help_text("spec-review", plugin)
     assert rc == 0
-    assert "Description:" in text and 'Triggers: "authorize <spec>"' in text
-    assert "Files: skills/authorize/SKILL.md" in text
+    assert "Description:" in text and 'Triggers: "review <spec>"' in text
+    assert "Files: skills/spec-review/SKILL.md" in text
     called = next(l for l in text.splitlines() if l.startswith("Called by:"))
     assert "skills/verify/SKILL.md" in called
     calls = next(l for l in text.splitlines() if l.startswith("Calls:"))
@@ -106,12 +106,12 @@ def test_nm10_4_reads_only(plugin):
     assert snapshot(plugin) == snap
 
 
-def test_nm10_5_index_stub_in_repo():
-    text = open(os.path.join(ROOT, "skills", "index", "SKILL.md"), encoding="utf-8").read()
-    assert "Renamed to /foundry:help. Use that." in text
+def test_nm10_5_index_stub_removed_help_present():
+    # 1.21.0 (context-diet-r1 D4): the 1.19.0 rename stubs are gone; /foundry:help is the verb.
+    assert not os.path.exists(os.path.join(ROOT, "skills", "index"))
     assert os.path.isfile(os.path.join(ROOT, "skills", "help", "SKILL.md"))
     cat = fi.build_catalogue(ROOT)
-    assert next(s for s in cat["skills"] if s["name"] == "index")["stub"] is True
+    assert not [s["name"] for s in cat["skills"] if s.get("stub")]
 
 
 def test_nm10_6_missing_hook_listed(plugin):
@@ -133,15 +133,14 @@ def test_nm10_6_missing_mcp_script(plugin):
 def test_cli_real_tree():
     out = subprocess.run([sys.executable, SCRIPT], capture_output=True, text=True, check=True).stdout
     for d in sorted(os.listdir(os.path.join(ROOT, "skills"))):
-        if d != "index":
-            assert f"/foundry:{d}" in out, d
+        assert f"/foundry:{d}" in out, d
     for a in os.listdir(os.path.join(ROOT, "agents")):
         assert a[:-3] in out
     for w in os.listdir(os.path.join(ROOT, "workflows")):
         assert w in out
     assert "foundry-graph" in out
-    detail = subprocess.run([sys.executable, SCRIPT, "authorize"], capture_output=True, text=True, check=True).stdout
-    assert detail.startswith("# authorize") and "Called by:" in detail
+    detail = subprocess.run([sys.executable, SCRIPT, "spec-review"], capture_output=True, text=True, check=True).stdout
+    assert detail.startswith("# spec-review") and "Called by:" in detail
 
 
 def test_real_hooks_have_no_missing_script():

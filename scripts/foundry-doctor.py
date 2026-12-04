@@ -849,7 +849,7 @@ def _reference_texts(pdir, rs):
     return texts, None
 
 
-def check_retired_artifacts(plugin_root=None, project_dir=None):
+def _check_retired_paths(plugin_root=None, project_dir=None):
     """hotfix-v1.17.4 (ER #236): `retired-artifacts: none present` or `<n> present — run
     `npx update-agentic-workspace@<pinned> --cleanup`` (the first few paths named). Reads the catalogue the CLI
     ships (`cli/retired-artifacts.json` under the plugin root); NEVER RED, never writes."""
@@ -905,6 +905,46 @@ def check_retired_artifacts(plugin_root=None, project_dir=None):
         return ADVISORY, _sanitize_detail(f"{len(present)} present ({shown}) — run `{_updater_cmd(root)} --cleanup`", cap=300)
     except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
         return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
+
+
+def _retired_verb_refs(root, pdir):
+    """context-diet-r1 D4 mirror of cli/src/retiredArtifacts.mjs `planRetiredVerbs`: the removed
+    plugin verbs (`retired_verbs.names` in the catalogue) that a workspace file in the reference_scan
+    set still names as `/foundry:<name>`. Returns (list of (name, use, first-ref)), incomplete-or-None).
+    Report-only; never writes."""
+    with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
+        doc = json.load(fh)
+    names = (doc.get("retired_verbs") or {}).get("names") or []
+    if not names or not isinstance(doc.get("reference_scan"), dict):
+        return [], None
+    texts, incomplete = _reference_texts(pdir, doc["reference_scan"])
+    if incomplete:
+        return [], incomplete
+    hits = []
+    for v in names:
+        rx = re.compile(r"/foundry:" + re.escape(v["name"]) + r"(?![A-Za-z0-9_-])")
+        by = [rel for rel, text in texts if rx.search(text)]
+        if by:
+            hits.append((v["name"], v.get("use", ""), by[0]))
+    return hits, None
+
+
+def check_retired_artifacts(plugin_root=None, project_dir=None):
+    """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`) plus
+    (context-diet-r1 D4) any workspace file that still names a removed plugin verb. NEVER RED."""
+    root = plugin_root or PLUGIN_ROOT
+    pdir = project_dir or _project_dir()
+    ok, detail = _check_retired_paths(plugin_root=root, project_dir=pdir)
+    try:
+        hits, incomplete = _retired_verb_refs(root, pdir)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
+        return ADVISORY, _sanitize_detail(f"{detail}; retired verbs unknown (probe error: {type(e).__name__})", cap=300)
+    if incomplete:
+        return ok, _sanitize_detail(f"{detail}; retired verbs unknown (reference scan incomplete: {incomplete})", cap=300)
+    if not hits:
+        return ok, detail
+    shown = ", ".join(f"/foundry:{n} in {ref} (use {use})" for n, use, ref in hits[:3]) + (" …" if len(hits) > 3 else "")
+    return ADVISORY, _sanitize_detail(f"{detail}; {len(hits)} removed verb(s) still named: {shown}", cap=300)
 
 
 # --------------------------------------------------------------------------------------- #

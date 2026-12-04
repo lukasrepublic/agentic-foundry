@@ -182,3 +182,21 @@ test('reference scan: a directory row named through a child path is kept; the di
   const r2 = planRetiredArtifacts({ physicalRoot: root, catalogue: tight }).rows.find((r) => r.relPath === '.claude/logs');
   assert.equal(r2.why, 'scan-incomplete');
 });
+
+test('context-diet-r1 D4: a workspace file naming a removed verb is reported, never rewritten', async () => {
+  const { planRetiredVerbs, renderRetiredVerbRows } = await import('../src/retiredArtifacts.mjs');
+  const root = scratch();
+  const cat = loadRetiredCatalogue(CLI_DIR);
+  for (const n of ['index', 'sd-debug', 'learn-capture', 'authorize', 'report-citation-graph']) {
+    assert.ok(cat.retired_verbs.names.some((v) => v.name === n), n);
+  }
+  assert.deepEqual(planRetiredVerbs({ physicalRoot: root, catalogue: cat }).rows, []);
+  const body = 'Run /foundry:sd-debug first, then /foundry:dev-test and /foundry:authorize-release.\n';
+  fs.writeFileSync(path.join(root, 'CLAUDE.md'), body);
+  const plan = planRetiredVerbs({ physicalRoot: root, catalogue: cat });
+  const names = plan.rows.map((r) => r.name).sort();
+  assert.deepEqual(names, ['authorize-release', 'sd-debug']); // not `authorize` (prefix of authorize-release)
+  const rows = renderRetiredVerbRows(plan);
+  assert.ok(rows.some((l) => l.startsWith('  [retired verb] /foundry:sd-debug') && l.includes('/foundry:dev-debug') && l.endsWith('CLAUDE.md')));
+  assert.equal(fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf-8'), body);
+});

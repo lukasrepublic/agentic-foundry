@@ -95,3 +95,22 @@ def test_doctor_scan_parity_nested_build_symlink_and_hook_basename(tmp_path):
     (ws / "Makefile").symlink_to("/etc/hosts")
     line = _doctor_line(ws)
     assert "none removable (reference scan incomplete: Makefile is a symlink" in line
+
+
+def test_doctor_names_a_removed_verb_still_referenced(tmp_path):
+    # context-diet-r1 D4: the removed stub skills are catalogued as retired verbs; the doctor names a
+    # workspace file that still calls one, and never rewrites it.
+    with open(CATALOGUE, encoding="utf-8") as fh:
+        names = {v["name"] for v in json.load(fh)["retired_verbs"]["names"]}
+    assert {"index", "amend", "authorize", "authorize-release", "drift-sweep", "learn-capture", "learn-distill",
+            "report-citation-graph", "sd-debug", "sd-discover", "sd-document", "sd-plan-tests", "sd-review",
+            "sd-test", "sd-verify"} == names
+    ws = tmp_path / "ws"
+    (ws / ".claude").mkdir(parents=True)
+    (ws / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
+    assert "removed verb" not in _doctor_line(ws)
+    body = "Debug with /foundry:sd-debug.\n"
+    (ws / "CLAUDE.md").write_text(body, encoding="utf-8")
+    line = _doctor_line(ws)
+    assert "[adv ]" in line and "/foundry:sd-debug in CLAUDE.md" in line and "/foundry:dev-debug" in line
+    assert (ws / "CLAUDE.md").read_text(encoding="utf-8") == body

@@ -5,8 +5,7 @@ description: Show all foundry machinery in depth (/foundry:help) — every skill
 
 # /foundry:help — the machinery catalogue
 
-A **read-only** view of everything foundry ships. It runs nothing and writes nothing. It replaces
-`/foundry:index`.
+A **read-only** view of everything foundry ships. It runs nothing and writes nothing.
 
 The output is **derived at run time** from skill and agent frontmatter, `hooks/hooks.json`,
 `.claude-plugin/plugin.json`, the MCP config, `workflows/` and `scripts/`. There is no stored catalogue,

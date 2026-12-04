@@ -32,9 +32,7 @@ def test_script_stubs_print_retirement_and_write_nothing():
             assert _snapshot(d) == before
 
 
-def test_skill_stubs_say_retired_and_keep_name():
-    for verb in ("authorize", "authorize-release", "amend"):
-        text = (ROOT / "skills" / verb / "SKILL.md").read_text()
-        assert f"name: {verb}\n" in text
-        assert "retired in 1.20.0" in text
-        assert "/foundry:spec-review" in text
+def test_skill_stubs_removed_in_1_21_0():
+    # context-diet-r1 D4: the 1.20.0 skill stubs are removed; the updater catalogue names them.
+    for verb in ("authorize", "authorize-release", "amend", "drift-sweep"):
+        assert not (ROOT / "skills" / verb).exists()
