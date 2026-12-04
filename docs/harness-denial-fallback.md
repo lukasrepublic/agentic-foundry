@@ -1,11 +1,11 @@
 # Harness-denial fallback discipline
 
-Foundry's ceremony verbs (`/foundry:authorize`, the release cut, the decommission gate, the upstream
+Foundry's ceremony verbs (the release cut, the decommission gate, the upstream
 submit, the infra apply) run commands the harness permission layer is **supposed** to stop an agent
 from running unattended — the trust model working, not a bug. This file is the **one canonical
-clause** for what a model does when that denial actually fires. Each of the seven
+clause** for what a model does when that denial actually fires. Each of the five
 ceremony-instructing skills carries a one-line pointer to it (see `## Skills that carry this clause`
-below) rather than a copy — single-sourced so seven copies cannot drift.
+below) rather than a copy — single-sourced so five copies cannot drift.
 
 <!-- foundry:harness-denial-fallback v1 -->
 **Harness-denial fallback (single-sourced — every ceremony skill points here rather than pasting a
@@ -41,8 +41,6 @@ operator and stop" was waiting for, not a violation of limb (b).
 
 ## Skills that carry this clause
 
-- `skills/authorize/SKILL.md`
-- `skills/authorize-release/SKILL.md`
 - `skills/cut-release/SKILL.md`
 - `skills/decommission-gate/SKILL.md`
 - `skills/release/SKILL.md`

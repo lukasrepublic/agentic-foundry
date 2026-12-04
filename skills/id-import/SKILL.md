@@ -18,7 +18,7 @@ empty diff.
 ## ADVISORY — not a gate
 
 This skill is **ADVISORY**. It **produces an IaC skeleton + an import step-report note**; it does
-**NOT gate, approve, or block** any merge. The both-modes floor is unchanged: front-authorization,
+**NOT gate, approve, or block** any merge. The both-modes floor is unchanged: Definition of Ready,
 **the merge floor** (the adopter's branch protection + CI checks — see `docs/merge-floor.md`)
 **remains the merge authority**, security review, and typed contracts. Running `id-import` makes the
 infra change start from a faithful codification of reality — it is craft guidance **FOR** the trusted

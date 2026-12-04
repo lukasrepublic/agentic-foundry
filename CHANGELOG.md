@@ -5,8 +5,36 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > **Release discipline.** `claude plugin update` is **version-keyed** — adopters only
 > receive changes when the plugin `version` in `.claude-plugin/plugin.json` is bumped. Every
 > meaningful change therefore bumps the version and lands under a dated release section below.
-> Every release is itself specced, authorized, floor-gated, and certified through the tool
+> Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
+
+## v1.20.0 — 2026-12-04
+
+`create-agentic-workspace` and `update-agentic-workspace` are not part of this change.
+
+### Spec signing is retired. A spec is Ready, then built. After release, the code is the truth.
+
+Foundry no longer signs, freezes or amends specs. A factory-lane spec (Story, `atom`) is **Ready** (`ready`,
+`foundry_authz.is_ready`) when it passes the Definition of Ready and its current content is committed:
+spec-review is done, every testable AC is covered by a checkpoint, and `done_when` is well-formed.
+Implementation starts only from a Ready spec. The dispatch, worktree, release, deck and wave gates all
+check readiness.
+
+After a release, code and tests are the source of truth. A shipped spec is a frozen historical record. A
+later change gets a new spec. Nothing reconciles specs to code any more.
+
+- **Retired verbs (kept as stubs that print the retirement and exit 0):** `/foundry:authorize`,
+  `/foundry:authorize-release`, `/foundry:amend`, `/foundry:drift-sweep`.
+- **Removed scripts and files:** `foundry_reconcile.py`, `foundry-project-rtm.py` (RTM report),
+  `foundry-done-when-backfill.py`, `schema/reconciliation.schema.json`, the amendments backfill in the
+  updater CLI, and the eval `unauthorized-claim-refused`.
+- **Contracts:** the `authorized:` block is deprecated. New templates carry a Status line instead.
+- **Docs and skills:** `docs/merge-floor.md`, `docs/TERMINOLOGY.md`, the glossary, `README.md` and the
+  skill prose now say "Definition of Ready" (`ready`) where they said "front-authorization". The
+  floor itself is unchanged: no skip.
+
+**Migration.** Nothing to do. Existing `authorized:` trailers are ignored. To make a spec Ready, run
+`/foundry:spec-review`, fix the findings and commit the spec.
 
 ## v1.19.0 — 2026-12-03
 

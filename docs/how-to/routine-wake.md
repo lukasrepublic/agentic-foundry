@@ -53,7 +53,7 @@ overlapping tick over the same programme.
   standing authority over this workspace — its only capability, by design, is the one message
   above.
 - **A message never counts as consent.** Receiving the `TICK` is not authorization for anything;
-  the deck session still runs its own front-authorization and merge-floor checks on every tick,
+  the deck session still runs its own Definition of Ready and merge-floor checks on every tick,
   exactly as if the message had never arrived.
 - **The deck's own permission prompts still fire.** Waking the deck does not pre-approve any tool
   call the tick goes on to make; a classifier denial surfaces exactly the way it would from a

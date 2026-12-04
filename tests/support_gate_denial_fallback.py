@@ -51,9 +51,7 @@ LIMB_LITERALS = {
 
 SKILLS_SECTION_HEADING = "## Skills that carry this clause"
 
-SEVEN_CEREMONY_SKILLS = (
-    "skills/authorize/SKILL.md",
-    "skills/authorize-release/SKILL.md",
+CEREMONY_SKILLS = (
     "skills/cut-release/SKILL.md",
     "skills/decommission-gate/SKILL.md",
     "skills/release/SKILL.md",
@@ -406,7 +404,7 @@ def evaluate_gate_denial_fallback(root: str):
     else:
         listed_set = set(listed_paths)
 
-    enumerated_set = set(SEVEN_CEREMONY_SKILLS)
+    enumerated_set = set(CEREMONY_SKILLS)
 
     on_disk_set = set()
     skill_pointer_lines = {}  # relpath -> [(lineno, text), ...]

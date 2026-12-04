@@ -26,7 +26,7 @@ the frozen `intended` set so the downstream `id-plan` output lets a human attrib
 `derive_infra_walk_verdict` over the FROZEN contract at a dedicated merge gate — that machinery was
 retired and does not exist today. The authoring observation it records
 carries **no machine-adjudicated GREEN claim** and is **NOT** a verdict input. The both-modes floor is
-unchanged: front-authorization, **the merge floor** (the adopter's branch protection + CI checks — see
+unchanged: Definition of Ready, **the merge floor** (the adopter's branch protection + CI checks — see
 `docs/merge-floor.md`) **remains the merge authority**, security review, and typed contracts. Running
 `id-implement` makes the operator confident the IaC realizes the frozen `intended` set — it is craft
 guidance **FOR** the trusted operator, not a defense **against** them.

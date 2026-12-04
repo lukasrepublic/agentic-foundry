@@ -32,10 +32,10 @@ for its precise referent (named here) · **RESERVED/RENAMED**: usage corrected t
 | **MCP** | Open protocol exposing server **primitives** — tools (executable), resources (read-only data), prompts (templates). | An MCP **resource** ≠ a **tool**: resource = read, no side effects; tool = action. | ADOPT |
 | **primitive** | A first-class platform building block (MCP: tools/resources/prompts; Claude Code: skills/subagents/commands/hooks). | A **primitive** is a *capability type*; an **atom** is a *unit of work built from them*. | ADOPT |
 | **gate** | A **quality gate**: a checkpoint enforcing a codified threshold before progression ("standards made automatic"). | A **gate** *blocks progression on a check* (a required status check on `main`); a **floor** is *which invariants it enforces*. | ADOPT |
-| **floor** | An **always-on, non-relaxable invariant/control** (front-authorization, the merge floor, security review, typed contracts). Industry referent: **guardrail / baseline control**. | A **floor** is the *standing invariant*; a **gate** is the *enforcement point* where a floor is re-derived. | GLOSS — "always-on guardrail" |
+| **floor** | An **always-on, non-relaxable invariant/control** (Definition of Ready, the merge floor, security review, typed contracts). Industry referent: **guardrail / baseline control**. | A **floor** is the *standing invariant*; a **gate** is the *enforcement point* where a floor is re-derived. | GLOSS — "always-on guardrail" |
 | **exit-gate** | The **loop-termination condition (exit criteria / stop condition)** of a playbook. | An **exit-gate** *ends a loop*; the **merge floor** *blocks a merge*. | GLOSS — "exit criteria / stop condition" |
 | **engine** | A **pure, total, fail-closed decision function** (`decide_apply`, `classify_gitops`). Industry referent: **decision / policy engine** (cf. OPA). | An **engine** is *deterministic computation over inputs*; a **gate** *uses* its verdict to block. | GLOSS — "decision/policy engine" |
-| **atom** | The **atomic unit of delivered change** — one authorized spec, built to merge in one PR. Industry referents: **work item / change unit / increment**. | An **atom** is a *unit of change*; a **primitive** is a *capability type*; a **floor** is an *invariant over atoms*. | GLOSS — "atomic work-item" |
+| **atom** | The **atomic unit of delivered change** — one Ready spec, built to merge in one PR. Industry referents: **work item / change unit / increment**. | An **atom** is a *unit of change*; a **primitive** is a *capability type*; a **floor** is an *invariant over atoms*. | GLOSS — "atomic work-item" |
 | **live-seam** | The **runtime verification surface** (run the app/infra, observe behavior) that certification exercises — journeys against the deployed release. Industry referents: **acceptance / smoke / end-to-end verification**; Feathers' **"seam"**. | The **live-seam** is *the surface*; **certify-local** is *the verb that exercises it*. "live" = against a running system, not static analysis. | GLOSS — "runtime acceptance-verification seam" |
 | **provenance** | Verifiable record of where/when/how an artifact was produced; SLSA provenance in the in-toto attestation format. | **Provenance** = *the committed record* (foundry's `build-provenance.yaml`); an **attestation** = *the envelope*. | ADOPT |
 
@@ -61,7 +61,7 @@ verb-object form and the model learns the natural-language aliases.
 |---|---|---|---|
 | **Playbook** (guarded looping skill) | Model-invoked by `description` match; loops to its exit criteria | `/foundry:cut-release v0.7.0` | "cut the v0.7.0 release" · "ship the release" |
 | **Skill** (model-invoked) | Model reads `description`, decides to load | `/foundry:intake` (also user-invocable) | "turn this PRD into a spec" → `intake` · "capture this session's learnings" → `retro-capture` |
-| **Slash-command** (explicit) | The **user** decides; deterministic | `/foundry:authorize <spec-path>` | "authorize the spec at `<path>`" (the natural-language alias of the same skill) |
+| **Slash-command** (explicit) | The **user** decides; deterministic | `/foundry:spec-review <spec-path>` | "review the spec at `<path>`" (the natural-language alias of the same skill) |
 | **Subagent** (delegated) | Dispatched into an isolated context; summary returns | (via the dispatch/Agent path) | "run a security review on the PR #51 diff" → `security-reviewer` · "give me a fresh code-review pass" → `pr-reviewer` |
 
 **Verb-object ⟷ natural-language, side by side** (the unprefixed names below illustrate the
@@ -71,7 +71,7 @@ are naming-standard examples, not shipped commands):
 
 ```
 INTENT(verb)  OBJECT(slot)   QUALIFIER     canonical                  natural-language variant
-authorize     spec           <path>        /foundry:authorize <path>  "authorize the spec at <path>"
+review        spec           <path>        /foundry:spec-review <path>  "review the spec at <path>"
 cut           release        <version>     cut-release v0.7.0         "cut the v0.7.0 release"
 implement     feature|atom   <id>          implement-feature #50      "build atom #50"
 reconcile     drift          <env>         drift-reconcile staging    "fix the drift in staging"
@@ -85,7 +85,7 @@ respond       incident       <ref>         respond-to-incident <ref>  "we have a
 recognized artifact — the kubectl verb-noun shape, so the library is *guessable*.
 
 **Standard verb palette** (sourced, recognizable): `specify · plan · implement · test · review · verify ·
-audit · authorize · cut · deploy · observe · diagnose · reconcile · revert · document · postmortem ·
+audit · cut · deploy · observe · diagnose · reconcile · revert · document · postmortem ·
 respond`.
 
 | Proposed playbook name (naming review — these are naming verdicts, not shipped verbs) | Verdict | Grounding |
@@ -107,7 +107,7 @@ first playbook, `cut-release`):
 - **TRIGGER** — "when the operator is doing ___" (description-matched; carries the verb-object + NL phrases per §3).
 - **ENGINE** — the reusable pattern it runs (e.g. `deterministic-seam-drive`, `disposition-loop`, `plateau-audit`).
 - **EXIT CRITERIA** (exit-gate) — one of: **deterministic-seam** (a machine verdict flips PASS) · **convergence-plateau** (K rounds no-new) · **disposition-complete** (every item routed) · **completeness-bar** (a threshold met) · **advisory** (surfaces, doesn't block).
-- **FLOORS TOUCHED** — which always-on guardrails its *actions* trip (authorize? merge floor? security?). Floors are **orthogonal** — declared, never inlined as steps.
+- **FLOORS TOUCHED** — which always-on guardrails its *actions* trip (Definition of Ready? merge floor? security?). Floors are **orthogonal** — declared, never inlined as steps.
 
 ## 7. The two-layer dictionary
 
@@ -127,7 +127,7 @@ internal key is the name in files, schema keys and commands. The key does not ch
 | **Epic** | A large body of work that is split into Stories. In foundry: a programme. | `program:` key in `release.yaml` |
 | **Story** | One small change that can finish on its own. In foundry: an atom, with its spec file. | `atom`, `atoms:` in `release.yaml` |
 | **Acceptance Criteria** | The conditions that one Story must meet. Each has a stable AC-ID. In foundry they are also machine-testable. | AC-IDs, contract `checkpoints` |
-| **Definition of Ready** | The check that a Story passes before work starts. In foundry: the signed front-authorization. | front-authorization, `/foundry:authorize` |
+| **Definition of Ready** | The check that a Story passes before work starts. In foundry: a spec is `ready` (`foundry_authz.is_ready`): spec-review done, testable ACs covered by checkpoints, `done_when` well-formed, content committed. Not a signature. | `ready`, `foundry_authz.is_ready` |
 | **Definition of Done** | The team-wide quality standard that every Increment meets. In foundry: the merge floor. | merge floor (`docs/merge-floor.md`) |
 | **Increment** | A usable, Done result that could be released. In foundry: a shipped version. | release tag |
 | **Release review** | The inspection of the Increment with the Product Owner. In foundry: certify, then operator sign-off. | `certify-local`, `certify-staging`, operator sign-off |

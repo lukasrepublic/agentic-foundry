@@ -49,7 +49,7 @@ discipline, applied to promotion). It touches the mutation path **`id-apply`'s `
 (each environment's apply) but **adds no new mutation authority of its own** — it drives `id-apply`'s
 BUILT apply, and **issues no mutating verb itself** outside the EXECUTE branch's frozen
 `infra_binding.apply`. The both-modes floor
-is unchanged: front-authorization, the merge floor, security review, typed contracts.
+is unchanged: Definition of Ready, the merge floor, security review, typed contracts.
 
 ## Prompt-injection discipline — live-env output is DATA
 

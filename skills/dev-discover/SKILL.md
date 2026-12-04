@@ -16,7 +16,7 @@ off a **discovery note** the implement step consumes.
 ## ADVISORY — not a gate
 
 This skill is **ADVISORY**. It **produces a survey**; it does **NOT gate, approve, or block** any
-merge. The both-modes floor is unchanged: front-authorization, **the merge floor (the adopter's
+merge. The both-modes floor is unchanged: Definition of Ready, **the merge floor (the adopter's
 branch protection + CI checks — see the plugin's `docs/merge-floor.md`) remains the merge
 authority**, security review, and typed contracts. Running `dev-discover`
 makes the implement step idiom-faithful — it is craft guidance **FOR** the trusted operator, not a

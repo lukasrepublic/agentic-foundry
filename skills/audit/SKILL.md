@@ -7,7 +7,7 @@ description: 'DORMANT-INVOCABLE, non-default deep audit (/foundry:audit) via the
 
 > **Binding disposition:** this multi-pass engine is **no longer the default review
 > path.** `/foundry:spec-review` (`skills/spec-review/SKILL.md`) is now the default review verb
-> before front-authorization — a single-pass Phase-0-lints + three-question fan-out + one
+> before Definition of Ready — a single-pass Phase-0-lints + three-question fan-out + one
 > remediation round. This engine's own empirical record is why: **0 of 17 real v2 runs CONVERGED**, every documented paying
 > finding landed in **rounds 1–2** (87% within 2 rounds), and rounds 3+ demonstrably *regenerated*
 > findings rather than resolving them. It is kept **dormant-invocable** — the operator may still run
@@ -22,7 +22,7 @@ orchestration — an ordered phased sweep + remediate-between-passes + a determi
 control-plane — is the `Workflow` tool; the phase prompts are the foundry layer. **This engine is
 NOT read-only and remediation is NOT a separate step**: it runs the audit as a **PHASED
 remediate-between-passes loop** whose **default mode is GUARDED-AUTO** (a background run that
-reports the remediated spec + the diff the operator reviews at `/foundry:authorize`).
+reports the remediated spec + the diff the operator reviews before the spec is committed as Ready).
 **Operator-steer is an OPT-IN sibling mode** — a per-phase REVIEW of the engine's remediations via
 native `AskUserQuestion` (`approve` / `reject` / `stop` + "Other"-as-edit) that grants **NO
 elevated authority** and **SURFACES-AND-HALTS** every high-blast outcome to the real channels; see
@@ -147,7 +147,7 @@ un-anchored (rejected/un-applied) reviser output.
 - **Fail-safe blast-radius escalation** over BOTH critic findings AND the reviser diff (ambiguous ⇒
   escalate) → a **security/auth/secrets/supply-chain** finding or edit halts at **`NEEDS-OPERATOR`**.
 - **Draft-only precondition** — the engine reads the **sibling `acceptance-contract.yaml`** trailer and
-  REFUSES to auto-remediate an authorized/frozen atom (front-authorization floor #1 preserved).
+  REFUSES to auto-remediate a Ready atom (Definition of Ready floor preserved).
 
 Ledger status ∈ `{open, pending-fix, fixed-verified, accepted-residual}`, threaded across phases + passes.
 
@@ -171,7 +171,7 @@ The loop ends at exactly one of four **deterministic** termini:
 
 ## When to trigger — dormant, operator-invoked ONLY, never automatic
 
-- **Never automatic.** `/foundry:spec-review` is the default before any front-authorization — see
+- **Never automatic.** `/foundry:spec-review` is the default before any Definition of Ready — see
   `skills/spec-review/SKILL.md`. This engine runs **only** on an explicit operator invocation:
   "audit `<spec>`", "/foundry:audit `<spec-or-doc>`", "run the full deep audit on `<spec>`".
 - **Reach for it when** a single-pass review's findings are contested, an atom is genuinely
@@ -289,8 +289,8 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
    the other four are deterministic halts the operator dispositions (re-ground, review at authorize, or —
    for `KILLED` — re-run once the underlying cause, e.g. a usage-limit reset, is resolved). Never grind
    for a fake green zero.
-6. **Review the auto-remediation diff at `/foundry:authorize`.** Guarded-auto bypasses nothing: the
-   operator reviews the full remediated-spec diff at front-authorization (the human root of trust). A
+6. **Review the auto-remediation diff before committing the spec as Ready.** Guarded-auto bypasses nothing: the
+   operator reviews the full remediated-spec diff before it is committed as Ready (the human root of trust). A
    `NEEDS-OPERATOR` / `NEEDS-REGROUND` / `KILLED` terminus is handed to the operator (or the operator-steer
    sibling).
 7. **Record the audit (ENFORCED at authorize).** Run
@@ -305,8 +305,8 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
    engine's returned **`riskTier`** (T0–T3) as `--tier` — the ledger row's generic `tier` string field
    records the RISK tier here (distinct from the `auditModel` alias surfaced above). A `KILLED` terminus
    maps to `--verdict killed --kill-reason <the engine's kill_reason>`. Since v1.11.0 the row is
-   **informational**: `/foundry:authorize` no longer requires it (authorize-drops-audit-precondition) — it
-   prints `§8 audit: recorded (verdict=<verdict>) — informational` when a row exists and proceeds either
+   **informational**: the Definition of Ready check does not require it — it
+   treats a row as informational and proceeds either
    way; `--skip-audit-reason` is a deprecated no-op. Record the row anyway: it is what makes the audit
    auditable. Also note the terminus + tier in the spec's Changelog section for humans.
    (Threat model: the row binds to the signed `spec_sha256` and makes the audit auditable; it is the
@@ -364,7 +364,7 @@ Effects are **defined** (AC-AOS-3):
   click.
 - **stop** -> roll back the **in-flight applied preview** from the snapshot (matching `reject`, leaving a
   clean decided tree) and terminate with verdict **`abandoned`** (open blockers are never laundered to
-  `CONVERGED`; downstream `/foundry:authorize` fails closed on a non-plateau row).
+  `CONVERGED`; the Definition of Ready check fails closed on a non-plateau row).
 
 **No remediation is kept without an operator decision.**
 
@@ -375,10 +375,10 @@ Steer grants the operator **NO elevated authority** the auto engine lacks. Every
 **`NEEDS-REGROUND`** category-error halt, or a **Crit/High/Med** finding the operator will not approve a fix
 for — **SURFACES-AND-HALTS** (surface-and-halt: the finding + its explanation is presented and the loop
 TERMINATES with a **`needs-human`** ≡ **`abandoned`** verdict), directing the operator to the **REAL
-channels: manual spec revision + re-audit + `/foundry:authorize`**. These outcomes are **NOT dispositioned
+channels: manual spec revision + re-audit + a human decision**. These outcomes are **NOT dispositioned
 through the `AskUserQuestion` click** — accepting a Crit/High/Med residual, approving an
-existing-normative-text change, or clearing a security halt are authenticated, `op_id`-bound authorizations
-only `/foundry:authorize` performs. The **front-authorization floor is NOT relaxed** and no
+existing-normative-text change, or clearing a security halt are authenticated, `op_id`-bound decisions
+the operator makes outside the click. The **Definition of Ready floor is NOT relaxed** and no
 privilege-elevating transition rides the unauthenticated click. Steer is **re-run, not resume**: invoked on
 a spec a prior auto run left at a halt, it re-runs the audit in steer mode (the deterministic engine
 re-derives the halt) — there is **no persisted ledger** (an on-disk ledger would be a forgeable-evidence

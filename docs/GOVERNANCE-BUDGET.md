@@ -34,7 +34,7 @@ python3 scripts/foundry-governance-budget.py --root /tmp/base --json
 - **shipped scripts (-2, net):** AC-SUB-1b deleted 4 fleet-session scripts
   (`foundry-fleet-roster.py`, `foundry-fleet-session-registry.py`,
   `foundry-fleet-session-machinery.py`, `foundry-fleet-doctor.py`); AC-SUB-3/-4 added 2
-  (`foundry-done-when-backfill.py`, `foundry-governance-budget.py`). `-4 + 2 = -2`.
+  (`foundry-done-when-backfill.py` — removed in 1.20.0, `foundry-governance-budget.py`). `-4 + 2 = -2`.
 - **floor rows (-1, net):** the same 4 fleet scripts' rows were removed; 3 new rows were added
   for the 2 new scripts (`--dry-run` allow / `--apply` ask for the backfill script, one allow row
   for the reporter). `-4 + 3 = -1`.

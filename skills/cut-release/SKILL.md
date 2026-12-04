@@ -30,7 +30,7 @@ data and the operator executes it.
 - **ENGINE** — `deterministic-seam-drive`: ordered prep-check → machine gate → emit plan.
 - **EXIT GATE** — `foundry-release-acceptance.py run_acceptance(tree) == pass` (the artifact-sha-bound
   verdict). The loop is NOT "done" until the gate is green; nothing reaches tag/push before that.
-- **FLOORS TOUCHED** — **none new.** The orthogonal floors (front-authorization, the per-atom merge floor,
+- **FLOORS TOUCHED** — **none new.** The orthogonal floors (Definition of Ready, the per-atom merge floor,
   the acceptance HARD-STOP) already fired upstream; cut-release only
   sequences and refuses-until-green. It never folds a floor into a step.
 

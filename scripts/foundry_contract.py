@@ -1,5 +1,5 @@
 """foundry_contract — acceptance-contract.yaml parsing, byte-canonical hashing, and
-freeze-gate semantic checks. The shared library behind /foundry:authorize (0b),
+freeze-gate semantic checks. The shared library behind the retired /foundry:authorize (0b),
 foundry-emit-provenance (0c), and foundry-merge-gate.py (0d).
 
 Design refs: §22.4b (schema, freeze gates, byte-canonical hashing, normative-region
@@ -14,7 +14,7 @@ resolutions of design self-references are documented inline:
      still parses as one YAML document (the sentinel is a YAML comment).
 
   2. Newline canonicalization. For the gate's raw[:sentinel_offset] to byte-match the
-     bytes /foundry:authorize hashed, the contract-proper is normalized to end in
+     bytes the retired authorize verb hashed, the contract-proper is normalized to end in
      exactly one '\\n' before hashing + before the sentinel is appended.
 
 This module imports PyYAML (present in every adopter env that runs the live-seam walk).
@@ -132,7 +132,7 @@ def contract_sha256(path: str) -> str:
 
 def freeze_proper_and_trailer(raw: bytes, trailer_yaml: str) -> bytes:
     """Produce the frozen file bytes: canonical contract-proper + sentinel + the
-    authorized trailer. Used by /foundry:authorize (0b). The contract_sha256 the
+    authorized trailer. Used by the retired authorize verb (0b). The contract_sha256 the
     operator signs == contract_sha256_bytes(result)."""
     proper, _ = split_contract_bytes(raw)
     proper = canonicalize_proper(proper)
@@ -460,7 +460,7 @@ def validate_contract_bytes(raw: bytes, spec_ac_ids: list[str] | None = None) ->
 # The DECLARED side of the reality-grounding gate: an optional, frozen, hash-covered
 # `system_grounding` block (per-artifact `exists|alter|net-new` + a live `identifier`) validated
 # against Atom A's system-state snapshot (`foundry_system_snapshot.build_system_snapshot`) at
-# `/foundry:authorize` FREEZE time. Two independently-gated floors:
+# the retired authorize FREEZE time. Two independently-gated floors:
 #   - AC-SGC-1 structural validation (`_system_grounding_structural_errors`) is UNCONDITIONAL —
 #     called from `validate_contract_bytes` above, byte-pure, re-run at the merge gate.
 #   - AC-SGC-3/-4/-5/-6/-8 consistency validation (`system_grounding_errors`) is a FREEZE-TIME-ONLY

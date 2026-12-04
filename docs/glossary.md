@@ -11,13 +11,14 @@ The Agile and agentic terms (Story, Epic, Definition of Ready and others) are de
 - **AC-ID** — a stable identifier for one acceptance criterion (`AC-EXPORT-3`). Checkpoints,
   reviews, tests, and journeys key to it; it never renumbers.
 - **Acceptance contract** — the YAML sibling of a spec: scope (`allowed_paths`) +
-  observable checkpoints per AC-ID. Frozen (hashed + operator-signed) at authorization —
-  the binding definition of done. See [QUICKSTART](QUICKSTART.md).
-- **Authorization / front-authorization** — the Definition of Ready (see
-  [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): the operator's explicit approval of a spec +
-  contract *before* implementation; in the factory flow an unauthorized spec cannot reach
-  `main`. "Approval is the spec merged to the workspace main; git history is the ledger."
-- **Operator** — the human who authorizes, accepts, and signs off. Registered in
+  observable checkpoints per AC-ID. A spec is Ready (`ready`) when its ACs are covered by checkpoints (no hash freeze, no signature since 1.20.0) —
+  the binding definition of done until release. See [QUICKSTART](QUICKSTART.md).
+- **Definition of Ready (`ready`)** — (see
+  [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): a factory-lane spec is Ready when spec-review is done,
+  its testable ACs are covered by checkpoints, `done_when` is well-formed, and its current content is
+  committed (`foundry_authz.is_ready`). Implementation starts only from a Ready spec. The old signing step
+  (`authorize`, `amend`) is retired; after release, code and tests are the source of truth.
+- **Operator** — the human who accepts and signs off. Registered in
   `.claude/foundry-operators.json`. The tool's terminal authority, by design.
 - **Workspace vs factory** — the workspace repo holds the WHAT (specs, governance, corpus);
   the plugin is the HOW (verbs, process). See [architecture.md](architecture.md).
@@ -25,12 +26,12 @@ The Agile and agentic terms (Story, Epic, Definition of Ready and others) are de
   atom runs before its dependencies or beside a sibling touching overlapping paths.
 - **Traceability ids (`feat-<slug>`, `AC-XXX-n`, gap ids)** — parenthetical anchors like
   `(feat-foundry-dispatch-on-native-workflow, AC-DNW-1..4)` cite the spec atoms and acceptance
-  criteria that authorized a behavior. For plugin-internal behaviors those specs live in the
+  criteria that specified a behavior. For plugin-internal behaviors those specs live in the
   maintainer's self-hosting workspace (Foundry is built with Foundry) and do not ship in this
   repo — treat the ids as provenance stamps, not links. Your own atoms' ids resolve in YOUR
   workspace the same way.
 - **The both-modes floor** — the four never-relaxed invariants that hold in every mode:
-  front-authorization, the merge floor, security review on sensitive paths, typed contracts +
+  Definition of Ready, the merge floor, security review on sensitive paths, typed contracts +
   git discipline. "Both modes" is historical (attended/autonomous); the floor predates and
   outlives the mode names.
 - **The merge floor** — the tiered enforcement between a PR and `main` (branch
@@ -58,7 +59,7 @@ The Agile and agentic terms (Story, Epic, Definition of Ready and others) are de
   opt-in only — measured, multi-pass review does not out-find single-pass, so single-pass
   is the default.
 - **Provenance (build-provenance)** — the record pinning a built atom to the exact
-  workspace commit it was authorized against (multi-repo adopters).
+  workspace commit it was Ready against (multi-repo adopters).
 - **"§8" / `btb-gates`** — internal code names that survive in shipped strings ("§8" in the
   deep-audit binder's output; `btb-gates.yml` as a workflow filename). Treat both as proper
   nouns — they carry no meaning beyond naming the thing that prints them.
@@ -74,12 +75,9 @@ The Agile and agentic terms (Story, Epic, Definition of Ready and others) are de
   or state-machine file behind them.
 - **Charter** — the one-page unit of work of the charter lane (the default lane): a Goal,
   acceptance criteria, `Done when`, `Escalate when`, the write scope, verification, the merge
-  rule and an `## Amendments` table — committed to the workspace, no separate spec/contract pair
-  to freeze. See [context/charter-template.md](../context/charter-template.md).
-- **Amendment** — a re-freeze of an already-authorized spec/contract or charter: hashes
-  recomputed, `auth_seq` bumped, recorded without a new operator step unless the change widens
-  scope or touches a security-reviewed boundary. See
-  [skills/amend/SKILL.md](../skills/amend/SKILL.md).
+  rule and an `## Amendments` table — committed to the workspace, no separate spec/contract pair. See [context/charter-template.md](../context/charter-template.md).
+- **Amendment** — **Retired in 1.20.0.** A shipped spec is a frozen historical record; a later change
+  gets a new spec. See [skills/amend/SKILL.md](../skills/amend/SKILL.md).
 - **Blocker** — a candidate escalation with a required shape (a claim, its evidence, what was
   attempted, and a `why_operator` drawn from the closed `escalate_when` set) — one without
   evidence is a Next Task, not a blocker. See

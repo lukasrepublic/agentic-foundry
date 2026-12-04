@@ -1,19 +1,19 @@
 ---
 name: release
-description: The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from authorized (recompute-match) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements /foundry:authorize-release (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
+description: The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from authorized (recompute-match) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
 ---
 
 # /foundry:release
 
 The release shaping (RA) + closure (RD) surface over `scripts/foundry_release.py`. A **release is foundry's
 default operating unit** (atoms are driven as a release; a single feature is a release of N=1). Foundry ships
-the middle — **RB** gate-in (`/foundry:authorize-release`) + **RC** the wave (`release-wave` /
+the middle — **RB** the Ready check on every atom + **RC** the wave (`release-wave` /
 `/foundry:mode-autonomous`); `release-manager` adds the **ends**: shaping + an evidence-derived closure gate.
 This skill never re-implements the schema/loader/state-machine/closure — it drives `foundry_release.py`.
 
 **Closure is re-derived, never asserted.** `active → completed` is **refused on operator assertion / no
 `--force`**: it re-derives a per-atom CLOSED verdict from the SAME evidence a landed PR requires
-(authorized recompute-match + merged-on-main — which subsumes the full per-atom floor, since nothing
+(Ready via `foundry_authz.is_ready` + merged-on-main — which subsumes the full per-atom floor, since nothing
 reaches `main` without clearing the merge floor's checks) and closes only if EVERY
 atom is CLOSED (else fail-closed naming
 the unclosed atoms). This is the gate-enforcement-point principle — it holds for the trusted operator (it
@@ -32,7 +32,7 @@ optional free-text programme fields `program`, `version`, `target_repo`, `target
 `exit` are accepted and never read by the state machine — an unknown top-level field outside this set
 is still refused by name. Each atom is EITHER **factory-lane** (`spec_ref` + `contract_ref`, the
 frozen spec+contract pair) OR **charter-lane** (`charter_ref` — a committed charter file, no frozen
-contract; authorized iff the file exists under the project dir AND is committed, `git log -1 --
+contract; Ready iff the file exists under the project dir AND is committed, `git log -1 --
 <charter_ref>` non-empty); an atom carrying neither shape is refused by name. Optional atom fields
 `kind` (free text), `lane` (`charter`|`factory`), `security` (bool), `paths`, `journeys` are accepted
 on either shape. `state: proposed` reads as a synonym of `planned` (written manifests are never
@@ -50,22 +50,21 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_release.py" ...   # (driven via t
   operator sees exactly what closure would re-derive.
 - **`plan <id>`** — `backlog → planned`: re-derives that the graph is acyclic + every atom's spec + contract
   exist.
-- **`activate <id>`** — `planned → active`: re-derives that **every atom is AUTHORIZED** (the frozen
-  `authorized:` block's hashes recompute-match), fail-closed otherwise.
-  Hand off to `/foundry:authorize-release` (gate-in) → `/foundry:mode-autonomous` (wave) for the atoms.
+- **`activate <id>`** — `planned → active`: re-derives that **every atom is READY** (`foundry_authz.is_ready`: Definition of Ready met and committed), fail-closed otherwise. The JSON field `authorized` keeps its name and means Ready.
+  Hand off to `/foundry:mode-autonomous` (wave) for the atoms.
 - **`close <id>`** — `active → completed`: the **evidence-derived closure gate** (above). No assertion path.
 - **`run-state <id> [--summary] [--strict]`** — a per-atom, **machine-derived run ledger** (advisory;
   replaces hand-carried run-notes). Emits one YAML object per manifest atom —
   `{id, state, authorized, superseded, dispatched, pr, merged_on_main, walk_verdict, runnable,
   blocked_reason, probe_error}` — every field re-derived at call time from the SAME primitives
-  `close` already uses (authorization recompute-match, merged-on-main contract-sha history match),
+  `close` already uses (Ready check, merged-on-main contract-sha history match),
   plus supersession-as-state, the process-spawn dispatch-claim surface, and the dependency-gated
   `runnable` flag. `state` is exactly one of `{superseded, merged, dispatched, unauthorized,
   runnable, blocked, UNKNOWN}` — an unresolvable derivation input (missing target repo, unreadable
   contract, a git failure) reports `UNKNOWN` with the failing probe in `probe_error`, dominating
   every other bucket. `--summary` emits a compact <=2KB YAML digest (release pointer + all seven
   per-state counts + the next runnable atoms in manifest-DAG order); `--strict` exits non-zero if
-  any atom is `UNKNOWN`. Read-only over the floor — it never writes specs/contracts/authorization/
+  any atom is `UNKNOWN`. Read-only over the floor — it never writes specs/contracts/
   provenance/the manifest, and it never gates anything itself (the closure gate and
   `activate`/`close` above are untouched consumers of the same primitives).
 - **`accept <id> --operator <op> --verdict {accepted|rejected} [--note "…"]`** — append a
@@ -82,7 +81,7 @@ Illegal transitions (skip a state / go backward) are fail-closed.
 The manifest (`release.yaml`) is **the one planning surface** (CONSTITUTION.md §10) — every other
 view of a release's plan (the wave grouping, the operator-visible Task graph) is a **generated
 view REGENERATED from it**, never a second source of truth. Drive it in three steps, after
-`activate` (every atom AUTHORIZED):
+`activate` (every atom READY):
 
 1. **Compute the wave plan.** Run the deterministic, pure planner over the manifest:
    ```bash
@@ -103,7 +102,7 @@ view REGENERATED from it**, never a second source of truth. Drive it in three st
    `metadata = {spec: atom.spec_ref, wave: atom.wave, journeys: atom.journeys}`. The harness renders
    the graph; **`TaskUpdate` transitions ARE the run state** — there is no separate hand-carried
    ledger to keep in sync (the machine-derived `run-state` verb above already covers the
-   authorization/merge evidence view; the Task graph covers the in-flight dispatch view). Because
+   Ready/merge evidence view; the Task graph covers the in-flight dispatch view). Because
    the manifest is the durable source, **re-running step 1 and re-materializing the graph is always
    safe** — a stale/abandoned Task graph is never a second ground truth to reconcile, it is thrown
    away and regenerated.
@@ -116,7 +115,7 @@ view REGENERATED from it**, never a second source of truth. Drive it in three st
 
 3. **Dispatch via `release-wave.js`, wave-barriered.** `release-wave.js`'s impl/verify prompts
    need each wave element to be an **atom SPEC PATH** (the same shape its original flat-array
-   arg always required — `"Implement the AUTHORIZED atom ${atom} against its frozen
+   arg always required — `"Implement the READY atom ${atom} against its
    acceptance-contract.yaml"` only makes sense given a path). The wave plan's `waves` are **atom
    IDS**, not paths — **map every id through `plan.atoms[id].spec_ref` before passing them as
    `args`**; do NOT pass `plan.waves` straight through (a bare id is not a valid dispatch target
@@ -199,15 +198,15 @@ a follow-up any longer.
 ## Inputs / Outputs
 
 - In: a `release.yaml` manifest under `$CLAUDE_PROJECT_DIR/.foundry/releases/<id>/`; per-atom evidence
-  (each atom's `acceptance-contract.yaml` authorization + its merged-on-main status — the marker reachable on
+  (each atom's `acceptance-contract.yaml` Ready state + its merged-on-main status — the marker reachable on
   its target repo's `main`, resolved from the contract's `target_repo` via `.claude/foundry-project.json`).
 - Out: a validated, state-advanced manifest; the closure verdict (CLOSED per atom, or the fail-closed reason).
 
 ## Anti-patterns
 
 - **Asserting closure / forcing `completed`** — there is none; closure is re-derived from evidence, fail-closed.
-- **A release "authorize-once" shortcut** — per-atom authorization + per-atom merge re-check is invariant
-  (the `/foundry:authorize-release` precedent); `activate` re-derives each atom's authorization.
+- **A release-level Ready shortcut** — the per-atom Ready check + per-atom merge re-check is invariant
+  (the release go-ahead record is retired); `activate` re-derives each atom's Ready state.
 - **Re-implementing the loader/state-machine in the skill** — always drive `foundry_release.py`.
 - **Declaring a floor gate in the manifest** — there is no floor-gate field; the floor is core-owned and
   re-derives per atom regardless of the release.

@@ -96,7 +96,7 @@ This skill is **ADVISORY**. It **surfaces the tier + the required ack**; it does
 or block** any merge. **The merge floor** (the adopter's branch protection + CI checks + human review —
 see `docs/merge-floor.md`) **is the merge authority** — the bespoke merge-gate machinery that once
 composed an "impact-ack" ALLOW step was retired, so this skill feeds a human
-reviewer's judgment, not a machine gate. The both-modes floor is unchanged: front-authorization, the
+reviewer's judgment, not a machine gate. The both-modes floor is unchanged: Definition of Ready, the
 merge floor, security review, and typed contracts. Running `id-impact` makes the blast radius legible and
 prompts the ack; it is craft guidance **FOR** the trusted operator, not a defense **against** them.
 Skipping it only forfeits the classification's benefit — nothing downstream currently re-checks it.

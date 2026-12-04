@@ -65,8 +65,8 @@ This skill **advises the trusted operator** running the session — it is **NOT*
 adopter's branch protection + CI checks — see the plugin's `docs/merge-floor.md`) and **NOT** a defense
 against the operator. It reports a verdict and backs the `software-delivery` **verify** step; it never
 approves, auto-merges, or grants merge authority. The merge floor remains the merge authority. The stack
-profile (and therefore every command `verify` runs) is **operator-authored, front-authorized** machinery,
-integrity-bound by `/foundry:authorize` + the merge floor that admits it — running its declared commands
+profile (and therefore every command `verify` runs) is **operator-authored, reviewed** machinery,
+integrity-bound by the Definition of Ready + the merge floor that admits it — running its declared commands
 is the operator's own build recipe, not a new attack surface. Sandboxing / signed recipes / command
 allowlisting is the deferred `pack-trust-model` (D9), not done here.
 

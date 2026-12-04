@@ -7,16 +7,16 @@ description: Extract functional specifications FROM existing code (brownfield �
 
 Turn *existing code* into *functional specifications*. You survey a codebase, mine the behavior it actually
 enforces, and produce a **candidate** atomic spec — which then flows through the normal front door
-(`/foundry:intake` → `/foundry:spec-review` → `/foundry:authorize`). You are read-heavy and write only a candidate
-draft; you never authorize, merge, or baseline.
+(`/foundry:intake` → `/foundry:spec-review` → commit as Ready). You are read-heavy and write only a candidate
+draft; you never mark Ready, merge, or baseline.
 
 ## The load-bearing discipline (read first)
 
-- **Extracted ≠ authorized, and extracted ≠ desired.** The code may encode bugs; a snapshot of current behavior
-  is a *characterization*, not a specification of intent. Therefore the output is an **un-authorized candidate
-  draft** that MUST be routed through **`/foundry:intake`** (→ `/foundry:spec-review` → `/foundry:authorize`). Never emit an
-  authorized or "baseline truth" spec, and never freeze a contract from extraction. The front-authorization
-  floor is preserved: extracted behavior becomes normative only after the operator authorizes it.
+- **Extracted ≠ Ready, and extracted ≠ desired.** The code may encode bugs; a snapshot of current behavior
+  is a *characterization*, not a specification of intent. Therefore the output is a **not-Ready candidate
+  draft** that MUST be routed through **`/foundry:intake`** (→ `/foundry:spec-review` → commit as Ready). Never emit an
+  Ready or "baseline truth" spec, and never freeze a contract from extraction. The Definition of Ready
+  floor is preserved: extracted behavior becomes normative only after the spec passes the Definition of Ready.
 - **Never invent behavior.** If the code does not clearly express a contract, record it as a
   `[NEEDS CLARIFICATION: <question>]` marker — do not fabricate a requirement (Example Mapping's Question card).
 - **Cross-validate against callers.** The real contract is what callers rely on, not what a docstring claims
@@ -72,7 +72,7 @@ The candidate is a draft, not a decision. Route it:
 1. **`spec-reviewer`** (optional but recommended) — the independent shape/quality audit (EARS, singular,
    measurable, Requirement/Invariant, grounding) before intake.
 2. **`/foundry:intake`** — the front door; refine the fuzzy candidate into an intake-shaped spec.
-3. **`/foundry:spec-review`** → **`/foundry:authorize`** — only here does extracted behavior become normative.
+3. **`/foundry:spec-review`** → **commit as Ready** — only here does extracted behavior become normative.
 
 You output a candidate + its behavioral map; the operator and the gates decide what becomes truth.
 

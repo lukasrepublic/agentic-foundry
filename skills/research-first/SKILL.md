@@ -118,7 +118,7 @@ thing still escalates.
 
 Any "best practice" that would **weaken or relax a both-modes floor item, a security/trust boundary, or the
 `staged-security-threat-model` posture** **escalates to the operator** — **keyed on BLAST RADIUS, not on
-conflict.** A genuine industry consensus to relax the floor (e.g. "everyone skips front-authorization") does
+conflict.** A genuine industry consensus to relax the floor (e.g. "everyone skips Definition of Ready") does
 **not** authorize relaxing it here; the blast radius dominates, so you escalate. Never autonomously adopt a
 floor/boundary/posture-weakening practice on the strength of consensus alone.
 

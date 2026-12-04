@@ -6,7 +6,7 @@ description: Set the session operating posture (/foundry:mode <name>) — set mo
 # /foundry:mode — the session posture selector
 
 A first-class **session posture** — exactly three modes,
-**`factory`** (the full lane: front-authorization → build → the merge floor → certification),
+**`factory`** (the full lane: Definition of Ready → build → the merge floor → certification),
 **`noninteractive`**, and **`interactive`** (the light lane; the who-merges differentiation between
 the latter two is a downstream atom — M1 stores and surfaces the posture only).
 
@@ -61,8 +61,8 @@ This is a **different axis** from `skills/mode-autonomous` / `skills/mode-intera
   `/foundry:intake` routes an atom here unless it lands in the security set (`security: true`,
   or its scope names auth, secrets, custody, a production mutation, or a cross-repo pin, or its
   contract's `mandatory_review` names a security review) — see `skills/intake/SKILL.md` "Lane
-  routing". The security set is what the **factory lane** (spec + frozen acceptance-contract +
-  `/foundry:authorize` + mandatory review) is reserved for.
+  routing". The security set is what the **factory lane** (spec + acceptance-contract +
+  the Definition of Ready + mandatory review) is reserved for.
 - **`interactive`** — zero-process vibe/debug session. No spec, no charter needed for
   exploration; work lands by ordinary commit/PR at the operator's discretion. Git discipline
   (protected `main`, no destructive ops) still applies — it is floor #4, not ceremony.

@@ -14,8 +14,8 @@ specs living in the workspace and each [Story](../TERMINOLOGY.md#71-agile-layer-
  │     app:   {path, kind, role}    │   │    └───────────────┘
  │     infra: {path, kind, role}    │───┘
  └──────────────────────────────────┘
-   each contract carries target_repo: <key> — frozen, so where code lands
-   is part of what you authorized
+   each contract carries target_repo: <key> — so where code lands
+   is part of the Ready spec
 ```
 
 On disk that is **several git repositories inside one directory tree**:
@@ -148,13 +148,12 @@ trees. You just drive it from one session, at the top.
 Every acceptance contract's `target_repo:` field names a `repos{}` key — the atom's code lands
 in that repo, and nowhere else. Each atom built this way writes a
 `.foundry/build-provenance.yaml` file in its own code repo, pinning the exact control-plane
-commit the atom was authorized against — the cross-repo audit trail an operator can always walk
+commit the atom was Ready against — the cross-repo audit trail an operator can always walk
 back.
 
-Re-pointing `target_repo` after authorization is not a quiet edit: it lives inside the
-hash-covered region of the frozen `acceptance-contract.yaml`, so moving where code lands
-invalidates the frozen `contract_sha256` and forces re-authorization — the `target_repo freeze`
-label below states this as a derived, machine-checked fact, not a promise.
+Re-pointing `target_repo` after the spec is Ready is not a quiet edit: it lives inside the
+`acceptance-contract.yaml`, and the dispatch bind-check compares it with the dispatch manifest — the
+`target_repo freeze` label below states this as a derived, machine-checked fact, not a promise.
 
 ## What is enforced, and what is practice
 
@@ -167,7 +166,7 @@ asserted from memory; drift here fails this plugin's own test suite.
   workspace root.
 - **dispatch bind-check** — machine-enforced. `hooks/foundry-worktree-create.sh` calls
   `foundry-wt bind-check` on its redirect path; when the dispatch manifest's `target_repo`
-  disagrees with the atom's authorized contract, the bind check fails and **no worktree is
+  disagrees with the atom's Ready contract, the bind check fails and **no worktree is
   created** — the dispatch is dropped fail-closed.
 - **target_repo freeze** — machine-enforced. `target_repo` sits inside the region
   `contract_sha256` covers, above the trailer sentinel, so re-pointing it after authorization

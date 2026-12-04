@@ -84,13 +84,13 @@ before you rely on the gate:
 
 | Condition | Lane | What it means |
 |---|---|---|
-| `Spec: <workspace spec path>` in the PR body | **factory** | The change is governed by a frozen contract. This is the lane the product is built around. |
-| A `lane:light` **label** | **light** | The author is asserting the change is charter-authorized rather than spec-authorized. A `Lane: light` line in the PR body used to work too; that was removed, because a PR body is written by its author, so a fork could self-declare the light lane and skip the check. |
+| `Spec: <workspace spec path>` in the PR body | **factory** | The change is governed by a Ready spec and its contract. This is the lane the product is built around. |
+| A `lane:light` **label** | **light** | The author is asserting the change is charter-governed rather than spec-governed. A `Lane: light` line in the PR body used to work too; that was removed, because a PR body is written by its author, so a fork could self-declare the light lane and skip the check. |
 | Every changed file is `.md`/`.txt`/`.png`/`.svg`/`.pdf` | n/a | Docs-only diff; the spec requirement does not apply. |
 
 **The light lane is discretionary, and nothing verifies a charter exists.** A label from anyone
 with write access, and the spec-link requirement is satisfied. The gate's summary says
-*"charter-authorized"*, but that phrase describes the applier's claim, not a check the workflow
+*"charter-governed"*, but that phrase describes the applier's claim, not a check the workflow
 performed. It is no longer *self*-asserted by an outside contributor — the body signal was removed
 precisely so a fork could not grant itself the lane — but a maintainer can still grant it freely.
 
@@ -98,8 +98,8 @@ That is a deliberate trade, not an oversight: this gate's job is to make an ungo
 **visible** — in the PR body, in the checks tab, and in the audit trail — rather than
 impossible. A mechanism-level ban would have to enumerate every way around it, and the
 operator's own review is the terminal control regardless. But you should size the guarantee
-accurately: `spec-link-base` green means *"a lane was declared"*, not *"a frozen contract
-authorized this diff"*. If you want the stronger property, require the `Spec:` form and drop
+accurately: `spec-link-base` green means *"a lane was declared"*, not *"a Ready spec
+covers this diff"*. If you want the stronger property, require the `Spec:` form and drop
 the light lane from your copy of the workflow — it is four lines of shell.
 
 ### The git-discipline hook
@@ -181,10 +181,9 @@ the light lane from your copy of the workflow — it is four lines of shell.
   human with push rights can still merge from their own terminal. We say so. A tool that
   claims fail-closed enforcement from purely client-side machinery is overclaiming — the
   trust model ([DESIGN.md](DESIGN.md)) is built on not doing that.
-- **`spec-link-base` green does not mean "front-authorized".** It means a lane was declared, and
-  one of the two lanes is self-asserted (see *The two lanes* above). Front-authorization is
-  enforced where the freeze happens — `/foundry:authorize` binding `spec_sha256` +
-  `contract_sha256` — not by this check. Read the two together or you will over-trust the
+- **`spec-link-base` green does not mean "Ready".** It means a lane was declared, and
+  one of the two lanes is self-asserted (see *The two lanes* above). The spec-first floor (the Definition of Ready) is
+  enforced where work starts — `foundry_authz.is_ready` in the dispatch gates — not by this check. Read the two together or you will over-trust the
   badge.
 - The floor governs **admission**. Whether the release actually works is the
   certification tail's job (`/foundry:certify-local` — deploy once, run the real

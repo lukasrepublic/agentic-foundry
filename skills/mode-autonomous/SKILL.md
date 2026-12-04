@@ -15,7 +15,7 @@ silent-halt source) with native primitives:
   uncommitted YAML counter.
 - **per-wave fan-out** → the native **`Workflow`** tool via `workflows/release-wave.js`
   (`implement → verify` pipeline, journaled, `resumeFromRunId`). **SINGLE-REPO only.** For a
-  **MULTI-REPO** release (atoms whose authorized contract `target_repo` is a product-repo KEY),
+  **MULTI-REPO** release (atoms whose Ready contract `target_repo` is a product-repo KEY),
   the `Workflow` sandbox cannot write the per-spawn dispatch manifest, so drive the
   wave as **per-atom `/foundry:dispatch` on the `/loop` cadence** (each writes its manifest
   before the spawn); the `WorktreeCreate` hook redirects the worker into the product repo and
@@ -78,7 +78,7 @@ programme's atoms unattended.
 
 1. **Census.** Re-derive the ready-set: `foundry_command_deck.ready_set(...)`. It is recomputed every
    tick from the manifest and the Task graph, so an atom that becomes ready on the hundredth tick is in
-   the hundredth tick's set. It excludes any atom whose contract does not **re-derive as authorized**,
+   the hundredth tick's set. It excludes any atom whose contract is not **Ready** (`foundry_authz.is_ready`),
    and it respects the wave barrier, so file-overlapping atoms never start concurrently.
 2. **Act on completion in the same tick.** A finished worker is verified, landed, or followed up in the
    tick that observes it — never noted for later.
@@ -191,7 +191,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-capability-preflight.py" --charte
 - **`status: "ok"`** → proceed to dispatch as below.
 
 This is a preflight, not a new authority: it never edits settings or the policy, and it does not
-decide who may dispatch — the front-authorization gate (every atom `AUTHORIZED`) still does. It
+decide who may dispatch — the Definition of Ready gate (every atom `ready`) still does. It
 only stops a build from starting into a wall of classifier denials the operator already meant to
 grant but the running session cannot see.
 
@@ -227,7 +227,7 @@ a recommendation.
 source with the superseded text struck and marked — never leave a corrected claim standing in one
 document and fixed in another.
 
-**Relax no floor; grant yourself no authority.** Never widen an authorized surface to close a finding:
+**Relax no floor; grant yourself no authority.** Never widen a Ready surface to close a finding:
 park it, with its tradeoff and what would unpark it.
 
 ### Definition of done, recorded (AC-FLH-5)
@@ -242,19 +242,19 @@ gap and retry; do not escalate it to the operator.
 
 ## When to trigger
 
-- "drive `<release>` autonomously", "/foundry:mode-autonomous `<release>`", "/foundry:command-deck `<programme>`", "watch this programme", or the operator engages an autonomous loop over an authorized release.
+- "drive `<release>` autonomously", "/foundry:mode-autonomous `<release>`", "/foundry:command-deck `<programme>`", "watch this programme", or the operator engages an autonomous loop over a Ready release.
 - **Given no programme, or one that does not resolve to exactly one manifest:** list the in-flight programmes and drive nothing (AC-CDW-1).
-- **Precondition:** every atom in the release is state `AUTHORIZED` (the front-authorization gate). Un-authorized atoms are never driven.
+- **Precondition:** every atom in the release is `ready` (the Definition of Ready gate). Atoms that are not Ready are never driven.
 
 ## Procedure
 
-1. **Resolve the release** → its ordered list of AUTHORIZED atom specs (the durable
+1. **Resolve the release** → its ordered list of Ready atom specs (the durable
    work-list; no `impl-progress.yaml`).
 2. **Capability preflight, per atom about to start this wave** — see *Capability preflight before
    dispatch* above. `missing` → one blocker instead of starting that atom; `ok` → proceed.
 3. **Per wave, run the fan-out Workflow:**
    ```
-   Workflow({ name: "foundry-release-wave", args: { /* this wave's authorized atom specs */ } })
+   Workflow({ name: "foundry-release-wave", args: { /* this wave's Ready atom specs */ } })
    ```
    Each atom flows `implement → verify` independently (native concurrency cap + journal).
 4. **Native floor + merge authority.** For each atom PR, confirm the native floor is GREEN
@@ -281,7 +281,7 @@ gap and retry; do not escalate it to the operator.
 
 ## Inputs / Outputs
 
-- In: an authorized release (atom list + per-atom `acceptance-contract.yaml`).
+- In: a Ready release (atom list + per-atom `acceptance-contract.yaml`).
 - Out: merged atom PRs (gate-passed) + the release closeout; no bespoke wave-state file.
 
 ## Fork policy — two-way-door auto-answer (AC-AFP-2/-3)
@@ -296,14 +296,14 @@ at every question fork (an AskUserQuestion the driver would otherwise raise) the
    a destructive op, a public release, a scope widen) vs unknown.
 2. **Carve-out — always park for the operator regardless of `fork_policy`** when the fork is:
    - **security-flagged** (touches auth / secrets / supply-chain),
-   - **authorization-adjacent** (authorize / re-authorize / merge authority / scope widen), or
+   - **authority-adjacent** (merge authority / scope widen), or
    - **classified irreversible** (one-way-door), or
    - **classified UNKNOWN** — fail-closed on ambiguous classification: unknown reversibility ⇒
      park, never guessed as reversible.
 
    This parking rule is **instruction-level defense-in-depth, not the invariant carrier**: the
    actual invariant is held by the deterministic downstream floors — an auto-answered
-   authorization-adjacent fork CANNOT effect authorization or a merge, because the authorize path
+   authorization-adjacent fork CANNOT effect authorization or a merge, because the merge path
    requires the operator ceremony and the self-authorization classifier blocks agent self-authorization
    regardless of what a driver answers. This section grants no authority; it only decides which
    *advisory* forks proceed without stopping the loop.
@@ -328,7 +328,7 @@ directly; see `skills/mode/SKILL.md`).
 
 - **Re-introducing `impl-progress.yaml` / a hand-written wave counter.** State is
   derived from merged-PR + verdict facts; the Workflow journal + `/loop` carry resume.
-- **Driving an un-authorized atom**, or **self-merging (including a `gh pr merge --admin`
+- **Driving an atom that is not Ready**, or **self-merging (including a `gh pr merge --admin`
   bypass) on an advisory-only native-floor signal, or on a conclusion that is not an affirmative success.** The restored grant is bounded
   by `foundry-git-discipline.sh`'s `gh` clause **plus** the affirmative-success rule that clause does
   not carry: land on `success`, never on a `skipped`/`neutral` conclusion the hook happens to admit.

@@ -24,7 +24,7 @@ machine-adjudicated GREEN claim (mirroring `id-discover`/`id-baseline`/`id-verif
 are advisory and not-self-certified). Because the design **precedes** the IaC there is **no
 reality to diff against**, so it does **NOT** depend on any coverage-delta attributability notion —
 that notion is structurally inapplicable here, not merely dodged. The both-modes floor is unchanged:
-front-authorization, **the merge floor** (the adopter's branch protection + CI checks — see
+Definition of Ready, **the merge floor** (the adopter's branch protection + CI checks — see
 `docs/merge-floor.md`) **remains the only merge authority**, security review, and typed contracts.
 Running `id-architect` makes the operator confident the target topology is sound — it is craft
 guidance **FOR** the trusted operator, not a defense **against** them.

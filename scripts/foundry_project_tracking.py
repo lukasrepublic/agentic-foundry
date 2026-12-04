@@ -12,8 +12,8 @@ Priority**. It performs NO network I/O: no `requests`/`urllib`/`http`/GraphQL cl
 socket`; every GitHub-event input (PR open/merged state) is *passed in* to a pure function. The model
 never calls GitHub and never writes to a spec or contract file (AC-PTM-5, the read-only corpus floor).
 
-The GraphQL projector CLI (PTC, `scripts/foundry-project-sync.py`) and the RTM report / doctor drop-in
-/ PR-cut hook / CI workflow (PTR) are separate downstream atoms that IMPORT this model — they are out
+The GraphQL projector CLI (PTC, `scripts/foundry-project-sync.py`) and the PR-cut hook / CI workflow
+are separate downstream atoms that IMPORT this model (the RTM report was retired in 1.20.0) — they are out
 of scope here (see the spec's "Out of scope / non-goals").
 
 Config-gated, default OFF. The capability is inert unless `.claude/foundry-project.json` (resolved via

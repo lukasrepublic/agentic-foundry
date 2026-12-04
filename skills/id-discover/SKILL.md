@@ -32,7 +32,7 @@ does not exist in `scripts/` — retired.
 
 It therefore does **NOT depend on any coverage-delta attributability notion**. That notion was for an
 *attributable change being delivered* through the retired merge-gate machinery; a survey records an
-*observation*, not a machine verdict. The both-modes floor is unchanged: front-authorization, **the
+*observation*, not a machine verdict. The both-modes floor is unchanged: Definition of Ready, **the
 merge floor** (the adopter's branch protection + CI checks — see `docs/merge-floor.md`) **remains the
 merge authority**, security review, and typed contracts. Running `id-discover` makes the operator
 confident the change is correctly scoped — it is craft guidance **FOR** the trusted operator, not a
