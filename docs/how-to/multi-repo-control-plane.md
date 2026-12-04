@@ -1,7 +1,7 @@
 # How to run a multi-repo control plane
 
 One workspace can govern several code repos — an app repo, an infra repo, services — with
-specs living in the workspace and each atom's code landing in its declared target repo.
+specs living in the workspace and each [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`)'s code landing in its declared target repo.
 
 ```
   the workspace (specs + governance)          the hosted repos (code)

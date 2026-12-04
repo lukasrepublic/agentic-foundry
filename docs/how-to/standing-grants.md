@@ -1,7 +1,7 @@
 # How to turn a standing grant into policy
 
 A *standing grant* is something the operator has decided once and does not want to be asked
-about again — "merge an atom's PR yourself once its checks are green", say. Until it is written
+about again — "merge a [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`)'s PR yourself once its checks are green", say. Until it is written
 down as policy it lives in a memory file, a CLAUDE.md sentence, or the operator's head, and every
 session re-reads it and re-decides whether it applies. `.foundry/permissions.yaml` is where such a
 grant becomes one native Claude Code rule the platform enforces, one line the doctor reports, and

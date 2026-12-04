@@ -2,7 +2,7 @@
 
 OpenSpec's delta-spec model (propose a change as a diff against current behavior) maps
 cleanly onto Foundry's atomic-spec model — an OpenSpec change proposal is, in Foundry
-terms, an atom waiting for a contract.
+terms, a [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`) waiting for a contract.
 
 ## The mapping
 
