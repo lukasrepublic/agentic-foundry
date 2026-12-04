@@ -1,9 +1,11 @@
 ---
 name: mode-autonomous
-description: The autonomous implementation driver (/foundry:mode-autonomous). WRAP composing the native /loop (outer session cadence) + the foundry-release-wave Workflow (per-wave fan-out) + the native merge floor (ci.yml + btb-gates). Replaces impl-wizard's impl-progress.yaml wave-state with the Workflow journal + native scheduling. Trigger to drive a release's Ready atoms toward merge (the auto-merge grant was RESTORED 2026-08-13 by operator decision, bounded by the git-discipline hook's checks-green clause — --admin stays blocked outright and a plain merge needs every check passing). NOT /foundry:command-deck, which is the PROGRAMME-level clock — a recurring watcher armed over one release that re-measures, dispatches and reports once per tick; reach for this one when you are driving a release's Ready atoms through implementation right now, and for the command deck when you want a programme watched unattended.
+description: 'Autonomous implementation driver (/foundry:mode-autonomous): /loop plus the release-wave Workflow plus the native merge floor, driving a release''s Ready atoms to merge. Use to implement a release now; use command-deck to watch a programme.'
 ---
 
 # /foundry:mode-autonomous
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The autonomous implementation driver (/foundry:mode-autonomous). WRAP composing the native /loop (outer session cadence) + the foundry-release-wave Workflow (per-wave fan-out) + the native merge floor (ci.yml + btb-gates). Replaces impl-wizard's impl-progress.yaml wave-state with the Workflow journal + native scheduling. Trigger to drive a release's Ready atoms toward merge (the auto-merge grant was RESTORED 2026-08-13 by operator decision, bounded by the git-discipline hook's checks-green clause — --admin stays blocked outright and a plain merge needs every check passing). NOT /foundry:command-deck, which is the PROGRAMME-level clock — a recurring watcher armed over one release that re-measures, dispatches and reports once per tick; reach for this one when you are driving a release's Ready atoms through implementation right now, and for the command deck when you want a programme watched unattended.
 
 The autonomous driver. Replaces the bespoke `impl-wizard`
 wave-state engine (`impl-progress.yaml` — the

@@ -1,9 +1,11 @@
 ---
 name: verify
-description: The profile-parameterized static-validation + test executor (/foundry:verify, SDLC steps 7 & 8). Resolves the ACTIVE stack profile from .foundry/stack-profile.lock (via the merged stack-profile loader's resolve_lock) and dispatches the profile-declared static_validation (format/lint/typecheck/build) + test_recipe (unit/integration/e2e) command strings FAIL-CLOSED — any non-zero command or resolution error => FAIL; no active lock => SKIP, never a false-green. Dispatcher not definer; advisory, not the merge floor. Trigger to run SDLC step 7 (static validation) + step 8 (tests + coverage) for the active stack. Glossary term Verification loop. Also trigger on "check the Definition of Done".
+description: 'Run the active stack profile''s static validation and test recipes fail-closed (/foundry:verify, SDLC steps 7 and 8). Use to run the verification loop or "check the Definition of Done".'
 ---
 
 # /foundry:verify
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The profile-parameterized static-validation + test executor (/foundry:verify, SDLC steps 7 & 8). Resolves the ACTIVE stack profile from .foundry/stack-profile.lock (via the merged stack-profile loader's resolve_lock) and dispatches the profile-declared static_validation (format/lint/typecheck/build) + test_recipe (unit/integration/e2e) command strings FAIL-CLOSED — any non-zero command or resolution error => FAIL; no active lock => SKIP, never a false-green. Dispatcher not definer; advisory, not the merge floor. Trigger to run SDLC step 7 (static validation) + step 8 (tests + coverage) for the active stack. Glossary term Verification loop. Also trigger on "check the Definition of Done".
 
 The executor the frozen stack-profile recipe was authored for. It runs **SDLC step 7 (static
 validation)** and **step 8 (tests + coverage)** for the **active stack** — resolving the recipe from

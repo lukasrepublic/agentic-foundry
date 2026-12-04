@@ -1,9 +1,11 @@
 ---
 name: intake
-description: The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + Definition of Ready. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
+description: 'Turn a fuzzy ask (prose, PRD, design export, connector) into an atomic spec through interactive discovery (/foundry:intake). Use for a new feature, "add to the backlog", "new Story", "new Epic".'
 ---
 
 # /foundry:intake
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + Definition of Ready. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
 
 Phase 0 — the front of the pipeline. Turns fuzzy inputs into a routed atom: a **charter**
 (the default lane) or a deterministic atomic **spec** (the factory lane, reserved for the

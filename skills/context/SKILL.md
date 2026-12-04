@@ -1,9 +1,11 @@
 ---
 name: context
-description: Context lifecycle as thin seams over native primitives (/foundry:context <snapshot|resume|list|status>). WRAP of the retired context-lifecycle skills — additive over native /compact, --resume, /rewind, and the context sensor; never reinvents transcript replay. Trigger to snapshot/resume a session's distilled arc-state or check context budget.
+description: Snapshot, resume, list or check the session context budget (/foundry:context <snapshot|resume|list|status>), as thin seams over native /compact, --resume and /rewind. Use to save or restore distilled arc-state.
 ---
 
 # /foundry:context
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Context lifecycle as thin seams over native primitives (/foundry:context <snapshot|resume|list|status>). WRAP of the retired context-lifecycle skills — additive over native /compact, --resume, /rewind, and the context sensor; never reinvents transcript replay. Trigger to snapshot/resume a session's distilled arc-state or check context budget.
 
 The context lifecycle, an additive WRAP layer over native primitives. The four retired context-lifecycle skills fold into one
 `/foundry:context <action>` — each action is a THIN seam over a native primitive,

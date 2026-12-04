@@ -1,9 +1,11 @@
 ---
 name: work-isolation
-description: Worker work-isolation lifecycle over NATIVE worktree isolation (/foundry:work-isolation). Native Agent isolation:worktree creates + auto-cleans worktrees; this skill covers the foundry deltas — the additive write-jail (foundry-cwd-enforce), post-merge cleanup (foundry-work-isolation.sh), and validate/break-glass. Trigger for worker worktree init/complete/cleanup/validate or a break-glass main-clone edit record.
+description: 'Worker worktree lifecycle over native worktree isolation (/foundry:work-isolation): write-jail, post-merge cleanup, validate and break-glass. Use for worker worktree init, complete, cleanup or validate.'
 ---
 
 # /foundry:work-isolation
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Worker work-isolation lifecycle over NATIVE worktree isolation (/foundry:work-isolation). Native Agent isolation:worktree creates + auto-cleans worktrees; this skill covers the foundry deltas — the additive write-jail (foundry-cwd-enforce), post-merge cleanup (foundry-work-isolation.sh), and validate/break-glass. Trigger for worker worktree init/complete/cleanup/validate or a break-glass main-clone edit record.
 
 The work-isolation lifecycle — a WRAP over native primitives. Native primitives do the heavy
 lifting; foundry adds only the deltas.

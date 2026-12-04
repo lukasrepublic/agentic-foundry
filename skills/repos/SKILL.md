@@ -1,9 +1,11 @@
 ---
 name: repos
-description: The governed-repo fleet verbs (/foundry:repos <sync|status|foreach|validate>) over the repos{} registry — clone the not-cloned, fetch the matching, report the rest; never confused with /foundry:fleet, the SESSION ROSTER (one row per active Claude Code session, no repository governed at all). Trigger to bring a fresh clone of the workspace up to date, check every hosted repo's status at a glance, run a command across them, or catch an undeclared checkout.
+description: Governed-repo fleet verbs over the repos{} registry (/foundry:repos sync|status|foreach|validate). Use to clone or update hosted repos, check their status, or run a command across them.
 ---
 
 # /foundry:repos
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The governed-repo fleet verbs (/foundry:repos <sync|status|foreach|validate>) over the repos{} registry — clone the not-cloned, fetch the matching, report the rest; never confused with /foundry:fleet, the SESSION ROSTER (one row per active Claude Code session, no repository governed at all). Trigger to bring a fresh clone of the workspace up to date, check every hosted repo's status at a glance, run a command across them, or catch an undeclared checkout.
 
 The control plane's fleet verbs over `.claude/foundry-project.json`'s `repos{}` — the
 repo/vcstool/meta/myrepos category's universal triad (`sync` / `status` / `foreach`), plus the

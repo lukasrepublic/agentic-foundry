@@ -1,9 +1,11 @@
 ---
 name: skill-authoring
-description: The discipline for authoring foundry skills — information hierarchy / progressive disclosure, leading words, completion criteria, no-op pruning. A REFERENCE the author consults when writing or revising a skills/<name>/SKILL.md; advisory craft, it does NOT gate, approve, or merge.
+description: 'Reference for writing or revising a foundry SKILL.md: progressive disclosure, leading words, completion criteria, no-op pruning. Use when authoring a skill.'
 ---
 
 # /foundry:skill-authoring — the discipline for writing foundry skills
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The discipline for authoring foundry skills — information hierarchy / progressive disclosure, leading words, completion criteria, no-op pruning. A REFERENCE the author consults when writing or revising a skills/<name>/SKILL.md; advisory craft, it does NOT gate, approve, or merge.
 
 A reference for authoring `skills/<name>/SKILL.md` files that are **predictable, lean, and
 self-describing**. Foundry ships many skills; this codifies the discipline so they stay

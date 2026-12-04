@@ -1,9 +1,11 @@
 ---
 name: dev-discover
-description: Survey an existing (brownfield) codebase at SDLC step 3 — BEFORE implement — so the implementation is idiom-faithful, not foreign. Maps the repo's architecture, conventions, entry-points, test-layout, and persisted data model, then emits a consumable discovery note the implement step reads (and, for the data-model dimension, the intake authoring step). ADVISORY craft (produces a survey; does NOT gate, approve, or block — the merge floor, the adopter's branch protection + CI checks, remains the merge authority).
+description: 'Survey a brownfield codebase before implementation (/foundry:dev-discover): architecture, conventions, entry points, test layout and data model, written as a discovery note. Use before implementing in an unfamiliar repo.'
 ---
 
 # dev-discover — codebase-discovery craft (SDLC step 3)
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Survey an existing (brownfield) codebase at SDLC step 3 — BEFORE implement — so the implementation is idiom-faithful, not foreign. Maps the repo's architecture, conventions, entry-points, test-layout, and persisted data model, then emits a consumable discovery note the implement step reads (and, for the data-model dimension, the intake authoring step). ADVISORY craft (produces a survey; does NOT gate, approve, or block — the merge floor, the adopter's branch protection + CI checks, remains the merge authority).
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an atom spec → merge. Step 3 is **discover the codebase
 before implementing**. On a **brownfield** repo, an implementing agent that skips discovery writes

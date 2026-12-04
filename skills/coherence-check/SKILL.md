@@ -1,9 +1,11 @@
 ---
 name: coherence-check
-description: Advisory citation-coherence sweep over the direct-edit WORKSPACE corpus (/foundry:coherence-check). Builds the citation graph FRESH every run (no cache trust), then reports broken citations vs out-of-scope citations as deterministic JSON with a tri-state fail-closed exit. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), not a branch-protection required status, never reads a PR-merged diff. Trigger to sweep the workspace corpus for dangling/malformed citations.
+description: Advisory citation-coherence sweep of the workspace corpus (/foundry:coherence-check); reports broken and out-of-scope citations as JSON. Use to find dangling or malformed citations. Not a merge gate.
 ---
 
 # /foundry:coherence-check
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Advisory citation-coherence sweep over the direct-edit WORKSPACE corpus (/foundry:coherence-check). Builds the citation graph FRESH every run (no cache trust), then reports broken citations vs out-of-scope citations as deterministic JSON with a tri-state fail-closed exit. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), not a branch-protection required status, never reads a PR-merged diff. Trigger to sweep the workspace corpus for dangling/malformed citations.
 
 An operator/agent **ADVISORY** sweep that walks the **direct-edit WORKSPACE corpus**
 (`docs/`, `foundry/`, `specs/` markdown) and reports citation coherence. It builds the

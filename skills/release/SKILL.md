@@ -1,9 +1,11 @@
 ---
 name: release
-description: The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
+description: 'Release lifecycle (/foundry:release): shape release.yaml, advance backlog/planned/active/completed, and close through the evidence-derived closure gate. Use to "plan the release", inspect, advance or close a release.'
 ---
 
 # /foundry:release
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
 
 The release shaping (RA) + closure (RD) surface over `scripts/foundry_release.py`. A **release is foundry's
 default operating unit** (atoms are driven as a release; a single feature is a release of N=1). Foundry ships
