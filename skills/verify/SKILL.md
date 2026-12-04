@@ -1,6 +1,6 @@
 ---
 name: verify
-description: The profile-parameterized static-validation + test executor (/foundry:verify, SDLC steps 7 & 8). Resolves the ACTIVE stack profile from .foundry/stack-profile.lock (via the merged stack-profile loader's resolve_lock) and dispatches the profile-declared static_validation (format/lint/typecheck/build) + test_recipe (unit/integration/e2e) command strings FAIL-CLOSED — any non-zero command or resolution error => FAIL; no active lock => SKIP, never a false-green. Dispatcher not definer; advisory, not the merge floor. Trigger to run SDLC step 7 (static validation) + step 8 (tests + coverage) for the active stack.
+description: The profile-parameterized static-validation + test executor (/foundry:verify, SDLC steps 7 & 8). Resolves the ACTIVE stack profile from .foundry/stack-profile.lock (via the merged stack-profile loader's resolve_lock) and dispatches the profile-declared static_validation (format/lint/typecheck/build) + test_recipe (unit/integration/e2e) command strings FAIL-CLOSED — any non-zero command or resolution error => FAIL; no active lock => SKIP, never a false-green. Dispatcher not definer; advisory, not the merge floor. Trigger to run SDLC step 7 (static validation) + step 8 (tests + coverage) for the active stack. Glossary term Verification loop. Also trigger on "check the Definition of Done".
 ---
 
 # /foundry:verify
