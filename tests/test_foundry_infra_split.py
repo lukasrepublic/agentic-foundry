@@ -765,6 +765,26 @@ def test_readme_migration_names_stub_removal_release_and_stale_allow_rule_path()
     assert "cache/*/foundry/*/scripts/foundry-decommission.py" in sec
     assert "cache/*/foundry-infra/*/scripts/foundry-decommission.py" in sec
     assert "stale" in sec
+    # review:#349 R1: the note must NOT tell adopters to allow the shell-running decommission script.
+    assert "Do not add a new allow rule" in sec
+    assert "Replace `foundry/*` with `foundry-infra/*`" not in sec
+
+
+MUTATING_INFRA_VERBS = ["id-apply", "id-promote", "id-rollback", "infra-sandboxed-apply", "decommission-gate"]
+
+
+def test_mutating_infra_verbs_stay_operator_typed():
+    """Standing (review:#349 R3): the five mutating infra verbs keep disable-model-invocation at their new path."""
+    for name in MUTATING_INFRA_VERBS:
+        fm, _ = _frontmatter(os.path.join(INFRA, "skills", name, "SKILL.md"))
+        assert fm.get("disable-model-invocation") is True, name
+
+
+def test_meta_mutating_verb_check_convicts_a_model_invocable_skill(tmp_path):
+    p = tmp_path / "SKILL.md"
+    p.write_text("---\nname: id-apply\ndescription: x\n---\nbody\n", encoding="utf-8")
+    fm, _ = _frontmatter(str(p))
+    assert fm.get("disable-model-invocation") is not True
 
 
 def test_changelog_gets_no_release_section_from_this_atom():

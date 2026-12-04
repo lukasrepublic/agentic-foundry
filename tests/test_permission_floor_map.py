@@ -41,18 +41,20 @@ def ground_truth_basenames(tree_root):
     """The non-recursive set of basenames of files directly under scripts/ that are invocable
     shapes: every *.py file, plus every other regular file carrying the owner-execute bit
     (AC-PFM-2)."""
-    scripts_dir = os.path.join(tree_root, "scripts")
+    # review:#349 R2: the optional foundry-infra plugin ships scripts too; the closed-world check covers them.
     out = set()
-    if not os.path.isdir(scripts_dir):
-        return out
-    for name in os.listdir(scripts_dir):
-        path = os.path.join(scripts_dir, name)
-        if not os.path.isfile(path):
+    for scripts_dir in (os.path.join(tree_root, "scripts"),
+                        os.path.join(tree_root, "plugins", "foundry-infra", "scripts")):
+        if not os.path.isdir(scripts_dir):
             continue
-        if name.endswith(".py"):
-            out.add(name)
-        elif os.access(path, os.X_OK) and (os.stat(path).st_mode & 0o100):
-            out.add(name)
+        for name in os.listdir(scripts_dir):
+            path = os.path.join(scripts_dir, name)
+            if not os.path.isfile(path):
+                continue
+            if name.endswith(".py"):
+                out.add(name)
+            elif os.access(path, os.X_OK) and (os.stat(path).st_mode & 0o100):
+                out.add(name)
     return out
 
 

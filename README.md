@@ -246,7 +246,7 @@ The agent `foundry:infra-engineer` is now `foundry-infra:infra-engineer`.
 1. Run `claude plugin install foundry-infra@agentic-foundry`, and enable it in the scopes that run infra work.
 2. Use the `/foundry-infra:` names. In this release, each old `/foundry:<name>` verb is a forwarding stub that names the new verb and the install command. A stub costs no skill-listing context.
 3. Update your own scripts, scheduled jobs and notes that name an old `/foundry:<name>` verb.
-4. Update your permission allow rules. The scripts `foundry-decommission.py` and `foundry-dashboard-fidelity.py` moved with the plugin. An allow rule with the old path `~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py` (or `.../foundry-dashboard-fidelity.py`) is now stale and matches nothing. Replace `foundry/*` with `foundry-infra/*` in those rules, for example `~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py`.
+4. Check your permission rules. The scripts `foundry-decommission.py` and `foundry-dashboard-fidelity.py` moved with the plugin. A rule with the old path `~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py` (or `.../foundry-dashboard-fidelity.py`) is now stale and matches nothing. The updater retires it. Do not add a new allow rule for `cache/*/foundry-infra/*/scripts/foundry-decommission.py`: that script runs shell commands, so it stays on your normal permission mode. The `foundry-infra` hook allows its other scripts.
 5. Run `/foundry:doctor`. When a locked stack profile declares `infra_binding` and `foundry-infra` is not enabled, the doctor prints an advisory `infra-plugin` line with the install command. The line never changes the doctor result.
 
 The forwarding stubs are removed in v1.22.0.
