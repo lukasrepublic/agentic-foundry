@@ -1,9 +1,11 @@
 ---
 name: retro
-description: Cluster session-learning records into HBK/memory/skill candidates (/foundry:retro), on a native-scheduled cadence. The distill consumer (token-overlap clustering, deterministic) is CUSTOM; the CADENCE is a WRAP over native ScheduleWakeup/CronCreate. Trigger on the scheduled tick, when the operator asks for a cluster report, or on "run a retrospective" / "run a retro". Formerly learn-distill.
+description: 'Cluster session-learning records into handbook, memory or skill candidates (/foundry:retro), on demand or on a schedule. Use for "run a retro" or a cluster report.'
 ---
 
 # /foundry:retro
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Cluster session-learning records into HBK/memory/skill candidates (/foundry:retro), on a native-scheduled cadence. The distill consumer (token-overlap clustering, deterministic) is CUSTOM; the CADENCE is a WRAP over native ScheduleWakeup/CronCreate. Trigger on the scheduled tick, when the operator asks for a cluster report, or on "run a retrospective" / "run a retro". Formerly learn-distill.
 
 The self-improvement consumer — a native-scheduling WRAP for the cadence. Two halves:
 

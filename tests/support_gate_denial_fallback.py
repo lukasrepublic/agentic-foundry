@@ -53,10 +53,10 @@ SKILLS_SECTION_HEADING = "## Skills that carry this clause"
 
 CEREMONY_SKILLS = (
     "skills/cut-release/SKILL.md",
-    "skills/decommission-gate/SKILL.md",
+    "plugins/foundry-infra/skills/decommission-gate/SKILL.md",
     "skills/release/SKILL.md",
     "skills/upstream-submit/SKILL.md",
-    "skills/id-apply/SKILL.md",
+    "plugins/foundry-infra/skills/id-apply/SKILL.md",
 )
 
 POINTER_PATH_LITERAL = "docs/harness-denial-fallback.md"
@@ -195,7 +195,7 @@ def missing_limb_literals(limb_text: str, literals):
 
 # ============================================================ skills-section helpers ==== #
 
-_SKILL_PATH_RE = re.compile(r"`(skills/[A-Za-z0-9._-]+/SKILL\.md)`")
+_SKILL_PATH_RE = re.compile(r"`((?:plugins/foundry-infra/)?skills/[A-Za-z0-9._-]+/SKILL\.md)`")
 
 
 def parse_skills_section(doc_text: str):
@@ -408,10 +408,13 @@ def evaluate_gate_denial_fallback(root: str):
 
     on_disk_set = set()
     skill_pointer_lines = {}  # relpath -> [(lineno, text), ...]
-    skills_dir = os.path.join(root, "skills")
-    if os.path.isdir(skills_dir):
+    # the core skills/ dir, and the optional foundry-infra plugin's skills/ dir (the moved ceremony skills)
+    for prefix in ("", os.path.join("plugins", "foundry-infra")):
+        skills_dir = os.path.join(root, prefix, "skills")
+        if not os.path.isdir(skills_dir):
+            continue
         for name in sorted(os.listdir(skills_dir)):
-            skill_md = os.path.join("skills", name, "SKILL.md")
+            skill_md = os.path.join(prefix, "skills", name, "SKILL.md")
             abs_path = os.path.join(root, skill_md)
             if not os.path.isfile(abs_path):
                 continue

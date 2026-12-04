@@ -1,9 +1,11 @@
 ---
 name: extract-spec
-description: Extract functional specifications FROM existing code (brownfield → spec). A read-only two-phase playbook — survey a codebase into a behavioral map, then promote a chosen capability into a CANDIDATE atomic spec in the industry-grounded template shape, routed through /foundry:intake (never a self-declared baseline). Trigger when the operator says "extract a spec from this code", "mine specs for <module>", "reverse-engineer a spec", "onboard this brownfield repo to specs", or "/foundry:extract-spec". Glossary term spec (from existing code). Also trigger on "write Stories from this code".
+description: 'Extract a candidate spec from existing code (/foundry:extract-spec): survey a codebase into a behavioral map, then route a chosen capability through /foundry:intake. Use for "extract a spec from this code", "reverse-engineer a spec".'
 ---
 
 # /foundry:extract-spec
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Extract functional specifications FROM existing code (brownfield → spec). A read-only two-phase playbook — survey a codebase into a behavioral map, then promote a chosen capability into a CANDIDATE atomic spec in the industry-grounded template shape, routed through /foundry:intake (never a self-declared baseline). Trigger when the operator says "extract a spec from this code", "mine specs for <module>", "reverse-engineer a spec", "onboard this brownfield repo to specs", or "/foundry:extract-spec". Glossary term spec (from existing code). Also trigger on "write Stories from this code".
 
 Turn *existing code* into *functional specifications*. You survey a codebase, mine the behavior it actually
 enforces, and produce a **candidate** atomic spec — which then flows through the normal front door

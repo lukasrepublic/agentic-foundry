@@ -1,9 +1,11 @@
 ---
 name: dispatch
-description: Dispatch one Ready atom's implementation to a worker via the NATIVE Agent tool (/foundry:dispatch). The lean replacement for the bespoke dispatch-queue + dispatch-agent stack — no queue/flock/manifest for SINGLE-REPO adopters. A MULTI-REPO adopter (workspace ⟷ product-clone) adds a minimal target_repo manifest + WorktreeCreate redirect + foundry-wt. Trigger to implement a Ready atom (one that meets the Definition of Ready) in an isolated worktree, or point at workflows/release-wave.js for single-repo multi-atom fan-out.
+description: 'Dispatch one Ready atom''s implementation to a worker in an isolated worktree via the native Agent tool (/foundry:dispatch). Use to implement a Ready atom; see workflows/release-wave.js for multi-atom fan-out.'
 ---
 
 # /foundry:dispatch
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Dispatch one Ready atom's implementation to a worker via the NATIVE Agent tool (/foundry:dispatch). The lean replacement for the bespoke dispatch-queue + dispatch-agent stack — no queue/flock/manifest for SINGLE-REPO adopters. A MULTI-REPO adopter (workspace ⟷ product-clone) adds a minimal target_repo manifest + WorktreeCreate redirect + foundry-wt. Trigger to implement a Ready atom (one that meets the Definition of Ready) in an isolated worktree, or point at workflows/release-wave.js for single-repo multi-atom fan-out.
 
 The lean dispatch path — a native-primitive REPLACEMENT for the bespoke dispatch stack. Worker spawn = the native **`Agent` tool**
 (`isolation: "worktree"`, structured return); multi-atom fan-out = the native
@@ -60,7 +62,11 @@ multi-atom fan-out).
 
 1. **Resolve** the atom spec + its committed `acceptance-contract.yaml`; confirm it is Ready (`foundry_authz.is_ready`: the Definition of Ready is met).
 2. **Invoke the native `Agent` tool** — no queue, no manifest:
-   - `subagent_type`: the engineer agent (`foundry:app-engineer` / `foundry:infra-engineer` / `foundry:framework-engineer` per the atom's surface).
+   - `subagent_type`: the engineer agent (`foundry:app-engineer` / `foundry-infra:infra-engineer` / `foundry:framework-engineer` per the atom's surface).
+   - **Infra engineer needs `foundry-infra`.** When the atom's surface selects the infra engineer and
+     `foundry-infra:infra-engineer` is not an available agent type in this session, STOP before you
+     start a worker. Tell the operator to run `claude plugin install foundry-infra@agentic-foundry`.
+     Do NOT start another engineer agent in its place.
    - `isolation: "worktree"` — native worktree (auto-cleaned if unchanged). The
      `foundry-cwd-enforce` write-jail composes on top.
    - `schema`: the structured result (below) — REPLACES reading `.agent/result.json`.

@@ -1,0 +1,16 @@
+{
+  "//": "foundry-infra hook wiring. foundry-plugin-scripts-allow.py is a byte-identical copy of the core hook (tests/test_foundry_infra_split.py pins identity), because a plugin cannot reach files outside its own cache directory. The hook resolves its root from CLAUDE_PLUGIN_ROOT or its own file location, so the copy allows exactly the foundry-infra scripts/ and hooks/ files. Its EXECUTES_INPUT set also lists foundry-verify.py, a core script that is not in this plugin; the extra name is harmless and is kept so that the copy stays byte-identical. foundry-decommission.py runs register slots through a shell, so it stays on the normal permission mode.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/foundry-plugin-scripts-allow.py"
+          }
+        ]
+      }
+    ]
+  }
+}

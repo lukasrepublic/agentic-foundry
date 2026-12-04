@@ -44,7 +44,7 @@ def _norm(text: str) -> str:
 # ══════════════════════════════════════════════════════════════════════════════════ AC-CXD-2 ═════
 
 def test_id_apply_states_operator_supplied_context_and_no_credential_acquisition():
-    text = _read("skills/id-apply/SKILL.md")
+    text = _read("plugins/foundry-infra/skills/id-apply/SKILL.md")
     norm = _norm(text)
     assert re.search(
         r"(operator has (already )?configured.{0,10}AWS context"
@@ -61,7 +61,7 @@ def test_id_apply_states_operator_supplied_context_and_no_credential_acquisition
 # ══════════════════════════════════════════════════════════════════════════════════ AC-CXD-3 ═════
 
 def test_id_apply_frames_gitops_routing_as_correctness():
-    text = _read("skills/id-apply/SKILL.md")
+    text = _read("plugins/foundry-infra/skills/id-apply/SKILL.md")
     norm = _norm(text)
     assert "classify_gitops" in norm
     assert "gitops_paths" in norm
@@ -76,7 +76,7 @@ def test_id_apply_frames_gitops_routing_as_correctness():
 
 @pytest.mark.parametrize("case", ["literal_plan_path_both_renderings", "no_placeholder_either_rendering"])
 def test_id_apply_states_saved_plan_apply_as_correctness(case):
-    text = _read("skills/id-apply/SKILL.md")
+    text = _read("plugins/foundry-infra/skills/id-apply/SKILL.md")
     norm = _norm(text)
     if case == "literal_plan_path_both_renderings":
         assert "-out=.foundry/infra.tfplan" in norm, "plan-slot rendering must name the literal path"
@@ -132,7 +132,7 @@ def test_stack_profile_loader_comments_reattribute_the_read_verb_allowlist():
 
 @pytest.mark.parametrize("relpath", [
     "hooks/foundry-cloud-cli-exec-guard.sh",
-    "scripts/foundry-decommission.py",
+    "plugins/foundry-infra/scripts/foundry-decommission.py",
 ])
 def test_exec_guard_and_decommission_classify_the_guard_as_defense_in_depth(relpath):
     norm = _norm(_read(relpath))
@@ -157,10 +157,10 @@ def test_wrapper_reference_examples_use_the_generic_placeholder():
 # ═══════════════════════════════════════════════════════════════════════════════ AC-CXD-11 ═════
 
 @pytest.mark.parametrize("relpath,heading_needle", [
-    ("skills/id-validate/SKILL.md", "Offline (no-guarded-exec) mode"),
-    ("skills/id-test/SKILL.md", "Offline (no-guarded-exec) mode"),
-    ("skills/id-simulate/SKILL.md", "OFFLINE"),
-    ("skills/id-architect/SKILL.md", None),
+    ("plugins/foundry-infra/skills/id-validate/SKILL.md", "Offline (no-guarded-exec) mode"),
+    ("plugins/foundry-infra/skills/id-test/SKILL.md", "Offline (no-guarded-exec) mode"),
+    ("plugins/foundry-infra/skills/id-simulate/SKILL.md", "OFFLINE"),
+    ("plugins/foundry-infra/skills/id-architect/SKILL.md", None),
 ])
 def test_offline_steps_restate_the_offline_truth_without_a_session(relpath, heading_needle):
     text = _read(relpath)
@@ -184,7 +184,7 @@ def test_id_validate_and_id_test_heading_is_the_frozen_AC_IDOFF_1_marker_verbati
     """Supersession clause: the exact literal `## Offline (no-guarded-exec) mode` marker
     (AC-IDOFF-1, frozen) must survive byte-for-byte — this atom supersedes only the session framing
     inside the section, never the heading itself."""
-    for relpath in ("skills/id-validate/SKILL.md", "skills/id-test/SKILL.md"):
+    for relpath in ("plugins/foundry-infra/skills/id-validate/SKILL.md", "plugins/foundry-infra/skills/id-test/SKILL.md"):
         text = _read(relpath)
         assert "## Offline (no-guarded-exec) mode" in text, relpath
 
@@ -193,7 +193,7 @@ def test_id_validate_and_id_test_heading_is_the_frozen_AC_IDOFF_1_marker_verbati
 
 @pytest.mark.parametrize("case", ["frontmatter_description", "body"])
 def test_id_promote_describes_per_environment_execution(case):
-    text = _read("skills/id-promote/SKILL.md")
+    text = _read("plugins/foundry-infra/skills/id-promote/SKILL.md")
     if case == "frontmatter_description":
         fm_match = re.search(r"^---\n(.*?)\n---", text, re.S)
         assert fm_match, "id-promote must carry a YAML frontmatter block"
@@ -240,29 +240,29 @@ _FORBIDDEN_PATTERNS = [
 _FORBIDDEN_RE = re.compile("|".join(_FORBIDDEN_PATTERNS), re.IGNORECASE)
 
 SURFACE_FILES = [
-    "skills/id-apply/SKILL.md",
-    "skills/id-promote/SKILL.md",
-    "skills/id-simulate/SKILL.md",
-    "skills/id-test/SKILL.md",
-    "skills/id-validate/SKILL.md",
-    "skills/id-drift/SKILL.md",
-    "skills/id-architect/SKILL.md",
-    "skills/id-rollback/SKILL.md",
-    "skills/id-discover/SKILL.md",
-    "skills/id-plan/SKILL.md",
-    "skills/id-verify/SKILL.md",
-    "skills/id-import/SKILL.md",
-    "skills/id-implement/SKILL.md",
-    "skills/id-baseline/SKILL.md",
-    "skills/id-sync/SKILL.md",
-    "skills/infra-sandboxed-apply/SKILL.md",
+    "plugins/foundry-infra/skills/id-apply/SKILL.md",
+    "plugins/foundry-infra/skills/id-promote/SKILL.md",
+    "plugins/foundry-infra/skills/id-simulate/SKILL.md",
+    "plugins/foundry-infra/skills/id-test/SKILL.md",
+    "plugins/foundry-infra/skills/id-validate/SKILL.md",
+    "plugins/foundry-infra/skills/id-drift/SKILL.md",
+    "plugins/foundry-infra/skills/id-architect/SKILL.md",
+    "plugins/foundry-infra/skills/id-rollback/SKILL.md",
+    "plugins/foundry-infra/skills/id-discover/SKILL.md",
+    "plugins/foundry-infra/skills/id-plan/SKILL.md",
+    "plugins/foundry-infra/skills/id-verify/SKILL.md",
+    "plugins/foundry-infra/skills/id-import/SKILL.md",
+    "plugins/foundry-infra/skills/id-implement/SKILL.md",
+    "plugins/foundry-infra/skills/id-baseline/SKILL.md",
+    "plugins/foundry-infra/skills/id-sync/SKILL.md",
+    "plugins/foundry-infra/skills/infra-sandboxed-apply/SKILL.md",
     "skills/fleet/SKILL.md",
-    "agents/infra-engineer.md",
+    "plugins/foundry-infra/agents/infra-engineer.md",
     "docs/glossary.md",
     "packs/stack-profiles/aws-eks-karpenter/conventions.md",
     "packs/stack-profiles/aws-eks-karpenter/skills/implement-aws-eks-karpenter.md",
     "scripts/foundry-stack-profile.py",
-    "scripts/foundry-decommission.py",
+    "plugins/foundry-infra/scripts/foundry-decommission.py",
     "hooks/foundry-cloud-cli-exec-guard.sh",
     "tests/test_hooks_guards.py",
 ]

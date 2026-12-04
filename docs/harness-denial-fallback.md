@@ -42,7 +42,7 @@ operator and stop" was waiting for, not a violation of limb (b).
 ## Skills that carry this clause
 
 - `skills/cut-release/SKILL.md`
-- `skills/decommission-gate/SKILL.md`
+- `plugins/foundry-infra/skills/decommission-gate/SKILL.md`
 - `skills/release/SKILL.md`
 - `skills/upstream-submit/SKILL.md`
-- `skills/id-apply/SKILL.md`
+- `plugins/foundry-infra/skills/id-apply/SKILL.md`

@@ -14,7 +14,7 @@
 #   foundry-harvest-learnings.sh pretooluse        # reads hook stdin JSON; acts only on git worktree remove
 #   foundry-harvest-learnings.sh --selftest
 #
-# CONTRACT (do not drift): records forwarded UNVALIDATED (the learn-distill consumer is the schema
+# CONTRACT (do not drift): records forwarded UNVALIDATED (the /foundry:retro consumer is the schema
 # authority); atomic write to a date-partitioned PER-WORKER path so fan-out never overwrites; harvest
 # precedes removal; WARN (stderr) on an absent sidecar for a worker that reported success; FAIL-OPEN
 # (never block teardown/dispatch on a harvest error) — and every attempt logs a durable reconciliation

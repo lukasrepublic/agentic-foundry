@@ -177,6 +177,6 @@ These terms do not describe current behaviour. They stay here so that old text c
 - **Signing / signed spec / frozen hashes** — **Retired in 1.20.0.** There is no signature and no
   hash freeze. A committed, Ready spec is the gate.
 - **Amendment** — **Retired in 1.20.0.** A shipped spec is a frozen historical record. A later change
-  gets a new spec. See [skills/amend/SKILL.md](../skills/amend/SKILL.md).
+  gets a new spec. The `/foundry:amend` stub was removed in 1.21.0.
 - **Reconcile spec to code** — **Retired in 1.20.0.** After release, code and tests are the source of
   truth. Specs are not reconciled to code.

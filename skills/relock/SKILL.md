@@ -1,9 +1,12 @@
 ---
 name: relock
-description: Re-lock the stack-profile lock after a trusted profile-version advance (/foundry:relock). When `/foundry:doctor` shows a `stack-profile-lock` ADVISORY ("lock behind the profile version this plugin ships") because a profile in `packs/` advanced (e.g. aws-eks-karpenter 0.3.0→0.4.0) and `.foundry/stack-profile.lock` still pins the old version/sha, this re-resolves the ALREADY-locked profiles against `packs/` and atomically re-writes the lock with their current {version, sha256, blueprints_sha256} — validate-before-write, refusing a downgrade / invalid / core-incompatible profile. Trigger after a `claude plugin update` bumped a locked profile, or when the operator says "/foundry:relock", "doctor stack-profile is advisory/red after updating", "re-lock the stack profile".
+description: Re-lock .foundry/stack-profile.lock after a trusted profile-version advance (/foundry:relock). Use when doctor reports the stack-profile lock behind the shipped profile version.
+disable-model-invocation: true
 ---
 
 # /foundry:relock
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Re-lock the stack-profile lock after a trusted profile-version advance (/foundry:relock). When `/foundry:doctor` shows a `stack-profile-lock` ADVISORY ("lock behind the profile version this plugin ships") because a profile in `packs/` advanced (e.g. aws-eks-karpenter 0.3.0→0.4.0) and `.foundry/stack-profile.lock` still pins the old version/sha, this re-resolves the ALREADY-locked profiles against `packs/` and atomically re-writes the lock with their current {version, sha256, blueprints_sha256} — validate-before-write, refusing a downgrade / invalid / core-incompatible profile. Trigger after a `claude plugin update` bumped a locked profile, or when the operator says "/foundry:relock", "doctor stack-profile is advisory/red after updating", "re-lock the stack profile".
 
 The stack-profile re-lock operator surface (feat-foundry-stack-profile-relock). `.foundry/stack-profile.lock`
 pins each adopted profile as `{id, version, sha256, blueprints_sha256}`. When the plugin ships a new

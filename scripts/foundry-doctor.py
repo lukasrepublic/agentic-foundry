@@ -122,19 +122,41 @@ def _updater_cmd(plugin_root=None):
 # --------------------------------------------------------------------------------------- #
 # 1. plugin manifest
 # --------------------------------------------------------------------------------------- #
-def check_manifest(plugin_root=None):
-    root = plugin_root or PLUGIN_ROOT
-    path = os.path.join(root, ".claude-plugin", "plugin.json")
+_INFRA_REL = os.path.join("plugins", "foundry-infra")
+
+
+def _infra_root(root):
+    """The optional foundry-infra plugin directory inside this tree, or None when it is absent."""
+    d = os.path.join(root, _INFRA_REL)
+    return d if os.path.isdir(d) else None
+
+
+def _manifest_version(path):
+    """(version, error) for one plugin.json. The error text names the path."""
     if not os.path.isfile(path):
-        return False, f"plugin manifest absent: {path}"
+        return None, f"plugin manifest absent: {path}"
     try:
         with open(path, encoding="utf-8") as f:
             doc = json.load(f)
     except Exception as e:
-        return False, f"plugin manifest invalid JSON: {e}"
-    version = doc.get("version")
+        return None, f"plugin manifest invalid JSON: {path}: {e}"
+    version = doc.get("version") if isinstance(doc, dict) else None
     if not version:
-        return False, "plugin manifest carries no version"
+        return None, f"plugin manifest carries no version: {path}"
+    return version, None
+
+
+def check_manifest(plugin_root=None):
+    root = plugin_root or PLUGIN_ROOT
+    version, err = _manifest_version(os.path.join(root, ".claude-plugin", "plugin.json"))
+    if err:
+        return False, err
+    infra = _infra_root(root)
+    if infra:
+        iv, err = _manifest_version(os.path.join(infra, ".claude-plugin", "plugin.json"))
+        if err:
+            return False, err
+        return True, f"plugin manifest loads (version {version}); foundry-infra manifest loads (version {iv})"
     return True, f"plugin manifest loads (version {version})"
 
 
@@ -166,19 +188,35 @@ def _hook_command_scripts(data, plugin_root):
     return sorted(scripts)
 
 
-def check_hooks(plugin_root=None):
-    root = plugin_root or PLUGIN_ROOT
+def _hooks_error(root):
+    """None when root/hooks/hooks.json parses and every referenced command script exists, else the
+    failure text (it names the hooks.json path)."""
     path = os.path.join(root, "hooks", "hooks.json")
     if not os.path.isfile(path):
-        return False, f"hooks.json absent: {path}"
+        return f"hooks.json absent: {path}"
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except Exception as e:
-        return False, f"hooks.json invalid JSON: {e}"
+        return f"hooks.json invalid JSON: {path}: {e}"
     missing = [s for s in _hook_command_scripts(data, root) if not os.path.isfile(s)]
     if missing:
-        return False, f"hooks.json references missing script(s): {missing}"
+        return f"hooks.json ({path}) references missing script(s): {missing}"
+    return None
+
+
+def check_hooks(plugin_root=None):
+    root = plugin_root or PLUGIN_ROOT
+    err = _hooks_error(root)
+    if err:
+        return False, err
+    infra = _infra_root(root)
+    if infra:
+        err = _hooks_error(infra)
+        if err:
+            return False, err
+        return True, ("hooks.json parses; every referenced hook command script exists "
+                      "(core and foundry-infra)")
     return True, "hooks.json parses; every referenced hook command script exists"
 
 
@@ -207,6 +245,9 @@ def _safe_load_yaml(text):
 def check_skills_frontmatter(plugin_root=None):
     root = plugin_root or PLUGIN_ROOT
     paths = _skill_paths(root)
+    infra = _infra_root(root)
+    if infra:
+        paths = paths + _skill_paths(infra)
     if not paths:
         return None, f"no skills/*/SKILL.md under {root} (not applicable)"
     broken = []
@@ -849,7 +890,7 @@ def _reference_texts(pdir, rs):
     return texts, None
 
 
-def check_retired_artifacts(plugin_root=None, project_dir=None):
+def _check_retired_paths(plugin_root=None, project_dir=None):
     """hotfix-v1.17.4 (ER #236): `retired-artifacts: none present` or `<n> present — run
     `npx update-agentic-workspace@<pinned> --cleanup`` (the first few paths named). Reads the catalogue the CLI
     ships (`cli/retired-artifacts.json` under the plugin root); NEVER RED, never writes."""
@@ -904,6 +945,118 @@ def check_retired_artifacts(plugin_root=None, project_dir=None):
         shown = ", ".join(present[:3]) + (" …" if len(present) > 3 else "")
         return ADVISORY, _sanitize_detail(f"{len(present)} present ({shown}) — run `{_updater_cmd(root)} --cleanup`", cap=300)
     except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
+        return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
+
+
+def _retired_verb_refs(root, pdir):
+    """context-diet-r1 D4 mirror of cli/src/retiredArtifacts.mjs `planRetiredVerbs`: the removed
+    plugin verbs (`retired_verbs.names` in the catalogue) that a workspace file in the reference_scan
+    set still names as `/foundry:<name>`. Returns (list of (name, use, first-ref)), incomplete-or-None).
+    Report-only; never writes."""
+    with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
+        doc = json.load(fh)
+    names = (doc.get("retired_verbs") or {}).get("names") or []
+    if not names or not isinstance(doc.get("reference_scan"), dict):
+        return [], None
+    texts, incomplete = _reference_texts(pdir, doc["reference_scan"])
+    if incomplete:
+        return [], incomplete
+    hits = []
+    for v in names:
+        rx = re.compile(r"/foundry:" + re.escape(v["name"]) + r"(?![A-Za-z0-9_-])")
+        by = [rel for rel, text in texts if rx.search(text)]
+        if by:
+            hits.append((v["name"], v.get("use", ""), by[0]))
+    return hits, None
+
+
+def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True):
+    """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`) plus
+    (context-diet-r1 D4) any workspace file that still names a removed plugin verb. NEVER RED."""
+    root = plugin_root or PLUGIN_ROOT
+    pdir = project_dir or _project_dir()
+    ok, detail = _check_retired_paths(plugin_root=root, project_dir=pdir)
+    if not scan_verbs:
+        # review:#347 R3: the verb reference scan reads up to 5,000 files; it is skipped at
+        # --session-start (runs every session) and kept for the operator-invoked doctor.
+        return ok, detail
+    try:
+        hits, incomplete = _retired_verb_refs(root, pdir)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
+        return ADVISORY, _sanitize_detail(f"{detail}; retired verbs unknown (probe error: {type(e).__name__})", cap=300)
+    if incomplete:
+        return ok, _sanitize_detail(f"{detail}; retired verbs unknown (reference scan incomplete: {incomplete})", cap=300)
+    if not hits:
+        return ok, detail
+    shown = ", ".join(f"/foundry:{n} in {ref} (use {use})" for n, use, ref in hits[:3]) + (" …" if len(hits) > 3 else "")
+    return ADVISORY, _sanitize_detail(f"{detail}; {len(hits)} removed verb(s) still named: {shown}", cap=300)
+
+
+# --------------------------------------------------------------------------------------- #
+# infra-plugin advisory (AC-FIS-10)
+# --------------------------------------------------------------------------------------- #
+_INFRA_PLUGIN_KEY = "foundry-infra@agentic-foundry"
+_INFRA_INSTALL_CMD = f"claude plugin install {_INFRA_PLUGIN_KEY}"
+
+
+def _lock_declares_infra_binding(plugin_root, project_dir):
+    """True when the project's stack-profile.lock names a profile whose stack-profile.yaml declares
+    `infra_binding`. Any unreadable input is False (this advisory never decides on a guess)."""
+    lpath = os.path.join(project_dir, ".foundry", "stack-profile.lock")
+    if not os.path.isfile(lpath):
+        return False
+    try:
+        with open(lpath, encoding="utf-8") as f:
+            lock = json.load(f)
+        entries = lock.get("profiles") if isinstance(lock, dict) else None
+        for ent in entries or []:
+            pid = ent.get("id") if isinstance(ent, dict) else None
+            if not isinstance(pid, str) or "/" in pid or "\\" in pid or pid.startswith("."):
+                continue
+            ppath = os.path.join(plugin_root, "packs", "stack-profiles", pid, "stack-profile.yaml")
+            if not os.path.isfile(ppath):
+                continue
+            with open(ppath, encoding="utf-8") as f:
+                doc = yaml.safe_load(f)
+            if isinstance(doc, dict) and doc.get("infra_binding"):
+                return True
+    except Exception:  # noqa: BLE001 -- advisory only
+        return False
+    return False
+
+
+def _infra_plugin_enabled(plugin_root, project_dir):
+    """True when any settings scope enables foundry-infra@agentic-foundry."""
+    paths = [os.path.join(os.path.expanduser("~"), ".claude", "settings.json"),
+             os.path.join(project_dir, ".claude", "settings.json"),
+             os.path.join(project_dir, ".claude", "settings.local.json")]
+    for p in paths:
+        try:
+            if os.path.getsize(p) > _SETTINGS_MAX_BYTES:
+                continue
+            with open(p, encoding="utf-8") as f:
+                doc = json.load(f)
+            ep = doc.get("enabledPlugins") if isinstance(doc, dict) else None
+            if isinstance(ep, dict) and ep.get(_INFRA_PLUGIN_KEY):
+                return True
+        except Exception:  # noqa: BLE001 -- an unreadable scope enables nothing
+            continue
+    return False
+
+
+def check_infra_plugin(plugin_root=None, project_dir=None):
+    """AC-FIS-10: ADVISORY (never RED) when the lock names an infra-binding profile and no settings
+    scope enables foundry-infra. Silent-green otherwise."""
+    root = plugin_root or PLUGIN_ROOT
+    pdir = project_dir or _project_dir()
+    try:
+        if not _lock_declares_infra_binding(root, pdir):
+            return True, "not needed (no locked profile declares infra_binding)"
+        if _infra_plugin_enabled(root, pdir):
+            return True, "foundry-infra enabled"
+        return ADVISORY, (f"a locked profile declares infra_binding but foundry-infra is not enabled — "
+                          f"run `{_INFRA_INSTALL_CMD}` to get the /foundry-infra:* verbs")
+    except Exception as e:  # noqa: BLE001 -- never RED, never a traceback
         return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
 
 
@@ -1016,8 +1169,13 @@ def main():
 
     # `retired-artifacts` (hotfix-v1.17.4, ER #236) is rendered the SAME way: an advisory line,
     # never RED — it names what the updater's sweep would remove, from the shipped catalogue.
-    ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir)
+    ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir, scan_verbs=not args.session_start)
     _render_row("retired-artifacts", ra_ok, ra_detail)
+
+    # `infra-plugin` (AC-FIS-10) is rendered the SAME way: an advisory line outside the `_run("...")`
+    # probe count, never RED.
+    ip_ok, ip_detail = check_infra_plugin(project_dir=project_dir)
+    _render_row("infra-plugin", ip_ok, ip_detail)
 
     header = "foundry doctor" + (" (session-start advisory)" if args.session_start else "")
     body = header + "\n" + "\n".join(out_lines)

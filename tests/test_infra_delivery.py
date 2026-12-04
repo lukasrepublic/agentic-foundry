@@ -2,9 +2,9 @@
 infra-realization-gate, id-apply, id-allocation-mutex, id-impact-change-tier}.py.
 
 Ports the real behavioral assertions those five drop-in selftests drove directly against the
-shipped infra-delivery decision modules: `scripts/foundry_plan_model.py` (the three canonical
-IaC-change plane parsers), `scripts/foundry_realization.py` (the post-deploy LANDED/NOT_LANDED
-verdict), `scripts/foundry_id_apply.py` (the re-grounded apply gate),
+shipped infra-delivery decision modules: `plugins/foundry-infra/scripts/foundry_plan_model.py` (the three canonical
+IaC-change plane parsers), `plugins/foundry-infra/scripts/foundry_realization.py` (the post-deploy LANDED/NOT_LANDED
+verdict), `plugins/foundry-infra/scripts/foundry_id_apply.py` (the re-grounded apply gate),
 and `scripts/foundry_id_alloc.py` (the flock-guarded ID-allocation mutex, real os.fork()
 concurrency). CLI/doctor scaffolding is dropped; the computed fixtures/assertions are kept.
 """
@@ -21,9 +21,9 @@ import pytest
 
 from conftest import load_module
 
-plan_model = load_module("scripts/foundry_plan_model.py", "foundry_plan_model")
-realization = load_module("scripts/foundry_realization.py", "foundry_realization")
-id_apply = load_module("scripts/foundry_id_apply.py", "foundry_id_apply")
+plan_model = load_module("plugins/foundry-infra/scripts/foundry_plan_model.py", "foundry_plan_model")
+realization = load_module("plugins/foundry-infra/scripts/foundry_realization.py", "foundry_realization")
+id_apply = load_module("plugins/foundry-infra/scripts/foundry_id_apply.py", "foundry_id_apply")
 id_alloc = load_module("scripts/foundry_id_alloc.py", "foundry_id_alloc")
 
 
@@ -639,7 +639,7 @@ class TestIdApplyGate:
     # is present, and BOTH prompt-injection rules survive. Parsed by section, not a joined-text substring.
     def test_id_apply_skill_names_no_posture_and_keeps_both_injection_rules(self):
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                             "skills", "id-apply", "SKILL.md")
+                             "plugins", "foundry-infra", "skills", "id-apply", "SKILL.md")
         with open(path, encoding="utf-8") as f:
             text = f.read()
         frontmatter, body = text.split("---", 2)[1:3]
@@ -753,7 +753,7 @@ def _forbidden_prose_hits(text):
 
 
 def _module_prose_regions(module):
-    """The five AC-IDAGR-9 regions of scripts/foundry_id_apply.py, each isolated so a clean module
+    """The five AC-IDAGR-9 regions of plugins/foundry-infra/scripts/foundry_id_apply.py, each isolated so a clean module
     docstring cannot pass for a stale branch table hiding elsewhere."""
     src = inspect.getsource(module)
     enum_start = src.index("# The closed ApplyAction enum")

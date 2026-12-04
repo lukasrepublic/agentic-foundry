@@ -215,8 +215,15 @@ def registered_personas(root: str):
     with open(manifest_path, encoding="utf-8") as f:
         manifest = json.load(f)
     out = {}
-    for entry in manifest.get("agents") or []:
-        relpath = _normalize_rel(str(entry))
+    entries = [str(e) for e in manifest.get("agents") or []]
+    # the optional foundry-infra plugin's agents (root-relative), when the tree ships it
+    ipj = os.path.join(root, "plugins", "foundry-infra", ".claude-plugin", "plugin.json")
+    if os.path.isfile(ipj):
+        with open(ipj, encoding="utf-8") as f:
+            entries += [posixpath.join("plugins/foundry-infra", str(e))
+                        for e in json.load(f).get("agents") or []]
+    for entry in entries:
+        relpath = _normalize_rel(entry)
         name = os.path.basename(relpath)
         if name.endswith(".md"):
             name = name[:-3]
@@ -225,14 +232,12 @@ def registered_personas(root: str):
 
 
 def on_disk_agent_paths(root: str):
-    agents_dir = os.path.join(root, "agents")
-    if not os.path.isdir(agents_dir):
-        return set()
-    return {
-        posixpath.join("agents", fn)
-        for fn in os.listdir(agents_dir)
-        if fn.endswith(".md")
-    }
+    out = set()
+    for rel in ("agents", "plugins/foundry-infra/agents"):
+        agents_dir = os.path.join(root, *rel.split("/"))
+        if os.path.isdir(agents_dir):
+            out |= {posixpath.join(rel, fn) for fn in os.listdir(agents_dir) if fn.endswith(".md")}
+    return out
 
 
 # ============================================================ the evaluator ==== #

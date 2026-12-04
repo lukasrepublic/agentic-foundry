@@ -1,9 +1,11 @@
 ---
 name: command-deck
-description: 'Glossary term Flow board + run clock (the Daily Scrum report). Also trigger on "daily status", "what are the impediments". The programme-level command deck (/foundry:command-deck <programme-id>) — arm a recurring watcher that drives one release forward unattended, then manage it with the subcommands status | stop | restart | tick | prompt | list. Each tick re-measures the ready-set from disk, dispatches what the wave barrier has unblocked, verifies independently, lands what passes, and reports Accomplishments / Next / Blockers. Trigger on "command deck", "/foundry:command-deck", "watch this programme", "arm the watcher", "drive this release unattended", "start the command deck", "stop the watcher", "is the watcher running", "re-arm the deck". NOT /foundry:mode-autonomous, which is the per-wave IMPLEMENTATION driver for a release whose atoms are Ready and holds the merge-authority record; reach for the command deck when you want a CLOCK over a whole programme and one executive status per tick, and for mode-autonomous when you are driving one release''s Ready atoms through implementation right now.'
+description: 'Programme command deck (/foundry:command-deck <programme-id> [status|stop|restart|tick|prompt|list]): a recurring watcher that drives one release unattended and reports each tick. Use for "command deck", "daily status", "watch this programme", "arm/stop the watcher".'
 ---
 
 # /foundry:command-deck
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Glossary term Flow board + run clock (the Daily Scrum report). Also trigger on "daily status", "what are the impediments". The programme-level command deck (/foundry:command-deck <programme-id>) — arm a recurring watcher that drives one release forward unattended, then manage it with the subcommands status | stop | restart | tick | prompt | list. Each tick re-measures the ready-set from disk, dispatches what the wave barrier has unblocked, verifies independently, lands what passes, and reports Accomplishments / Next / Blockers. Trigger on "command deck", "/foundry:command-deck", "watch this programme", "arm the watcher", "drive this release unattended", "start the command deck", "stop the watcher", "is the watcher running", "re-arm the deck". NOT /foundry:mode-autonomous, which is the per-wave IMPLEMENTATION driver for a release whose atoms are Ready and holds the merge-authority record; reach for the command deck when you want a CLOCK over a whole programme and one executive status per tick, and for mode-autonomous when you are driving one release's Ready atoms through implementation right now.
 
 Hand it one programme and walk away. The deck is a **recurring scheduled prompt that re-wakes this
 session** — dispatch, verify, land, report — and escalates only what genuinely needs the operator's
@@ -267,7 +269,7 @@ messaging, no persistent identity. It becomes a **teammate** only when ALL of th
 When those hold, the deck NAMES its workers so they launch as teammates: `builder-<atom>` for the
 implementer, `reviewer-<atom>` for its reviewer, drawn from the shipped `agents/*.md` definitions
 (`agents/framework-engineer.md`, `agents/pr-reviewer.md`, and so on) exactly as an unnamed dispatch
-would use them — naming changes the launch primitive, not the brief. **Otherwise, every worker
+would use them (the infra engineer comes from `plugins/foundry-infra/agents/`, and only when `foundry-infra` is enabled) — naming changes the launch primitive, not the brief. **Otherwise, every worker
 stays an ordinary subagent** — unnamed, exactly like `workflows/release-wave.js`'s own fan-out (see
 that file's own comment on `agent(...)` never carrying `name:`, and
 `tests/test_agent_teams_enablement.py`).

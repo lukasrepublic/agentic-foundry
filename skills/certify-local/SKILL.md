@@ -1,9 +1,11 @@
 ---
 name: certify-local
-description: Deploy a release ONCE locally and run its full tagged journey suite against that one instance (/foundry:certify-local <release>, introduced in the v0.25.0 certification realignment, CONSTITUTION.md §V factory-mode tail). Resolves the release manifest + the active stack profile's boot recipe, runs plain `npx playwright test --grep` over every atom's journey tags, and reports per-atom pass/fail with the runner's own output as evidence — no verdict engine, no custom evidence format. REFUSES (never a vacuous pass) naming the missing prerequisite when there is no journey suite or no boot recipe. Trigger to certify a release before recording operator acceptance. Glossary term Release review evidence. Also trigger on "prepare the release review".
+description: 'Deploy a release once locally and run its tagged Playwright journey suite (/foundry:certify-local <release>); reports per-atom pass/fail. Use to certify a release or "prepare the release review" before operator acceptance.'
 ---
 
 # /foundry:certify-local `<release>`
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Deploy a release ONCE locally and run its full tagged journey suite against that one instance (/foundry:certify-local <release>, introduced in the v0.25.0 certification realignment, CONSTITUTION.md §V factory-mode tail). Resolves the release manifest + the active stack profile's boot recipe, runs plain `npx playwright test --grep` over every atom's journey tags, and reports per-atom pass/fail with the runner's own output as evidence — no verdict engine, no custom evidence format. REFUSES (never a vacuous pass) naming the missing prerequisite when there is no journey suite or no boot recipe. Trigger to certify a release before recording operator acceptance. Glossary term Release review evidence. Also trigger on "prepare the release review".
 
 The release train's first certification step (CONSTITUTION.md §V `factory` mode: spec → plan →
 build → integrate → **certify locally** → operator acceptance → staging). One deploy, one real

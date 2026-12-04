@@ -1,9 +1,11 @@
 ---
 name: dev-verify
-description: 'The software-delivery VERIFY step skill — the STATIC-VALIDATION gate the generic agent runs at the verify step (/foundry:dev-verify, software-delivery verify step, step 7). A PROCEDURE — it DRIVES the MERGED foundry-verify.py executor over the active stack profile and reads the run records whose phase == "static_validation" (format / lint / typecheck / build); GREEN iff every static_validation record passed, surfacing the verdict FAIL-CLOSED ("nothing to run" / no-profile is NEVER green). It IGNORES the test_recipe records (the separate dev-test step). It does NOT re-implement verification (the executor owns that, proven in tests/test_release.py). Advisory: it surfaces a verdict for the trusted operator; it does NOT gate, approve, or merge.'
+description: 'Run and read the stack profile''s static validation (/foundry:dev-verify): format, lint, typecheck, build, fail-closed. Use at the verify step of a change.'
 ---
 
 # /foundry:dev-verify — the static-validation gate (drive the executor, read the static records, surface fail-closed)
+
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The software-delivery VERIFY step skill — the STATIC-VALIDATION gate the generic agent runs at the verify step (/foundry:dev-verify, software-delivery verify step, step 7). A PROCEDURE — it DRIVES the MERGED foundry-verify.py executor over the active stack profile and reads the run records whose phase == "static_validation" (format / lint / typecheck / build); GREEN iff every static_validation record passed, surfacing the verdict FAIL-CLOSED ("nothing to run" / no-profile is NEVER green). It IGNORES the test_recipe records (the separate dev-test step). It does NOT re-implement verification (the executor owns that, proven in tests/test_release.py). Advisory: it surfaces a verdict for the trusted operator; it does NOT gate, approve, or merge.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **verify** step (step 7) — the **STATIC-VALIDATION gate**
 that runs *before* the test step. A change must **format / lint / typecheck / build** clean for

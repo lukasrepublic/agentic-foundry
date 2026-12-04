@@ -51,13 +51,11 @@ def _build_valid_fixture(tmp_path):
         docs_dst / "harness-denial-fallback.md",
     )
 
-    skills_dst = tmp_path / "skills"
-    skills_dst.mkdir()
     for relpath in support.CEREMONY_SKILLS:
-        name = relpath.split("/")[1]
-        dst_dir = skills_dst / name
-        dst_dir.mkdir()
-        shutil.copyfile(os.path.join(REPO_ROOT, relpath), dst_dir / "SKILL.md")
+        # keep the repo-relative path, so a moved skill stays under plugins/foundry-infra/skills/
+        dst = tmp_path / relpath
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(os.path.join(REPO_ROOT, relpath), dst)
 
 
 def _mutate_pointer_removed(tmp_path):
@@ -118,11 +116,11 @@ def _mutate_enumeration_desynced(tmp_path):
     relpath = support.CLAUSE_REL_PATH
     path = tmp_path / relpath
     text = path.read_text(encoding="utf-8")
-    line_to_remove = "- `skills/id-apply/SKILL.md`"
+    line_to_remove = "- `plugins/foundry-infra/skills/id-apply/SKILL.md`"
     assert line_to_remove in text, "fixture precondition: expected skills-section list item not found"
     lines = [ln for ln in text.split("\n") if ln != line_to_remove]
     path.write_text("\n".join(lines), encoding="utf-8")
-    return "skills/id-apply/SKILL.md"
+    return "plugins/foundry-infra/skills/id-apply/SKILL.md"
 
 
 _MUTATIONS = {

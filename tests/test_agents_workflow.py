@@ -93,13 +93,15 @@ class TestPersonaModelSelectionLiveTree:
 
 class TestReferenceAgentsLiveTree:
     def test_live_manifest_registers_exactly_the_canonical_set(self):
-        manifest = json.load(open(os.path.join(REPO_ROOT, ".claude-plugin", "plugin.json")))
+        manifest = support.with_infra_agents(
+            REPO_ROOT, json.load(open(os.path.join(REPO_ROOT, ".claude-plugin", "plugin.json"))))
         names, _ = zip(*[(os.path.basename(str(e))[:-3] if str(e).endswith(".md") else str(e), e)
                          for e in manifest.get("agents") or []])
         assert set(names) == support.CANONICAL_AGENTS, set(names)
 
     def test_live_agents_carry_exact_tool_allowlists(self):
-        manifest = json.load(open(os.path.join(REPO_ROOT, ".claude-plugin", "plugin.json")))
+        manifest = support.with_infra_agents(
+            REPO_ROOT, json.load(open(os.path.join(REPO_ROOT, ".claude-plugin", "plugin.json"))))
         for entry in manifest.get("agents") or []:
             name = os.path.basename(str(entry))
             name = name[:-3] if name.endswith(".md") else name
