@@ -8,6 +8,64 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.21.0 — 2026-12-04
+
+`create-agentic-workspace` and `update-agentic-workspace` are not part of this change.
+
+### Smaller session context: a trimmed skill listing, a cache guard, and an optional infra plugin
+
+Claude Code loads the name and description of every model-invocable skill into each session. Before this
+release that listing was 55,584 characters, and some descriptions were longer than the Agent Skills limit of
+1,024 characters. This release cuts the listing, guards the prompt cache in CI, and moves the
+infrastructure-delivery verbs to a second, optional plugin.
+
+- **Skill descriptions are trimmed.** Every description is at most 1,024 characters. Core descriptions are at
+  most 300 characters and start with what the skill does and when to use it. The removed text moved into
+  each skill body under "Scope and triggers". `tests/test_skill_listing_budget.py` enforces both limits and a
+  pinned ceiling for the total listing (`LISTING_CEILING_CHARS`).
+- **Operator-started verbs are hidden from the model.** `cut-release`, `relock`, `upgrade`, `post-upgrade`,
+  `init`, `mode`, `mode-interactive`, `decommission-gate`, `id-apply`, `id-promote`, `id-rollback` and
+  `infra-sandboxed-apply` carry `disable-model-invocation: true`. You still start them by typing the
+  command. A scheduled prompt that starts with the command still works.
+- **The retired and renamed stubs are removed.** `/foundry:authorize`, `/foundry:authorize-release`,
+  `/foundry:amend`, `/foundry:drift-sweep`, `/foundry:index`, `/foundry:report-citation-graph`,
+  `/foundry:learn-capture`, `/foundry:learn-distill` and the seven `/foundry:sd-*` stubs are gone. Use
+  `/foundry:help`, `/foundry:citation-graph`, `/foundry:retro-capture`, `/foundry:retro` and the `dev-*`
+  verbs. `/foundry:doctor` (advisory `retired-artifacts`) and the updater report any workspace file that still
+  names a removed verb. They never change the file.
+- **The prompt cache is guarded.** `tests/test_session_start_cache_stability.py` runs every SessionStart hook
+  twice and requires identical output under a size ceiling. A static check fails if a hook script changes the
+  model or an MCP server. A skill that sets `model:` must also set `context: fork`.
+  `docs/context-engineering.md` has a new "Cache-safe actions" table.
+
+### Optional plugin `foundry-infra`
+
+- The infrastructure-delivery verbs moved to a second, optional plugin in the same repository and the same
+  marketplace. Install it with `claude plugin install foundry-infra@agentic-foundry`. `foundry-infra`
+  depends on `foundry`.
+- **Namespace change.** These 22 verbs moved from `/foundry:<name>` to `/foundry-infra:<name>`: the 18
+  `id-*` verbs, `infra-sandboxed-apply`, `data-tier-cutover`, `dashboards-as-code` and `decommission-gate`.
+  The agent `foundry:infra-engineer` is now `foundry-infra:infra-engineer`.
+- **Migration for an infra workspace.** Install `foundry-infra` and use the new names. In this release each
+  old `/foundry:<name>` verb is a forwarding stub that names the new verb and the install command. An allow
+  rule with the old script path `cache/*/foundry/*/scripts/foundry-decommission.py` (or
+  `foundry-dashboard-fidelity.py`) is stale; the updater retires it. Do not add an allow rule for the new
+  `foundry-decommission.py` path: it runs shell commands. `/foundry:doctor` prints an advisory
+  `infra-plugin` line when a locked stack profile declares `infra_binding` and `foundry-infra` is not
+  enabled. When an infra agent is missing, dispatch stops and names the install command.
+- **Context cost.** A workspace without `foundry-infra` no longer loads the infra skill descriptions.
+
+**Listing size.** 55,584 characters before this release; 7,481 characters for `foundry` and 3,366
+characters for `foundry-infra` after it.
+
+**Security review.** Each change had a separate security review: the description trim (#346), the stub
+removal (#347) and the plugin split (#349). Every Block was fixed before merge. The cache guard (#348) is
+tests, docs and catalogue text only; it had a general code review.
+
+**Release tail (operator-held).** Bump the version, then re-pin `source.sha` for BOTH marketplace entries
+(`foundry` and `foundry-infra`) in one commit, then tag. Until the re-pin, the `foundry-infra` entry points
+at a commit that does not contain the plugin, and an install of it fails.
+
 ## v1.20.0 — 2026-12-04
 
 `create-agentic-workspace` and `update-agentic-workspace` are not part of this change.
