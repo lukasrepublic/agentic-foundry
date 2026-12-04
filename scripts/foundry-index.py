@@ -75,7 +75,7 @@ def build_index(plugin_root=None):
             sp = os.path.join(skills_dir, entry, "SKILL.md")
             if not os.path.isfile(sp):
                 continue
-            body = open(sp, encoding="utf-8").read()
+            body = _read(sp) or ""
             fm = _frontmatter(body)
             rows.append({"name": fm["name"] or entry,
                          "machinery": classify(is_agent=False, body=body),
@@ -85,7 +85,7 @@ def build_index(plugin_root=None):
         for fn in os.listdir(agents_dir):
             if not fn.endswith(".md"):
                 continue
-            body = open(os.path.join(agents_dir, fn), encoding="utf-8").read()
+            body = _read(os.path.join(agents_dir, fn)) or ""
             fm = _frontmatter(body)
             rows.append({"name": fm["name"] or os.path.splitext(fn)[0],
                          "machinery": classify(is_agent=True, body=body),
@@ -185,27 +185,45 @@ def trigger_phrases(description):
     return out
 
 
-def _json(path):
+def _json_ex(path):
+    """(data, error): error is None when parsed, "not found" when absent, else the parse reason."""
     import json
+    if not os.path.isfile(path):
+        return None, "not found"
     text = _read(path)
     if text is None:
-        return None
+        return None, "unreadable"
     try:
-        return json.loads(text)
-    except ValueError:
-        return None
+        return json.loads(text), None
+    except ValueError as e:
+        return None, f"invalid JSON ({e})"
 
 
-def collect_skills(root):
+def _json(path):
+    return _json_ex(path)[0]
+
+
+def _bad(problems, file, reason):
+    if problems is not None:
+        problems.append(f"MALFORMED: {file}: {reason}")
+
+
+def collect_skills(root, problems=None):
     items = []
     d = os.path.join(root, "skills")
     if not os.path.isdir(d):
         return items
     for entry in sorted(os.listdir(d)):
+        if not os.path.isdir(os.path.join(d, entry)):
+            continue
         sp = os.path.join(d, entry, "SKILL.md")
         text = _read(sp)
         if text is None:
+            if problems is not None:
+                problems.append(f"MISSING: skills/{entry}/SKILL.md: no readable SKILL.md")
             continue
+        if _fm_field(text, "name") is None and _fm_field(text, "description") is None:
+            _bad(problems, f"skills/{entry}/SKILL.md", "no parseable frontmatter (name, description)")
         name = _fm_field(text, "name") or entry
         desc = _fm_field(text, "description") or ""
         items.append({"kind": classify(is_agent=False, body=text), "name": name, "description": desc,
@@ -215,7 +233,7 @@ def collect_skills(root):
     return items
 
 
-def collect_agents(root):
+def collect_agents(root, problems=None):
     items = []
     d = os.path.join(root, "agents")
     if not os.path.isdir(d):
@@ -225,7 +243,11 @@ def collect_agents(root):
             continue
         text = _read(os.path.join(d, fn))
         if text is None:
+            if problems is not None:
+                problems.append(f"MISSING: agents/{fn}: unreadable")
             continue
+        if _fm_field(text, "name") is None and _fm_field(text, "description") is None:
+            _bad(problems, f"agents/{fn}", "no parseable frontmatter (name, description)")
         name = _fm_field(text, "name") or fn[:-3]
         desc = _fm_field(text, "description") or ""
         items.append({"kind": "agent", "name": name, "description": desc, "triggers": trigger_phrases(desc),
@@ -258,27 +280,62 @@ def _hook_purpose(text):
             desc = st.strip("\"' ").strip()
             if desc:
                 break
-    blocks = bool(re.search(r"\bexit\s+2\b|sys\.exit\(2\)|return 2\b", text))
+    blocks = bool(re.search(r"\bexit\s+2\b|sys\.exit\(2\)|return 2\b", text)
+                  or re.search(r"permissionDecision[\"']?\s*[:=]\s*[\"']deny", text))
     return desc[:160], blocks
 
 
-def collect_hooks(root):
-    data = _json(os.path.join(root, "hooks", "hooks.json"))
+# Events whose hook can stop the action (exit 2 or a deny decision). On other events a hook only observes.
+BLOCKING_EVENTS = ("PreToolUse", "UserPromptSubmit", "Stop", "SubagentStop", "PreCompact",
+                   "TaskCreated", "TaskCompleted", "TeammateIdle")
+
+
+def _hook_args(command, script):
+    """The arguments after the script path, so `--heal` and `--session-start` stay distinct."""
+    if not script:
+        return ""
+    return (command.split(script, 1)[1].strip() if script in command else "").lstrip('"\' ').strip()
+
+
+def collect_hooks(root, problems=None):
+    f = "hooks/hooks.json"
+    data, err = _json_ex(os.path.join(root, "hooks", "hooks.json"))
     items = []
-    if not isinstance(data, dict):
+    if err and err != "not found":
+        _bad(problems, f, err)
         return items
-    for event, entries in (data.get("hooks") or {}).items():
-        for entry in entries or []:
-            for h in entry.get("hooks", []):
+    if data is None:
+        return items
+    if not isinstance(data, dict) or not isinstance(data.get("hooks"), dict):
+        _bad(problems, f, 'top level must be an object with a "hooks" object')
+        return items
+    for event, entries in data["hooks"].items():
+        if not isinstance(entries, list):
+            _bad(problems, f, f"event {event}: value must be a list")
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict) or not isinstance(entry.get("hooks"), list):
+                _bad(problems, f, f'event {event}: entry must be an object with a "hooks" list')
+                continue
+            matcher = entry.get("matcher")
+            for h in entry["hooks"]:
+                if not isinstance(h, dict) or not isinstance(h.get("command", ""), str):
+                    _bad(problems, f, f"event {event}: hook must be an object with a string command")
+                    continue
                 cmd = h.get("command", "")
                 script = _hook_script(cmd)
                 text = _read(os.path.join(root, script)) if script else None
                 purpose, blocks = _hook_purpose(text)
                 items.append({"kind": "hook", "name": os.path.basename(script) if script else cmd, "event": event,
-                              "matcher": entry.get("matcher") or "(all)", "command": cmd,
+                              "matcher": matcher if isinstance(matcher, str) and matcher else "(all)",
+                              "command": cmd, "args": _hook_args(cmd, script),
                               "file": script or "", "missing": bool(script) and text is None,
-                              "purpose": purpose, "blocks": blocks, "step": "setup"})
+                              "purpose": purpose, "blocks": blocks, "blockable": event in BLOCKING_EVENTS,
+                              "step": "setup"})
     return items
+
+
+_META_NAME = re.compile(r"\bname\s*:\s*['\"]([^'\"]{1,80})['\"]")
 
 
 def collect_listing(root, sub, exts):
@@ -292,26 +349,57 @@ def collect_listing(root, sub, exts):
                 if not desc:
                     m = re.search(r"description:\s*'([^']{3,300})", text) or re.search(r"\"\"\"([^\n]{3,200})", text)
                     desc = m.group(1) if m else ""
-                out.append({"kind": sub.rstrip("s"), "name": fn, "description": desc, "file": f"{sub}/{fn}"})
+                item = {"kind": sub.rstrip("s"), "name": fn, "description": desc, "file": f"{sub}/{fn}"}
+                if sub == "workflows":
+                    m = _META_NAME.search(text)
+                    item["meta_name"] = m.group(1) if m else ""
+                out.append(item)
     return out
 
 
-def collect_mcp(root):
+def collect_mcp(root, problems=None):
     servers, src = None, None
-    data = _json(os.path.join(root, ".mcp.json"))
-    if isinstance(data, dict) and isinstance(data.get("mcpServers"), dict):
-        servers, src = data["mcpServers"], ".mcp.json"
-    else:
-        pj = _json(os.path.join(root, ".claude-plugin", "plugin.json"))
-        if isinstance(pj, dict) and isinstance(pj.get("mcpServers"), dict):
-            servers, src = pj["mcpServers"], ".claude-plugin/plugin.json"
+    data, err = _json_ex(os.path.join(root, ".mcp.json"))
+    if err and err != "not found":
+        _bad(problems, ".mcp.json", err)
+    elif data is not None:
+        if isinstance(data, dict) and isinstance(data.get("mcpServers"), dict):
+            servers, src = data["mcpServers"], ".mcp.json"
+        else:
+            _bad(problems, ".mcp.json", 'top level must be an object with a "mcpServers" object')
+    if servers is None and not (err and err != "not found") and data is None:
+        pj, perr = _json_ex(os.path.join(root, ".claude-plugin", "plugin.json"))
+        if perr and perr != "not found":
+            _bad(problems, ".claude-plugin/plugin.json", perr)
+        elif isinstance(pj, dict) and "mcpServers" in pj:
+            if isinstance(pj["mcpServers"], dict):
+                servers, src = pj["mcpServers"], ".claude-plugin/plugin.json"
+            else:
+                _bad(problems, ".claude-plugin/plugin.json", '"mcpServers" must be an object')
     out = []
     for name, cfg in (servers or {}).items():
-        cfg = cfg if isinstance(cfg, dict) else {}
-        args = " ".join(str(a) for a in cfg.get("args", []))
+        if not isinstance(cfg, dict):
+            _bad(problems, src, f"server {name}: config must be an object")
+            continue
+        raw_args = cfg.get("args", [])
+        if not isinstance(raw_args, list):
+            _bad(problems, src, f"server {name}: args must be a list")
+            raw_args = []
+        env = cfg.get("env", {})
+        if env is None:
+            env = {}
+        if not isinstance(env, dict):
+            _bad(problems, src, f"server {name}: env must be an object")
+            env = {}
+        command = cfg.get("command", "")
+        if not isinstance(command, str):
+            _bad(problems, src, f"server {name}: command must be a string")
+            command = ""
+        args = " ".join(str(a) for a in raw_args)
         script = re.search(r"scripts/([\w.\-]+)", args)
-        out.append({"kind": "mcp", "name": name, "command": (cfg.get("command", "") + " " + args).strip(),
-                    "env": sorted((cfg.get("env") or {}).keys()), "env_values": " ".join(str(v) for v in (cfg.get("env") or {}).values()),
+        out.append({"kind": "mcp", "name": name, "command": (command + " " + args).strip(),
+                    "env": sorted(str(k) for k in env.keys()),
+                    "env_values": " ".join(str(v) for v in env.values()),
                     "file": src,
                     "missing": bool(script) and not os.path.isfile(os.path.join(root, "scripts", script.group(1)))})
     return out
@@ -322,8 +410,10 @@ def collect_settings(root):
     out = {"permission_floor": {}, "env": set()}
     floor = _json(os.path.join(root, "docs", "permission-floor.json"))
     if isinstance(floor, dict):
-        for e in floor.get("entries", []):
-            out["permission_floor"][e.get("tier", "?")] = out["permission_floor"].get(e.get("tier", "?"), 0) + 1
+        entries = floor.get("entries", [])
+        for e in entries if isinstance(entries, list) else []:
+            tier = str(e.get("tier", "?")) if isinstance(e, dict) else "?"
+            out["permission_floor"][tier] = out["permission_floor"].get(tier, 0) + 1
     for hk in collect_hooks(root):
         out["env"].update(re.findall(r"\$\{?(CLAUDE_[A-Z_]+)", hk["command"]))
     for m in collect_mcp(root):
@@ -339,17 +429,26 @@ _INJECT_EVENTS = ("SessionStart", "PreCompact", "UserPromptSubmit")
 
 def build_catalogue(root=None):
     root = root or PLUGIN_ROOT
-    hooks = collect_hooks(root)
-    return {"skills": collect_skills(root), "agents": collect_agents(root), "hooks": hooks,
+    problems = {"skills": [], "agents": [], "hooks": [], "mcp": []}
+    hooks = collect_hooks(root, problems["hooks"])
+    return {"skills": collect_skills(root, problems["skills"]), "agents": collect_agents(root, problems["agents"]),
+            "hooks": hooks,
             "workflows": collect_listing(root, "workflows", (".js", ".mjs")),
             "scripts": collect_listing(root, "scripts", (".py", ".sh")),
-            "mcp": collect_mcp(root),
+            "mcp": collect_mcp(root, problems["mcp"]),
             "injected": [h for h in hooks if h["event"] in _INJECT_EVENTS],
-            "settings": collect_settings(root)}
+            "settings": collect_settings(root), "problems": problems}
 
 
 def _first(text, limit=110):
     return _trigger_excerpt(text, limit)
+
+
+def _blocks_text(h):
+    """Claim "can block" only when the event can stop the action and the script can refuse."""
+    if h["blocks"] and h.get("blockable", True):
+        return f"can block (scope: {h['matcher']})"
+    return "observes"
 
 
 def render_catalogue(cat):
@@ -370,12 +469,18 @@ def render_catalogue(cat):
     if stubs:
         out.append("\n### renamed (stubs)")
         out.extend(f"- /foundry:{i['name']} — {_first(i['description'] or 'renamed')}" for i in stubs)
+    probs = cat.get("problems", {})
+    if probs.get("skills") or probs.get("agents"):
+        out.append("\n### problems")
+        out.extend(f"- {p}" for p in probs.get("skills", []) + probs.get("agents", []))
     out.append("\n## Hooks (event, matcher, script)")
     for h in cat["hooks"]:
         tag = " **MISSING: script not found**" if h["missing"] else ""
-        blk = "can block" if h["blocks"] else "observes"
-        out.append(f"- {h['event']} [{h['matcher']}] {h['name']} — {blk}; {h['purpose'] or 'no description'}{tag}")
-    if not cat["hooks"]:
+        blk = _blocks_text(h)
+        out.append(f"- {h['event']} [{h['matcher']}] {h['name']}{(' ' + h['args']) if h.get('args') else ''}"
+                   f" — {blk}; {h['purpose'] or 'no description'}{tag}")
+    out.extend(f"- {p}" for p in probs.get("hooks", []))
+    if not cat["hooks"] and not probs.get("hooks"):
         out.append("- (none: hooks/hooks.json not found or empty)")
     out.append("\n## Workflows")
     out.extend(f"- {w['name']} — {_first(w['description'])}" for w in cat["workflows"])
@@ -387,7 +492,8 @@ def render_catalogue(cat):
     out.append("\n## MCP servers")
     for m in cat["mcp"]:
         out.append(f"- {m['name']} — {m['command']}" + (" **MISSING: script not found**" if m["missing"] else ""))
-    if not cat["mcp"]:
+    out.extend(f"- {p}" for p in probs.get("mcp", []))
+    if not cat["mcp"] and not probs.get("mcp"):
         out.append("- (none)")
     out.append("\n## Context foundry injects")
     for h in cat["injected"]:
@@ -410,13 +516,13 @@ def _all_items(cat):
 def _refs_to(item, cat, root):
     """Files in skills/agents/workflows that mention this item by a precise form."""
     n = item["name"]
-    stem = re.sub(r"\.\w+$", "", n)
     if item["kind"] == "skill" or item["kind"] == "playbook":
         pat = re.compile(r"/foundry:" + re.escape(n) + r"(?![\w-])|skills/" + re.escape(n) + r"(?![\w-])")
     elif item["kind"] == "agent":
         pat = re.compile(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])")
     else:
-        pat = re.compile(re.escape(n))
+        alts = [re.escape(n)] + ([re.escape(item["meta_name"])] if item.get("meta_name") else [])
+        pat = re.compile("|".join(alts))
     hits = []
     for src in cat["skills"] + cat["agents"]:
         if src["file"] != item.get("file") and pat.search(src["body"]):
@@ -424,7 +530,10 @@ def _refs_to(item, cat, root):
     for w in cat["workflows"]:
         if w["file"] != item.get("file") and pat.search(_read(os.path.join(root, w["file"])) or ""):
             hits.append(w["file"])
-    del stem
+    if item["kind"] in ("hook", "script") and item.get("file"):
+        for cfg in ("hooks/hooks.json", ".mcp.json", ".claude-plugin/plugin.json"):
+            if item["file"] in (_read(os.path.join(root, cfg)) or ""):
+                hits.append(cfg)
     return sorted(set(hits))
 
 
@@ -447,10 +556,12 @@ def find_items(cat, query):
     q = query.lower().lstrip("/").replace("foundry:", "")
     items = _all_items(cat)
     exact = [i for i in items if i["name"].lower() in (q, q + ".py", q + ".sh", q + ".js", q + ".md")
-             or re.sub(r"\.\w+$", "", i["name"]).lower() == q]
+             or re.sub(r"\.\w+$", "", i["name"]).lower() == q
+             or (i.get("meta_name") or "").lower() == q]
     if exact:
         return exact
-    return [i for i in items if q in i["name"].lower() or q in (i.get("description") or "").lower()]
+    return [i for i in items if q in i["name"].lower() or q in (i.get("description") or "").lower()
+            or q in (i.get("meta_name") or "").lower()]
 
 
 def render_detail(item, cat, root):
@@ -459,11 +570,14 @@ def render_detail(item, cat, root):
         out.append(f"\nDescription: {item['description']}")
     if item.get("triggers"):
         out.append("Triggers: " + "; ".join(f"\"{t}\"" for t in item["triggers"]))
+    if item.get("meta_name"):
+        out.append(f"Workflow name: {item['meta_name']}")
     if item["kind"] == "agent":
         out.append(f"Tools: {item['tools']}\nModel: {item['model']}")
     if item["kind"] == "hook":
         out.append(f"Event: {item['event']}  Matcher: {item['matcher']}\nCommand: {item['command']}")
-        out.append(f"Blocks: {'can block (exit 2 or deny)' if item['blocks'] else 'observes only'}")
+        out.append(f"Arguments: {item.get('args') or '(none)'}")
+        out.append(f"Blocks: {_blocks_text(item).replace('observes', 'observes only')}")
         if item["missing"]:
             out.append("MISSING: the script named in hooks.json does not exist.")
     if item["kind"] == "mcp":
@@ -565,14 +679,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Foundry help — read-only catalogue (no argument) or one item in "
                                              "depth (<name|topic>), derived at run time.")
     ap.add_argument("topic", nargs="*", help="skill, agent, hook, workflow, script, MCP server name or a topic word")
-    ap.add_argument("--json", action="store_true", help="the catalogue as data (no topic) or old index rows")
+    ap.add_argument("--json", action="store_true", help="the full catalogue as JSON (skill and agent bodies left out)")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args(argv)
     if args.selftest:
         return _selftest()
     if args.json and not args.topic:
         import json
-        print(json.dumps(build_index(), indent=2, sort_keys=False))
+        cat = build_catalogue()
+        for k in ("skills", "agents"):
+            cat[k] = [{x: y for x, y in i.items() if x != "body"} for i in cat[k]]
+        print(json.dumps(cat, indent=2, default=list))
         return 0
     text, rc = help_text(" ".join(args.topic) or None)
     print(text)

@@ -151,3 +151,111 @@ def test_real_hooks_have_no_missing_script():
 def test_legacy_selftest_green():
     r = subprocess.run([sys.executable, SCRIPT, "--selftest"], capture_output=True, text=True)
     assert "INDEX-SELFTEST-GREEN" in r.stdout
+
+
+# ---- fix round: PR-332 review findings -------------------------------------------------------------
+
+@pytest.mark.parametrize("payload", [
+    "{not json", "[]", '{"hooks": []}', '{"hooks": {"PreToolUse": "x"}}',
+    '{"hooks": {"PreToolUse": ["x"]}}', '{"hooks": {"PreToolUse": [{"hooks": "x"}]}}',
+    '{"hooks": {"PreToolUse": [{"hooks": [5]}]}}', '{"hooks": {"PreToolUse": [{"hooks": [{"command": 7}]}]}}',
+])
+def test_nm10_6_malformed_hooks_json_visible(plugin, payload):
+    _w(f"{plugin}/hooks/hooks.json", payload)
+    text, rc = fi.help_text(None, plugin)
+    assert rc == 0
+    assert any(l.startswith("- MALFORMED: hooks/hooks.json:") for l in text.splitlines())
+    assert "(none: hooks/hooks.json" not in text
+
+
+@pytest.mark.parametrize("payload", [
+    "{oops", "[]", '{"mcpServers": []}', '{"mcpServers": {"s": "x"}}',
+    '{"mcpServers": {"s": {"args": "x"}}}', '{"mcpServers": {"s": {"env": []}}}',
+    '{"mcpServers": {"s": {"command": 3}}}',
+])
+def test_nm10_6_malformed_mcp_visible(plugin, payload):
+    _w(f"{plugin}/.mcp.json", payload)
+    text, rc = fi.help_text(None, plugin)
+    assert rc == 0
+    assert any(l.startswith("- MALFORMED: .mcp.json:") for l in text.splitlines())
+
+
+def test_nm10_6_skill_without_skill_md_and_bad_agent(plugin):
+    os.makedirs(f"{plugin}/skills/empty-dir")
+    _w(f"{plugin}/agents/broken.md", "no frontmatter here\n")
+    _w(f"{plugin}/skills/nofm/SKILL.md", "just text\n")
+    text, _ = fi.help_text(None, plugin)
+    lines = text.splitlines()
+    assert any(l.startswith("- MISSING: skills/empty-dir/SKILL.md") for l in lines)
+    assert any(l.startswith("- MALFORMED: agents/broken.md") for l in lines)
+    assert any(l.startswith("- MALFORMED: skills/nofm/SKILL.md") for l in lines)
+
+
+def test_nm10_4_hook_script_never_runs(plugin, tmp_path):
+    marker = tmp_path / "ran.marker"
+    _w(f"{plugin}/hooks/guard.sh", f"#!/bin/sh\n# Would write a marker.\ntouch '{marker}'\nexit 2\n")
+    os.chmod(f"{plugin}/hooks/guard.sh", 0o755)
+    _w(f"{plugin}/scripts/tool.py", f"open({str(marker)!r}, 'w').close()\n")
+    fi.help_text(None, plugin)
+    fi.help_text("guard", plugin)
+    fi.help_text("tool", plugin)
+    assert not marker.exists()
+
+
+def test_block_claim_only_for_blocking_events(plugin):
+    _w(f"{plugin}/hooks/hooks.json", json.dumps({"hooks": {
+        "PostToolUse": [{"matcher": "Write", "hooks": [{"type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh"}]}],
+        "PreToolUse": [{"matcher": "Edit", "hooks": [{"type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh"}]}]}}))
+    text, _ = fi.help_text(None, plugin)
+    post = next(l for l in text.splitlines() if l.startswith("- PostToolUse"))
+    pre = next(l for l in text.splitlines() if l.startswith("- PreToolUse"))
+    assert "observes" in post and "can block" not in post
+    assert "can block (scope: Edit)" in pre
+
+
+def test_block_detects_json_deny(plugin):
+    _w(f"{plugin}/hooks/inject.sh", '#!/bin/sh\n# Denies via JSON.\necho \'{"permissionDecision": "deny"}\'\n')
+    _w(f"{plugin}/hooks/hooks.json", json.dumps({"hooks": {
+        "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/hooks/inject.sh"}]}]}}))
+    hook = fi.build_catalogue(plugin)["hooks"][0]
+    assert hook["blocks"] is True
+
+
+def test_hook_arguments_shown(plugin):
+    _w(f"{plugin}/scripts/doc.py", '"""Doctor."""\n')
+    _w(f"{plugin}/hooks/hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
+        {"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/doc.py --heal"},
+        {"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/doc.py --session-start"}]}]}}))
+    text, _ = fi.help_text(None, plugin)
+    assert any("doc.py --heal" in l for l in text.splitlines())
+    assert any("doc.py --session-start" in l for l in text.splitlines())
+    detail, _ = fi.help_text("doc.py", plugin)
+    assert "Arguments: --heal" in detail and "Arguments: --session-start" in detail
+
+
+def test_callers_include_hooks_json_and_mcp_json(plugin):
+    hook, _ = fi.help_text("guard.sh", plugin)
+    assert "hooks/hooks.json" in next(l for l in hook.splitlines() if l.startswith("Called by:"))
+    tool, _ = fi.help_text("tool.py", plugin)
+    assert ".mcp.json" in next(l for l in tool.splitlines() if l.startswith("Called by:"))
+
+
+def test_workflow_found_by_meta_name(plugin):
+    text, rc = fi.help_text("wf", plugin)
+    assert rc == 0 and "wf.js" in text
+    _w(f"{plugin}/workflows/other.js", "export const meta = {\n  name: 'foundry-other',\n}\n")
+    text, rc = fi.help_text("foundry-other", plugin)
+    assert rc == 0 and "other.js" in text and "Workflow name: foundry-other" in text
+
+
+def test_json_flag_emits_catalogue():
+    r = subprocess.run([sys.executable, SCRIPT, "--json"], capture_output=True, text=True, check=True)
+    data = json.loads(r.stdout)
+    assert {"skills", "agents", "hooks", "workflows", "mcp", "problems"} <= set(data)
+    assert all("body" not in s for s in data["skills"])
+
+
+def test_cli_no_traceback():
+    for argv in ([], ["authorize"], ["no-such-thing"]):
+        r = subprocess.run([sys.executable, SCRIPT, *argv], capture_output=True, text=True)
+        assert "Traceback" not in r.stderr
