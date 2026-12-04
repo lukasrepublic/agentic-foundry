@@ -582,3 +582,18 @@ def test_render_prompt_state_yaml_present_but_empty_reads_as_empty_not_absent(co
     assert "state.yaml is empty." in text
     assert "No state.yaml recorded for this programme yet." not in text
     print("PSM-RENDER-PROMPT-EMPTY-STATE-OK")
+
+
+# ─────────────────────────────────────────────── Agile state labels in deck output (AC-NM6-1) ==== #
+
+def test_status_header_prints_agile_state_label(corpus, capsys):
+    """The status header shows the display label with the stored value in brackets."""
+    watch.main(["--root", corpus, "status", "prog-dwe"])
+    out = capsys.readouterr().out
+    assert "COMMAND DECK — prog-dwe  In progress [active]" in out
+
+
+def test_prompt_prints_agile_state_label(corpus):
+    """The rendered prompt names the release state with its display label."""
+    text = watch.render_prompt("prog-dwe", project_dir=corpus)
+    assert "release state In progress [active]." in text

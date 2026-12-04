@@ -619,7 +619,7 @@ def main(argv=None):
             # AC-CDW-1: no unambiguous programme => report what IS in flight, derive no ready-set.
             print("no programme given; in-flight programmes:")
             for r in list_inflight(args.root):
-                print(f"  {r['id']}  [{r['state']}]  {r['description'][:80]}")
+                print(f"  {r['id']}  {fr.display_state(r['state'])}  {r['description'][:80]}")
             return 2
         if args.cmd == "write-state":
             return _cmd_write_state(args)

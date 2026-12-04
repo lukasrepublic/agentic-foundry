@@ -956,3 +956,19 @@ def test_transition_rewrites_only_the_state_line(tmp_path):
     release.transition(rel, "planned", project_dir=str(tmp_path))
     after = open(os.path.join(rel_dir, "release.yaml"), encoding="utf-8").read()
     assert after == text.replace("state: backlog  # note", "state: planned  # note")
+
+
+def test_display_state_maps_agile_labels_with_stored_value():
+    """AC-NM6-1/3: one mapping function; other values print unchanged; STATES untouched (AC-NM6-2)."""
+    assert release.display_state("backlog") == "Backlog [backlog]"
+    assert release.display_state("planned") == "Ready [planned]"
+    assert release.display_state("active") == "In progress [active]"
+    assert release.display_state("completed") == "Done [completed]"
+    assert release.display_state("released") == "released"
+    assert release.STATES == ["backlog", "planned", "active", "completed"]
+
+
+def test_print_status_uses_display_state(capsys):
+    rel = release.Release("r-x", "d", "planned", [], [])
+    release._print_status(rel, None)
+    assert "state=Ready [planned]" in capsys.readouterr().out
