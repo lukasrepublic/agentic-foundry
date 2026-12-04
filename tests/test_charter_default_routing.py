@@ -27,7 +27,6 @@ import re
 from conftest import REPO_ROOT
 
 INTAKE_SKILL = os.path.join(REPO_ROOT, "skills", "intake", "SKILL.md")
-AUTHORIZE_RELEASE_SKILL = os.path.join(REPO_ROOT, "skills", "authorize-release", "SKILL.md")
 MODE_SKILL = os.path.join(REPO_ROOT, "skills", "mode", "SKILL.md")
 
 # The exact security-set trigger surfaces named by AC-CDR-1 / the charter.

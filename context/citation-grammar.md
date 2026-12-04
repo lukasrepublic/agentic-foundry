@@ -1,7 +1,7 @@
 # Citation grammar
 
 Generic, keyword-prefixed references — resolved + graphed by the factory
-(`/foundry:report-citation-graph` + the `foundry-graph` MCP). Plain-text files are the
+(`/foundry:citation-graph` + the `foundry-graph` MCP). Plain-text files are the
 source of truth; the graph is a derived cache.
 
 | Form | Means |

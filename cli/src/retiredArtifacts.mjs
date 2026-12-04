@@ -38,7 +38,38 @@ export function loadRetiredCatalogue(pkgDir) {
       throw new Error(`retired-artifacts.json: only one '*' in the last segment is allowed (${e.path})`);
     }
   }
+  const rv = doc.retired_verbs;
+  if (rv !== undefined) {
+    if (!rv || !Array.isArray(rv.names) || !rv.names.every((v) => v && typeof v.name === 'string'
+      && /^[a-z0-9][a-z0-9-]*$/.test(v.name) && typeof v.removed_in === 'string' && typeof v.use === 'string')) {
+      throw new Error('retired-artifacts.json: retired_verbs malformed');
+    }
+  }
   return doc;
+}
+
+/** context-diet-r1 D4: the removed plugin verbs a workspace file still names. Report-only — nothing is
+ * ever removed or rewritten. Returns `{ rows: [{ name, removed_in, use, refs }], incomplete }`;
+ * `incomplete` (the reference scan could not finish) means "unknown", never "none". */
+export function planRetiredVerbs({ physicalRoot, catalogue }) {
+  const names = (catalogue.retired_verbs && catalogue.retired_verbs.names) || [];
+  if (names.length === 0) return { rows: [], incomplete: null };
+  const refs = scanReferenceTexts(physicalRoot, catalogue.reference_scan);
+  if (refs.incomplete) return { rows: [], incomplete: refs.incomplete };
+  const rows = [];
+  for (const v of names) {
+    const re = new RegExp(`/foundry:${v.name}(?![A-Za-z0-9_-])`);
+    const by = refs.texts.filter(([, text]) => re.test(text)).map(([rel]) => rel);
+    if (by.length > 0) rows.push({ name: v.name, removed_in: v.removed_in, use: v.use, refs: by });
+  }
+  return { rows, incomplete: null };
+}
+
+/** One `[retired verb]` row per removed verb a workspace file still names; one `[unknown]` row when
+ * the scan could not finish. Empty when nothing names a removed verb. */
+export function renderRetiredVerbRows(plan) {
+  if (plan.incomplete) return [`  [unknown] retired verbs — the reference scan could not finish (${plan.incomplete})`];
+  return plan.rows.map((r) => `  [retired verb] /foundry:${r.name} — removed in v${r.removed_in}; use ${r.use} — named by ${r.refs.slice(0, 3).join(', ')}${r.refs.length > 3 ? ' …' : ''}`);
 }
 
 /** Expand an entry to concrete relative paths present on disk: the path itself, or, for a

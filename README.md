@@ -245,7 +245,7 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That is the whole discipline. The other ~75 skills are an **optional catalog** — release-wave
+That is the whole discipline. The other ~61 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`id-*`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
 citation-graph MCP, fleet/status tooling. Use six verbs, ignore the rest, and add lanes when you
 need them. Want zero ceremony for a small change? `/foundry:mode-interactive` is the

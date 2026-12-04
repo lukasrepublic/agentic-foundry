@@ -483,7 +483,7 @@ def selftest():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="foundry-distill — executable learn-distill consumer")
+    ap = argparse.ArgumentParser(description="foundry-distill — executable consumer behind /foundry:retro")
     ap.add_argument("--root")
     ap.add_argument("--date")
     ap.add_argument("--dry-run", action="store_true")

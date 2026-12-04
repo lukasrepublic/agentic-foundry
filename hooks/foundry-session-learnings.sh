@@ -7,7 +7,7 @@
 # Shape (A-only; the post-hoc fallback fork C was dropped after the §8 audit): an ENFORCED, once-per-
 # session, re-entrancy-guarded `Stop` hook injects a single reflection turn; the model distills the
 # session and emits records via the `capture` CLI; both go through the SHARED writer (content-addressed,
-# idempotent, fail-open) + loss-log + mechanical secret-scrub. Records UNVALIDATED (/foundry:learn-distill
+# idempotent, fail-open) + loss-log + mechanical secret-scrub. Records UNVALIDATED (/foundry:retro
 # is the schema authority). Channel `session`, task-id `session`.
 #
 # Subcommands:
@@ -50,7 +50,7 @@ _reflection_prompt() {  # sid
   [ -n "$root" ] || root="$(_foundry_root)"
   cat <<EOF
 Reflect once on this session and capture durable LEARNINGS for the Foundry self-improvement
-corpus (consumed by /foundry:learn-distill). Judge what is genuinely worth keeping —
+corpus (consumed by /foundry:retro). Judge what is genuinely worth keeping —
 reusable lessons, gotchas, decisions and their rationale; emitting ZERO records is fine for a low-value
 session. Do NOT include secrets, credentials, tokens, or raw PII.
 
@@ -69,12 +69,12 @@ EOF
 # "error" (upstream anthropics/claude-code #12667 / #34600 / #62139 — not ours to fix). So the reason is a
 # SHORT (<=2 line) line whose first words contradict that caption, and the model-facing runbook goes to
 # hookSpecificOutput.additionalContext instead (AC-RUX-1). It MUST stay a self-sufficient pointer to
-# /foundry:learn-capture so a harness that drops additionalContext degrades to a MISSED capture, never an
+# /foundry:retro-capture so a harness that drops additionalContext degrades to a MISSED capture, never an
 # uninstructed session (R4). No shell command, no filesystem path, no session id in here.
 _short_reason() {
   cat <<'EOF'
 Foundry: routine learnings capture, once per session — this is not an error (the harness captions every Stop hook that way).
-Reflect briefly, then capture via /foundry:learn-capture. Opt-in (FOUNDRY_SESSION_LEARNINGS=on); unset it or set FOUNDRY_SESSION_LEARNINGS=off to stop.
+Reflect briefly, then capture via /foundry:retro-capture. Opt-in (FOUNDRY_SESSION_LEARNINGS=on); unset it or set FOUNDRY_SESSION_LEARNINGS=off to stop.
 EOF
 }
 
@@ -265,7 +265,7 @@ print(json.dumps({"decision":"block",
                   "reason":os.environ.get("_FOUNDRY_REASON","").strip(),
                   "hookSpecificOutput":{"hookEventName":"Stop",
                                         "additionalContext":os.environ.get("_FOUNDRY_CONTEXT","")}}))' 2>/dev/null \
-    || printf '{"decision":"block","reason":"Foundry: routine learnings capture, once per session (not an error). Capture via /foundry:learn-capture; opt-in, disable with FOUNDRY_SESSION_LEARNINGS=off."}'
+    || printf '{"decision":"block","reason":"Foundry: routine learnings capture, once per session (not an error). Capture via /foundry:retro-capture; opt-in, disable with FOUNDRY_SESSION_LEARNINGS=off."}'
   exit 0
 }
 
@@ -550,11 +550,11 @@ sys.exit(0 if ok else 1)' "$hj3" 2>/dev/null || rc3=1
   [ "$rj_a" -eq "$((rj_b+2))" ] || rl2=1                                 # +2 reject rows (unparseable + non-object)
   _emit "AC-LBC-2 producer-reject-only-content-free" "$rl2" "non-object/unparseable rejected (reason in outcome, records:0); dict forwarded; rejected-line secret NOT logged; all-rejected != ok:0"
 
-  # ---- AC-LBC-3: CLI-only bypass-close sentinel present in BOTH the reflection prompt + learn-capture SKILL.
+  # ---- AC-LBC-3: CLI-only bypass-close sentinel present in BOTH the reflection prompt + retro-capture SKILL.
   local rl3=0 sentinel='never write a file directly under .foundry/session-learnings/'
   _reflection_prompt "S1" | grep -qF "$sentinel" || rl3=1
-  grep -qF "$sentinel" "$_LIB_DIR/../skills/learn-capture/SKILL.md" 2>/dev/null || rl3=1
-  _emit "AC-LBC-3 cli-only-write-path-bypass-closed" "$rl3" "verbatim sentinel in reflection prompt + learn-capture SKILL.md"
+  grep -qF "$sentinel" "$_LIB_DIR/../skills/retro-capture/SKILL.md" 2>/dev/null || rl3=1
+  _emit "AC-LBC-3 cli-only-write-path-bypass-closed" "$rl3" "verbatim sentinel in reflection prompt + retro-capture SKILL.md"
 
   # ---- AC-LBC-5: real read-back oracle + anti-tautology (the drift scan is not vacuous; a bypass IS caught).
   local rl5=0
@@ -649,14 +649,14 @@ print(d if isinstance(d,str) else "")' "$2" 2>/dev/null
   [ "$(printf '%s\n' "$reason1" | grep -c .)" -le 2 ] || ru1=1          # <=2 lines
   printf '%s' "$reason1" | grep -qF 'not an error' || ru1=1             # contradicts the harness caption
   printf '%s' "$reason1" | grep -qF 'FOUNDRY_SESSION_LEARNINGS=off' || ru1=1
-  printf '%s' "$reason1" | grep -qF '/foundry:learn-capture' || ru1=1   # self-sufficient pointer (R4)
+  printf '%s' "$reason1" | grep -qF '/foundry:retro-capture' || ru1=1   # self-sufficient pointer (R4)
   printf '%s' "$reason1" | grep -qE '\.sh|/tmp|\.foundry/|\|' && ru1=1  # no shell cmd / filesystem path
   printf '%s' "$reason1" | grep -qF 'RUX1' && ru1=1                     # no session id
   [ "$(_rux_get "$out1" hookSpecificOutput.hookEventName)" = "Stop" ] || ru1=1
   printf '%s' "$context1" | grep -qF 'foundry-learn-capture' || ru1=1       # runbook present in MODEL channel
   printf '%s' "$context1" | grep -qF "$sentinel1" || ru1=1                  # LBC-3 sentinel travels with it
   printf '%s' "$context1" | grep -qF 'RUX1' || ru1=1                        # session id threaded (model side)
-  _emit "AC-RUX-1 short-reason-runbook-relocated-to-additionalcontext" "$ru1" "reason <=2 lines, no cmd/path/sid, says 'not an error' + names knob + /foundry:learn-capture; additionalContext carries runbook + LBC-3 sentinel + sid"
+  _emit "AC-RUX-1 short-reason-runbook-relocated-to-additionalcontext" "$ru1" "reason <=2 lines, no cmd/path/sid, says 'not an error' + names knob + /foundry:retro-capture; additionalContext carries runbook + LBC-3 sentinel + sid"
 
   # ---- AC-RUX-2: suppress ONLY on positive proof; each limb independent; fail TOWARD inject.
   local ru2=0 f

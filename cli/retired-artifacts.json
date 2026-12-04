@@ -11,6 +11,26 @@
     "max_bytes": 4194304,
     "max_total_bytes": 67108864
   },
+  "retired_verbs": {
+    "_comment": "context-diet-r1 D4: plugin skills removed from the shipped plugin. Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set) that still names `/foundry:<name>`, so the operator can repoint it. `.claude/skills` and operator files are never touched.",
+    "names": [
+    { "name": "index", "removed_in": "1.21.0", "use": "/foundry:help" },
+    { "name": "report-citation-graph", "removed_in": "1.21.0", "use": "/foundry:citation-graph" },
+    { "name": "learn-capture", "removed_in": "1.21.0", "use": "/foundry:retro-capture" },
+    { "name": "learn-distill", "removed_in": "1.21.0", "use": "/foundry:retro" },
+    { "name": "sd-debug", "removed_in": "1.21.0", "use": "/foundry:dev-debug" },
+    { "name": "sd-discover", "removed_in": "1.21.0", "use": "/foundry:dev-discover" },
+    { "name": "sd-document", "removed_in": "1.21.0", "use": "/foundry:dev-document" },
+    { "name": "sd-plan-tests", "removed_in": "1.21.0", "use": "/foundry:dev-plan-tests" },
+    { "name": "sd-review", "removed_in": "1.21.0", "use": "/foundry:dev-review" },
+    { "name": "sd-test", "removed_in": "1.21.0", "use": "/foundry:dev-test" },
+    { "name": "sd-verify", "removed_in": "1.21.0", "use": "/foundry:dev-verify" },
+    { "name": "authorize", "removed_in": "1.21.0", "use": "/foundry:spec-review" },
+    { "name": "authorize-release", "removed_in": "1.21.0", "use": "/foundry:spec-review" },
+    { "name": "amend", "removed_in": "1.21.0", "use": "a new spec" },
+    { "name": "drift-sweep", "removed_in": "1.21.0", "use": "nothing (code and tests are the source of truth after release)" }
+    ]
+  },
   "entries": [
     { "path": ".foundry/wiring-hash.pin", "kind": "file", "retired_in": "0.24.0", "reason": "the wiring-hash auto-heal and its pin were removed with the live-seam merge gate" },
     { "path": ".foundry/active-workflow.json", "kind": "file", "retired_in": "0.5.0", "reason": "the macro-workflow engine's active-workflow pointer; the engine was retired" },

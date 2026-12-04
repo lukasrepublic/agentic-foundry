@@ -7,8 +7,7 @@ description: 'Show all foundry machinery (/foundry:help [name|topic]): skills, a
 
 > **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Show all foundry machinery in depth (/foundry:help) — every skill, playbook, agent, hook, workflow, script and MCP server, grouped by SDLC step, with triggers, tools, models, injected context and the settings foundry relies on. Pass a name or topic for one item in depth. Derived at run time, so it never drifts. Trigger when the operator asks "what can I run", "help", "list the foundry machinery / skills / commands", "what does <skill> do", "what hooks are installed", "/foundry:help".
 
-A **read-only** view of everything foundry ships. It runs nothing and writes nothing. It replaces
-`/foundry:index`.
+A **read-only** view of everything foundry ships. It runs nothing and writes nothing.
 
 The output is **derived at run time** from skill and agent frontmatter, `hooks/hooks.json`,
 `.claude-plugin/plugin.json`, the MCP config, `workflows/` and `scripts/`. There is no stored catalogue,

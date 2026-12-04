@@ -113,27 +113,24 @@ def render(rows):
 # /foundry:help — the deep catalogue. Pure read: it opens files as text and never runs any item.
 # --------------------------------------------------------------------------------------------------
 
-# Small mapping table: skill name -> SDLC step. Keys carry BOTH the old and the new names of items that the
-# nomenclature release renames, so the grouping holds on either side of the rename. Anything not listed
-# falls into "other". This is a grouping hint only; the catalogue itself is derived at run time.
-SDLC_STEPS = ["specify", "authorize", "build", "verify", "release", "operate", "learn", "setup", "other"]
+# Small mapping table: skill name -> SDLC step. Anything not listed falls into "other". This is a grouping hint only; the catalogue itself is derived at run time.
+SDLC_STEPS = ["specify", "build", "verify", "release", "operate", "learn", "setup", "other"]
 _SDLC_MAP = {
     "intake": "specify", "extract-spec": "specify", "spec-review": "specify", "audit": "specify",
-    "amend": "specify", "research-first": "specify", "research-capture": "specify", "context": "specify",
-    "authorize": "authorize", "authorize-release": "authorize",
+    "research-first": "specify", "research-capture": "specify", "context": "specify",
     "dispatch": "build", "command-deck": "build", "work-isolation": "build", "infra-sandboxed-apply": "build",
     "merge-when-green": "build", "revert": "build", "repos": "build", "fleet": "build",
-    "sd-debug": "build", "sd-document": "build", "sd-plan-tests": "build", "sd-test": "build",
-    "sd-review": "verify", "sd-verify": "verify", "sd-discover": "specify",
+    "dev-debug": "build", "dev-document": "build", "dev-plan-tests": "build", "dev-test": "build",
+    "dev-review": "verify", "dev-verify": "verify", "dev-discover": "specify",
     "verify": "verify", "certify-local": "verify", "certify-staging": "verify", "coherence-check": "verify",
-    "grounding-conformance": "verify", "drift-sweep": "verify",
+    "grounding-conformance": "verify",
     "release": "release", "cut-release": "release", "upgrade": "release", "post-upgrade": "release",
     "relock": "release", "upstream-submit": "release", "data-tier-cutover": "release",
     "deploy-status": "operate", "decommission-gate": "operate", "env-hygiene": "operate",
-    "dashboards-as-code": "operate", "report-citation-graph": "operate",
-    "learn-capture": "learn", "learn-distill": "learn",
+    "dashboards-as-code": "operate", "citation-graph": "operate",
+    "retro-capture": "learn", "retro": "learn",
     "init": "setup", "doctor": "setup", "mode": "setup", "mode-autonomous": "setup", "mode-interactive": "setup",
-    "skill-authoring": "setup", "index": "setup", "help": "setup",
+    "skill-authoring": "setup", "help": "setup",
 }
 # Infrastructure delivery skills share one prefix; they are the "build" step of infra work.
 _SDLC_PREFIX = {"id-": "build", "infra-": "build"}

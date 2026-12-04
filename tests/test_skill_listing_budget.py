@@ -36,7 +36,9 @@ MAX_DESCRIPTION_CHARS = 1024
 # = 11,675 chars (54 non-stub model-invocable skills = 10,771 + the 15 retired/rename stubs = 904).
 # Baseline before the trim was 55,584 chars. Ceiling = 11,675 + 10%, rounded down = 12,842.
 # Raise it only by a deliberate, reviewed edit.
-LISTING_CEILING_CHARS = 12842
+# Re-pinned 2026-12-04 after the D4 stub removal (review:#346 R4): 54 model-invocable skills =
+# 10,835 chars; ceiling = 10,835 + 10%, rounded down = 11,918.
+LISTING_CEILING_CHARS = 11918
 
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
