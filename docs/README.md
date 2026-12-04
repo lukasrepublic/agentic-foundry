@@ -34,7 +34,7 @@ Four kinds of page, four kinds of question. Start where your question lives:
 - [Finish a plugin upgrade](how-to/post-upgrade.md) — `npx update-agentic-workspace@latest` (the script half), then `/foundry:post-upgrade` (the judgement half)
 - [Turn a standing grant into policy](how-to/standing-grants.md) — `.foundry/permissions.yaml` (seeded by the updater), compile, the capability preflight
 - [Enable agent teams](how-to/agent-teams.md)
-- [Wake the command deck with a Routine](how-to/routine-wake.md)
+- [Wake the command deck with a scheduled task](how-to/routine-wake.md)
 - [Run the plugin's native evals](how-to/plugin-evals.md)
 - [Message across the command deck and containers](how-to/deck-and-containers.md)
 
@@ -52,7 +52,10 @@ Four kinds of page, four kinds of question. Start where your question lives:
 
 - **[Design & trust model](DESIGN.md)** — what the machine enforces, what stays human, and
   what Foundry deliberately does not guarantee.
-- **[Architecture](architecture.md)** — the workspace ⟷ factory split and the wiring contract.
+- **[Architecture](architecture.md)** — the workspace ⟷ factory split, the component → pattern
+  → mechanism map, and the wiring contract.
+- **[Context engineering](context-engineering.md)** — how Foundry curates what the model sees
+  at each step: each principle, its source, the file that implements it, and the known weaknesses.
 - **[The merge floor](merge-floor.md)** — the honest tier model and exact hook semantics.
 - **[How it compares](comparison.md)** — including when NOT to use Foundry.
 - [Identity isolation](identity-isolation.md) · [GitHub Projects projection](github-projects-projection.md)

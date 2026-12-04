@@ -1,74 +1,63 @@
 # Agentic Foundry
 
-**Governed, spec-driven delivery for agent-built software — as a Claude Code plugin.**
+**A harness extension for spec-first agentic software delivery — as a Claude Code plugin.**
 
-Spec tools stop at "generate documents." Review bots are advisory. Agent platforms sandbox
-execution but not *delivery*. Foundry runs the seam none of them run: **spec → Definition of Ready →
-governed build → an honestly-tiered merge floor → certification against the
-real running app → human sign-off.**
+Claude Code is an *agent harness*: the loop, tools, context, state, permissions, guardrails and
+verification around the model. Foundry extends that harness with a governed delivery path: a
+reviewed spec, a Definition of Ready, isolated builds, required checks, acceptance tests against
+the running app, and your sign-off.
 
 > Philosophy in one line: **gates make problems visible, not impossible** — and every gate has
 > to earn its keep. A gate ships only if it names the observed failure it prevents; the
 > operator's own judgment is what the automation serves, never what it replaces.
 
 **Status: v1.18.5.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
-you can install was itself specced, Ready-gated, floor-gated, and certified through it.
+you can install was itself specced, Ready-gated, floor-gated, and acceptance-tested through it.
 
-## The loop, in one picture
+## The model
+
+1. **Write a spec.** `/foundry:intake` turns a fuzzy ask into an atomic spec with stable
+   acceptance-criteria IDs (AC-IDs) and an acceptance contract with observable checkpoints.
+2. **Review the spec.** `/foundry:spec-review` runs fresh-context reviewers over it. You fix what
+   they find.
+3. **Commit the spec. Then it is Ready.** A reviewed spec and contract that pass the Definition of
+   Ready and are committed are Ready. There is no signing step and no hash.
+4. **Build, merge and accept.** Agents build Ready [Stories](docs/TERMINOLOGY.md#71-agile-layer-terms)
+   (`atom` in identifiers) in isolated worktrees. Required checks + branch protection (the merge
+   floor) decide the merge. Acceptance tests run against the running app. You sign off last.
+5. **After release, the code is the truth.** The spec stays as the record of intent. Foundry does
+   not update it to match the code, and it does not reconcile specs to code.
+
+Foundry is **spec-first** in the terms of
+[Böckeler's three levels of spec-driven development](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html):
+the spec comes before the build. It is not spec-anchored and not spec-as-source.
+
+## The delivery loop
 
 ```
- YOU (operator)          THE AGENT                 YOUR PLATFORM (GitHub/CI)
- ──────────────          ─────────                 ─────────────────────────
-      │
-      │  "rate-limit the public API"
-      ▼
- ┌──────────┐    ┌──────────────────────┐
- │  intake  │───▶│ atomic spec + accept- │        specs/features/<product>/api/rate-limit/
- └──────────┘    │ ance contract drafted │                    ├─ feat-api-rate-limit.md
-      │          └──────────────────────┘                    └─ acceptance-contract.yaml
-      ▼
- ┌──────────────┐ ┌─────────────────────┐
- │ spec-review  │▶│ 3 fresh-context     │
- └──────────────┘ │ reviewer lenses     │
-      │           └─────────────────────┘
-      ▼
- ┌──────────────┐
- │    READY     │  ← reviewed, checkpoints cover the ACs,
- │  (no skip)   │    spec committed (Definition of Ready)
- └──────┬───────┘
-        │ Ready spec
-        ▼
-                  ┌─────────────────────┐
-                  │ dispatch: implement │       isolated git worktree,
-                  │ against the frozen  │──────▶ PR opened
-                  │ contract            │           │
-                  └─────────────────────┘           ▼
-                                          ┌──────────────────────┐
-                                          │   THE MERGE FLOOR    │
-                                          │ your branch protection│
-                                          │ + CI checks, tiered   │
-                                          │ honestly (A/B)        │
-                                          └──────────┬───────────┘
-      ┌──────────────────────────────────────────────┘ merged
-      ▼
- ┌───────────────┐ ┌────────────────────────┐
- │ certify-local │▶│ deploy ONCE, run every │      per-atom pass/fail from
- └───────────────┘ │ atom's real Playwright │      the runner's own output
-      │            │ journeys against it    │
-      ▼            └────────────────────────┘
- ┌───────────────┐
- │  SIGN-OFF     │  ← you test it yourself. Recorded as a practice
- │  (yours)      │    note — deliberately not a machine gate.
- └───────────────┘
+intake ─▶ spec-review ─▶ READY ─▶ build ─▶ review ─▶ done ─▶ merge ─▶ acceptance ─▶ sign-off
+ (spec)   (evaluators)   (gate)   (workers) (evaluators) (sensor) (floor)  (outcome evals) (you)
 ```
 
-Two hard gates — **Ready** (the Definition of Ready) and **the floor** (your platform's) — then an honest
-tail: **certify** produces machine evidence, and the final **sign-off** is yours. Everything
-between the gates is the agent's job.
+| Stage | Command | Agentic pattern | Control type |
+|---|---|---|---|
+| intake | `/foundry:intake` | Routing to a planner (`spec-author` subagent) | Guide (feedforward) |
+| spec-review | `/foundry:spec-review` | Evaluator-optimizer; LLM-as-judge in separate contexts | Inferential — advises |
+| Ready | commit the reviewed spec + contract | Approval gate (Definition of Ready) | Deterministic — `WorktreeCreate` and `TaskCreated` hooks refuse a Story that is not Ready |
+| build | `/foundry:dispatch`, `/foundry:mode-autonomous` | Orchestrator-workers; worktree isolation | Deterministic guardrails — `PreToolUse` hooks |
+| review | `pr-reviewer`, `security-reviewer` subagents | Evaluator (LLM-as-judge, separate context) | Inferential — advises |
+| done | `TaskCompleted` hook, `/foundry:verify` | Verification loop | Deterministic sensor — `done_when` evidence |
+| merge | `/foundry:merge-when-green` | Approval gate | Deterministic — required checks + branch protection |
+| acceptance | `/foundry:certify-local`, `/foundry:certify-staging` | Acceptance testing (outcome evals against the running app) | Deterministic sensor — the test runner's own output |
+| sign-off | `/foundry:release accept` | Human approval gate | Your judgement — a practice, not a machine gate |
+
+Two hard gates — **Ready** (the Definition of Ready) and **the merge floor** (your platform's) —
+then acceptance testing produces machine evidence, and the final **sign-off** is yours. The agent
+does the work between the gates.
 
 ## See it in action
 
-The core loop, as you'd actually type it:
+The core loop, as you would type it:
 
 ```text
 > /foundry:intake "rate-limit the public API"
@@ -77,10 +66,11 @@ The core loop, as you'd actually type it:
 
 > /foundry:spec-review specs/features/<product>/api/rate-limit/feat-api-rate-limit.md
   … deterministic pre-lints → 3 fresh-context reviewer questions (prior-art,
-    steel-man+adversarial, per-AC rubric) → one remediation round → review recorded
+    steel-man+adversarial, per-AC rubric) → at most two remediation rounds → review recorded
 
-> git commit specs/features/<product>/api/rate-limit/feat-api-rate-limit.md   # a reviewed, committed spec is Ready
-  … shows you the contract's checkpoints → you confirm → spec+contract hashes frozen
+> git commit specs/features/<product>/api/rate-limit/   # the committed, reviewed spec + contract is Ready
+  … the Definition of Ready passes: every AC has a checkpoint, done_when is well-formed,
+    spec and contract are committed
 
 > /foundry:dispatch feat-api-rate-limit
   … implementer persona builds it in an isolated worktree → opens a PR
@@ -88,14 +78,14 @@ The core loop, as you'd actually type it:
     refuses --admin bypasses and merges ahead of green checks — fail-closed)
 
 > /foundry:certify-local api-v2
-  … deploys the release ONCE locally, runs every atom's tagged Playwright journeys
-    against that one instance → per-atom pass/fail from the runner's own output
+  … deploys the release ONCE locally, runs every Story's tagged Playwright journeys
+    against that one instance → per-Story pass/fail from the runner's own output
 
 > /foundry:release accept api-v2 --operator you --verdict accepted
   … records YOUR sign-off — a practice note, never a machine gate
 ```
 
-And the artifact the whole loop pivots on — an acceptance contract you can read:
+The artifact the whole loop pivots on is an acceptance contract you can read:
 
 ```yaml
 spec_ref: specs/features/<product>/api/rate-limit/feat-api-rate-limit.md
@@ -108,14 +98,65 @@ checkpoints:
     expect: { op: equals, value: "HTTP 429 on request 101" }
 ```
 
+## Architecture
+
+Foundry maps each part of the harness to a standard agentic pattern:
+
+| Pattern | Foundry implementation |
+|---|---|
+| Agent harness (extension) | The `foundry` plugin: subagents, skills, hooks, workflow scripts, an MCP server, a statusline |
+| System of record | The workspace repo: specs, operator registry, repo manifest |
+| Orchestrator-workers (long-running) | `/foundry:command-deck`: a scheduled task wakes the session; each tick re-reads state from disk and dispatches workers |
+| Plan-and-execute | `/foundry:mode-autonomous` drives one release wave by wave |
+| Parallelization + worktree isolation | `workflows/release-wave.js`; `/foundry:dispatch` (one git worktree per worker) |
+| Evaluators (LLM-as-judge) | `spec-reviewer`, `pr-reviewer`, `security-reviewer` subagents |
+| Approval gate | The Definition of Ready, enforced by hooks |
+| Deterministic guardrails | `PreToolUse` hooks: git discipline, the write-jail, the cloud-CLI guard |
+
+The full component → pattern → mechanism map is in **[docs/architecture.md](docs/architecture.md)**.
+
+## Context engineering
+
+Foundry curates what the model sees at each step:
+
+- **Progressive disclosure.** A skill loads its description first and its body only when it runs.
+- **Just-in-time retrieval.** The `foundry-graph` MCP server answers "what cites X" on demand.
+- **Compaction with re-injection.** After `/compact`, a hook restores the pinned context.
+- **Structured notes.** Release wave state lives in a file on disk, not in the transcript.
+- **Sub-agent context isolation.** Reviewers run in fresh contexts and return summaries.
+
+Each principle, its source, the file that implements it, and the known weaknesses:
+**[docs/context-engineering.md](docs/context-engineering.md)**.
+
+## Guardrails and verification
+
+Foundry uses three kinds of control:
+
+- **Deterministic controls enforce.** Hooks, tests and CI checks block an action or a merge.
+- **Inferential controls advise.** LLM reviewers report findings. They never approve or merge.
+- **Risk-tiered approval decides.** Security paths need a security review. You sign off last.
+
+Foundry does not ship a bespoke merge gate. Required checks + branch protection (the merge floor)
+are your platform's own enforcement, honestly labeled:
+
+| Tier | What enforces it | Who gets it |
+|---|---|---|
+| **A — enforced** | Branch protection / rulesets: required status checks on `main` | Public repos on any plan; private repos on paid plans |
+| **B — advisory, labeled** | The same CI checks, always-reporting + the plugin's client-side git-discipline hook (refuses `--admin` bypass; admits plain merge only on live all-green checks; fail-closed on any error) | Private repos on plans without rulesets |
+
+No tier is silently overclaimed: the `spec-link-base`, `security-path-base` and `shell-parse-bash32` gate jobs label their
+tier in every summary. Why the
+tiers are honest rather than uniform — and what a client-side hook can and cannot promise —
+is the heart of the [trust model](docs/DESIGN.md). Full mechanics: **[docs/merge-floor.md](docs/merge-floor.md)**.
+
 ## Where you run it: one repo, or a control plane over many
 
-Foundry works **inside a single repository** — install it, `/foundry:init`, and the loop below is
+Foundry works **inside a single repository**. Install it, run `/foundry:init`, and the loop is
 live in that repo. That is the fastest way to try it, and the Quickstart takes that path.
 
-But it is **designed to be operated from a control plane**: a small *workspace* repo that holds
-your specifications and hosts your code repositories as gitignored siblings, with the factory
-dispatching work into each of them.
+Foundry is **designed to run from a control plane**: a small *workspace* repo that holds your
+specs and hosts your code repos as gitignored siblings. The factory dispatches work into each of
+them.
 
 ```
    SINGLE REPO                          CONTROL PLANE  (what it is built for)
@@ -130,21 +171,19 @@ dispatching work into each of them.
                                         └── infra/  ◀── its own git repo, gitignored
 ```
 
-Why it matters: real projects are an app, some services, and the infrastructure under them. The
-control plane keeps **one governed corpus of specs** across all of them, while each repo keeps its
-own history, CI, and merge floor. A contract names its venue with `target_repo: api`, and the
-factory dispatches a worker into that repo's working tree.
+The control plane keeps **one corpus of specs** across the app, its services and its
+infrastructure. Each repo keeps its own history, CI and merge floor. A contract names its repo
+with `target_repo: api`, and the factory dispatches a worker into that repo's working tree.
 
 > **If you use a control plane, start your Claude session at the control plane — never inside a
-> hosted repo.** Everything the factory needs (the plugin wiring, the operator registry, the repo
-> manifest, your specs) resolves from the session's project directory. Open a session inside
-> `api/` and none of that corpus is there. Whether the `/foundry:*` verbs themselves appear
-> depends on where the plugin was enabled — and the common case is the dangerous one, because
-> `claude plugin install` enables it **user-wide**: the verbs load, pointed at the wrong root,
-> so the factory *looks* available while the corpus, registry and manifest are all absent.
+> hosted repo.** The plugin wiring, the operator registry, the repo manifest and your specs all
+> resolve from the session's project directory. A session inside `api/` does not see that
+> corpus. `claude plugin install` enables the plugin **user-wide**, so the `/foundry:*` commands
+> still load there — pointed at the wrong root. The factory then *looks* available while the
+> corpus, registry and manifest are absent.
 
 Set it up: **[the control-plane guide](https://github.com/lukasrepublic/agentic-handbook/blob/main/docs/control-plane.md)**
-— the on-disk layout, step-by-step multi-repo setup, and shipping a [Story](docs/TERMINOLOGY.md#71-agile-layer-terms) (`atom`) across two repos. The
+— the on-disk layout, step-by-step multi-repo setup, and shipping a Story across two repos. The
 workspace itself starts from the **[agentic-handbook](https://github.com/lukasrepublic/agentic-handbook)**
 template.
 
@@ -166,7 +205,7 @@ claude plugin install foundry@agentic-foundry
 /foundry:init       # wire your repo (operator registry, hooks, project config)
 ```
 
-Already installed, and want to be current? One command, run from inside the workspace:
+Already installed, and want to be current? Run one command from inside the workspace:
 
 ```bash
 npx update-agentic-workspace
@@ -187,14 +226,14 @@ takes an empty repo to a governed, live-proven merge in seven checkpointed steps
 
 ## Start here
 
-Not sure which verb starts the thing you want to do? Find your task below. Every shipped verb,
-grouped by loop stage, is on **[docs/VERBS-QUICK-REF.md](docs/VERBS-QUICK-REF.md)**.
+Find your task below. Every shipped command, grouped by loop stage, is on
+**[docs/VERBS-QUICK-REF.md](docs/VERBS-QUICK-REF.md)**.
 
 | I want to... | Run this |
 |---|---|
 | Turn a fuzzy ask into a reviewable spec | `/foundry:intake` |
 | Get a fresh-context review of a draft spec | `/foundry:spec-review` |
-| Mark a spec Ready before any code gets touched | `/foundry:spec-review`, then commit the spec |
+| Make a spec Ready before any code gets touched | `/foundry:spec-review`, then commit the spec |
 | Have the Ready spec built in an isolated worktree | `/foundry:dispatch` |
 | Prove a release works against a real running instance | `/foundry:certify-local` |
 | Record my own sign-off on a release | `/foundry:release` |
@@ -206,42 +245,28 @@ grouped by loop stage, is on **[docs/VERBS-QUICK-REF.md](docs/VERBS-QUICK-REF.md
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That's the whole discipline. The other ~75 skills are an **optional catalog** — release-wave
+That is the whole discipline. The other ~75 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`id-*`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
-citation-graph MCP, fleet/status tooling. Use six verbs, ignore the rest, add lanes when you
+citation-graph MCP, fleet/status tooling. Use six verbs, ignore the rest, and add lanes when you
 need them. Want zero ceremony for a small change? `/foundry:mode-interactive` is the
 documented escape hatch — pure native Claude Code, no pipeline.
-
-## The merge floor, honestly
-
-Foundry does not ship a bespoke merge gate. The floor is your platform's own enforcement,
-honestly labeled:
-
-| Tier | What enforces it | Who gets it |
-|---|---|---|
-| **A — enforced** | Branch protection / rulesets: required status checks on `main` | Public repos on any plan; private repos on paid plans |
-| **B — advisory, labeled** | The same CI checks, always-reporting + the plugin's client-side git-discipline hook (refuses `--admin` bypass; admits plain merge only on live all-green checks; fail-closed on any error) | Private repos on plans without rulesets |
-
-No tier is silently overclaimed: the `spec-link-base`, `security-path-base` and `shell-parse-bash32` gate jobs label their
-tier in every summary. Why the
-tiers are honest rather than uniform — and what a client-side hook can and cannot promise —
-is the heart of the [trust model](docs/DESIGN.md). Full mechanics: **[docs/merge-floor.md](docs/merge-floor.md)**.
 
 ## How it compares
 
 | | Spec Kit / OpenSpec / BMAD | Review bots (CodeRabbit…) | Agent platforms (Devin, Cursor…) | **Foundry** |
 |---|---|---|---|---|
 | Spec artifacts | ✅ generate them | — | plans, ephemeral | ✅ + contracts with observable checkpoints |
+| Spec lifecycle | varies | — | — | ✅ spec-first; the spec is not updated after release; the code is the truth |
 | Definition of Ready before build | IDE/UX approvals at best | — | — | ✅ reviewed, committed, checkable spec; the factory lane has no skip<sup>†</sup> |
 | Merge enforcement | prompt packs | advisory comments | — | ✅ tiered floor, honestly labeled |
-| Certification vs the running app | — | — | — | ✅ deploy-once + real journey suite<sup>‡</sup> |
+| Acceptance testing vs the running app | — | — | — | ✅ deploy-once + real journey suite<sup>‡</sup> |
 | Human authority | varies | — | sandbox-level | ✅ operator sign-off is terminal, by design |
 
-<sup>‡</sup> **Reachability caveat, stated plainly.** The certification machinery ships and works,
+<sup>‡</sup> **Reachability caveat, stated plainly.** The acceptance-testing machinery ships and works,
 but a *fresh* adopter cannot currently reach it: `/foundry:certify-local` takes its boot recipe
 only from an active stack profile, and no shipped code path creates the
 `.foundry/stack-profile.lock` that a profile is resolved through. The `repos.<key>.boot_command`
-field the schema advertises for this is read by nothing. Two atoms are specified to close this
+field the schema advertises for this is read by nothing. Two Stories are specified to close this
 (`boot-recipe-precedence`, `stack-profile-lock-create`) and are not yet Ready; until
 they ship, read this row as "built and exercised in this repo", not "available on first install".
 
@@ -263,18 +288,18 @@ Honest full comparison: **[docs/comparison.md](docs/comparison.md)**.
 ## Built with itself (the numbers)
 
 More than 2000 pytest tests · doctor green in under a second · every third-party GitHub Action
-SHA-pinned · every release specced, reviewed, authorized, floor-gated, and certified through
-the tool itself · the changelog documents every security-review disposition per release.
+SHA-pinned · every release specced, reviewed, Ready-gated, floor-gated, and acceptance-tested
+through the tool itself · the changelog documents every security-review disposition per release.
 These claims are **CI-locked** — a doc-drift test fails the build when they stop being true.
 
 ## Docs
 
 **[The docs home](docs/README.md)** — tutorials · how-to guides · reference · explanation.
 Direct links: [Quickstart](docs/QUICKSTART.md) · [How-to guides](docs/how-to/) ·
-[Architecture](docs/architecture.md) · [Design & trust model](docs/DESIGN.md) ·
-[Merge floor](docs/merge-floor.md) · [Comparison](docs/comparison.md) ·
-[Glossary](docs/glossary.md) · [Troubleshooting](docs/troubleshooting.md) ·
-[Changelog](CHANGELOG.md)
+[Architecture](docs/architecture.md) · [Context engineering](docs/context-engineering.md) ·
+[Design & trust model](docs/DESIGN.md) · [Merge floor](docs/merge-floor.md) ·
+[Comparison](docs/comparison.md) · [Glossary](docs/glossary.md) ·
+[Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md)
 
 **Running it over several repositories** — the control-plane model, its on-disk layout, and the
 step-by-step multi-repo setup live with the workspace template:
@@ -283,7 +308,7 @@ step-by-step multi-repo setup live with the workspace template:
 ## Roadmap (near-term, honest)
 
 - Compliance-evidence reporting (provenance pins → EU-AI-Act / SOC2 artifacts).
-- Spec ⟷ code drift detection wired to frozen contracts.
+- Skill catalogue tiers: mark the core skills apart from the optional catalog in `/foundry:help`.
 - GitLab: a go/no-go decision, stated openly rather than promised.
 - More stack profiles (community-driven — see good first issues).
 
