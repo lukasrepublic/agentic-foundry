@@ -62,7 +62,11 @@ multi-atom fan-out).
 
 1. **Resolve** the atom spec + its committed `acceptance-contract.yaml`; confirm it is Ready (`foundry_authz.is_ready`: the Definition of Ready is met).
 2. **Invoke the native `Agent` tool** — no queue, no manifest:
-   - `subagent_type`: the engineer agent (`foundry:app-engineer` / `foundry:infra-engineer` / `foundry:framework-engineer` per the atom's surface).
+   - `subagent_type`: the engineer agent (`foundry:app-engineer` / `foundry-infra:infra-engineer` / `foundry:framework-engineer` per the atom's surface).
+   - **Infra engineer needs `foundry-infra`.** When the atom's surface selects the infra engineer and
+     `foundry-infra:infra-engineer` is not an available agent type in this session, STOP before you
+     start a worker. Tell the operator to run `claude plugin install foundry-infra@agentic-foundry`.
+     Do NOT start another engineer agent in its place.
    - `isolation: "worktree"` — native worktree (auto-cleaned if unchanged). The
      `foundry-cwd-enforce` write-jail composes on top.
    - `schema`: the structured result (below) — REPLACES reading `.agent/result.json`.

@@ -36,7 +36,7 @@ import pytest
 def load_module(relpath, modname=None):
     """Load a shipped scripts/ module by repo-relative path (mirrors the drop-in
     checks' own `_load()` helper). `relpath` is relative to the repo root, e.g.
-    "scripts/foundry_id_apply.py". Registers under sys.modules so the module's own
+    "plugins/foundry-infra/scripts/foundry_id_apply.py". Registers under sys.modules so the module's own
     forward-ref annotations resolve."""
     path = os.path.join(REPO_ROOT, relpath)
     name = modname or os.path.splitext(os.path.basename(relpath))[0].replace("-", "_")

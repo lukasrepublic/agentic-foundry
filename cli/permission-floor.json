@@ -44,7 +44,7 @@
       "rationale": "declarative content shape/leak checker the operator runs over docs/pack/skill content atoms"
     },
     {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-dashboard-fidelity.py:*)",
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-dashboard-fidelity.py:*)",
       "tier": "allow",
       "rationale": "N/N MATCH fidelity gate between golden dashboards and the code-generated renderer output"
     },
@@ -234,12 +234,12 @@
       "rationale": "ER class-C release-cut ceremony marker, taken at the coarser fail-safe tier; the script itself mutates no tree"
     },
     {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py gate-check:*)",
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
       "tier": "ask",
       "rationale": "ceremony: leading subcommand, gate-checks a decommission"
     },
     {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py record:*)",
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py record:*)",
       "tier": "ask",
       "rationale": "ceremony: leading subcommand, writes a decommission record"
     },
@@ -389,11 +389,11 @@
     },
     {
       "script": "foundry_id_alloc.py",
-      "rationale": "library: no argparse/__main__; id-allocation helpers imported by id-* skills"
+      "rationale": "library: no argparse/__main__; id-allocation helpers imported by the core env-hygiene skill through foundry_env_isolation.py"
     },
     {
       "script": "foundry_id_apply.py",
-      "rationale": "pure decision library: no argparse/main()/__main__; exposes classify_gitops/decide_apply as pure functions (R5)"
+      "rationale": "foundry-infra plugin: pure decision library: no argparse/main()/__main__; exposes classify_gitops/decide_apply as pure functions (R5)"
     },
     {
       "script": "foundry_main_catalogue.py",
@@ -405,7 +405,7 @@
     },
     {
       "script": "foundry_plan_model.py",
-      "rationale": "the shipped __main__ is a convenience CLI (parse a plan JSON on stdin); the shipped workflow only imports its parsers"
+      "rationale": "foundry-infra plugin: the shipped __main__ is a convenience CLI (parse a plan JSON on stdin); the shipped workflow only imports its parsers"
     },
     {
       "script": "foundry_pr_review.py",
@@ -421,11 +421,11 @@
     },
     {
       "script": "foundry_realization.py",
-      "rationale": "library: no argparse/__main__; loads foundry_plan_model.py dynamically for the empties-check"
+      "rationale": "foundry-infra plugin: library: no argparse/__main__; loads foundry_plan_model.py dynamically for the empties-check"
     },
     {
       "script": "foundry_sandbox_signature.py",
-      "rationale": "library: no argparse/__main__; sandbox-apply signature helpers, dormant per skills/infra-sandboxed-apply"
+      "rationale": "library: no argparse/__main__; sandbox-apply signature helpers, dormant per plugins/foundry-infra/skills/infra-sandboxed-apply"
     },
     {
       "script": "foundry_security_review.py",

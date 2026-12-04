@@ -118,7 +118,7 @@ allowlist:
     reason: >-
       Comparative docstring listing the retired provenance-chain scripts by name; not an import
       or invocation.
-  - path: scripts/foundry_realization.py
+  - path: plugins/foundry-infra/scripts/foundry_realization.py
     token: 'foundry[_-]walk[_-]evidence'
     reason: >-
       Docstring distinguishing the post-merge verdict from the retired pre-merge walk-evidence
@@ -202,7 +202,7 @@ allowlist:
     reason: >-
       Skill prose recording the bespoke foundry-merge-gate.py this line originally named was
       retired in the v0.24.0 subtraction; a retirement note, not an invocation instruction.
-  - path: skills/infra-sandboxed-apply/SKILL.md
+  - path: plugins/foundry-infra/skills/infra-sandboxed-apply/SKILL.md
     token: 'foundry[_-]walk[_-]evidence'
     reason: >-
       Skill prose recording that the `decide_sandbox_apply` gate named here was retired with

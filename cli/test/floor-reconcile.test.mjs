@@ -23,7 +23,10 @@ const MAP = loadMap(path.join(CLI_DIR, 'permission-floor.json'));
 const PINS = JSON.parse(fs.readFileSync(path.join(CLI_DIR, 'package.json'), 'utf-8')).foundry;
 const HOME = '/home/testuser';
 
-const byTier = (t) => MAP.entries.filter((e) => e.tier === t).map((e) => e.rule);
+// The foundry-infra rows (feat-foundry-packaging-infra-plugin-split) name the foundry-infra cache path. No
+// release ever wrote such a row into a workspace, so they are not part of the LEGACY floor shape these
+// tests seed and retire; they stay in the map as a registry only.
+const byTier = (t) => MAP.entries.filter((e) => e.tier === t && !e.rule.includes('/foundry-infra/')).map((e) => e.rule);
 // feat-foundry-installer-unpinning (AC-IUP-3): buildSettings no longer composes a `ref` — the
 // registration (the INDEX) is tagless; the artifact stays pinned via the untouched
 // `plugins[].source.sha`, denied to this atom. Kept in agreement with buildSettings's own output

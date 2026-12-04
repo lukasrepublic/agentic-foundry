@@ -46,6 +46,19 @@ def parse_model(text):
     return val, True
 
 
+def with_infra_agents(root, manifest_obj):
+    """A copy of the core manifest object whose `agents` list also carries the optional foundry-infra
+    plugin's agents (as root-relative paths), so the roster checks see the whole shipped set."""
+    out = dict(manifest_obj)
+    out["agents"] = list(manifest_obj.get("agents") or [])
+    ipj = os.path.join(root, "plugins", "foundry-infra", ".claude-plugin", "plugin.json")
+    if os.path.isfile(ipj):
+        with open(ipj, encoding="utf-8") as f:
+            for e in json.load(f).get("agents") or []:
+                out["agents"].append(os.path.normpath(os.path.join("plugins", "foundry-infra", str(e))))
+    return out
+
+
 def manifest_agent_names(manifest_obj):
     out = []
     for entry in manifest_obj.get("agents") or []:
@@ -75,7 +88,7 @@ def evaluate_persona_model_selection(root):
         res["detail"] = f"manifest absent under {root}"
         return res
     try:
-        obj = json.load(open(manifest, encoding="utf-8"))
+        obj = with_infra_agents(root, json.load(open(manifest, encoding="utf-8")))
     except Exception as e:
         res["detail"] = f"manifest unreadable: {e}"
         return res

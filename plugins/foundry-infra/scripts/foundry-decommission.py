@@ -58,6 +58,28 @@ class DecomError(Exception):
     """Fail-closed validation/gate error."""
 
 
+def load_operators(repo_root: str | None = None) -> dict:
+    """Read the operator registry (.claude/foundry-operators.json).
+
+    This plugin cannot import the core module foundry_authz (a plugin cannot reach files outside its own
+    directory), so it reads the same file with the same refusals as foundry_authz.load_operators: a missing
+    file, or a missing or empty `operators` map, is refused (fail-closed). tests/test_foundry_infra_split.py
+    pins parity with the core reader.
+    """
+    root = repo_root or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    path = os.path.join(root, ".claude", "foundry-operators.json")
+    if not os.path.exists(path):
+        raise DecomError(
+            f"operator registry not found at {path} — operator_id cannot be validated "
+            f"(fail-closed). Create it with at least one operator before recording.")
+    with open(path) as fh:
+        data = json.load(fh)
+    ops = data.get("operators")
+    if not isinstance(ops, dict) or not ops:
+        raise DecomError(f"operator registry {path} has no operators")
+    return ops
+
+
 # ─────────────────────────────── register ───────────────────────────────
 
 def load_register(path: str) -> dict:
@@ -164,8 +186,7 @@ def record(register: dict, ledger_path: str, component_id: str, verdict: str,
     if comp is None:
         raise DecomError(f"component {component_id!r} not in the register")
     # operator binding — the EXISTING registry root-of-trust (no invented dual-control).
-    import foundry_authz as az
-    ops = az.load_operators()
+    ops = load_operators()
     if operator_id not in ops:
         raise DecomError(f"operator {operator_id!r} not in the operator registry (fail-closed)")
     if not timestamp or not isinstance(timestamp, str):
@@ -315,8 +336,7 @@ def _selftest() -> int:
 
         # ---- AC-DCG-2: operator binding + incomplete-VALIDATED refusal + append-only.
         r2 = True
-        import foundry_authz as az
-        real_op = next(iter(az.load_operators().keys()), None)
+        real_op = next(iter(load_operators().keys()), None)
         r2 = r2 and real_op is not None
         try:
             record(reg, ledger, "svc-a", "VALIDATED", "op_not_registered_xyz", "2026-07-06T00:00:00Z",
