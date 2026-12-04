@@ -10,6 +10,8 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## v1.19.0 — 2026-12-03
 
+`create-agentic-workspace` 0.19.0 and `update-agentic-workspace` 0.3.0 are published together.
+
 ### A shared dictionary: readable terms on top, internal keys unchanged
 
 Foundry now uses two layers of words. Output and docs show the term people read, with the internal key
