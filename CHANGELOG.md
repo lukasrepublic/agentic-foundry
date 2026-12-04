@@ -8,6 +8,51 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, authorized, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.19.0 — 2026-12-03
+
+`create-agentic-workspace` 0.19.0 and `update-agentic-workspace` 0.3.0 are published together.
+
+### A shared dictionary: readable terms on top, internal keys unchanged
+
+Foundry now uses two layers of words. Output and docs show the term people read, with the internal key
+in brackets, for example "Story (`atom`)". No schema key, script, hook, env var or agent name changed.
+Only skill names changed (see "Renamed skills").
+
+- **Two-layer dictionary.** `docs/TERMINOLOGY.md` section 7 holds the Agile layer (Epic, Story, Increment,
+  Impediment and more) and the agentic layer (spec, plan, task, run, budget, guardrail and more). Section 8
+  lists the terms not adopted (Sprint, velocity, Bolt, Unit of Work). Section 9 holds the rename table.
+- **Deck reports.** Report sections are now Done, Next and Impediments. The cost line uses the new labels.
+  The parsers still accept the old headings, so old reports still read.
+- **Skill triggers.** 14 skills and the `spec-reviewer` agent now carry glossary terms and trigger phrases in
+  their descriptions.
+- **State labels.** Output shows Backlog, Ready, In progress and Done. The stored value stays in brackets.
+- **Docs.** The first mention of a mapped concept in each doc uses "term (`key`)" and links the glossary.
+
+### Renamed skills
+
+Each old name stays as a stub for one minor release. The stub says "renamed to X" and does nothing else.
+**The stubs are removed in 1.20.0.**
+
+| Old name | New name |
+|---|---|
+| `sd-discover`, `sd-plan-tests`, `sd-test`, `sd-verify`, `sd-debug`, `sd-review`, `sd-document` | `dev-discover`, `dev-plan-tests`, `dev-test`, `dev-verify`, `dev-debug`, `dev-review`, `dev-document` |
+| `report-citation-graph` | `citation-graph` |
+| `learn-distill` | `retro` |
+| `learn-capture` | `retro-capture` |
+| `index` | `help` (with the deeper run-time catalogue) |
+
+### CI
+
+The Claude Code CLI is pinned to 2.1.335. Version 2.1.336 broke `plugin validate --strict`.
+
+### Known follow-ups
+
+- `hooks/foundry-session-learnings.sh` still names `/foundry:learn-capture`, and its selftest reads the
+  `learn-capture` stub path.
+- `context/citation-grammar.md` still names `report-citation-graph`.
+
+Repoint both before the stubs are removed in 1.20.0.
+
 ## v1.18.5 — 2026-10-01
 
 ### The status line no longer walks the working tree

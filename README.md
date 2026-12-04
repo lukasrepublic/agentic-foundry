@@ -144,7 +144,7 @@ factory dispatches a worker into that repo's working tree.
 > so the factory *looks* available while the corpus, registry and manifest are all absent.
 
 Set it up: **[the control-plane guide](https://github.com/lukasrepublic/agentic-handbook/blob/main/docs/control-plane.md)**
-— the on-disk layout, step-by-step multi-repo setup, and shipping an atom across two repos. The
+— the on-disk layout, step-by-step multi-repo setup, and shipping a [Story](docs/TERMINOLOGY.md#71-agile-layer-terms) (`atom`) across two repos. The
 workspace itself starts from the **[agentic-handbook](https://github.com/lukasrepublic/agentic-handbook)**
 template.
 
@@ -206,7 +206,7 @@ grouped by loop stage, is on **[docs/VERBS-QUICK-REF.md](docs/VERBS-QUICK-REF.md
 
 `intake → spec-review → authorize → dispatch → certify-local → release accept`
 
-That's the whole discipline. The other ~64 skills are an **optional catalog** — release-wave
+That's the whole discipline. The other ~75 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`id-*`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
 citation-graph MCP, fleet/status tooling. Use six verbs, ignore the rest, add lanes when you
 need them. Want zero ceremony for a small change? `/foundry:mode-interactive` is the

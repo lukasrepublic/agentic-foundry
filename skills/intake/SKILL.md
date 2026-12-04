@@ -1,6 +1,6 @@
 ---
 name: intake
-description: The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + front-authorization. Trigger to turn a fuzzy ask into a spec the factory can build.
+description: The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + front-authorization. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
 ---
 
 # /foundry:intake
@@ -61,7 +61,7 @@ downstream pipeline.
      below). Stable AC IDs (the bijection target for the acceptance-contract) live in a
      delimited normative region (`<!-- normative -->`) so `spec_sha256` excludes cosmetic
      edits. On a **brownfield** atom, ground the spec's data-model / interface section on the
-     **schema-aware survey** (see "Schema-aware authoring" below) — `sd-discover`'s fifth
+     **schema-aware survey** (see "Schema-aware authoring" below) — `dev-discover`'s fifth
      dimension, composed with `explore-before-ask` and the `data model`
      clarification-taxonomy dimension — BEFORE drafting the section from memory.
 6. **Hand off** — charter lane → the noninteractive build (isolated worktree → PR → CI green
@@ -303,8 +303,8 @@ ceremony-tier override: classified <tier> → adopted <tier> (reason: <one-line>
 The `data model` clarification-taxonomy dimension above is **hardened from advisory to
 machine-checked**: it is not scored by model judgment alone. Before drafting the spec's data-model /
 interface section (Procedure step 4), ground on the recovered live schema — composed with
-`explore-before-ask` — by running `sd-discover`'s **fifth data-model / persisted-schema dimension**
-(`[Skill: sd-discover]`), which recovers the existing entities/tables/columns with their live
+`explore-before-ask` — by running `dev-discover`'s **fifth data-model / persisted-schema dimension**
+(`[Skill: dev-discover]`), which recovers the existing entities/tables/columns with their live
 identifiers from the system-state snapshot tool's deterministic snapshot (`build_system_snapshot`). This is an
 **authoring-time** consumer of that dimension — it runs BEFORE the spec is drafted, in addition to
 (not instead of) the existing implement-time consumer.

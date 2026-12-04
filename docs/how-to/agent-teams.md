@@ -72,5 +72,5 @@ the swarm documentation. Price that in before arming a team, not after.
 ## Related
 
 - `skills/command-deck/SKILL.md` — the deck's spawn convention (teammates only by explicit
-  request, disjoint-scope atoms, `builder-<atom>`/`reviewer-<atom>` naming).
+  request, disjoint-scope [Stories](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`), `builder-<atom>`/`reviewer-<atom>` naming).
 - `/foundry:doctor` — prints the `agent-teams` advisory line described above.

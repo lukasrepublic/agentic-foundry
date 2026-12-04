@@ -121,7 +121,7 @@ an adversary who already has a shell.
 
 The only official source of the workspace template is `lukasrepublic/agentic-handbook` — treat any other namespace as untrusted.
 
-`lukasrepublic/agentic-handbook` is not yet public; until it is, obtain the template through the access route your operator gives you. (Once it is public this section should gain a real link — see the atom's own disclosed residual on this point.)
+`lukasrepublic/agentic-handbook` is not yet public; until it is, obtain the template through the access route your operator gives you. (Once it is public this section should gain a real link — see the [Story](TERMINOLOGY.md#71-agile-layer-terms) (`atom`)'s own disclosed residual on this point.)
 
 ## What this plugin does not ship
 

@@ -46,7 +46,7 @@ wait.
 
 ## 5. `certify-local` refused
 
-The refusal names the atom and what it lacks (journeys or a boot recipe). Write the missing
+The refusal names the [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`) and what it lacks (journeys or a boot recipe). Write the missing
 journey tagged with the atom's AC-IDs, or add the boot recipe to your stack profile. If the
 atom genuinely has no runtime surface, it shouldn't be in the release manifest's certify
 set — remove it there, visibly, rather than teaching the gate to pass silence.

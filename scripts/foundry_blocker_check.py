@@ -11,8 +11,8 @@ JSON list of candidate blockers (schema/blocker.schema.json, AC-BRE-1 — `claim
 `attempted[]`, `why_operator` drawn from the SAME closed `escalate_when` set
 `schema/acceptance-contract.schema.json` already fixes, optional but constrained `handoff`) and
 partitions them into `blockers` (schema-valid) and `next_tasks` (everything else, each carrying WHY
-it was demoted). The tick reports only the `blockers` partition under its Blockers section; the
-rest goes under Next Tasks (skills/command-deck/tick-prompt.template.md §5c).
+it was demoted). The tick reports only the `blockers` partition under its Impediments section (old name:
+Blockers); the rest goes under Next (old name: Next Tasks) (skills/command-deck/tick-prompt.template.md §5c).
 
 Validation mirrors foundry_audit_ledger.py's v2 write-boundary pattern: a real JSON-Schema check
 against schema/blocker.schema.json when `jsonschema` is importable, PLUS a hand-rolled structural
@@ -235,6 +235,32 @@ def partition(candidates: list) -> dict:
         else:
             blockers.append(candidate)
     return {"blockers": blockers, "next_tasks": next_tasks}
+
+
+# Report headings: the dictionary names first, the old names still read (AC-NM2-2).
+_REPORT_HEADINGS = {
+    "done": "done", "tasks accomplished": "done",
+    "next": "next", "next tasks": "next",
+    "impediments": "impediments", "blockers": "impediments",
+}
+
+
+def parse_report_sections(text: str) -> dict:
+    """AC-NM2-2: split a tick report into {done, next, impediments} -> bullet lines. Accepts the
+    new headings (Done / Next / Impediments) and the old ones (Tasks Accomplished / Next Tasks /
+    Blockers). Unknown headings are ignored."""
+    sections: dict = {}
+    current = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            key = _REPORT_HEADINGS.get(stripped.lstrip("#").strip().rstrip(":").lower())
+            current = key
+            if key:
+                sections.setdefault(key, [])
+        elif current and stripped.startswith("- "):
+            sections[current].append(stripped[2:])
+    return sections
 
 
 def _load_input(path: str) -> list:

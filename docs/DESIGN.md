@@ -30,7 +30,7 @@ Four floors, none ever relaxed; each names exactly what it enforces:
 4. **Typed contracts + git discipline.** Acceptance contracts are schema-validated YAML;
    no force-push to protected branches; PR-then-merge, always.
 
-Then the tail: **certification** (deploy the release once, run every atom's real Playwright
+Then the tail: **certification** (deploy the release once, run every [Story](TERMINOLOGY.md#71-agile-layer-terms) (`atom`)'s real Playwright
 journeys against that instance — refuse, never vacuously pass, when journeys are missing)
 and the **operator's terminal sign-off**, a recorded practice note that is deliberately
 **not** machine-enforced.

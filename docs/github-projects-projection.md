@@ -58,7 +58,7 @@ repo**, where it reacts to *your* `specs/**` changes and PR/issue events.
 4. Commit + push. The workflow now fires on the standard living-view triggers: a `push`/
    `pull_request` touching `specs/**`, `pull_request` `opened` / `ready_for_review` / `closed`,
    and `issues` lifecycle events — each run simply invokes PTC's `sync`, which re-derives the
-   affected atom(s) from file-truth and idempotently upserts the Project view.
+   affected [Story](TERMINOLOGY.md#71-agile-layer-terms) (`atom`)(s) from file-truth and idempotently upserts the Project view.
 
 ## The auto-close caveat (`Closes #<atom-issue>`)
 
