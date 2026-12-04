@@ -8,7 +8,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## v1.22.0 — Unreleased
+## v1.22.0 — 2026-12-04
 
 `create-agentic-workspace` and `update-agentic-workspace` change in this release (see the installer section).
 
