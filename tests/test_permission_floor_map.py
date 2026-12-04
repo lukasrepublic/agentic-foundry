@@ -579,7 +579,7 @@ def test_doctor_green_regression(tmp_path):
 # --------------------------------------------------------------------------------------------- #
 # v1.18.0 (AC-V118A-2): re-pinned for the two dropped rows (deny `Bash(git push --force:*)`, ask
 # `Bash(claude plugin tag:*)`).
-MERGE_BASE_ENTRIES_DIGEST = "c1d324bab7fdb49a443b3d4988c30e291c0b3d64f2718b75f31820a821642c03"
+MERGE_BASE_ENTRIES_DIGEST = "3ba5b9256e4e87be2edb7585ca96e639e061890ce716426d71ec09890f0a9a73"
 
 
 def _entries_digest(entries):
