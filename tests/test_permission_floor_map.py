@@ -23,6 +23,9 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP_PATH = os.path.join(REPO_ROOT, "docs", "permission-floor.json")
 
 PLUGIN_ROOT_GLOB = "~/.claude/plugins/cache/*/foundry/*"
+# The optional foundry-infra plugin (feat-foundry-packaging-infra-plugin-split, AC-FIS-4): five scripts
+# live under plugins/foundry-infra/scripts/ and their rows name this cache path.
+INFRA_ROOT_GLOB = "~/.claude/plugins/cache/*/foundry-infra/*"
 
 # --------------------------------------------------------------------------------------------- #
 # shared helpers — each a function of an explicit (tree_root, parsed_map) pair (AC-PFM-5)
@@ -38,18 +41,20 @@ def ground_truth_basenames(tree_root):
     """The non-recursive set of basenames of files directly under scripts/ that are invocable
     shapes: every *.py file, plus every other regular file carrying the owner-execute bit
     (AC-PFM-2)."""
-    scripts_dir = os.path.join(tree_root, "scripts")
+    # review:#349 R2: the optional foundry-infra plugin ships scripts too; the closed-world check covers them.
     out = set()
-    if not os.path.isdir(scripts_dir):
-        return out
-    for name in os.listdir(scripts_dir):
-        path = os.path.join(scripts_dir, name)
-        if not os.path.isfile(path):
+    for scripts_dir in (os.path.join(tree_root, "scripts"),
+                        os.path.join(tree_root, "plugins", "foundry-infra", "scripts")):
+        if not os.path.isdir(scripts_dir):
             continue
-        if name.endswith(".py"):
-            out.add(name)
-        elif os.access(path, os.X_OK) and (os.stat(path).st_mode & 0o100):
-            out.add(name)
+        for name in os.listdir(scripts_dir):
+            path = os.path.join(scripts_dir, name)
+            if not os.path.isfile(path):
+                continue
+            if name.endswith(".py"):
+                out.add(name)
+            elif os.access(path, os.X_OK) and (os.stat(path).st_mode & 0o100):
+                out.add(name)
     return out
 
 
@@ -131,9 +136,10 @@ def dangling_entry_violations(tree_root, parsed_map):
     """AC-PFM-2 reverse direction: every not_invoked[].script and every scripts/-named basename
     in a rule SHALL correspond to a file present in the shipped tree."""
     gt_all_files = set()
-    scripts_dir = os.path.join(tree_root, "scripts")
-    if os.path.isdir(scripts_dir):
-        gt_all_files = {n for n in os.listdir(scripts_dir) if os.path.isfile(os.path.join(scripts_dir, n))}
+    for scripts_dir in (os.path.join(tree_root, "scripts"),
+                        os.path.join(tree_root, "plugins", "foundry-infra", "scripts")):
+        if os.path.isdir(scripts_dir):
+            gt_all_files |= {n for n in os.listdir(scripts_dir) if os.path.isfile(os.path.join(scripts_dir, n))}
     violations = []
     for name in not_invoked_basenames(parsed_map):
         if name not in gt_all_files:
@@ -257,6 +263,9 @@ def concrete_script_violations(tree_root, parsed_map):
     scripts_dir = os.path.join(tree_root, "scripts")
     if os.path.isdir(scripts_dir):
         gt_all_files = ground_truth_basenames(tree_root)
+    infra_dir = os.path.join(tree_root, "plugins", "foundry-infra", "scripts")
+    if os.path.isdir(infra_dir):
+        gt_all_files |= {n for n in os.listdir(infra_dir) if os.path.isfile(os.path.join(infra_dir, n))}
     violations = []
     for entry in parsed_map["entries"]:
         if "/scripts/" not in entry["rule"]:
@@ -362,8 +371,8 @@ def test_ceremony_and_denial_rules_are_pinned():
         rule_count[e["rule"]] = rule_count.get(e["rule"], 0) + 1
 
     ask_pins = [
-        f"Bash({G}/scripts/foundry-decommission.py record:*)",
-        f"Bash({G}/scripts/foundry-decommission.py gate-check:*)",
+        f"Bash({INFRA_ROOT_GLOB}/scripts/foundry-decommission.py record:*)",
+        f"Bash({INFRA_ROOT_GLOB}/scripts/foundry-decommission.py gate-check:*)",
         f"Bash({G}/scripts/foundry_release.py accept:*)",
         f"Bash({G}/scripts/foundry-upstream-submit.py:*)",
         f"Bash({G}/scripts/foundry-cut-release.py:*)",
@@ -419,13 +428,14 @@ def test_rules_are_prefix_anchored_bash_rules():
         # wildcard position: only within the leading plugin_root_glob prefix, or as the trailing :*
         star_positions = [i for i, c in enumerate(body) if c == "*"]
         for pos in star_positions:
-            in_glob_prefix = body.startswith(G) and pos < len(G)
+            in_glob_prefix = ((body.startswith(G) and pos < len(G))
+                              or (body.startswith(INFRA_ROOT_GLOB) and pos < len(INFRA_ROOT_GLOB)))
             is_the_trailing_star = is_trailing_star and pos == len(body) - 1
             assert in_glob_prefix or is_the_trailing_star, (
                 f"mid-argument wildcard in rule {rule!r} at position {pos}"
             )
         if "/scripts/" in body:
-            assert body.startswith(f"{G}/scripts/"), (
+            assert body.startswith((f"{G}/scripts/", f"{INFRA_ROOT_GLOB}/scripts/")), (
                 f"rule naming a plugin script must begin with plugin_root_glob + /scripts/: {rule!r}"
             )
 
@@ -578,7 +588,9 @@ def test_doctor_green_regression(tmp_path):
 # --------------------------------------------------------------------------------------------- #
 # v1.18.0 (AC-V118A-2): re-pinned for the two dropped rows (deny `Bash(git push --force:*)`, ask
 # `Bash(claude plugin tag:*)`).
-MERGE_BASE_ENTRIES_DIGEST = "e222bf5330ff7d2ca6a3a26ec0751217e8e8a4871785386f351a4262cf0b91f8"
+# v1.21.0 (AC-FIS-4): re-pinned for the three rows (dashboard-fidelity, decommission gate-check, record)
+# that now name the foundry-infra cache path.
+MERGE_BASE_ENTRIES_DIGEST = "5c59be75f9b15d5d4be376d9807d9cfc056e726a9c13d21d029125e4552bbe14"
 
 
 def _entries_digest(entries):

@@ -163,6 +163,70 @@ def select_plugin_entry(mdoc):
     raise CutReleaseError("marketplace.json has no plugins[] entry named 'foundry'")
 
 
+def select_infra_entry(mdoc):
+    """The marketplace.json plugins[] entry named 'foundry-infra', or None when the manifest has none
+    (feat-foundry-packaging-infra-plugin-split, AC-FIS-11)."""
+    plugs = mdoc.get("plugins") if isinstance(mdoc, dict) else None
+    for p in plugs if isinstance(plugs, list) else []:
+        if isinstance(p, dict) and p.get("name") == "foundry-infra":
+            return p
+    return None
+
+
+def infra_pin_divergence(tree):
+    """(ok, detail) for AC-FIS-11. When the tree ships plugins/foundry-infra, the 'foundry-infra' entry MUST
+    equal the 'foundry' entry in version, source.ref and source.sha, and plugins/foundry-infra's plugin.json
+    version MUST equal the core plugin.json version. A divergence refuses and names the field. A tree with no
+    foundry-infra entry and no plugins/foundry-infra directory is not applicable (ok)."""
+    mj = os.path.join(_plugin_dir(tree), "marketplace.json")
+    ipj = os.path.join(tree, "plugins", "foundry-infra", ".claude-plugin", "plugin.json")
+    try:
+        with open(mj, encoding="utf-8") as f:
+            mdoc = json.load(f)
+        infra = select_infra_entry(mdoc)
+        core = select_plugin_entry(mdoc)
+    except (OSError, ValueError, CutReleaseError) as e:
+        return False, f"cannot read the marketplace manifest: {e}"
+    if infra is None and not os.path.isfile(ipj):
+        return True, "no foundry-infra plugin in this tree (not applicable)"
+    problems = []
+    if infra is None:
+        problems.append("marketplace.json has no plugins[] entry named 'foundry-infra' "
+                        "but plugins/foundry-infra exists")
+    else:
+        csrc = core.get("source") if isinstance(core.get("source"), dict) else {}
+        isrc = infra.get("source") if isinstance(infra.get("source"), dict) else {}
+        for field, c, i in (("version", core.get("version"), infra.get("version")),
+                            ("source.ref", csrc.get("ref"), isrc.get("ref")),
+                            ("source.sha", csrc.get("sha"), isrc.get("sha"))):
+            if c != i:
+                problems.append(f"foundry-infra {field}={i!r} differs from foundry {field}={c!r}")
+    try:
+        with open(os.path.join(_plugin_dir(tree), "plugin.json"), encoding="utf-8") as f:
+            core_v = json.load(f).get("version")
+        with open(ipj, encoding="utf-8") as f:
+            infra_v = json.load(f).get("version")
+        if core_v != infra_v:
+            problems.append(f"plugins/foundry-infra plugin.json version={infra_v!r} differs from "
+                            f"core plugin.json version={core_v!r}")
+    except (OSError, ValueError, AttributeError) as e:
+        problems.append(f"cannot read a plugin.json for the foundry-infra version check: {e}")
+    if problems:
+        return False, "; ".join(problems)
+    return True, "foundry-infra version, ref and sha agree with foundry"
+
+
+def infra_in_tree(tree):
+    """True when the tree ships the optional foundry-infra plugin (a manifest file or a marketplace entry)."""
+    if os.path.isfile(os.path.join(tree, "plugins", "foundry-infra", ".claude-plugin", "plugin.json")):
+        return True
+    try:
+        with open(os.path.join(_plugin_dir(tree), "marketplace.json"), encoding="utf-8") as f:
+            return select_infra_entry(json.load(f)) is not None
+    except (OSError, ValueError):
+        return False
+
+
 def read_versions(tree):
     """{plugin, marketplace, marketplace_ref, marketplace_sha} from .claude-plugin/{plugin,marketplace}.json
     (the plugins[] entry named 'foundry'). Raises CutReleaseError on absent/malformed manifests."""
@@ -701,6 +765,10 @@ def preflight(tree, version, *, suite_runner=None):
         # tag exists, so a first cut passes and a RE-run convicts an incoherent one.
         ("install pin at vTARGET resolves this release",) + tag_pin_coherence(tree, version),
     ]
+    # AC-FIS-11: the two-plugin pin agreement. Added only when the tree ships foundry-infra, so a
+    # single-plugin tree keeps the frozen check list above byte-for-byte.
+    if infra_in_tree(tree):
+        cheap.append(("foundry-infra pins agree with foundry (version, ref, sha)",) + infra_pin_divergence(tree))
     if not all(c[1] for c in cheap):
         return cheap
     return cheap + [suite_check(tree, runner=suite_runner)]
@@ -739,7 +807,10 @@ def publish_plan(tree, version):
         f"git -C {tree} status --porcelain                         # MUST be empty: R2 is created after the gate ran",
         f"CONTENT=$(git -C {tree} rev-parse HEAD)                  # the release commit (R) — the code being shipped",
         "# edit .claude-plugin/marketplace.json: set plugins[foundry].version = "
-        f"{version}, source.sha = $CONTENT, and source.ref = {tag}  # feat-foundry-install-line-unpinning "
+        f"{version}, source.sha = $CONTENT, and source.ref = {tag}"
+        + (f" -- AND the SAME three values on plugins[foundry-infra] (version, source.ref, source.sha), in the "
+           f"SAME commit (AC-FIS-11)" if infra_in_tree(tree) else "")
+        + "  # feat-foundry-install-line-unpinning "
         "AC-ILU-11: ALL THREE land in R2, never in R -- a version bump left behind here (still naming "
         "the PREVIOUS release) reads as a coherent tag to tag_pin_coherence (which checks source.ref, "
         "never plugins[].version), so the machine re-check step below would report the tag as "

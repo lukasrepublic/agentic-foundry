@@ -73,8 +73,9 @@ const PIN = {
 
 const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const DENY = MAP.entries.filter((e) => e.tier === 'deny').map((e) => e.rule);
-const ALLOW = MAP.entries.filter((e) => e.tier === 'allow').map((e) => e.rule);
-const ASK = MAP.entries.filter((e) => e.tier === 'ask').map((e) => e.rule);
+// foundry-infra rows were never written by a release: not part of the legacy floor shape seeded here.
+const ALLOW = MAP.entries.filter((e) => e.tier === 'allow' && !e.rule.includes('/foundry-infra/')).map((e) => e.rule);
+const ASK = MAP.entries.filter((e) => e.tier === 'ask' && !e.rule.includes('/foundry-infra/')).map((e) => e.rule);
 const SELF_GUARD_PAIR = ['Edit(.foundry/permissions.yaml)', 'Write(.foundry/permissions.yaml)'];
 const OPERATOR = { allow: ['Bash(/opt/mine/tool:*)', 'Bash(mine:*)'], ask: ['Bash(mine-ask:*)'], deny: ['Bash(rm -rf:*)'] };
 // v1.18.0 (AC-V118A-2): the drift report still classifies the map's allow/ask registry rows, which
@@ -318,8 +319,8 @@ test('a_gitignore_only_convergence_still_reports_the_already_trusted_hand_off', 
     `${JSON.stringify({
       extraKnownMarketplaces: PIN,
       permissions: {
-        allow: MAP.entries.filter((e) => e.tier === 'allow').map((e) => e.rule),
-        ask: MAP.entries.filter((e) => e.tier === 'ask').map((e) => e.rule),
+        allow: ALLOW,
+        ask: ASK,
         deny: MAP.entries.filter((e) => e.tier === 'deny').map((e) => e.rule),
       },
     }, null, 2)}\n`,

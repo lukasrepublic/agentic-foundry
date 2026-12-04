@@ -67,28 +67,28 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 
 | Verb | What it produces |
 |---|---|
-| `/foundry:id-discover` | Surveys existing infra so the delivery lane has real ground truth to start from |
-| `/foundry:id-baseline` | Records the current infra state as the baseline a plan is diffed against |
-| `/foundry:id-architect` | Drafts the target infra architecture a plan will implement |
-| `/foundry:id-plan` | Produces the change plan an infra delivery will apply |
-| `/foundry:id-simulate` | Dry-runs a plan against the target so its effect is known before it applies |
-| `/foundry:id-impact` | Reports what a plan would change before anyone approves it |
-| `/foundry:id-review` | Routes an infra plan through reviewer scrutiny before it applies |
-| `/foundry:id-validate` | Checks a plan against policy and schema before it is allowed to apply |
-| `/foundry:id-implement` | Writes the infra-as-code that carries out an approved plan |
-| `/foundry:id-apply` | Applies an approved infra plan to the target environment |
-| `/foundry:infra-sandboxed-apply` | Applies a plan inside a sandboxed target before touching anything real |
-| `/foundry:id-verify` | Confirms an applied change matches what the plan said would happen |
-| `/foundry:id-test` | Runs the infra-delivery lane's own test suite against a change |
-| `/foundry:id-document` | Writes the record of what an infra delivery changed and why |
-| `/foundry:id-promote` | Moves a verified infra change from one environment tier to the next |
-| `/foundry:id-drift` | Detects where a live environment has drifted from its declared plan |
-| `/foundry:id-sync` | Reconciles a drifted environment back to its declared plan |
-| `/foundry:id-rollback` | Rolls an applied infra change back to its prior known-good state |
-| `/foundry:id-import` | Brings existing, unmanaged infra under this lane's management |
-| `/foundry:data-tier-cutover` | Walks a data-tier migration through a governed cutover sequence |
-| `/foundry:decommission-gate` | Gates the teardown of infra that is no longer in use |
-| `/foundry:dashboards-as-code` | Generates monitoring dashboards from the same declared plan as the infra |
+| `/foundry-infra:id-discover` | Surveys existing infra so the delivery lane has real ground truth to start from |
+| `/foundry-infra:id-baseline` | Records the current infra state as the baseline a plan is diffed against |
+| `/foundry-infra:id-architect` | Drafts the target infra architecture a plan will implement |
+| `/foundry-infra:id-plan` | Produces the change plan an infra delivery will apply |
+| `/foundry-infra:id-simulate` | Dry-runs a plan against the target so its effect is known before it applies |
+| `/foundry-infra:id-impact` | Reports what a plan would change before anyone approves it |
+| `/foundry-infra:id-review` | Routes an infra plan through reviewer scrutiny before it applies |
+| `/foundry-infra:id-validate` | Checks a plan against policy and schema before it is allowed to apply |
+| `/foundry-infra:id-implement` | Writes the infra-as-code that carries out an approved plan |
+| `/foundry-infra:id-apply` | Applies an approved infra plan to the target environment |
+| `/foundry-infra:infra-sandboxed-apply` | Applies a plan inside a sandboxed target before touching anything real |
+| `/foundry-infra:id-verify` | Confirms an applied change matches what the plan said would happen |
+| `/foundry-infra:id-test` | Runs the infra-delivery lane's own test suite against a change |
+| `/foundry-infra:id-document` | Writes the record of what an infra delivery changed and why |
+| `/foundry-infra:id-promote` | Moves a verified infra change from one environment tier to the next |
+| `/foundry-infra:id-drift` | Detects where a live environment has drifted from its declared plan |
+| `/foundry-infra:id-sync` | Reconciles a drifted environment back to its declared plan |
+| `/foundry-infra:id-rollback` | Rolls an applied infra change back to its prior known-good state |
+| `/foundry-infra:id-import` | Brings existing, unmanaged infra under this lane's management |
+| `/foundry-infra:data-tier-cutover` | Walks a data-tier migration through a governed cutover sequence |
+| `/foundry-infra:decommission-gate` | Gates the teardown of infra that is no longer in use |
+| `/foundry-infra:dashboards-as-code` | Generates monitoring dashboards from the same declared plan as the infra |
 | `/foundry:deploy-status` | Reports the live deployment status of an infra-delivered environment |
 
 ## Craft lane

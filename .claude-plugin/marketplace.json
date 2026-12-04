@@ -15,6 +15,18 @@
         "sha": "2fa4d1e4a357dbb3bcc97ec230415a357e239716"
       },
       "version": "1.18.5"
+    },
+    {
+      "name": "foundry-infra",
+      "description": "Optional infrastructure-delivery verbs for Agentic Foundry (id-* lane, sandboxed apply, data-tier cutover, decommission gate, infra engineer). Depends on foundry.",
+      "source": {
+        "source": "git-subdir",
+        "url": "lukasrepublic/agentic-foundry",
+        "path": "plugins/foundry-infra",
+        "ref": "v1.18.5",
+        "sha": "2fa4d1e4a357dbb3bcc97ec230415a357e239716"
+      },
+      "version": "1.18.5"
     }
   ]
 }

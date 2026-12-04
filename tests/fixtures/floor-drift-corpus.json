@@ -50,7 +50,7 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-dashboard-fidelity.py:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-dashboard-fidelity.py:*)",
             "origin": "settings.json"
           },
           {
@@ -232,11 +232,11 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py gate-check:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py record:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py record:*)",
             "origin": "settings.json"
           },
           {
@@ -354,7 +354,7 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(/home/testuser/.claude/plugins/cache/agentic-foundry/foundry/1.3.1/scripts/foundry-dashboard-fidelity.py:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-dashboard-fidelity.py:*)",
             "origin": "settings.json"
           },
           {
@@ -536,11 +536,11 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py gate-check:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py record:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py record:*)",
             "origin": "settings.json"
           },
           {
@@ -654,7 +654,7 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-dashboard-fidelity.py:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-dashboard-fidelity.py:*)",
             "origin": "settings.json"
           },
           {
@@ -812,11 +812,11 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py gate-check:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py record:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py record:*)",
             "origin": "settings.json"
           },
           {
@@ -950,7 +950,7 @@
             "origin": "settings.local.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-dashboard-fidelity.py:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-dashboard-fidelity.py:*)",
             "origin": "settings.local.json"
           },
           {
@@ -1104,11 +1104,11 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py gate-check:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py record:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py record:*)",
             "origin": "settings.json"
           },
           {
@@ -1228,7 +1228,7 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-dashboard-fidelity.py:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-dashboard-fidelity.py:*)",
             "origin": "settings.json"
           },
           {
@@ -1382,11 +1382,11 @@
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py gate-check:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
             "origin": "settings.json"
           },
           {
-            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py record:*)",
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py record:*)",
             "origin": "settings.json"
           },
           {

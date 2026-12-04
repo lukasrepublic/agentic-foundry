@@ -108,6 +108,38 @@ def main_catalogue_coherence(tree, *, default_branch="main"):
         return False, (f"marketplace.json on {default_branch} is unreadable: "
                        f"{type(e).__name__}: {e}")
 
+    # --- AC-FIS-11: when the catalogue lists the optional foundry-infra plugin, its version, ref and sha
+    # MUST equal the foundry entry's, and its plugin.json version MUST equal the core version.
+    try:
+        mdoc_all = json.loads(blob)
+    except Exception:
+        mdoc_all = {}
+    infra = next((p for p in mdoc_all.get("plugins") or []
+                  if isinstance(p, dict) and p.get("name") == "foundry-infra"), None)
+    if infra is not None:
+        csrc = entry.get("source") if isinstance(entry.get("source"), dict) else {}
+        isrc = infra.get("source") if isinstance(infra.get("source"), dict) else {}
+        for field, c, i in (("version", entry.get("version"), infra.get("version")),
+                            ("source.ref", csrc.get("ref"), isrc.get("ref")),
+                            ("source.sha", csrc.get("sha"), isrc.get("sha"))):
+            if c != i:
+                return False, (f"INCOHERENT DEFAULT-BRANCH CATALOGUE: foundry-infra {field}={i!r} differs "
+                               f"from foundry {field}={c!r} on {default_branch}")
+        rc_i, ipj = _git(tree, "show", f"{branch_ref}:plugins/foundry-infra/.claude-plugin/plugin.json")
+        rc_c, cpj = _git(tree, "show", f"{branch_ref}:.claude-plugin/plugin.json")
+        if rc_i == 0 and rc_c == 0:
+            try:
+                iv, cv = json.loads(ipj).get("version"), json.loads(cpj).get("version")
+            except Exception:
+                return False, f"a plugin.json on {default_branch} is unreadable (foundry-infra version check)"
+            if iv != cv:
+                return False, (f"INCOHERENT DEFAULT-BRANCH CATALOGUE: plugins/foundry-infra plugin.json "
+                               f"version={iv!r} differs from core plugin.json version={cv!r} "
+                               f"on {default_branch}")
+        else:
+            return False, (f"{default_branch} lists foundry-infra but carries no "
+                           f"plugins/foundry-infra/.claude-plugin/plugin.json")
+
     version = entry.get("version")
     if not version:
         return False, f"marketplace.json on {default_branch} has no version for the 'foundry' entry"

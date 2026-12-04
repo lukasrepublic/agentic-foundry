@@ -202,10 +202,24 @@ def test_test_count_claim_is_true():
 def _quick_ref_roster():
     """(shipped, documented) verb name sets for VERBS-QUICK-REF.md."""
     ref = _read(os.path.join(REPO_ROOT, "docs", "VERBS-QUICK-REF.md"))
+    # The 22 infra verbs moved to plugins/foundry-infra/skills/; the core skills/ dirs of the same name are
+    # forwarding stubs. They are documented as `/foundry-infra:<name>` (see test_infra_verbs_*).
+    infra = _infra_skill_names()
     shipped = {d for d in os.listdir(os.path.join(REPO_ROOT, "skills"))
-               if os.path.isdir(os.path.join(REPO_ROOT, "skills", d))}
+               if os.path.isdir(os.path.join(REPO_ROOT, "skills", d))} - infra
     documented = set(re.findall(r"`/foundry:([a-z0-9-]+)`", ref))
     return shipped, documented
+
+
+def _infra_skill_names():
+    d = os.path.join(REPO_ROOT, "plugins", "foundry-infra", "skills")
+    return {n for n in os.listdir(d) if os.path.isfile(os.path.join(d, n, "SKILL.md"))}
+
+
+def test_infra_verbs_are_documented_under_their_own_namespace():
+    ref = _read(os.path.join(REPO_ROOT, "docs", "VERBS-QUICK-REF.md"))
+    documented = set(re.findall(r"`/foundry-infra:([a-z0-9-]+)`", ref))
+    assert documented == _infra_skill_names()
 
 
 def test_every_shipped_skill_is_in_the_verb_reference():
@@ -483,7 +497,7 @@ def test_quickstart_names_an_owner_for_every_moved_artifact():
 
 # ------------------------------------------------------------ feat-foundry-docs-truth-reconciliation
 # AC-DTR-1/-2/-3 — three verified untruths in shipped prose (spec's header comments locate each):
-# (1) skills/id-sync/SKILL.md claimed never-force-sync MACHINE-enforced; nothing enforces it, so
+# (1) plugins/foundry-infra/skills/id-sync/SKILL.md claimed never-force-sync MACHINE-enforced; nothing enforces it, so
 #     every occurrence of the enforcement-claim literal must be a NEGATED claim, and the file must
 #     carry zero occurrences of the case-sensitive literal `MACHINE-enforced`.
 # (2) docs/troubleshooting.md misattributed a cache-move power to FOUNDRY_PLUGINS_DIR; it only
@@ -496,7 +510,7 @@ def test_quickstart_names_an_owner_for_every_moved_artifact():
 # preceding-word test, segment-list lengths) -- never from substring presence in joined text
 # (house lesson: "assert on structure, not substrings").
 
-ID_SYNC = os.path.join(REPO_ROOT, "skills", "id-sync", "SKILL.md")
+ID_SYNC = os.path.join(REPO_ROOT, "plugins", "foundry-infra", "skills", "id-sync", "SKILL.md")
 ADOPT_HOWTO = os.path.join(REPO_ROOT, "docs", "how-to", "adopt-on-an-existing-codebase.md")
 RECOVER_HOWTO = os.path.join(REPO_ROOT, "docs", "how-to", "recover-from-a-failed-gate.md")
 
@@ -540,7 +554,7 @@ def _id_sync_unnegated_claim_failures(text):
 def test_id_sync_makes_no_unnegated_enforcement_claim():
     """AC-DTR-1 / DTR-1-NO-UNNEGATED-CLAIM-OK."""
     failures = _id_sync_unnegated_claim_failures(_read(ID_SYNC))
-    assert not failures, f"skills/id-sync/SKILL.md: {failures}"
+    assert not failures, f"plugins/foundry-infra/skills/id-sync/SKILL.md: {failures}"
 
 
 _NEVER_FORCE_SYNC_LITERALS = (
@@ -574,7 +588,7 @@ def _id_sync_section_failures(text):
 def test_id_sync_section_names_the_real_mechanism():
     """AC-DTR-1 / DTR-1-SECTION-NAMES-THE-REAL-MECHANISM-OK."""
     failures = _id_sync_section_failures(_read(ID_SYNC))
-    assert not failures, f"skills/id-sync/SKILL.md 'never-force-sync' section: {failures}"
+    assert not failures, f"plugins/foundry-infra/skills/id-sync/SKILL.md 'never-force-sync' section: {failures}"
 
 
 # --- AC-DTR-2 -- FOUNDRY_PLUGINS_DIR is described by what actually reads it ------------------

@@ -47,6 +47,9 @@ def _run(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
 
 
+INFRA_SUBDIR = os.path.join("plugins", "foundry-infra")
+
+
 def _check_validators(tree):
     """AC-RELACC-1: the first-party validators, fail-closed. A missing `claude` CLI is a hard fail
     (the gate cannot validate the artifact without the tool's own validators), never a silent pass."""
@@ -54,18 +57,24 @@ def _check_validators(tree):
         return [{"name": "first-party-validators", "ok": False,
                  "detail": "`claude` CLI not on PATH — cannot run validate/tag (fail-closed)"}]
     out = []
-    for label, cmd in (("claude plugin validate --strict", ["claude", "plugin", "validate", tree, "--strict"]),
-                       ("claude plugin tag --dry-run", ["claude", "plugin", "tag", tree, "--dry-run"])):
-        r = _run(cmd)
-        out.append({"name": label, "ok": r.returncode == 0,
-                    "detail": (r.stdout + r.stderr).strip()[-1500:]})
+    # AC-FIS-11: the optional foundry-infra plugin is validated and tag-dry-run as well as the repository root.
+    targets = [(tree, "")]
+    infra = os.path.join(tree, INFRA_SUBDIR)
+    if os.path.isdir(infra):
+        targets.append((infra, f" ({INFRA_SUBDIR})"))
+    for target, suffix in targets:
+        for label, cmd in (("claude plugin validate --strict", ["claude", "plugin", "validate", target, "--strict"]),
+                           ("claude plugin tag --dry-run", ["claude", "plugin", "tag", target, "--dry-run"])):
+            r = _run(cmd)
+            out.append({"name": label + suffix, "ok": r.returncode == 0,
+                        "detail": (r.stdout + r.stderr).strip()[-1500:]})
     return out
 
 
-def _hook_script_paths(tree):
+def _hook_script_paths(tree, subdir=""):
     """Resolve every hooks.json `command` to its repo-relative script path: strip surrounding quotes +
     the ${CLAUDE_PLUGIN_ROOT}/ prefix, then split off the trailing argv to isolate the script file."""
-    hj = os.path.join(tree, "hooks", "hooks.json")
+    hj = os.path.join(tree, subdir, "hooks", "hooks.json")
     if not os.path.isfile(hj):
         return []
     with open(hj, encoding="utf-8") as f:
@@ -89,14 +98,18 @@ def _hook_script_paths(tree):
         first = c.strip().split()[0]            # split off trailing argv
         first = first.strip('"').strip("'")     # strip surrounding quotes
         first = re.sub(r'^"?\$\{CLAUDE_PLUGIN_ROOT\}"?/', "", first)  # strip the var prefix
-        scripts.add(first)
+        scripts.add(os.path.join(subdir, first) if subdir else first)
     return sorted(scripts)
 
 
 def _check_hooks_executable(tree):
     """AC-RELACC-2: every declared hook script present + executable. NEVER executes them."""
     checks = []
-    for rel in _hook_script_paths(tree):
+    # AC-FIS-11: the foundry-infra subtree's hook scripts are checked too (paths relative to the tree).
+    rels = _hook_script_paths(tree)
+    if os.path.isdir(os.path.join(tree, INFRA_SUBDIR)):
+        rels = rels + _hook_script_paths(tree, INFRA_SUBDIR)
+    for rel in rels:
         p = os.path.join(tree, rel)
         present = os.path.isfile(p)
         execable = present and os.access(p, os.X_OK)
