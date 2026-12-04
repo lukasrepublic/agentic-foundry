@@ -50,7 +50,7 @@ python3 scripts/foundry-governance-budget.py --root /tmp/base --json
 - **skill prose lines (-3, net):** AC-SUB-1a trimmed the retired run-metrics writer's stale
   RETIRED notice from `skills/dispatch/SKILL.md`; AC-SUB-1c updated `skills/doctor/SKILL.md`'s
   probe-count prose (seven-check → six-check, dropping the permission-floor bullet); AC-SUB-1d
-  collapsed the escalate-to-operator paragraph in `skills/sd-debug/SKILL.md` and added one
+  collapsed the escalate-to-operator paragraph in `skills/dev-debug/SKILL.md` and added one
   schema-pointer sentence each to `skills/intake/SKILL.md`, `skills/research-first/SKILL.md` and
   `skills/spec-review/SKILL.md`. Net effect across five edited files is a small trim, not a large
   one — none of AC-SUB-1's targets were large prose blocks to begin with.

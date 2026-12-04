@@ -271,7 +271,7 @@ gap and retry; do not escalate it to the operator.
    path). **Never a hand-rolled sleep-then-poll loop re-running `gh pr checks` yourself** — that
    is exactly the measured failure `/foundry:merge-when-green` replaces (90 sleep-blocks and 83
    "pending checks" refusals in one release, plus a permanent deadlock it now escalates instead of
-   spinning on forever). The `sd-review` / `pr-reviewer` pass is
+   spinning on forever). The `dev-review` / `pr-reviewer` pass is
    **advisory** (a mistake-catcher for the operator), never a merge approval — a review finding
    never gates or triggers the merge. The driver never relaxes any floor.
 5. **Advance.** State is derived from merged-PR facts + gate verdicts (machine-derived,

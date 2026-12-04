@@ -54,7 +54,7 @@ the plan, or flips a gate.
 1. **Resolve the surrounding repo's existing doc conventions (read-only).** Survey where docs live,
    the changelog format, and the ADR/runbook style already in the *code* repo, so the derived docs
    **REFRESH existing docs and MATCH the surrounding conventions** — they do not impose a foreign
-   layout (mirroring `sd-document`).
+   layout (mirroring `dev-document`).
 
 2. **Read the plan summary.** Read the plan summary produced by **`id-plan`** + **`id-impact`** — the
    human-readable account of the proposed change and its scope.

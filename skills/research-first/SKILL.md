@@ -1,6 +1,6 @@
 ---
 name: research-first
-description: The research-first discipline as an invocable primitive. Run this at ANY design/decision fork with ambiguity — a new capability, an approach/architecture choice, an unfamiliar domain, a mid-build fork between two designs — BEFORE designing or building something non-obvious. It runs DEEP industry-best-practice research FIRST, distills the consensus, ADOPTS it autonomously, and escalates to the operator ONLY on a genuine no-consensus. Prevents the "phantom-atom" pathology (building what the industry doesn't build). Other primitives (intake's pre-design research gate, the deep spec audit's prior-art lens) LOAD this; the operator can invoke it directly ("research-first <question>"). The threshold is approach-ambiguity, NOT mechanical work.
+description: The research-first discipline as an invocable primitive. Run this at ANY design/decision fork with ambiguity — a new capability, an approach/architecture choice, an unfamiliar domain, a mid-build fork between two designs — BEFORE designing or building something non-obvious. It runs DEEP industry-best-practice research FIRST, distills the consensus, ADOPTS it autonomously, and escalates to the operator ONLY on a genuine no-consensus. Prevents the "phantom-atom" pathology (building what the industry doesn't build). Other primitives (intake's pre-design research gate, the deep spec audit's prior-art lens) LOAD this; the operator can invoke it directly ("research-first <question>"). The threshold is approach-ambiguity, NOT mechanical work. Glossary term Spike. Also trigger on "run a spike".
 ---
 
 # /research-first — industry-best-practice research before building the non-obvious
@@ -80,7 +80,7 @@ always-escalate security exceptions and the category-error override.
 
 **Record the decision (ADR-style).** Write an ADR-style **decision record** to the **configured
 governance-record decisions location** — `governance.decisions_path` in `.claude/foundry-project.json`
-(defaults to **`.foundry/decisions/`**, mirroring `sd-discover`'s `.foundry/discovery/`) — carrying the
+(defaults to **`.foundry/decisions/`**, mirroring `dev-discover`'s `.foundry/discovery/`) — carrying the
 fields **`{framed-decision, sources, chosen-approach, grounding}`** — the framed fork (phase 1), the
 corroborating sources (phase 2, including any *"no live research available — parametric, lower confidence"*
 disclosure), the chosen approach (phase 4), and the grounding (phase 3). **OR** declare this record shape

@@ -100,13 +100,20 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 
 | Verb | What it produces |
 |---|---|
-| `/foundry:sd-discover` | Surveys an existing craft-lane codebase before a debug or build pass starts |
-| `/foundry:sd-plan-tests` | Plans the test coverage a craft-lane change will need before it is written |
-| `/foundry:sd-debug` | Walks a reproduction-first debugging pass through the craft lane |
-| `/foundry:sd-document` | Writes up what a craft-lane change did and why, for the next reader |
-| `/foundry:sd-review` | Routes a craft-lane change through reviewer scrutiny before it merges |
-| `/foundry:sd-test` | Runs the craft lane's own test suite against a change |
-| `/foundry:sd-verify` | Confirms a craft-lane change behaves the way its plan said it would |
+| `/foundry:dev-discover` | Surveys an existing craft-lane codebase before a debug or build pass starts |
+| `/foundry:dev-plan-tests` | Plans the test coverage a craft-lane change will need before it is written |
+| `/foundry:dev-debug` | Walks a reproduction-first debugging pass through the craft lane |
+| `/foundry:dev-document` | Writes up what a craft-lane change did and why, for the next reader |
+| `/foundry:dev-review` | Routes a craft-lane change through reviewer scrutiny before it merges |
+| `/foundry:dev-test` | Runs the craft lane's own test suite against a change |
+| `/foundry:dev-verify` | Confirms a craft-lane change behaves the way its plan said it would |
+| `/foundry:sd-discover` | Renamed to `/foundry:dev-discover`; the old name is a stub for one minor release |
+| `/foundry:sd-plan-tests` | Renamed to `/foundry:dev-plan-tests`; the old name is a stub for one minor release |
+| `/foundry:sd-debug` | Renamed to `/foundry:dev-debug`; the old name is a stub for one minor release |
+| `/foundry:sd-document` | Renamed to `/foundry:dev-document`; the old name is a stub for one minor release |
+| `/foundry:sd-review` | Renamed to `/foundry:dev-review`; the old name is a stub for one minor release |
+| `/foundry:sd-test` | Renamed to `/foundry:dev-test`; the old name is a stub for one minor release |
+| `/foundry:sd-verify` | Renamed to `/foundry:dev-verify`; the old name is a stub for one minor release |
 
 ## Fleet, learning and upstream
 
