@@ -1159,132 +1159,7 @@ _EXPECTED_CP_AUTHZ_DENYLIST = {
 }
 
 
-def _run_authorize_degrade_fixture(script: Path) -> dict:
-    with tempfile.TemporaryDirectory(prefix="doc-claims-authz-") as td:
-        fixture = Path(td)
-        (fixture / ".claude").mkdir(parents=True)
-        (fixture / ".claude" / "foundry-operators.json").write_text(json.dumps({
-            "schema_version": 1,
-            "operators": {"op_doc_claims": {"name": "T", "github": "t", "added_at": "2026-01-01"}},
-        }), encoding="utf-8")
-        # target_repo names a key ABSENT from repos{} -> the venue root never resolves.
-        (fixture / ".claude" / "foundry-project.json").write_text(
-            json.dumps({"schema_version": 1, "repos": {}}), encoding="utf-8",
-        )
-        specs_dir = fixture / "specs"
-        specs_dir.mkdir()
-        spec_path = specs_dir / "doc-claims-probe.md"
-        contract_path = specs_dir / "doc-claims-probe.yaml"
-        spec_path.write_text(
-            "# Doc-claims probe (feat-doc-claims-probe)\n\n"
-            "<!-- normative -->\n## Acceptance criteria\n\n"
-            "- **AC-DCP-1**: the probe surface returns hi.\n"
-            "<!-- /normative -->\n",
-            encoding="utf-8",
-        )
-        contract_path.write_text(
-            "spec_ref: specs/doc-claims-probe.md\n"
-            'spec_sha256: "' + "0" * 64 + '"\n'
-            "target_repo: unresolvable-ghost-key\n"
-            "scope:\n  allowed_paths: [\"src/**\"]\n"
-            "checkpoints:\n"
-            "  - ac_id: AC-DCP-1\n"
-            "    surface: \"cli:test\"\n"
-            "    locator: \"echo hi\"\n"
-            "    expect: {op: matches, value: \"hi\", baseline: pre-change}\n",
-            encoding="utf-8",
-        )
-        env = dict(os.environ)
-        env["CLAUDE_PROJECT_DIR"] = str(fixture)
-        env["FOUNDRY_OPERATOR"] = "op_doc_claims"
-        proc = subprocess.run(
-            [sys.executable, str(script), "--spec", str(spec_path), "--contract", str(contract_path),
-             "--operator", "op_doc_claims", "--mode", "lean",
-             "--skip-audit-reason", "hermetic doc-claims fixture (AC-CPD-3(2))", "--yes"],
-            cwd=str(fixture), capture_output=True, text=True, timeout=60, env=env,
-        )
-        out = proc.stdout + proc.stderr
-        auth_seq = None
-        try:
-            doc = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
-            auth_seq = ((doc or {}).get("authorized") or {}).get("auth_seq")
-        except Exception:
-            auth_seq = None
-        return {
-            "exit_code": proc.returncode,
-            "has_warn_token": "warn:" in out,
-            "has_degrade_token": "degrad" in out.lower(),
-            "has_skipped_token": "SKIPPED" in out,
-            "auth_seq": auth_seq,
-        }
-
-
-def _derive_authorize_degrade(root: Path) -> dict:
-    script = root / "scripts" / "foundry-authorize.py"
-    if not script.is_file():
-        raise MissingSourceError(f"missing derivation source: scripts/foundry-authorize.py under {root}")
-    return _run_authorize_degrade_fixture(script)
-
-
-def _check_authorize_degrade(root: Path) -> None:
-    derived = _derive_authorize_degrade(root)
-    if derived["exit_code"] != 0:
-        raise AssertionError(
-            f"[control-plane-authorize-degrade] authorize exited {derived['exit_code']} over the "
-            f"hermetic fixture (want 0 — the venue-degrade freeze no longer proceeds): {derived}"
-        )
-    if not (derived["has_warn_token"] and derived["has_degrade_token"] and derived["has_skipped_token"]):
-        raise AssertionError(
-            f"[control-plane-authorize-degrade] authorize did not emit the expected degrade/warn/"
-            f"SKIPPED output over the hermetic fixture: {derived}"
-        )
-    if not (isinstance(derived["auth_seq"], int) and derived["auth_seq"] >= 1):
-        raise AssertionError(
-            f"[control-plane-authorize-degrade] authorize wrote no positive auth_seq trailer over "
-            f"the hermetic fixture: {derived}"
-        )
-    section = _cp_enforced_section(root)
-    if "authorization venue floors" not in section:
-        raise AssertionError(
-            "[control-plane-authorize-degrade] the doc's enforced section no longer names "
-            "'authorization venue floors'"
-        )
-    for tok in ("degrade", "warn", "auth_seq"):
-        if tok not in section:
-            raise AssertionError(
-                f"[control-plane-authorize-degrade] the doc's enforced section is missing the "
-                f"literal token {tok!r}"
-            )
-    if "proceeds" not in section:
-        raise AssertionError(
-            "[control-plane-authorize-degrade] derivation shows the freeze PROCEEDS (exit 0, "
-            "auth_seq written) but the doc's enforced section carries no 'proceeds' wording"
-        )
-    for pattern, reason in _CP_AUTHZ_DENYLIST.items():
-        if re.search(pattern, section, re.I):
-            raise AssertionError(
-                f"[control-plane-authorize-degrade] the doc's enforced section matches the "
-                f"paraphrase denylist ({pattern!r}: {reason})"
-            )
-
-
-def _mutate_authorize_degrade(tmp_path_arg: Path) -> Path:
-    dest = _materialize(REPO_ROOT, tmp_path_arg, [_CP_HOWTO_DOC, "scripts"])
-    p = dest / "scripts" / "foundry-authorize.py"
-    text = p.read_text(encoding="utf-8")
-    original = (
-        '    if _venue_root is None:\n'
-        '        print(f"  warn: surface⊆scope check degraded — venue root for target_repo {_tr!r} not "\n'
-        '              "resolvable/cloned (ER #77 existence check skipped)")\n'
-    )
-    if original not in text:
-        raise MissingSourceError(
-            "scripts/foundry-authorize.py: expected venue-degrade branch text not found "
-            "(mutation target moved)"
-        )
-    mutated = '    if _venue_root is None:\n        return 1  # doc-claims negative control: harden the degrade\n'
-    p.write_text(text.replace(original, mutated), encoding="utf-8")
-    return dest
+# (1.20.0: the executed authorize-degrade claim was retired with the signing verbs.)
 
 
 # ---- 22. control-plane-doctor-validation -----------------------------------------------------
@@ -1654,15 +1529,6 @@ COVERED_CLAIMS = [
         "make_mutated": _mutate_dispatch_enforcement,
     },
     {
-        "claim_id": "control-plane-authorize-degrade",
-        "doc": _CP_HOWTO_DOC,
-        "mutation_class": "remove-unit",
-        "tokens": frozenset(),
-        "derive": _derive_authorize_degrade,
-        "check": _check_authorize_degrade,
-        "make_mutated": _mutate_authorize_degrade,
-    },
-    {
         "claim_id": "control-plane-doctor-validation",
         "doc": _CP_HOWTO_DOC,
         "mutation_class": "remove-unit",
@@ -1797,7 +1663,6 @@ EXPECTED_CLAIM_IDS = frozenset({
     "merge-floor-quickstart-step-ref",
     "bootstrap-emitted-refs",
     "control-plane-dispatch-enforcement",
-    "control-plane-authorize-degrade",
     "control-plane-doctor-validation",
     "control-plane-target-repo-freeze",
 })
@@ -1886,10 +1751,6 @@ def test_documented_paths_exist():
 
 def test_control_plane_dispatch_enforcement():
     COVERED_CLAIMS_BY_ID["control-plane-dispatch-enforcement"]["check"](REPO_ROOT)
-
-
-def test_control_plane_authorize_degrade():
-    COVERED_CLAIMS_BY_ID["control-plane-authorize-degrade"]["check"](REPO_ROOT)
 
 
 def test_control_plane_doctor_validation():

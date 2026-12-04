@@ -1,8 +1,8 @@
-# Acceptance contract — sibling of the spec. The factory's /foundry:authorize freezes +
-# signs this; certification (/foundry:certify-local) exercises its journeys against the
+# Acceptance contract — sibling of the spec. A spec is READY when it meets the Definition of
+# Ready (/foundry:spec-review + structural lint) and is committed; certification (/foundry:certify-local) exercises its journeys against the
 # running release, and the merge floor (your branch protection + CI) gates the merge. Copy + fill.
 spec_ref: specs/features/<product>/<domain>/<capability>/feat-<...>.md
-spec_sha256: "0000000000000000000000000000000000000000000000000000000000000000"  # /foundry:authorize fills this (spec normative-region hash)
+spec_sha256: "0000000000000000000000000000000000000000000000000000000000000000"  # spec normative-region hash (informational)
 scope:
   allowed_paths:          # globset — the candidate diff for this atom MUST be a subset
     - "src/<area>/**"
@@ -24,6 +24,5 @@ checkpoints:
 # escalate_when:           # OPTIONAL — CLOSED set only, the one carve-out from "anything else is a Next Task":
 #   - "external-provisioning"      # | "credential-step" | "no-consensus-after-research"
 #                                   # | "security-widening" | "irreversible-action"
-# requires_capabilities:   # OPTIONAL — non-empty strings; a later change is AC-AMND-1(b) (boundary widening)
+# requires_capabilities:   # OPTIONAL — non-empty strings; a boundary widening is a new spec
 #   - "<capability>"
-# /foundry:authorize appends the signed `authorized:` trailer below a sentinel (excluded from contract_sha256).

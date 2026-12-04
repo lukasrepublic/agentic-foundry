@@ -16,7 +16,6 @@ import {
   resolveTarget, readTarget, applyAdditions, planReconcile, writeTargetAtomically, renderPlan,
 } from './floorReconcile.mjs';
 import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from './gitignoreReconcile.mjs';
-import { planAmendmentsBackfill, applyAmendmentsBackfill, renderAmendmentsRow } from './amendmentsBackfill.mjs';
 import { planManifestTrueUp, applyManifestTrueUp, renderManifestTrueUpRows } from './manifestTrueUp.mjs';
 import { buildUpgradeReport, writeUpgradeReport, installedVersionBefore, versionOrNull, NEXT_LINE } from './upgradeReport.mjs';
 import { planStatuslineWiring, applyStatuslineWiring, renderStatuslineRows, statuslineChanged } from './statuslineWiring.mjs';
@@ -264,10 +263,6 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     }
     const previewGitignoreRow = renderGitignoreRow(previewGitignorePlan);
     if (previewGitignoreRow) previewLines.push(previewGitignoreRow);
-    // amendments-backfill (ER #214, AC-AMB-1): PREVIEW-ONLY like the two rows above; Phase 4
-    // re-plans fresh from disk before it writes.
-    const previewAmendmentsRow = renderAmendmentsRow(planAmendmentsBackfill({ physicalRoot }));
-    if (previewAmendmentsRow) previewLines.push(previewAmendmentsRow);
     // v1.18.2: release manifests trued up to the current contract (preview only here)
     previewLines.push(...renderManifestTrueUpRows(planManifestTrueUp({ physicalRoot })));
     // statusline-wiring (AC-SLW-1/-2): PREVIEW-ONLY rows; Phase 4 re-plans fresh from disk.
@@ -403,13 +398,6 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       if (gitignoreRow) print(gitignoreRow);
     }
 
-    // amendments-backfill (ER #214, AC-AMB-1/-2): re-planned FRESH from disk like the two blocks
-    // above, applied with the module's own re-classify-before-append guard.
-    const amendmentsPlan = planAmendmentsBackfill({ physicalRoot });
-    applyAmendmentsBackfill(amendmentsPlan);
-    for (const rel of amendmentsPlan.writtenPaths || []) wrote(rel, 'amendments-backfill');
-    const amendmentsRow = renderAmendmentsRow(amendmentsPlan);
-    if (amendmentsRow) print(amendmentsRow);
     // v1.18.2: release manifests trued up to the current contract — re-planned fresh from disk
     const trueUpPlan = applyManifestTrueUp(planManifestTrueUp({ physicalRoot }));
     for (const rel of trueUpPlan.written || []) wrote(rel, 'manifest-true-up');
@@ -421,7 +409,6 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     const anyGitignoreChanged = Boolean(
       freshGitignorePlan && (freshGitignorePlan.action === 'converged' || freshGitignorePlan.action === 'appended'),
     );
-    const anyAmendmentsBackfilled = amendmentsPlan.written > 0;
     // statusline-wiring (v1.17.0, AC-SLW-1/-2): the updater is the post-trust writer of the
     // wrapper files and the two settings keys (added only when absent). Planned fresh from disk
     // here, after the floor write above, so the settings read is the current one.
@@ -464,7 +451,7 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
 
     phases.push({
       name: 'reinitialization',
-      verdict: anyCreated || anyFloorAdded || anyGitignoreChanged || anyAmendmentsBackfilled || (trueUpPlan.written || []).length > 0
+      verdict: anyCreated || anyFloorAdded || anyGitignoreChanged || (trueUpPlan.written || []).length > 0
         || statuslineChanged(statuslinePlan) || retiredRemoved > 0 || localRetired > 0 ? 'changed' : 'already current',
     });
 
@@ -475,7 +462,7 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     // completed run (overwritten — a report, not a managed file; `.foundry/*` is gitignored), and
     // named in the LAST line so the operator's next step is never a guess.
     const report = buildUpgradeReport({
-      installedBefore, installedAfter, afterEntry, toPluginVersion: pins.plugin_version, phases, filePlan, amendmentsPlan,
+      installedBefore, installedAfter, afterEntry, toPluginVersion: pins.plugin_version, phases, filePlan,
       written, removed, configDir, hostname: os.hostname(), pythonDeps,
       updaterVersion, coreVersion: corePkg.version, updaterPluginVersion: pins.plugin_version,
       retiredArtifacts: { present: retiredPlan.rows.filter((r) => r.state === 'stale').map((r) => r.relPath), removed: retiredRemoved, refused: retiredPlan.refused },
