@@ -42,12 +42,9 @@ SKILLS_DIR = os.path.join(REPO_ROOT, "skills")
 # Agent Skills specification limit for `description`.
 MAX_DESCRIPTION_CHARS = 1024
 
-# Pinned 2026-12-04 (context-diet-r1, D2): measured post-trim total of model-invocable descriptions
-# = 11,675 chars (54 non-stub model-invocable skills = 10,771 + the 15 retired/rename stubs = 904).
-# Baseline before the trim was 55,584 chars. Ceiling = 11,675 + 10%, rounded down = 12,842.
-# Raise it only by a deliberate, reviewed edit.
-# Re-pinned 2026-12-04 after the D4 stub removal (review:#346 R4): 54 model-invocable skills =
-# 10,835 chars; ceiling = 10,835 + 10%, rounded down = 11,918.
+# Pinned 2026-12-04 (context-diet-r1, D2 + D4): measured total of model-invocable descriptions after
+# the trim and the stub removal = 10,835 chars (54 skills). Baseline before the trim was 55,584 chars.
+# Ceiling = 10,835 + 10%, rounded down = 11,918. Raise it only by a deliberate, reviewed edit.
 LISTING_CEILING_CHARS = 11918
 
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)

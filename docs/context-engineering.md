@@ -59,7 +59,7 @@ actions keep the cache. Other actions break it, and the next turn pays for the f
 |---|---|---|
 | Edit a skill, agent or hook of a plugin | Kept. Plugin skills, agents and hooks are appended. | Nothing is needed. |
 | Edit `CLAUDE.md` | Kept. The edit applies from the next session. | Nothing is needed. |
-| Switch the model | Broken. | No hook changes the model. `tests/test_skill_listing_budget.py` scans every hook script for `claude mcp` and `--model`. |
+| Switch the model | Broken. | No hook changes the model. `tests/test_skill_listing_budget.py` scans the entry script of every hook for `claude mcp` and `--model`. It does not scan the helper modules that a script imports. |
 | Run a skill with `model:` and without `context: fork` | Broken. The skill switches the model of the main conversation. | The same test requires `context: fork` on every skill that sets `model:`. Agents are exempt: an agent runs in its own context. |
 | Run `/compact` | Broken. The history is rewritten. | Foundry cannot prevent it. `hooks/foundry-compact-reinject.sh` restores the pinned context after it. |
 | Add or remove an MCP server with tool search off | Broken. | Foundry ships one MCP server (`foundry-graph`). No hook adds or removes a server. |

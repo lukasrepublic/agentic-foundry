@@ -76,6 +76,8 @@ def stable_and_bounded(command, project_dir, home, payload, stdout_ceiling=STDOU
         problems.append("stderr differs between two runs")
     if len(a.stdout) > stdout_ceiling:
         problems.append(f"stdout {len(a.stdout)} chars > ceiling {stdout_ceiling}")
+    if len(a.stderr) > STDERR_CEILING_CHARS:
+        problems.append(f"stderr {len(a.stderr)} chars > ceiling {STDERR_CEILING_CHARS}")
     return problems
 
 
