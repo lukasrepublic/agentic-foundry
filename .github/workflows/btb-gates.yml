@@ -8,7 +8,7 @@
 #
 # THREE ALWAYS-REPORTING gate jobs (a required context that never reports blocks a PR forever —
 # each job always concludes, reporting `not applicable` when its condition doesn't bind):
-#   * spec-link          — floor #1 as CI: a factory-lane PR must name its authorizing spec
+#   * spec-link          — floor #1 as CI: a factory-lane PR must name its spec
 #                          (`Spec:` trailer in the PR body); light-lane and docs-only PRs are
 #                          not-applicable. Replaces the provenance-marker chain as the lane signal.
 #   * security-path      — floor #3 routing as CI: a diff touching auth/secrets/supply-chain paths

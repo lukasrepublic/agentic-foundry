@@ -1,6 +1,6 @@
 ---
 name: dev-document
-description: The documentation craft skill (software-delivery document step / SDLC step 12). A PROCEDURE skill the generic agent runs to produce or refresh the docs a change requires — public API/contract docs, the changelog entry, and operator-facing usage — DERIVED from the authorized spec + the orchestrator-supplied diff and MATCHED to the surrounding repo's existing doc conventions (where docs live, the changelog format, the API-doc style). Trigger after a change is implemented + verified and its docs must be written/refreshed. ADVISORY craft guidance for the trusted operator — a mistake-catcher for the missing changelog entry / stale API doc / convention mismatch — NOT a gate, never blocks or auto-merges, and does NOT itself flip the software-delivery workflow's document step.
+description: The documentation craft skill (software-delivery document step / SDLC step 12). A PROCEDURE skill the generic agent runs to produce or refresh the docs a change requires — public API/contract docs, the changelog entry, and operator-facing usage — DERIVED from the Ready spec + the orchestrator-supplied diff and MATCHED to the surrounding repo's existing doc conventions (where docs live, the changelog format, the API-doc style). Trigger after a change is implemented + verified and its docs must be written/refreshed. ADVISORY craft guidance for the trusted operator — a mistake-catcher for the missing changelog entry / stale API doc / convention mismatch — NOT a gate, never blocks or auto-merges, and does NOT itself flip the software-delivery workflow's document step.
 ---
 
 # /foundry:dev-document — the documentation craft skill (SDLC step 12, software-delivery `document`)
@@ -31,7 +31,7 @@ trusted operator's.
 
 The skill **MANDATES** this derivation procedure — docs are **DERIVED**, never written ad-hoc:
 
-1. **Read the authorized spec** — the atom's `feat-*.md` `<!-- normative -->` region + its
+1. **Read the Ready spec** — the atom's `feat-*.md` `<!-- normative -->` region + its
    `acceptance-contract.yaml` — as the statement of **intended behavior** (the spec'd surface set).
 2. **Read the orchestrator-supplied diff / changed-file set** as the statement of **what actually
    changed**. This skill does **NOT** compute its own provenance — the diff/changed-file set is the
@@ -68,12 +68,12 @@ The procedure MANDATES both fallbacks so no branch is undefined:
   (e.g. a new `CHANGELOG.md` in a named default convention, such as Keep-a-Changelog) AND **advisorily
   flags the absence of a detected convention**. Never an undefined "detect failed → do nothing" branch.
 - **(ii) Standalone / no-diff** — when **no diff is supplied**, the procedure documents the **full
-  spec'd-surface set** (from the authorized spec) and **advisorily notes the absent diff scope**. Never
+  spec'd-surface set** (from the Ready spec) and **advisorily notes the absent diff scope**. Never
   undefined.
 
 ## Inputs
 
-- The **authorized spec** (the atom's `feat-*.md` normative region + `acceptance-contract.yaml`).
+- The **Ready spec** (the atom's `feat-*.md` normative region + `acceptance-contract.yaml`).
 - The **orchestrator-supplied diff / changed-file set** (input seam; this skill does not compute
   provenance).
 - The **surrounding repo** (for convention detection — doc layout, changelog format, API-doc style).

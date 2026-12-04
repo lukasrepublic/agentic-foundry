@@ -60,6 +60,6 @@ industry-grounded lexicon + trigger grammar. Two rules bind the author:
   retired; `workflow` is reserved for the predefined-path macro layer). The coinages `floor` / `engine` /
   `atom` / `live-seam` / `exit-gate` are defined there — use them as defined.
 - **The `description` is the trigger surface.** It is the only thing the model matches a request against, so
-  it MUST carry **(1) the canonical `verb-object`** (e.g. `cut-release`, `authorize spec`) and **(2) 2–3
+  it MUST carry **(1) the canonical `verb-object`** (e.g. `cut-release`, `review spec`) and **(2) 2–3
   natural-language trigger phrases** the operator might actually type ("cut the v0.7.0 release", "ship the
   release"). A **playbook** additionally declares its shape: TRIGGER / ENGINE / EXIT-CRITERIA / FLOORS-TOUCHED.

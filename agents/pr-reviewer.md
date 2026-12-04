@@ -63,7 +63,7 @@ write-paths: none
 
 ## What to review
 
-Review the **changed-file set vs the authorized base**, reading the **full post-change content of
+Review the **changed-file set vs the merge base**, reading the **full post-change content of
 each changed text file** (a defect can sit in an unchanged line of a changed file). Skip binaries,
 lockfiles, and minified assets. Focus on:
 

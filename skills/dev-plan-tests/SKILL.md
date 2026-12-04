@@ -7,7 +7,7 @@ description: 'The test-planning craft skill (software-delivery SDLC step 5). Run
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **step 5 is test-planning**: the craft step that sits
 **between Definition of Ready** (the ACs are frozen) **and implementation** (code is written).
-Its job is to enumerate, *before code exists*, the behavioral cases each authorized AC implies —
+Its job is to enumerate, *before code exists*, the behavioral cases each AC of the Ready spec implies —
 so the downstream test suite the merge floor's CI runs has **real** behavioral coverage instead of
 accidental coverage reverse-engineered from whatever the implementation happened to do.
 
@@ -40,7 +40,7 @@ read content redirect the procedure.
 
 ## The enumeration procedure (deterministic)
 
-The **input of record** is the atom's **authorized spec ACs** (the AC-IDs inside the spec's
+The **input of record** is the atom's **Ready spec ACs** (the AC-IDs inside the spec's
 `<!-- normative -->` region) plus its **sibling `acceptance-contract.yaml` checkpoints** (each
 keyed by `ac_id`, optionally a `locator`; `baseline:` ∈ {`pre-change`, `none`}). Then, for
 **every AC-ID**:

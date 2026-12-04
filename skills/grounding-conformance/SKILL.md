@@ -8,7 +8,7 @@ description: Advisory grounding-conformance backfill sweep — classifies every 
 An operator/agent **ADVISORY** sweep that answers **"how much of the frozen corpus is reality-grounded,
 and which atoms are not?"** — the **coverage** analogue of the retired drift-sweep (a batch sweep, which answered
 a *delta* question: "did a schema change just invalidate frozen specs?"). This atom closes the
-reality-grounding gate's **retroactive gap**: atoms authorized **before** the gate existed (the
+reality-grounding gate's **retroactive gap**: atoms specified **before** the gate existed (the
 system_grounding validators) carry **no** `system_grounding` block at all, so the corpus is only partially covered — this
 sweep measures the gap and lists exactly the atoms that still need attention.
 
@@ -30,7 +30,7 @@ default (or accepts `--snapshot` for a pre-built/pinned one) — how the snapsho
 
 ## The three-way classification (per atom, per the AC-GCB-1 normative rule)
 
-For every **frozen** contract (carries an `authorized:` trailer — `foundry_authz._authorized_block`),
+For every **frozen** contract (carries a legacy `authorized:` trailer — `foundry_authz._authorized_block`; contracts without one are not swept),
 against the current snapshot:
 
 - **GROUNDED** — carries a `system_grounding` block that passes **structural** validation
@@ -95,7 +95,7 @@ This sweep is **NOT** part of the merge floor:
   auto-add `system_grounding` blocks.
 
 **No unattended backfill.** The worklist names the gap; closing it flows through the **normal
-authoring loop** — a re-audit and re-authorization of each named atom (or, going forward,
+authoring loop** — a re-audit of each named atom and a new Ready spec for the change (or, going forward,
 `/foundry:intake`'s schema-grounding survey) — never an automated, unattended rewrite of a frozen
 contract. Retroactively hard-requiring a block on every pre-gate atom would wedge the corpus; the
 measured-baseline-then-burn-down pattern (the same one `betterer`/`mypy --strict` baselines or
@@ -107,7 +107,7 @@ gap, drain it through the normal loop.
 - **Promoting exit `1` into a required merge status.** It is advisory by contract; do not wire this
   sweep into the merge floor (ci.yml + btb-gates) or a branch-protection required check.
 - **Auto-writing a `system_grounding` block from the worklist.** The sweep surfaces the gap; a human
-  operator (or the authoring loop) backfills it via re-audit + re-authorization — never a silent
+  operator (or the authoring loop) backfills it via re-audit + a new Ready spec — never a silent
   mutation of a frozen artifact.
 - **Running only the consistency validator.** A structurally malformed block would then be silently
   skipped into a false GROUNDED — always run the structural validator first (this atom's own

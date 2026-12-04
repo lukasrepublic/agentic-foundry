@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: 'Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — THE DEFAULT review verb before Definition of Ready, the multi-pass deep audit is opt-in only (measured: multi-pass runs do not converge, and paying findings land in rounds 1-2). Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 BINDING size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out THREE fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3, the operators merge of the spec to the workspace main, IS the authorization. workflows/spec-audit.js (the multi-pass engine) stays dormant-invocable for an exceptional deep audit — it is NEVER the default path. Trigger when a spec is drafted/refined and needs review before authorization.'
+description: 'Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — THE DEFAULT review verb before Definition of Ready, the multi-pass deep audit is opt-in only (measured: multi-pass runs do not converge, and paying findings land in rounds 1-2). Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 BINDING size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out THREE fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3 records the review evidence; the committed spec is Ready when it meets the Definition of Ready. workflows/spec-audit.js (the multi-pass engine) stays dormant-invocable for an exceptional deep audit — it is NEVER the default path. Trigger when a spec is drafted/refined and needs review before it is Ready.'
 ---
 
 # /foundry:spec-review — the single-pass review (THE default before Ready)
@@ -59,7 +59,7 @@ generalized from the retired engine's G-2/G-3/G-4 preconditions).
    - **Reference-closure — CONSTITUTION.md §14 (grounding integrity).**
      `gate_reference_closure(spec_path, project_dir=...)` (`scripts/foundry_audit_preconditions.py`,
      the retired engine's G-4 gate, kept as a cheap deterministic lint).
-     Every `[[feat-slug]]` / `its authorizing spec` / bare `AC-<PREFIX>-<N>` reference in the spec's
+     Every `[[feat-slug]]` / `[Atom: <id>]` / bare `AC-<PREFIX>-<N>` reference in the spec's
      normative region must resolve to a live, non-superseded corpus atom (Ready if the
      reference is load-bearing) — a dangling reference FAILS, naming it.
 

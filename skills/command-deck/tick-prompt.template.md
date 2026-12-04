@@ -140,10 +140,10 @@ DISPATCHING
 - VERIFY AN OPERATOR'S OUTCOME AGAINST THE WORLD, not against their report.
 - EVERY RISK AND NIT BECOMES A TRACKED ITEM with its failure scenario, or is fixed. Nothing is
   dropped for not blocking. Every deferral names an owner.
-- FIX INSIDE THE AUTHORIZED SURFACE; PARK OUTSIDE IT, recording the tradeoff. Never quietly widen a
+- FIX INSIDE THE READY SPEC'S SCOPE; PARK OUTSIDE IT, recording the tradeoff. Never quietly widen a
   scope to close a finding.
 - DO NOT INVENT REVIEW OR SECURITY MACHINERY FOR A GAP THE OPERATOR'S OWN GATE ALREADY COVERS. The
-  operator is present and authorizes every atom. Price any proposed control against that first.
+  operator is present and tests every release before it ships. Price any proposed control against that first.
 - `git add` EXPLICIT PATHS ONLY. Never -A, never -u while a worker holds files.
 - RECOMMEND AGAINST INTEREST. State when a recommendation cuts against what was asked, and state
   the strongest case for the option you rejected.
@@ -205,7 +205,7 @@ look busy, and do NOT re-report a resolved item to fill a section.
 is ready AND no PR is open, say so ONCE and propose stopping the watcher
 (`/foundry:command-deck stop {{PROGRAMME_ID}}`). Then report briefly and hold; do not re-propose
 every tick. Before trusting any completion percentage, PROVE THE DENOMINATOR COVERS THE CORPUS —
-one programme read 100% for six consecutive ticks while three authorized atoms sat outside the
+one programme read 100% for six consecutive ticks while three Ready atoms sat outside the
 manifest entirely. Idle is not termination.
 
 §8 INCOMING TICK — THIS WAKE MAY BE A ROUTINE, NOT THE CRON. Whether this wake came from the armed

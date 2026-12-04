@@ -1,6 +1,6 @@
 ---
 name: post-upgrade
-description: 'The judgement half of a plugin upgrade (/foundry:post-upgrade). `npx update-agentic-workspace@<version>` does the deterministic half — marketplace refresh, plugin update, managed-file reconcile, the permission floor, the Amendments backfill, the permissions seed, the statusline wiring — and ends by writing `.foundry/upgrade-report.json` and naming this skill. This skill reads that report, COMMITS what the updater wrote, then walks the steps a script cannot honestly do: standing grants, `requires_capabilities` on UNFROZEN contracts, a truth pass over the adopter''s own prose against the CHANGELOG sections the upgrade crossed, retired-artifact cleanup, branch garbage collection, verification, one PR. It RUNS TO THE END: every step has a default, and the only stops are the preconditions. Refuses without a fresh report from THIS environment. Never edits a frozen contract, never deletes a branch the gc did not classify merged, never enables agent teams. Trigger right after an upgrade, when the updater''s last line names it, or when the operator says "/foundry:post-upgrade", "finish the upgrade", "post-upgrade cleanup".'
+description: 'The judgement half of a plugin upgrade (/foundry:post-upgrade). `npx update-agentic-workspace@<version>` does the deterministic half — marketplace refresh, plugin update, managed-file reconcile, the permission floor, the permissions seed, the statusline wiring — and ends by writing `.foundry/upgrade-report.json` and naming this skill. This skill reads that report, COMMITS what the updater wrote, then walks the steps a script cannot honestly do: standing grants, `requires_capabilities` on UNFROZEN contracts, a truth pass over the adopter''s own prose against the CHANGELOG sections the upgrade crossed, retired-artifact cleanup, branch garbage collection, verification, one PR. It RUNS TO THE END: every step has a default, and the only stops are the preconditions. Refuses without a fresh report from THIS environment. Never edits a frozen contract, never deletes a branch the gc did not classify merged, never enables agent teams. Trigger right after an upgrade, when the updater''s last line names it, or when the operator says "/foundry:post-upgrade", "finish the upgrade", "post-upgrade cleanup".'
 ---
 
 # /foundry:post-upgrade — finish what the updater cannot
@@ -38,9 +38,7 @@ If the operator is in the session they can interrupt at any time; the skill does
    doctor's header) → stop: the report is stale. **`updater_version` absent, or
    `updater_plugin_version` differs from `to_plugin_version`** → stop: *"the report was written by an
    updater built for another plugin version (a stale npx cache) — run
-   `npx update-agentic-workspace@<version>` and come back."* Check the walk's arithmetic:
-   `amendments.backfilled + present + skipped + failed` must equal `amendments.total`; a non-zero
-   `failed` is reported, not retried by hand.
+   `npx update-agentic-workspace@<version>` and come back."*
 2. Run `/foundry:doctor` once and keep its output; the last step compares against it.
 
 ## The inventory
@@ -68,7 +66,6 @@ Print both lists, then carry on — they are the inventory the truth pass works 
      changed, and every other change is the `statusLine` wiring or the removal of the retired
      `subagentStatusLine` key. Anything else
      in `permissions` is the operator's: do not stage the file, list it under *For the operator*;
-   - a spec whose only change is an appended empty `## Amendments` table (heading + header + separator);
    - the files the updater installs: `.claude/hooks/foundry-statusline.sh`,
      `.claude/hooks/foundry-subagent-statusline.sh`, a seeded `.foundry/permissions.yaml`, managed
      files the report's earlier phases name.
@@ -79,15 +76,13 @@ Print both lists, then carry on — they are the inventory the truth pass works 
    `chore(foundry): upgrade <from> → <to> — updater writes`. The report is an untracked file anything
    can edit, so refuse any `written`/`removed` entry that is absolute, contains `..`, or has a `kind`
    outside the updater's own set (`managed`, `seed`, `permission-floor`, `marketplace-migration`,
-   `managed-block`, `amendments-backfill`, `statusline`, `local-retirement`, `manifest-true-up`) — stage nothing from such
+   `managed-block`, `statusline`, `local-retirement`, `manifest-true-up`) — stage nothing from such
    a report.
 
    **If a workspace check fails on the updater's writes** (a pre-commit hook, a CI script), find out
    why before splitting anything out. The usual cause is a workspace-local COPY of a plugin function
    that predates the plugin's fix (look for a `MIRRORED_FROM` note or a comment naming a plugin
-   script). Example: the spec size ceiling has ignored the `## Amendments` table rows since v1.17.2
-   (ER #228, `strip_amendments_section` in `scripts/foundry-audit-prepare.py`), so a local size gate
-   that trips on a backfilled ledger is a stale mirror. Re-sync the copy to the plugin's current
+   script). Re-sync the copy to the plugin's current
    function in the same PR, with a test, and commit the writes. That is not an exemption: the check
    then measures what the plugin measures.
 2. **Standing grants → policy.** The report says whether `.foundry/permissions.yaml` was `created` or

@@ -118,7 +118,7 @@ printf '%s\n' '{"lesson":"…","context":"…"}' \
   (`foundry-session-learnings.sh precompact`), which resets the per-session marker to `rearmed` so the
   next idle re-injects — once per compaction SEGMENT rather than once per whole session (the operator's
   real episode boundary). Auto-compaction does NOT re-arm (no system-triggered amplification). See
-  `its authorizing spec`.
+  its spec.
 - **A session that dies before its first idle (or before its next idle after a `/compact`) loses that
   segment's learnings** — the accepted bounded residual of the inline-only design (the post-hoc fallback
   was dropped after the deep spec audit; matches inline-only systems), now strictly smaller thanks to the

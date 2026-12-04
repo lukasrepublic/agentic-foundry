@@ -1,6 +1,6 @@
 ---
 name: mode
-description: Set the session operating posture (/foundry:mode <name>) — set mode <name> — a closed set of exactly {factory, noninteractive, interactive}, default factory (the heavy, spec-first, fully-gated lane); noninteractive and interactive are the light lane. Trigger on "switch to noninteractive mode", "go interactive", "back to factory", "factory mode", "set mode noninteractive", "what mode am I in". Persists for the rest of the session (survives /compact) and is surfaced on the statusline (⚙️ factory / ⚡ noninteractive / ⏸ interactive). Posture-only — does NOT relax any gate, change authorization, or enable self-merge. ALSO sets the session's fork policy (/foundry:mode --fork-policy <value>) — set fork policy <value> — a second closed set of exactly {park, two-way-auto}, default park; two-way-auto lets the autonomous driver auto-answer a reversible question fork instead of stopping the loop (security/authorization-adjacent/irreversible forks always park). Trigger on "set fork policy two-way-auto", "set fork policy park", "what is my fork policy". Surfaced on the statusline appended to the mode glyph, e.g. ⚡ noninteractive+auto.
+description: Set the session operating posture (/foundry:mode <name>) — set mode <name> — a closed set of exactly {factory, noninteractive, interactive}, default factory (the heavy, spec-first, fully-gated lane); noninteractive and interactive are the light lane. Trigger on "switch to noninteractive mode", "go interactive", "back to factory", "factory mode", "set mode noninteractive", "what mode am I in". Persists for the rest of the session (survives /compact) and is surfaced on the statusline (⚙️ factory / ⚡ noninteractive / ⏸ interactive). Posture-only — does NOT relax any gate, change the Definition of Ready, or enable self-merge. ALSO sets the session's fork policy (/foundry:mode --fork-policy <value>) — set fork policy <value> — a second closed set of exactly {park, two-way-auto}, default park; two-way-auto lets the autonomous driver auto-answer a reversible question fork instead of stopping the loop (security/authorization-adjacent/irreversible forks always park). Trigger on "set fork policy two-way-auto", "set fork policy park", "what is my fork policy". Surfaced on the statusline appended to the mode glyph, e.g. ⚡ noninteractive+auto.
 ---
 
 # /foundry:mode — the session posture selector
@@ -36,7 +36,7 @@ This is a **different axis** from `skills/mode-autonomous` / `skills/mode-intera
 
 ## What this does NOT do
 
-- **Relax any gate, change authorization, or enable self-merge.** The posture is stored + surfaced
+- **Relax any gate, change the Definition of Ready, or enable self-merge.** The posture is stored + surfaced
   only; downstream mode-aware behaviors read it to differentiate the lane's merge authority.
 - **Drive an implementation loop.** Use `mode-autonomous` / `mode-interactive` for that (a
   different, orthogonal axis).
@@ -51,7 +51,7 @@ This is a **different axis** from `skills/mode-autonomous` / `skills/mode-intera
 ## What each posture means in practice (the three-mode model)
 
 - **`factory`** — spec-driven release delivery: specs (with UI/UX artifacts) → single-pass
-  review → operator merge = authorization → wave-planned build → local certify → operator
+  review → spec committed and Ready (Definition of Ready) → wave-planned build → local certify → operator
   acceptance → staging. The heavy lane, and the default.
 - **`noninteractive`** — one atom on a one-page **charter**: see
   `${CLAUDE_PLUGIN_ROOT}/context/charter-template.md`. Charter committed to the workspace →
@@ -120,8 +120,8 @@ classification).
    — the operator always sees when a session may auto-answer.
 
 **Posture is advisory, not authority.** `two-way-auto` only changes which reversible question
-forks the autonomous driver auto-answers; it grants no authorization and does not touch the merge
-floor or the self-authorization classifier.
+forks the autonomous driver auto-answers; it grants no approval and does not touch the merge
+floor or the git-discipline hook.
 
 **Interim surface for auto-answers.** Every auto-answer a driver makes is appended, append-only,
 to `.foundry/auto-answers.jsonl` — inspect that file directly (the run-state summary consumer

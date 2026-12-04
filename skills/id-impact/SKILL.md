@@ -117,7 +117,7 @@ fail-toward-higher rule, not from anything the plan asserts about itself.
   add / change / **replace** / destroy operations the apply will perform), produced by the upstream
   `id-plan` step. This is the list of plan actions `id-impact` classifies.
 - **Input — the profile `blast_radius` rules.** The LOW / MEDIUM / HIGH tier rules live in the
-  **active stack profile's `blast_radius`** (data), per `its authorizing spec`
+  **active stack profile's `blast_radius`** (data), per its spec
   v1.1. Each rule is **MACHINE-EVALUABLE** — a structured `{tier, action, resource_type, attr?}` tuple,
   NOT a free-text descriptor — so the match is **deterministic**. The `aws-eks-karpenter` profile
   supplies the Karpenter mass-replacement rules; a new target's tiers plug in by adding profile data,

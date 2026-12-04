@@ -71,7 +71,7 @@ mismatch** — do not run it.
 Run these steps **in order**. Each is a step, not reference prose.
 
 1. **Resolve the active profile.** Resolve the active stack profile (the loader's
-   `profile_kind: infra` resolution, its authorizing spec) and read
+   `profile_kind: infra` resolution) and read
    its exposed **`infra_binding`** block. If there is no active infra profile (or `infra_binding`
    is `None`), there is nothing to plan — surface that **fail-closed** (a no-profile state is
    NEVER a silent green) and stop. Confirm `infra_binding.plan` is a **read-only** command before
