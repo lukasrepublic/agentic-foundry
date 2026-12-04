@@ -14,38 +14,68 @@ the constraint is verification, not generation.
 
 ## The trust model
 
-Four floors, none ever relaxed; each names exactly what it enforces:
+Foundry is a harness extension for spec-first agentic software delivery. Claude Code is the agent
+harness. Foundry adds controls around it. The trust model uses three kinds of control, named in the
+standard terms of harness engineering (see [TERMINOLOGY.md §7.2](TERMINOLOGY.md#72-agentic-layer-terms)):
+
+1. **Deterministic controls enforce.** Hooks, tests, CI jobs and required checks run code and give the
+   same result each time. They block. Examples: the PreToolUse git-discipline and write-jail hooks, the
+   `TaskCompleted` evidence gate, the Definition of Ready check, and required checks + branch
+   protection (the merge floor).
+2. **Inferential controls advise.** LLM reviewers (`spec-reviewer`, `pr-reviewer`,
+   `security-reviewer`) run in a fresh context and report Block / Risk / Nit findings. A finding does
+   not approve or merge anything. A deterministic check or a human acts on it.
+3. **Human approval is risk-tiered.** The human decision scales with the risk of the change:
+   - **per Story** — the Definition of Ready. The operator commits a reviewed spec. Implementation
+     starts only from a Ready spec.
+   - **per security-path PR** — a head-pinned security review. A diff that touches auth, secrets or
+     supply-chain paths needs a `security-reviewed:<head12>-<base8>` label for its exact head commit.
+     A new push makes the label invalid.
+   - **per release** — operator sign-off, last. The operator tests the release and gives the final
+     judgement.
+
+### The four floors
+
+Four floors are never relaxed. Each floor names exactly what it enforces:
 
 1. **Definition of Ready.** Specs are authored atomically (stable AC-IDs, a hard 14-AC/8k-word
-   ceiling), single-pass reviewed (three fresh-context lenses), then **committed as Ready**: it passes the Definition of Ready (spec-review done, testable ACs
-   covered by checkpoints, `done_when` well-formed). In the factory flow a spec that is not Ready
-   cannot start implementation. There is no signing step. After release, code and tests are the
-   source of truth; **git history is the ledger**.
-2. **The merge floor.** Your platform's own enforcement, tiered honestly (see
-   [merge-floor.md](merge-floor.md)): required status checks where your plan supports
-   rulesets (Tier A); always-reporting checks + a fail-closed client-side git-discipline
-   hook where it doesn't (Tier B — *labeled* advisory, never silently overclaimed).
-3. **Security review** on any diff touching auth, secrets, or supply-chain surfaces —
-   a separate-context reviewer persona, routed by path.
-4. **Typed contracts + git discipline.** Acceptance contracts are schema-validated YAML;
-   no force-push to protected branches; PR-then-merge, always.
+   ceiling) and single-pass reviewed (three fresh-context lenses). A spec is Ready when spec-review
+   is done, its testable ACs are covered by checkpoints, `done_when` is well-formed, and its current
+   content is committed. In the factory flow a spec that is not Ready cannot start implementation.
+   Foundry is spec-first: after release, code and tests are the source of truth, and
+   **git history is the ledger**.
+2. **The merge floor.** Required checks + branch protection (the merge floor) — your platform's own
+   enforcement, tiered honestly (see [merge-floor.md](merge-floor.md)): required status checks where
+   your plan supports rulesets (Tier A); always-reporting checks + a fail-closed client-side
+   git-discipline hook where it does not (Tier B — *labeled* advisory, never silently overclaimed).
+3. **Security review** on any diff that touches auth, secrets or supply-chain surfaces. A
+   separate-context reviewer persona is routed by path (inferential). The head-pinned label is the
+   approval gate (deterministic).
+4. **Typed contracts + git discipline.** Acceptance contracts are schema-validated YAML. No
+   force-push to protected branches. PR-then-merge, always.
 
-Then the tail: **certification** (deploy the release once, run every [Story](TERMINOLOGY.md#71-agile-layer-terms) (`atom`)'s real Playwright
-journeys against that instance — refuse, never vacuously pass, when journeys are missing)
-and the **operator's terminal sign-off**, a recorded practice note that is deliberately
-**not** machine-enforced.
+Then the tail: **acceptance testing** (the `certify-local` command deploys the release once and runs
+every [Story](TERMINOLOGY.md#71-agile-layer-terms) (`atom`)'s real Playwright journeys against that
+instance — it refuses, and never passes vacuously, when journeys are missing) and the **operator's
+terminal sign-off**, a recorded practice note that is deliberately **not** machine-enforced.
 
 ```
-        what the machine enforces                what stays human
- ┌────────────────────────────────────┐   ┌──────────────────────────────┐
- │ 1. Definition of Ready  (no skip)  │   │  the Ready judgment          │
- │ 2. the merge floor      (tiered)   │   │  the sign-off after testing  │
- │ 3. security review      (routed)   │   │  every scope/risk judgment   │
- │ 4. typed contracts + git discipline│   │                              │
- │    certification        (refuses   │   │  the automation makes these  │
- │                     when vacuous)  │   │  INFORMED — never replaced   │
- └────────────────────────────────────┘   └──────────────────────────────┘
+  deterministic controls      inferential controls       human approval
+  ENFORCE                     ADVISE                     (risk-tiered)
+ ┌──────────────────────┐   ┌──────────────────────┐   ┌──────────────────────────┐
+ │ hooks (git, jail)    │   │ spec-reviewer        │   │ per Story:   Definition  │
+ │ Definition of Ready  │   │ pr-reviewer          │   │              of Ready    │
+ │ the merge floor      │   │ security-reviewer    │   │ per security-path PR:    │
+ │   (tiered)           │   │                      │   │   head-pinned review     │
+ │ typed contracts      │   │ findings: Block /    │   │ per release:             │
+ │ acceptance testing   │   │   Risk / Nit         │   │   operator sign-off,     │
+ │  (refuses if vacuous)│   │                      │   │   last                   │
+ └──────────────────────┘   └──────────────────────┘   └──────────────────────────┘
+        the automation makes every human decision INFORMED — it never replaces it
 ```
+
+There is no signing step. Front-authorization, signed specs, frozen hashes and spec amendment were
+retired in 1.20.0.
 
 ## Gates make problems visible, not impossible
 
@@ -84,15 +114,15 @@ it. What ships is what earned its place.
 BRAND       "Agentic Foundry"           ← metaphor lives ONLY here
 NAMESPACE   foundry                      ← the plugin namespace
 PRIMITIVES  [foundry]  the governance semantics: contracts, readiness,
-                       wave planning, certification, the floor discipline
+                       wave planning, acceptance testing, the floor discipline
             [native]   Anthropic primitives — Agent · Workflow · Skill · hook · MCP
             [external] git · gh · your CI · your branch protection
 ```
 
 **Native-primitive-first.** Dispatch is the `Agent` tool; fan-out is the `Workflow` tool;
 review personas are subagents; retrieval is MCP. `[foundry]` exists only where the platform
-has no opinion: what a spec is, when it is Ready, what "certified" means, and how a
-release earns a human signature.
+has no opinion: what a spec is, when it is Ready, what acceptance testing proves, and how a
+release earns the operator's sign-off.
 
 ## Further reading
 
