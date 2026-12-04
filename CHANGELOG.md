@@ -10,7 +10,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## v1.22.0 — Unreleased
 
-`create-agentic-workspace` and `update-agentic-workspace` are not part of this change.
+`create-agentic-workspace` and `update-agentic-workspace` change in this release (see the installer section).
 
 ### Infra verbs lose their `id-` prefix; the forwarding stubs are removed
 
@@ -54,6 +54,36 @@ prefix on `infra-sandboxed-apply`) from the 19 renamed skills. Use `/foundry-inf
 - **Unchanged on purpose.** The script `foundry_id_apply.py`, the `.foundry/id-*-report` note paths, the
   permission-floor rules and every `stack-profile.yaml` keep their bytes. No version, tag or marketplace pin
   changes in this change.
+
+### The installer offers the `foundry-infra` plugin; the updater keeps it current
+
+- **New flags `--with-infra` and `--no-infra`.** `create-agentic-workspace` asks whether to enable
+  `foundry-infra`. `--with-infra` answers Yes and `--no-infra` answers No. If you give both, the run refuses,
+  writes nothing and exits `1`.
+- **The default is No.** The default is Yes only when the target folder already has a
+  `.foundry/stack-profile.lock` that names an infra stack profile (today `aws-eks-karpenter`). The installer
+  reads that lock only if it is a regular file (not a symlink) of 64 KiB or less. A new folder always gets No.
+  For an unattended run that must not depend on the folder content, give `--no-infra` or `--with-infra`.
+- **A new `.claude/settings.json` enables `foundry` and then `foundry-infra`.** With No, the file is
+  byte-identical to the file earlier releases wrote. The preview and `--dry-run` show a `foundry-infra` row.
+- **The installer never edits an existing `.claude/settings.json`.** On Yes with an existing file, it prints
+  `claude plugin install foundry-infra@agentic-foundry --scope project` and exits `2`.
+- **The installer starts no `claude` process.** Claude Code installs `foundry-infra` when you trust the folder.
+  The final instructions say what an install failure means and which commands to run.
+- **`update-agentic-workspace` never adds `foundry-infra`.** It updates `foundry-infra` after `foundry` in each
+  settings scope that already enables it. If that update fails, the summary and the upgrade report show a
+  `failed` `plugin-update-infra` row, the other phases still run, and the run exits `2`. Read the row, not only
+  the exit code: exit `2` also means success with notes.
+- **Security review:** no Block. Two Risks are recorded for a later release: the default comes from a file in
+  the target repository, and the lock read can hang on a FIFO that a local user swaps in.
+
+### Security review
+
+Both changes had a security review at their final head. Neither review found a Block. The rename review
+confirmed that the five mutating infra skills (`apply`, `promote`, `rollback`, `sandboxed-apply`,
+`decommission-gate`) keep `disable-model-invocation: true`, and that no hook or permission rule names an old
+skill. A residual: the retired-verb report matches only `/foundry:<name>`, so it does not report a
+`/foundry-infra:id-*` reference.
 
 ## v1.21.0 — 2026-12-04
 
