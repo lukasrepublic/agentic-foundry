@@ -202,11 +202,10 @@ def test_test_count_claim_is_true():
 def _quick_ref_roster():
     """(shipped, documented) verb name sets for VERBS-QUICK-REF.md."""
     ref = _read(os.path.join(REPO_ROOT, "docs", "VERBS-QUICK-REF.md"))
-    # The 22 infra verbs moved to plugins/foundry-infra/skills/; the core skills/ dirs of the same name are
-    # forwarding stubs. They are documented as `/foundry-infra:<name>` (see test_infra_verbs_*).
-    infra = _infra_skill_names()
+    # The 22 infra verbs live in plugins/foundry-infra/skills/ and are documented as `/foundry-infra:<name>`
+    # (see test_infra_verbs_*). No core stub remains, so core `skills/` is the whole core roster.
     shipped = {d for d in os.listdir(os.path.join(REPO_ROOT, "skills"))
-               if os.path.isdir(os.path.join(REPO_ROOT, "skills", d))} - infra
+               if os.path.isdir(os.path.join(REPO_ROOT, "skills", d))}
     documented = set(re.findall(r"`/foundry:([a-z0-9-]+)`", ref))
     return shipped, documented
 
@@ -497,7 +496,7 @@ def test_quickstart_names_an_owner_for_every_moved_artifact():
 
 # ------------------------------------------------------------ feat-foundry-docs-truth-reconciliation
 # AC-DTR-1/-2/-3 — three verified untruths in shipped prose (spec's header comments locate each):
-# (1) plugins/foundry-infra/skills/id-sync/SKILL.md claimed never-force-sync MACHINE-enforced; nothing enforces it, so
+# (1) plugins/foundry-infra/skills/sync/SKILL.md claimed never-force-sync MACHINE-enforced; nothing enforces it, so
 #     every occurrence of the enforcement-claim literal must be a NEGATED claim, and the file must
 #     carry zero occurrences of the case-sensitive literal `MACHINE-enforced`.
 # (2) docs/troubleshooting.md misattributed a cache-move power to FOUNDRY_PLUGINS_DIR; it only
@@ -510,7 +509,7 @@ def test_quickstart_names_an_owner_for_every_moved_artifact():
 # preceding-word test, segment-list lengths) -- never from substring presence in joined text
 # (house lesson: "assert on structure, not substrings").
 
-ID_SYNC = os.path.join(REPO_ROOT, "plugins", "foundry-infra", "skills", "id-sync", "SKILL.md")
+ID_SYNC = os.path.join(REPO_ROOT, "plugins", "foundry-infra", "skills", "sync", "SKILL.md")
 ADOPT_HOWTO = os.path.join(REPO_ROOT, "docs", "how-to", "adopt-on-an-existing-codebase.md")
 RECOVER_HOWTO = os.path.join(REPO_ROOT, "docs", "how-to", "recover-from-a-failed-gate.md")
 
@@ -540,7 +539,7 @@ def _id_sync_unnegated_claim_failures(text):
     """AC-DTR-1 checkpoint 1: zero unnegated occurrences of the enforcement-claim literal
     ANYWHERE in the file (frontmatter description, every heading, every body line), and zero
     occurrences of the case-SENSITIVE literal `MACHINE-enforced` at all (negated or not --
-    the honest replacement is spelled lowercase, matching the sibling id-* skills' house form)."""
+    the honest replacement is spelled lowercase, matching the sibling infra skills' house form)."""
     failures = []
     if "MACHINE-enforced" in text:
         failures.append("contains the case-sensitive literal 'MACHINE-enforced'")
@@ -554,7 +553,7 @@ def _id_sync_unnegated_claim_failures(text):
 def test_id_sync_makes_no_unnegated_enforcement_claim():
     """AC-DTR-1 / DTR-1-NO-UNNEGATED-CLAIM-OK."""
     failures = _id_sync_unnegated_claim_failures(_read(ID_SYNC))
-    assert not failures, f"plugins/foundry-infra/skills/id-sync/SKILL.md: {failures}"
+    assert not failures, f"plugins/foundry-infra/skills/sync/SKILL.md: {failures}"
 
 
 _NEVER_FORCE_SYNC_LITERALS = (
@@ -588,7 +587,7 @@ def _id_sync_section_failures(text):
 def test_id_sync_section_names_the_real_mechanism():
     """AC-DTR-1 / DTR-1-SECTION-NAMES-THE-REAL-MECHANISM-OK."""
     failures = _id_sync_section_failures(_read(ID_SYNC))
-    assert not failures, f"plugins/foundry-infra/skills/id-sync/SKILL.md 'never-force-sync' section: {failures}"
+    assert not failures, f"plugins/foundry-infra/skills/sync/SKILL.md 'never-force-sync' section: {failures}"
 
 
 # --- AC-DTR-2 -- FOUNDRY_PLUGINS_DIR is described by what actually reads it ------------------

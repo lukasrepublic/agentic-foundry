@@ -13,7 +13,7 @@ Four verbs over `scripts/foundry_repo_registry.py`'s read-only classification:
 CLONE AND FETCH ARE THE ENTIRE MUTATION VOCABULARY. No checkout, reset, merge, rebase, pull, push,
 clean, stash, branch, remote, submodule, gc, and no --force/-f/--hard/--force-sync exists in this
 module's vocabulary — an existing tree is never rewritten; drift is SURFACED, NEVER FIXED (the
-id-drift posture). Every git invocation this tool makes funnels through the single choke point
+drift posture). Every git invocation this tool makes funnels through the single choke point
 `_git()`, which asserts its verb is drawn from the closed read-only-or-mutating set below, prepends
 the fixed, non-manifest-derived HARDENING SET as leading `-c` overrides, and runs under the
 subtractive SINK ENVIRONMENT — regardless of whether the invocation is network-capable (AC-WRV-11).

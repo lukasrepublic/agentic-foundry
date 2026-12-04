@@ -202,7 +202,7 @@ allowlist:
     reason: >-
       Skill prose recording the bespoke foundry-merge-gate.py this line originally named was
       retired in the v0.24.0 subtraction; a retirement note, not an invocation instruction.
-  - path: plugins/foundry-infra/skills/infra-sandboxed-apply/SKILL.md
+  - path: plugins/foundry-infra/skills/sandboxed-apply/SKILL.md
     token: 'foundry[_-]walk[_-]evidence'
     reason: >-
       Skill prose recording that the `decide_sandbox_apply` gate named here was retired with

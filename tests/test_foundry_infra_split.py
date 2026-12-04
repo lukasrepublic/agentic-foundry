@@ -28,9 +28,9 @@ INFRA = os.path.join(REPO_ROOT, "plugins", "foundry-infra")
 INSTALL_CMD = "claude plugin install foundry-infra@agentic-foundry"
 
 MOVED_SKILLS = [
-    "id-apply", "id-architect", "id-baseline", "id-discover", "id-document", "id-drift", "id-impact",
-    "id-implement", "id-import", "id-plan", "id-promote", "id-review", "id-rollback", "id-simulate",
-    "id-sync", "id-test", "id-validate", "id-verify", "infra-sandboxed-apply", "data-tier-cutover",
+    "apply", "architect", "baseline", "discover", "document", "drift", "impact",
+    "implement", "import", "plan", "promote", "review", "rollback", "simulate",
+    "sync", "test", "validate", "verify", "sandboxed-apply", "data-tier-cutover",
     "dashboards-as-code", "decommission-gate",
 ]
 MOVED_SCRIPTS = [
@@ -111,8 +111,6 @@ def test_22_skills_and_infra_engineer_moved():
     for name in MOVED_SKILLS:
         fm, _ = _frontmatter(os.path.join(INFRA, "skills", name, "SKILL.md"))
         assert fm["name"] == name
-        fm_core, body_core = _frontmatter(os.path.join(REPO_ROOT, "skills", name, "SKILL.md"))
-        assert fm_core["disable-model-invocation"] is True, f"{name}: the core copy must be a stub"
 
 
 def test_infra_engineer_agent_exists_only_in_the_infra_plugin():
@@ -127,28 +125,7 @@ def test_core_manifest_agent_roster_is_exactly_the_seven_others():
         assert os.path.isfile(os.path.join(REPO_ROOT, rel)), rel
 
 
-_NS = re.compile(r"/foundry:(%s)(?![A-Za-z0-9_-])" % "|".join(MOVED_SKILLS))
-
-
-def _namespace_edit(text):
-    text = _NS.sub(r"/foundry-infra:\1", text)
-    text = re.sub(r"(?<![-\w])foundry:infra-engineer", "foundry-infra:infra-engineer", text)
-    # AC-FIS-5: a reference to a core skill or agent (or to the skill itself) uses the namespace, not a file path
-    text = text.replace("skills/doctor/SKILL.md", "/foundry:doctor")
-    text = text.replace("agents/pr-reviewer.md", "foundry:pr-reviewer")
-    text = text.replace("agents/security-reviewer.md", "foundry:security-reviewer")
-    return text.replace("skills/id-promote/SKILL.md", "/foundry-infra:id-promote")
-
-
-def _base_commit():
-    """The merge base this atom was built from: the integration branch when present, else main. (The atom
-    moves the files as they stand on the integration branch, whose descriptions differ from main's.)"""
-    for ref in ("origin/release/1.21.0", "origin/main"):
-        rc, base = _git("merge-base", "HEAD", ref)
-        if rc == 0 and base:
-            return base
-    return None
-
+# ---------------------------------------------------------------------------------- AC-FIS-4
 
 def test_infra_scripts_moved_and_floor_rows_repointed():
     for n in MOVED_SCRIPTS:
@@ -183,7 +160,7 @@ def test_permission_floor_copies_stay_byte_identical():
 # ---------------------------------------------------------------------------------- AC-FIS-5
 
 _SCRIPT_REF = re.compile(r"(?<![\w/.-])scripts/([A-Za-z0-9_.-]+\.(?:py|sh|json))")
-_PROSE_ONLY = {("id-plan", "foundry-stack-profile.py"), ("infra-sandboxed-apply", "foundry_walk_evidence.py")}
+_PROSE_ONLY = {("plan", "foundry-stack-profile.py"), ("sandboxed-apply", "foundry_walk_evidence.py")}
 
 
 def _infra_prose_files():
@@ -395,14 +372,15 @@ def _tracked_files():
 
 
 def test_no_old_namespace_reference_outside_stubs_and_changelog():
-    stubs = {f"skills/{n}/SKILL.md" for n in MOVED_SKILLS}
-    old = re.compile(r"(?<![-\w])/foundry:(%s)(?![A-Za-z0-9_-])|(?<![-\w])foundry:infra-engineer" % "|".join(MOVED_SKILLS))
+    stubs = set()
+    old_names = ["id-" + n for n in MOVED_SKILLS[:18]] + ["infra-sandboxed-apply", "data-tier-cutover", "dashboards-as-code", "decommission-gate"]
+    old = re.compile(r"(?<![-\w])/foundry:(%s)(?![A-Za-z0-9_-])|(?<![-\w])foundry:infra-engineer" % "|".join(old_names))
     hits = []
     for rel in _tracked_files():
         if rel in stubs or rel == "CHANGELOG.md" or rel.startswith(_SKIP_PREFIXES):
             continue
         # this file names the old form on purpose
-        if rel == "tests/test_foundry_infra_split.py":
+        if rel in ("tests/test_foundry_infra_split.py", "tests/test_infra_verb_rename.py"):
             continue
         try:
             with open(os.path.join(REPO_ROOT, rel), encoding="utf-8") as f:
@@ -427,20 +405,6 @@ def test_dispatch_and_verbs_quick_ref_use_the_new_namespace():
 
 
 # ---------------------------------------------------------------------------------- AC-FIS-8
-
-def test_forwarding_stubs_disabled_and_name_new_verb():
-    for n in MOVED_SKILLS:
-        path = os.path.join(REPO_ROOT, "skills", n, "SKILL.md")
-        fm, body = _frontmatter(path)
-        assert fm["disable-model-invocation"] is True, n
-        assert fm["name"] == n
-        lines = [ln for ln in body.strip("\n").splitlines()]
-        assert len(lines) <= 12, f"{n}: stub body has {len(lines)} lines"
-        text = "\n".join(lines)
-        assert f"/foundry-infra:{n}" in text, n
-        assert INSTALL_CMD in text, n
-        assert STUB_REMOVAL_RELEASE in text, n
-
 
 # ---------------------------------------------------------------------------------- AC-FIS-9
 
@@ -749,7 +713,7 @@ def test_readme_migration_names_stub_removal_release_and_stale_allow_rule_path()
     assert "Replace `foundry/*` with `foundry-infra/*`" not in sec
 
 
-MUTATING_INFRA_VERBS = ["id-apply", "id-promote", "id-rollback", "infra-sandboxed-apply", "decommission-gate"]
+MUTATING_INFRA_VERBS = ["apply", "promote", "rollback", "sandboxed-apply", "decommission-gate"]
 
 
 def test_mutating_infra_verbs_stay_operator_typed():
@@ -761,7 +725,7 @@ def test_mutating_infra_verbs_stay_operator_typed():
 
 def test_meta_mutating_verb_check_convicts_a_model_invocable_skill(tmp_path):
     p = tmp_path / "SKILL.md"
-    p.write_text("---\nname: id-apply\ndescription: x\n---\nbody\n", encoding="utf-8")
+    p.write_text("---\nname: apply\ndescription: x\n---\nbody\n", encoding="utf-8")
     fm, _ = _frontmatter(str(p))
     assert fm.get("disable-model-invocation") is not True
 
@@ -771,23 +735,6 @@ def test_meta_mutating_verb_check_convicts_a_model_invocable_skill(tmp_path):
 
 
 # ---------------------------------------------------------------------------------- AC-FIS-13
-
-def test_core_version_and_foundry_pins_unchanged_vs_merge_base():
-    base = _base_commit()
-    if base is None:
-        pytest.skip("no merge base in this checkout")
-    rc, old_plugin = _git("show", f"{base}:.claude-plugin/plugin.json")
-    rc2, old_mkt = _git("show", f"{base}:.claude-plugin/marketplace.json")
-    if rc != 0 or rc2 != 0:
-        pytest.skip("manifests not readable at the merge base")
-    old_core = json.loads(old_plugin)["version"]
-    old_entry = next(p for p in json.loads(old_mkt)["plugins"] if p["name"] == "foundry")
-    new_entry = next(p for p in _json(".claude-plugin", "marketplace.json")["plugins"] if p["name"] == "foundry")
-    assert _json(".claude-plugin", "plugin.json")["version"] == old_core
-    assert new_entry["version"] == old_entry["version"]
-    assert new_entry["source"]["ref"] == old_entry["source"]["ref"]
-    assert new_entry["source"]["sha"] == old_entry["source"]["sha"]
-
 
 # ---------------------------------------------------------------------------------- AC-FIS-14
 

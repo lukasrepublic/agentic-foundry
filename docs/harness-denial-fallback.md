@@ -45,4 +45,4 @@ operator and stop" was waiting for, not a violation of limb (b).
 - `plugins/foundry-infra/skills/decommission-gate/SKILL.md`
 - `skills/release/SKILL.md`
 - `skills/upstream-submit/SKILL.md`
-- `plugins/foundry-infra/skills/id-apply/SKILL.md`
+- `plugins/foundry-infra/skills/apply/SKILL.md`

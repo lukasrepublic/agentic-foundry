@@ -16,6 +16,13 @@ DOCTOR = os.path.join(REPO, "scripts", "foundry-doctor.py")
 CATALOGUE = os.path.join(REPO, "cli", "retired-artifacts.json")
 
 
+_IVR_NAMES = (
+    {"id-" + x for x in "apply architect baseline discover document drift impact implement import plan promote review"
+                       " rollback simulate sync test validate verify".split()}
+    | {"infra-sandboxed-apply", "data-tier-cutover", "dashboards-as-code", "decommission-gate"}
+)
+
+
 def _doctor_line(project_dir):
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project_dir))
     p = subprocess.run([sys.executable, DOCTOR], capture_output=True, text=True, env=env, cwd=str(project_dir))
@@ -104,7 +111,7 @@ def test_doctor_names_a_removed_verb_still_referenced(tmp_path):
         names = {v["name"] for v in json.load(fh)["retired_verbs"]["names"]}
     assert {"index", "amend", "authorize", "authorize-release", "drift-sweep", "learn-capture", "learn-distill",
             "report-citation-graph", "sd-debug", "sd-discover", "sd-document", "sd-plan-tests", "sd-review",
-            "sd-test", "sd-verify"} == names
+            "sd-test", "sd-verify"} | _IVR_NAMES == names
     ws = tmp_path / "ws"
     (ws / ".claude").mkdir(parents=True)
     (ws / ".claude" / "settings.json").write_text("{}", encoding="utf-8")

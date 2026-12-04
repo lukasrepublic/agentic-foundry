@@ -9,8 +9,8 @@ in-cluster manifests. These are the *genuine* commands and shapes such a stack u
 > **Threat model — TRUSTED OPERATOR.** This profile is operator-curated machinery,
 > authorized at the normal `/foundry:authorize` gate. These conventions are an **advisory
 > mistake-catcher FOR the trusted operator**, not a defense AGAINST them. The `infra_binding`
-> command strings are **data** — they are read by the `id-plan` / `id-impact` / `id-verify` /
-> `id-apply` consumers and executed later against the **AWS context the operator has already
+> command strings are **data** — they are read by the `/foundry-infra:plan` / `/foundry-infra:impact` / `/foundry-infra:verify` /
+> `/foundry-infra:apply` consumers and executed later against the **AWS context the operator has already
 > configured**, never by this pack.
 
 ## Layers
@@ -38,7 +38,7 @@ reverse. A `network` module reading a `cluster` output, or `capacity` reaching u
 enforces it today.** Reviewers uphold it; `allowed_dependencies` records the intent a
 reviewer checks against.
 
-## GitOps realization (ties to `id-apply`)
+## GitOps realization (ties to `/foundry-infra:apply`)
 
 There are **two realization paths**, and the `apply` slot documents both:
 
@@ -48,7 +48,7 @@ There are **two realization paths**, and the `apply` slot documents both:
   manifest paths under `gitops_paths` is reconciled by the ArgoCD controller — **never** a direct
   `kubectl apply`. The controller is the only thing that mutates the cluster for those paths.
 
-`id-apply` re-derives the GitOps class from the profile's `gitops_paths` **plus the change scope**
+`/foundry-infra:apply` re-derives the GitOps class from the profile's `gitops_paths` **plus the change scope**
 to pick the **EXECUTE** (`tofu apply` for non-GitOps infra) or **VERIFY_ONLY** (already-GitOps-managed,
 so the ArgoCD controller reconciles it and a direct apply would fight the controller) branch. The
 GitOps-vs-direct decision is sourced **here** (the paths) + the change classification.
@@ -78,7 +78,7 @@ the candidate-vs-merge-base diff, **never a live cluster read**.
 **`argocd app diff` is forbidden as a structured pre-merge source in EVERY read slot** (plan,
 verify, AND policy) — the stale live-cluster source must not be smuggled into any of them.
 
-Only **`apply`** (`tofu apply`) is a mutation, and it is executed downstream by `id-apply` against
+Only **`apply`** (`tofu apply`) is a mutation, and it is executed downstream by `/foundry-infra:apply` against
 the AWS context the operator has already configured — this profile never runs it.
 
 ## Policy-as-code gating (the `infra_binding.policy` Rego pack)
@@ -106,7 +106,7 @@ policy pack).
 ## Karpenter blast-radius tiers (the `infra_binding.blast_radius` rule)
 
 The `blast_radius` set encodes the design §6 Karpenter tiering as **machine-evaluable**
-`{tier, action, resource_type, attr?}` rules. `id-impact` matches a planned action to a tier;
+`{tier, action, resource_type, attr?}` rules. `/foundry-infra:impact` matches a planned action to a tier;
 **HIGH** escalates to extra approval + a disruption-budget / canary rollout. The tiers reflect
 **node churn**:
 
@@ -119,7 +119,7 @@ The `blast_radius` set encodes the design §6 Karpenter tiering as **machine-eva
   **replace**, or a **NodePool removal** (which drains + replaces every node it owns).
 
 The profile carries **≥1 HIGH** rule (the loader enforces this — a no-HIGH infra profile is a
-fail-closed authoring error). The tier set is **data here, logic in `id-impact`**: this profile
+fail-closed authoring error). The tier set is **data here, logic in `/foundry-infra:impact`**: this profile
 declares the tier→match rules; the consumer reads them to classify a plan.
 
 ## Small-fleet safe defaults (ER #87, grounding corrected ER #187)
@@ -145,7 +145,7 @@ invisibly; both are AUTHORING RULES here, not tribal memory.
   fleet size.
 - **Validate-time lint rule:** flag any node pool whose disruption budget carries a bare
   percentage with no absolute-count companion (an uncapped ceiling) — surface it at
-  `id-validate`, never at 2am.
+  `/foundry-infra:validate`, never at 2am.
 - **Observability hint:** alert on `drifted-but-not-disrupted` and `pods-pending-too-long` —
   nothing watches the disruption stream by default, and an unbounded disruption wave is silent
   without it.

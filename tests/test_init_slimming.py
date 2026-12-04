@@ -73,7 +73,7 @@ UNTOUCHED_STEPS = (1, 3, 5, 6, 7, 8, 9, 10, 13)
 # once this atom is in the merge base, comparing against that base is comparing text to itself, so
 # the standing anchor becomes this literal. A legitimate edit to any of the nine steps MUST update
 # it in the SAME reviewed diff — the MERGE_BASE_ENTRIES_DIGEST convention, applied here.
-UNTOUCHED_STEPS_DIGEST = "cd60fadf0411e248e4932898de588eb1bca26dda7ec34569039f893940e57377"
+UNTOUCHED_STEPS_DIGEST = "09ebd9f015c8b60408f5b4472d10043f92baf9c640c4b4b64df9681563ad4957"
 
 BYPASS_TOKENS = ["--yes", "--dangerously", "bypassPermissions", "acceptEdits", "auto-approve", "allow rule"]
 HELLO_VERBS_IN_ORDER = ["/foundry:intake", "/foundry:spec-review", "commit the Ready spec", "/foundry:dispatch", "merge"]

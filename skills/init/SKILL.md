@@ -180,7 +180,7 @@ standalone plugin repo) so the gates are live + fail-closed.
 9. **Stack-profile lock (opt-in adoption, `feat-foundry-stack-profile-lock-create`, AC-SPLC-7).**
    Foundry ships four stack profiles under `packs/stack-profiles/` (`aws-eks-karpenter`, `node-web`,
    `python-uv-lib`, `python-uv-service`) — `/foundry:verify`, `/foundry:certify-local`, and the
-   `id-*` lane's `infra_binding` all gate on an ACTIVE `.foundry/stack-profile.lock`. Offer the
+   infra-delivery lane's `infra_binding` all gate on an ACTIVE `.foundry/stack-profile.lock`. Offer the
    operator a choice of the shipped ids (or "none"). **On a choice**, invoke the SCRIPTED create
    path below — never hand-write a lock in prose (a hand-written lock skips the trusted-resolve
    guardrails `resolve_lock()` enforces and can strand the adopter on the very first `/foundry:doctor`

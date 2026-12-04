@@ -253,7 +253,7 @@ The stub says "renamed to X" and does nothing else. Later atoms update this tabl
 | `learn-capture` | `retro-capture` |
 | `index` | `help` |
 
-Planned for a later release, not this one: the `id-*` skills become `infra-*`.
+The infra-delivery skills ship in the `foundry-infra` plugin. The plugin name is the group. Each skill name is a bare step verb. The `foundry-infra` skills are: `apply`, `architect`, `baseline`, `discover`, `document`, `drift`, `impact`, `implement`, `import`, `plan`, `promote`, `review`, `rollback`, `simulate`, `sync`, `test`, `validate`, `verify`, `sandboxed-apply`. Use them as `/foundry-infra:<leaf>`.
 
 ## 10. Source status
 
