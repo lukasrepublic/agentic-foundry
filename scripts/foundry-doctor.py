@@ -929,12 +929,16 @@ def _retired_verb_refs(root, pdir):
     return hits, None
 
 
-def check_retired_artifacts(plugin_root=None, project_dir=None):
+def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True):
     """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`) plus
     (context-diet-r1 D4) any workspace file that still names a removed plugin verb. NEVER RED."""
     root = plugin_root or PLUGIN_ROOT
     pdir = project_dir or _project_dir()
     ok, detail = _check_retired_paths(plugin_root=root, project_dir=pdir)
+    if not scan_verbs:
+        # review:#347 R3: the verb reference scan reads up to 5,000 files; it is skipped at
+        # --session-start (runs every session) and kept for the operator-invoked doctor.
+        return ok, detail
     try:
         hits, incomplete = _retired_verb_refs(root, pdir)
     except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
@@ -1056,7 +1060,7 @@ def main():
 
     # `retired-artifacts` (hotfix-v1.17.4, ER #236) is rendered the SAME way: an advisory line,
     # never RED — it names what the updater's sweep would remove, from the shipped catalogue.
-    ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir)
+    ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir, scan_verbs=not args.session_start)
     _render_row("retired-artifacts", ra_ok, ra_detail)
 
     header = "foundry doctor" + (" (session-start advisory)" if args.session_start else "")

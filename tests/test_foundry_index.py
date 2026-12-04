@@ -106,6 +106,14 @@ def test_nm10_4_reads_only(plugin):
     assert snapshot(plugin) == snap
 
 
+def test_nm10_5_stub_detected_in_fixture(plugin):
+    # review:#347 Block 1: the stub detector is still live code; prove it on the fixture's stub.
+    cat = fi.build_catalogue(plugin)
+    assert next(s for s in cat["skills"] if s["name"] == "index")["stub"] is True
+    text, _ = fi.help_text(None, plugin)
+    assert "### renamed (stubs)" in text
+
+
 def test_nm10_5_index_stub_removed_help_present():
     # 1.21.0 (context-diet-r1 D4): the 1.19.0 rename stubs are gone; /foundry:help is the verb.
     assert not os.path.exists(os.path.join(ROOT, "skills", "index"))
