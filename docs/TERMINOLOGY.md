@@ -118,27 +118,26 @@ The sections from here to the sources define the words for the work itself.
 - **The agentic layer (layer two)** names execution.
 
 Rule: write the term people read, then the internal key in brackets, for example "Story (`atom`)". The
-internal key is the name in files, schema keys and commands. The key does not change (see the nomenclature
-decision, depth A and B only). The only renames are the skill renames in the planned renames section.
+internal key is the name in files, schema keys and commands. The key does not change (only readable text changes; file names, schema keys and commands stay). The only renames are the skill renames in the planned renames section.
 
 ### 7.1 Agile layer terms
 
 | Term | Definition in foundry | Internal key |
 |---|---|---|
-| **Epic** | A large body of work that is split into Stories. In foundry: a programme. | `program:` key, `docs/programs/` |
+| **Epic** | A large body of work that is split into Stories. In foundry: a programme. | `program:` key in `release.yaml` |
 | **Story** | One small change that can finish on its own. In foundry: an atom, with its spec file. | `atom`, `atoms:` in `release.yaml` |
 | **Acceptance Criteria** | The conditions that one Story must meet. Each has a stable AC-ID. In foundry they are also machine-testable. | AC-IDs, contract `checkpoints` |
 | **Definition of Ready** | The check that a Story passes before work starts. In foundry: the signed front-authorization. | front-authorization, `/foundry:authorize` |
 | **Definition of Done** | The team-wide quality standard that every Increment meets. In foundry: the merge floor. | merge floor (`docs/merge-floor.md`) |
 | **Increment** | A usable, Done result that could be released. In foundry: a shipped version. | release tag |
 | **Release review** | The inspection of the Increment with the Product Owner. In foundry: certify, then operator sign-off. | `certify-local`, `certify-staging`, operator sign-off |
-| **Retrospective** | The inspection of the way of working, with improvements. In foundry: the learning loop. | `learn-distill` (renamed to `retro`, see the planned renames section), `docs/retrospectives/` |
+| **Retrospective** | The inspection of the way of working, with improvements. In foundry: the learning loop. | `learn-distill` (renamed to `retro`, see the planned renames section), its report `.foundry/learnings/DISTILL_REPORT-<date>.md` |
 | **Product Owner** | The person who is accountable for value and who accepts the work. In foundry: the operator. | operator, `.claude/foundry-operators.json` |
 | **WIP limit** | A cap on how many items are in progress at one time. In foundry: the deck slots and one build agent per atom. | deck slots |
 | **Spike** | A short research task that reduces uncertainty before building. | `research-first`, `research-capture` |
 | **Impediment** | Something that blocks progress. | blocker (`schema/blocker.schema.json`) |
-| **Class of service** | A policy for how one type of work flows. | lane (`factory`, `charter`, `light`) |
-| **Throughput** | The number of items finished per unit of time. | "items closed" in the tick cost line |
+| **Class of service** | A policy for how one type of work flows. | atom `lane` in `release.yaml` (`factory`, `charter`); the PR label `lane:light` marks a charter-lane PR |
+| **Throughput** | The number of items finished per unit of time. | the `throughput` field of the command-deck tick cost line (`skills/command-deck/tick-prompt.template.md`) |
 
 ### 7.2 Agentic layer terms
 
@@ -194,7 +193,7 @@ Planned for a later release, not this one: the `id-*` skills become `infra-*`.
 
 ## 10. Source status
 
-Each source below was fetched during the nomenclature work and used to check the Agile layer definitions.
+Each source below was fetched when this dictionary was written and used to check the Agile layer definitions.
 
 | Source | Status |
 |---|---|
