@@ -590,7 +590,7 @@ def test_status_header_prints_agile_state_label(corpus, capsys):
     """The status header shows the display label with the stored value in brackets."""
     watch.main(["--root", corpus, "status", "prog-dwe"])
     out = capsys.readouterr().out
-    assert "COMMAND DECK — prog-dwe  [In progress [active]]" in out
+    assert "COMMAND DECK — prog-dwe  In progress [active]" in out
 
 
 def test_prompt_prints_agile_state_label(corpus):
