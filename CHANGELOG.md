@@ -8,6 +8,53 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.22.0 — Unreleased
+
+`create-agentic-workspace` and `update-agentic-workspace` are not part of this change.
+
+### Infra verbs lose their `id-` prefix; the forwarding stubs are removed
+
+The `foundry-infra` plugin name already says "infra". This change drops the `id-` prefix (and the `infra-`
+prefix on `infra-sandboxed-apply`) from the 19 renamed skills. Use `/foundry-infra:plan` and not
+`/foundry-infra:id-plan`.
+
+- **19 commands are renamed.**
+
+| Old command (1.21.0) | New command |
+|---|---|
+| `/foundry-infra:id-apply` | `/foundry-infra:apply` |
+| `/foundry-infra:id-architect` | `/foundry-infra:architect` |
+| `/foundry-infra:id-baseline` | `/foundry-infra:baseline` |
+| `/foundry-infra:id-discover` | `/foundry-infra:discover` |
+| `/foundry-infra:id-document` | `/foundry-infra:document` |
+| `/foundry-infra:id-drift` | `/foundry-infra:drift` |
+| `/foundry-infra:id-impact` | `/foundry-infra:impact` |
+| `/foundry-infra:id-implement` | `/foundry-infra:implement` |
+| `/foundry-infra:id-import` | `/foundry-infra:import` |
+| `/foundry-infra:id-plan` | `/foundry-infra:plan` |
+| `/foundry-infra:id-promote` | `/foundry-infra:promote` |
+| `/foundry-infra:id-review` | `/foundry-infra:review` |
+| `/foundry-infra:id-rollback` | `/foundry-infra:rollback` |
+| `/foundry-infra:id-simulate` | `/foundry-infra:simulate` |
+| `/foundry-infra:id-sync` | `/foundry-infra:sync` |
+| `/foundry-infra:id-test` | `/foundry-infra:test` |
+| `/foundry-infra:id-validate` | `/foundry-infra:validate` |
+| `/foundry-infra:id-verify` | `/foundry-infra:verify` |
+| `/foundry-infra:infra-sandboxed-apply` | `/foundry-infra:sandboxed-apply` |
+
+  `data-tier-cutover`, `dashboards-as-code` and `decommission-gate` keep their names.
+- **The 22 forwarding stubs are removed.** The 22 `/foundry:<name>` stub skills that 1.21.0 added under the
+  core `skills/` directory no longer exist. All 22 names are listed in `retired_verbs` in
+  `cli/retired-artifacts.json`. The updater and `/foundry:doctor` report a workspace file that still names one,
+  and they name the replacement command. They never rewrite the file.
+- **No stub ships for the `/foundry-infra:id-*` names.** 1.x releases are not published. Migration guidance is
+  collected for the 2.0 release notes, and this table is its source.
+- **Descriptions start with `Infra` and name the phase.** `verify` says `post-merge` and `validate` says
+  `static`, so the skill listing separates them from the core `verify`.
+- **Unchanged on purpose.** The script `foundry_id_apply.py`, the `.foundry/id-*-report` note paths, the
+  permission-floor rules and every `stack-profile.yaml` keep their bytes. No version, tag or marketplace pin
+  changes in this change.
+
 ## v1.21.0 — 2026-12-04
 
 `create-agentic-workspace` and `update-agentic-workspace` are not part of this change.

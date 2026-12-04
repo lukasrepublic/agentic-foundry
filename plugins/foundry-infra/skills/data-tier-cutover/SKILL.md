@@ -5,13 +5,13 @@ description: 'Plan the cutover of an app''s SQL database and cache to a managed 
 
 # data-tier-cutover — the stateful-tier decision model, inventory, gate, runbooks, and review hook
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The stateful-tier migration PROCEDURE skill — cut an app's SQL database + cache over from self-managed instances to a managed serverless target. A read-only procedure the generic agent runs alongside the id-* infra-delivery steps: it drives the fail-closed cutover-mechanism DECISION TREE (snapshot-restore vs CDC-replicate + fast-promote), the per-app connection-pool INVENTORY read from application source (never the deploy layer), the live-vs-committed VERIFICATION GATE (committed IaC defaults are NOT live truth — offline-green ≠ live-parity), fills one of the two parameterized RUNBOOK shapes (each with an explicit rollback column), and routes a BLOCKING security-reviewer pass for custodial tiers (per-store key-policy isolation). It authors plan artifacts and runbooks; it NEVER applies, restores, promotes, or mutates — every apply step in the emitted runbook is operator-run through the id-apply posture discipline. Trigger: "cut over the database", "migrate the data tier", "snapshot restore vs CDC", "/foundry-infra:data-tier-cutover".
+> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The stateful-tier migration PROCEDURE skill — cut an app's SQL database + cache over from self-managed instances to a managed serverless target. A read-only procedure the generic agent runs alongside the infra-delivery infra-delivery steps: it drives the fail-closed cutover-mechanism DECISION TREE (snapshot-restore vs CDC-replicate + fast-promote), the per-app connection-pool INVENTORY read from application source (never the deploy layer), the live-vs-committed VERIFICATION GATE (committed IaC defaults are NOT live truth — offline-green ≠ live-parity), fills one of the two parameterized RUNBOOK shapes (each with an explicit rollback column), and routes a BLOCKING security-reviewer pass for custodial tiers (per-store key-policy isolation). It authors plan artifacts and runbooks; it NEVER applies, restores, promotes, or mutates — every apply step in the emitted runbook is operator-run through the apply posture discipline. Trigger: "cut over the database", "migrate the data tier", "snapshot restore vs CDC", "/foundry-infra:data-tier-cutover".
 
 Migrating the stateful tier is the hardest step of a platform migration and is categorically
-different from the stateless `id-*` flow. This skill encodes the decision model and the four
+different from the stateless infra-delivery flow. This skill encodes the decision model and the four
 evidence-backed traps so they are driven, not re-derived. **Read-only / never-apply:** this skill
 authors the plan artifact + runbook; every mutating step in the emitted runbook is operator-run
-(the `id-apply` posture discipline). The merge floor — the adopter's branch protection + CI
+(the `/foundry-infra:apply` posture discipline). The merge floor — the adopter's branch protection + CI
 checks (see docs/merge-floor.md) — stays the merge authority.
 
 ## Stage A — the cutover-mechanism decision tree (fail-closed)
@@ -92,4 +92,4 @@ checks (see docs/merge-floor.md) — stays the merge authority.
 - **Trusting committed IaC defaults** as live truth — the most expensive trap in the program.
 - **Flipping the target to match the code** (forcing TLS, new engine major at restore) instead of
   restoring at parity and hardening as a tracked follow-up.
-- **Applying anything from this skill's session** — it authors; the operator applies (id-apply).
+- **Applying anything from this skill's session** — it authors; the operator applies (apply).

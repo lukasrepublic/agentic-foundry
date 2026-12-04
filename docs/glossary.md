@@ -73,8 +73,8 @@ behaviour are listed under [Retired terms](#retired-terms).
   It is **defense-in-depth against the framework's own mistakes**, not a security boundary — the
   operator's **IAM restrictions on the AWS context they supply** are the control the framework
   actually relies on.
-- **`software-delivery` / `infra-delivery` (dev-* / id-*)** — two documented step SEQUENCES:
-  procedure families the dev-*/id-* skills form, walked by the operator/agent in order.
+- **`software-delivery` / `infra-delivery` (dev-* / infra skills)** — two documented step SEQUENCES:
+  procedure families the dev and infra skills form, walked by the operator/agent in order.
   "Step N" labels a skill's position in the sequence — there is no shipped workflow engine
   or state-machine file behind them.
 - **Charter** — the one-page unit of work of the charter lane (the default lane): a Goal,

@@ -1361,7 +1361,7 @@ COVERED_CLAIMS = [
         "claim_id": "skill-catalog-count",
         "doc": "README.md",
         "mutation_class": "add-unit",
-        "tokens": frozenset({"61"}),  # v1.21.0: - 15 retired/rename stubs; authorize left the core loop (context-diet-r1 D4)
+        "tokens": frozenset({"39"}),  # v1.22.0: - 22 core stubs for the renamed foundry-infra verbs (infra-verb-rename)
         "derive": _derive_skill_catalog_count,
         "check": _check_skill_catalog_count,
         "make_mutated": _mutate_skill_catalog_count,
