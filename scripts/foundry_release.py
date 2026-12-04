@@ -45,6 +45,16 @@ _SLUG = re.compile(r"^[a-z0-9-]+$")
 # Every consumer (floor hooks, tasklist, command deck) uses this one rule.
 _RELEASE_SLUG = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$")
 STATES = ["backlog", "planned", "active", "completed"]
+
+# Display labels (AC-NM6-1/3). Presentation only: stored values and readers keep the raw names.
+_STATE_LABELS = {"backlog": "Backlog", "planned": "Ready", "active": "In progress", "completed": "Done"}
+
+
+def display_state(value):
+    """Return the Agile label for a stored state, with the stored value in brackets.
+    A value outside the four mapped states prints unchanged."""
+    label = _STATE_LABELS.get(value)
+    return f"{label} [{value}]" if label else str(value)
 _LEGAL = {"backlog": "planned", "planned": "active", "active": "completed"}
 _TOP_REQUIRED_FIELDS = {"id", "description", "state", "atoms"}
 # (feat-*-certification): ADDITIVE optional top-level field — see `ACCEPT_VERDICTS`/
@@ -805,7 +815,7 @@ def _save_state_in_place(release, project_dir):
 # ── CLI (the /foundry:release operator surface) ──────────────────────────────────────────────────────
 
 def _print_status(release, project_dir):
-    print(f"release {release.id}: state={release.state}  atoms={len(release.atoms)}  "
+    print(f"release {release.id}: state={display_state(release.state)}  atoms={len(release.atoms)}  "
           f"(wave order: {', '.join(release.order)})")
     if release.state in ("active", "completed"):
         for v in derive_closure(release, project_dir=project_dir):
@@ -1223,7 +1233,7 @@ def main(argv=None):
             return _cli_run_state(rel, branch=args.branch, summary=args.summary, strict=args.strict)
         target = {"plan": "planned", "activate": "active", "close": "completed"}[args.verb]
         transition(rel, target, branch=args.branch)
-        print(f"release {rel.id}: -> {rel.state}")
+        print(f"release {rel.id}: -> {display_state(rel.state)}")
         if rel.state == "completed":
             print("  closure re-derived from evidence (authorized + merged-on-main); CLOSED.")
         return 0
