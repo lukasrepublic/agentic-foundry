@@ -1,13 +1,13 @@
 {
   "name": "agentic-foundry",
-  "description": "Governed, spec-driven delivery for agent-built software: operator-authorized acceptance contracts, an honestly-tiered merge floor on your own branch protection + CI, deploy-once certification, and a citation-graph MCP.",
+  "description": "Spec-first delivery for agent-built software: a reviewed spec with a Definition of Ready, an honestly-tiered merge floor on your own branch protection + CI, deploy-once certification, and a citation-graph MCP.",
   "owner": {
     "name": "lukasrepublic"
   },
   "plugins": [
     {
       "name": "foundry",
-      "description": "Governed, spec-driven delivery for agent-built software (skills, acceptance contracts, honest merge-floor discipline, citation-graph MCP).",
+      "description": "Spec-first delivery for agent-built software (skills, a Definition of Ready gate, honest merge-floor discipline, citation-graph MCP).",
       "source": {
         "source": "github",
         "repo": "lukasrepublic/agentic-foundry",

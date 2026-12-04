@@ -23,6 +23,8 @@ The principles on this page come from these sources:
   — the four strategies: write, select, compress, isolate.
 - [Manus: context engineering lessons](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus)
   — KV-cache stability, recitation, keep errors in context.
+- [Claude Code: prompt caching](https://code.claude.com/docs/en/prompt-caching)
+  — which actions keep or break the cache; hook `additionalContext` cap.
 - [HumanLayer: Twelve-Factor Agents](https://github.com/humanlayer/12-factor-agents)
   — own your context window; compact errors into context.
 - [OpenAI: harness engineering](https://openai.com/index/harness-engineering) — agent legibility:
@@ -47,17 +49,42 @@ The principles on this page come from these sources:
 | Attention-budget sensor | Show how much of the context window is used. Act before it is full. | The statusline token bar (`scripts/foundry-statusline.sh`). The warning threshold is read from `.foundry/context-threshold` in the workspace. |
 | Agent legibility | Put the knowledge the agent needs in the repository, where it can read it. | The workspace is the system of record: specs, acceptance contracts, decision records (ADR-style) and research notes (`skills/research-capture/SKILL.md`). |
 
+## Cache-safe actions
+
+Claude Code reuses the cached prompt prefix while the start of the context does not change. Some
+actions keep the cache. Other actions break it, and the next turn pays for the full prompt again
+([Claude Code: prompt caching](https://code.claude.com/docs/en/prompt-caching)).
+
+| Action | Cache | What Foundry does |
+|---|---|---|
+| Edit a skill, agent or hook of a plugin | Kept. Plugin skills, agents and hooks are appended. | Nothing is needed. |
+| Edit `CLAUDE.md` | Kept. The edit applies from the next session. | Nothing is needed. |
+| Switch the model | Broken. | No hook changes the model. `tests/test_skill_listing_budget.py` scans the entry script of every hook for `claude mcp` and `--model`. It does not scan the helper modules that a script imports. |
+| Run a skill with `model:` and without `context: fork` | Broken. The skill switches the model of the main conversation. | The same test requires `context: fork` on every skill that sets `model:`. Agents are exempt: an agent runs in its own context. |
+| Run `/compact` | Broken. The history is rewritten. | Foundry cannot prevent it. `hooks/foundry-compact-reinject.sh` restores the pinned context after it. |
+| Add or remove an MCP server with tool search off | Broken. | Foundry ships one MCP server (`foundry-graph`). No hook adds or removes a server. |
+| Enable or disable a plugin that ships an MCP server | Broken. | Foundry ships an MCP server, so toggle the plugin between sessions, not inside one. |
+
+The `SessionStart` hooks add text at the start of a session. That text must be the same on every
+run, and it must stay far under the `10,000`-character cap on hook `additionalContext`.
+`tests/test_session_start_cache_stability.py` runs each `SessionStart` command twice and checks
+that the output is byte-identical and under a pinned size ceiling.
+
 ## Weaknesses, stated
 
-Foundry does not solve every context problem. These are the known gaps:
+Foundry does not solve every context problem. This is the state after the context-diet work:
 
-- **Instruction bloat risk.** A long `CLAUDE.md` and a catalog of about eighty skills add
-  tokens to every session. The Thoughtworks Radar lists agent instruction bloat as an
-  anti-pattern. Foundry does not yet measure this cost.
-- **KV-cache stability is not designed for.** Hooks inject dynamic text at session start and
-  after compaction. Foundry does not keep the prompt prefix stable for cache reuse.
-- **Core and optional skills are not tiered.** `/foundry:help` lists every skill at the same
-  level. The six core-loop skills are not marked apart from the optional catalog. This is on
-  the roadmap.
+- **Instruction bloat is measured and reduced; one part is open.** The skill listing that Claude
+  Code loads at session start fell from `55,584` to about `10,835` characters. A CI ceiling of `11,918`
+  characters in `tests/test_skill_listing_budget.py` keeps it there. Twelve operator-started
+  verbs carry `disable-model-invocation`, so they are not in the listing. Fifteen stub skills
+  were removed. Still open: `/foundry:help` does not yet mark the core-loop skills apart from the
+  optional catalog. That tiering waits for the `foundry-infra` plugin split, in progress in this
+  release. The Thoughtworks Radar lists agent instruction bloat as an anti-pattern.
+- **KV-cache stability is followed and guarded by CI.** `SessionStart` hook output is
+  deterministic and size-capped (`tests/test_session_start_cache_stability.py`). No skill
+  switches the model without `context: fork`, and no hook changes the model or toggles an MCP
+  server (`tests/test_skill_listing_budget.py`). See "Cache-safe actions" above. `/compact`
+  still breaks the cache. Foundry cannot prevent that.
 - **No worker tool-call cap is shipped.** A long worker run can fill its context. A cap with a
   short state note for the next worker is an operating practice, not a Foundry control.
