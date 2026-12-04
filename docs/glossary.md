@@ -1,8 +1,11 @@
 # Glossary
 
 The vocabulary, in one place. Terms link to the doc that owns them.
+The Agile and agentic terms (Story, Epic, Definition of Ready and others) are defined in
+[TERMINOLOGY.md](TERMINOLOGY.md#7-the-two-layer-dictionary). This glossary does not restate them.
 
-- **Atom / atomic spec** — the unit of work: one capability, one spec file with stable
+- **Atom / atomic spec** — a Story in the Agile layer (see
+  [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): one spec file with stable
   AC-IDs, small enough to review honestly. Hard ceiling: 14 acceptance criteria / 8,000
   words (no override — oversize means decompose).
 - **AC-ID** — a stable identifier for one acceptance criterion (`AC-EXPORT-3`). Checkpoints,
@@ -10,7 +13,8 @@ The vocabulary, in one place. Terms link to the doc that owns them.
 - **Acceptance contract** — the YAML sibling of a spec: scope (`allowed_paths`) +
   observable checkpoints per AC-ID. Frozen (hashed + operator-signed) at authorization —
   the binding definition of done. See [QUICKSTART](QUICKSTART.md).
-- **Authorization / front-authorization** — the operator's explicit approval of a spec +
+- **Authorization / front-authorization** — the Definition of Ready (see
+  [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): the operator's explicit approval of a spec +
   contract *before* implementation; in the factory flow an unauthorized spec cannot reach
   `main`. "Approval is the spec merged to the workspace main; git history is the ledger."
 - **Operator** — the human who authorizes, accepts, and signs off. Registered in
