@@ -397,7 +397,7 @@ def test_tick_prompt_template_instructs_the_blocker_check():
     assert "foundry_blocker_check.py" in text
     assert "blockers" in text and "next_tasks" in text
     # instructs reporting only the blockers partition under Blockers, the rest under Next Tasks
-    assert "Next Tasks" in text
+    assert "Next" in text and "Impediments" in text
 
 
 # =================================================================================================
@@ -477,3 +477,56 @@ def test_fixture_report_over_cap_is_detected_by_the_same_counter():
     """Negative control: proves the counter actually convicts an over-cap report rather than
     trivially passing every input."""
     assert _count_bullet_lines(_FIXTURE_REPORT_OVER_CAP) > 12
+
+
+# =================================================================================================
+# AC-NM2-1..3 — the report speaks the dictionary; the parser still reads the old headings
+# =================================================================================================
+
+_NEW_REPORT = """\
+## Done
+- landed one
+## Next
+- wait for CI
+## Impediments
+- need a credential
+"""
+
+_OLD_REPORT = """\
+## Tasks Accomplished
+- landed one
+## Next Tasks
+- wait for CI
+## Blockers
+- need a credential
+"""
+
+_EXPECTED_SECTIONS = {"done": ["landed one"], "next": ["wait for CI"],
+                      "impediments": ["need a credential"]}
+
+
+def test_parser_reads_new_headings():
+    assert bc.parse_report_sections(_NEW_REPORT) == _EXPECTED_SECTIONS
+
+
+def test_parser_reads_old_headings():
+    assert bc.parse_report_sections(_OLD_REPORT) == _EXPECTED_SECTIONS
+
+
+def test_parser_ignores_unknown_headings():
+    assert bc.parse_report_sections("## Other\n- x\n") == {}
+
+
+def test_tick_prompt_asks_for_done_next_impediments():
+    text = _tick_prompt_text()
+    assert "- Done \u2014" in text
+    assert "- Next \u2014" in text
+    assert "- Impediments \u2014" in text
+    assert "Tasks Accomplished" not in text
+
+
+def test_tick_prompt_cost_line_names_throughput_wip_budget():
+    text = _tick_prompt_text()
+    assert "throughput <K> (items closed)" in text
+    assert "WIP <N> (agents started)" in text
+    assert "budget <C> (longest agent calls)" in text
