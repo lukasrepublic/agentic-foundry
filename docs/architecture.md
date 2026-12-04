@@ -25,7 +25,7 @@ human-readable specs            ← intent: PRDs, user stories, requirements (hu
         ▼
 LLM-friendly functional specs   ← deterministic atomic specs with stable AC-IDs +
    + designs                       designs/design-assets — the precise instruction set
-        │  (authorize: freeze + sign)         "what to build", written FOR the agent
+        │  (Definition of Ready)         "what to build", written FOR the agent
         ▼
 frozen acceptance contracts     ← content-hashed, operator-signed: observable checkpoints
                                    {surface, locator, expect} — the binding definition of done
@@ -44,15 +44,15 @@ freezing happens *in the workspace*, using the factory's verbs.
 ## 2. The plugin determines the HOW — the factory
 
 The plugin contributes none of the *what*. It contributes the **process and the trust
-model**: how intent becomes a functional spec, how it is authorized, how it is built and
+model**: how intent becomes a functional spec, how it becomes Ready, how it is built and
 proven, and how it reaches `main`.
 
 ```
-intake → spec-review → AUTHORIZE → wave-plan → implement → MERGE FLOOR → certify → sign-off
+intake → spec-review → READY → wave-plan → implement → MERGE FLOOR → certify → sign-off
   (how to refine)  (how to gate the front)   (how to build)   (how to prove + admit)
 ```
 
-Every "how" names what enforces it: front-authorization (no skip — the operator freezes
+Every "how" names what enforces it: Definition of Ready (no skip — the operator freezes
 the contract), the honestly-tiered merge floor (your branch protection + CI, see
 [merge-floor.md](merge-floor.md)), certification against the real running release, and the
 operator's terminal sign-off. The factory is the same for every project; only the *what*

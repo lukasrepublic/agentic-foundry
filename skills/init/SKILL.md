@@ -51,8 +51,8 @@ standalone plugin repo) so the gates are live + fail-closed.
      the shipped writer of this artifact ([[feat-foundry-bootstrap-cli]] AC-BCL-4(b)).
    <!-- /foundry:init-verify-only:plugin-enablement -->
 3. **Operator registry.** Create `.claude/foundry-operators.json` with ≥1 operator
-   (committed — `/foundry:authorize` resolves `operator_id` against this registry and
-   records it in the frozen `acceptance-contract.yaml`; absent registry fails closed).
+   (committed — operator-held steps such as release sign-off resolve `operator_id` against this
+   registry; absent registry fails closed).
 4. **GitHub identity isolation (multi-account machines) — VERIFY-ONLY.** `gh`'s active account
    is a single GLOBAL setting, so on a machine with >1 authenticated account an adopter
    onboarded without declaring the repo-owning account silently runs `gh` (PR create/merge,
@@ -281,9 +281,9 @@ standalone plugin repo) so the gates are live + fail-closed.
     - **`/foundry:intake`** — describe one trivial capability (e.g. "print a greeting") and let
       it produce a spec + acceptance contract under `specs/**`.
     - **`/foundry:spec-review`** — get that spec reviewed and recorded.
-    - **`/foundry:authorize`** — this is the one-keypress ask: a native confirmation prompt
-      fires here, and the operator answers it. Explain it as it fires — it is the front gate. This
-      session never answers it on the operator's behalf; only a human keypress can.
+    - **commit the Ready spec** — fix the spec-review findings, then commit the spec AND its
+      acceptance-contract. `is_ready` checks the structure (ACs covered, `done_when` well-formed) and
+      that both files are committed; spec-review itself is a practice, not a machine check. There is no signing step.
     - **`/foundry:dispatch`** — an implementer builds the toy atom on its own branch.
     - **merge** — the operator merges the resulting change through their own normal review flow.
 

@@ -1,13 +1,13 @@
 export const meta = {
   name: 'foundry-release-wave',
-  description: 'Implement + verify a wave of AUTHORIZED atoms via native fan-out (replaces the bespoke dispatch-queue fan-out)',
+  description: 'Implement + verify a wave of READY atoms via native fan-out (replaces the bespoke dispatch-queue fan-out)',
   phases: [
     { title: 'Implement', detail: 'one worktree-isolated worker per atom' },
     { title: 'Verify', detail: 'live-seam walk → merge-gate verdict per atom' },
   ],
 }
 
-// args: array of AUTHORIZED atom spec paths (each with a frozen acceptance-contract.yaml).
+// args: array of READY atom spec paths (each with a committed acceptance-contract.yaml).
 // Pipeline — each atom flows implement → verify independently (no barrier); native
 // concurrency cap + journaling + resumeFromRunId replace the queue + fan-out hygiene.
 // NOTE: requires a dispatcher context where worker writes are not hook-blocked (see
@@ -355,7 +355,7 @@ const atoms = _waveLists
   ? _waveLists.flat()
   : (Array.isArray(_args) ? filterValidSpecPaths(_args, 'flat args') : [])
 if (!atoms.length) {
-  log('foundry-release-wave: no atoms in args (pass an array of authorized spec paths, or ' +
+  log('foundry-release-wave: no atoms in args (pass an array of ready spec paths, or ' +
       '{ waves: [[specPath, ...], ...] } for an explicit wave-barriered run) — or every element ' +
       'given was rejected as non-spec-path-shaped, see the REJECTED lines above')
   return []
@@ -387,7 +387,7 @@ log(`foundry-release-wave: dispatch-recorded base sha = ${dispatchBaseSha || '<U
 // so the SAME pair drives either a single flat fan-out (no wave barrier — the original shape) or a
 // sequential per-wave fan-out (the barrier described above) without duplicating the agent prompts.
 const implFn = (atom) => agent(
-    `Implement the AUTHORIZED atom ${atom} against its frozen acceptance-contract.yaml. ` +
+    `Implement the READY atom ${atom} against its acceptance-contract.yaml. ` +
     `Do NOT weaken its checkpoints. Run the live-seam walk against each frozen checkpoint locator, ` +
     `then cut the PR via 'gh pr create'. ` +
     `Return the structured result, INCLUDING your learning records in 'learnings[]' (the durable ` +
@@ -409,7 +409,7 @@ const verifyFn = (impl, atom) => {
     // still runs a SEPARATE, framework-authored (not worker-instructed) probe before accepting this
     // "ready" impl as ready, so a worker cannot silently skip it.
     return agent(
-      `Run the CI command battery for AUTHORIZED atom ${atom} (branch '${impl.branch}', ` +
+      `Run the CI command battery for READY atom ${atom} (branch '${impl.branch}', ` +
       `PR ${impl.pr_url || '<none>'}) LOCALLY against a worktree/checkout of that branch: every command ` +
       `.github/workflows/ci.yml invokes (the pytest suite, graph selftests, doctor), plus the ` +
       `frozen checkpoint locators from the atom's acceptance-contract.yaml (BY PATH, sibling to the atom's ` +

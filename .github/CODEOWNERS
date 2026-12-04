@@ -28,9 +28,8 @@
 /.claude-plugin/        @lukasrepublic
 /hooks/                 @lukasrepublic
 
-# Authorization, contracts and the merge gate — the front-authorization floor's own machinery.
+# Contracts and the merge gate machinery. (The signing verbs foundry-authorize.py / foundry-amend.py were retired in 1.20.0.)
 /scripts/foundry_authz.py       @lukasrepublic
-/scripts/foundry-authorize.py   @lukasrepublic
 /scripts/foundry_contract.py    @lukasrepublic
 
 # The publishable CLI: what an adopter executes on a clean machine, before any session exists.

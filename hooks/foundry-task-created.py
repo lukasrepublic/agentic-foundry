@@ -6,8 +6,8 @@ Reads the `TaskCreated` payload from stdin (`session_id, hook_event_name, cwd, t
 task_subject, task_description, agent_id, agent_type` per the hooks reference, re-read
 2026-09-19: "Blocks task creation" on exit 2). Refuses (exit 2, one-line stderr reason +
 remediation) a task whose `task_subject` names an atom (`atom:<release-id>/<atom-id>`) that is NOT
-authorized — a factory atom whose contract re-derives AUTHORIZED (`foundry_authz.is_authorized`)
-or a charter atom whose charter file is committed (the module's one allowed subprocess: `git -C
+READY — a factory atom whose spec re-derives READY (`foundry_authz.is_ready`: Definition of Ready
+passes and spec + contract are committed; the old authorization/signing step is retired) or a charter atom whose charter file is committed (the module's one allowed subprocess: `git -C
 <project> log -1 --format=%H -- <charter_ref>`). Exits 0 untouched on any other subject (one that
 does not even start with `atom:`, case-insensitive), and on a payload that carries no
 `task_subject` at all. Fail-closed: an unresolvable release/atom, a subject that STARTS WITH
@@ -89,14 +89,28 @@ def run(payload: dict, *, project_dir: "str | None" = None) -> int:
     if authorized:
         return 0
 
-    remediation = (
-        "commit the charter" if getattr(atom, "charter_ref", None) else "/foundry:authorize <spec>"
-    )
+    if getattr(atom, "charter_ref", None):
+        remediation = "commit the charter"
+    else:
+        reasons = "; ".join(_dor_reasons(atom, pd)) or "Definition of Ready not met"
+        remediation = f"{reasons} — commit the spec once it is Ready"
     _say(
-        f"foundry-task-created: REFUSED — atom:{release_id}/{atom_id} is not authorized "
+        f"foundry-task-created: REFUSED — atom:{release_id}/{atom_id} is not Ready "
         f"({remediation})"
     )
     return 2
+
+
+def _dor_reasons(atom, pd) -> "list[str]":
+    """The DRAFT reasons for a factory atom (Definition-of-Ready failure, uncommitted file).
+    Never raises: a failure here only degrades the message."""
+    try:
+        import foundry_authz as fa
+        _state, reasons = fa.spec_state(os.path.join(pd, atom.spec_ref),
+                                        os.path.join(pd, atom.contract_ref))
+        return list(reasons)
+    except Exception:
+        return []
 
 
 def _read_stdin_payload() -> "tuple[dict, int | None]":

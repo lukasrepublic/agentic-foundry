@@ -25,7 +25,7 @@ export const meta = {
 //   - draft-only precondition (refuse a spec whose sibling acceptance-contract.yaml carries the trailer).
 // The control-plane below is deterministic + node-executable + agent-INJECTABLE: the critic / reviser /
 // matcher are injected adapters (production wraps agent(); the live-seam injects STUBS). The operator
-// reviews the full auto-remediation diff downstream at /foundry:authorize (the human root of trust);
+// reviews the full auto-remediation diff downstream at review (the operator's own test pass is the terminal check);
 // auto-remediation bypasses nothing. Operator-STEER (dispositioning the NEEDS-OPERATOR halt + Crit/High/
 // Med residuals + existing-normative-text changes) is the SIBLING atom.
 
@@ -802,7 +802,7 @@ async function runEngine(opts) {
         // AC-APN-1(b): a requirement-quality-class finding is RECORDED (above) but NEVER auto-remediated
         // in-band — the reviser is not dispatched for it, so the reviser-DIFF blast-radius halt below is
         // structurally never reached for an advisory finding (the operator dispositions it at
-        // /foundry:authorize, as it is non-gating). Every non-advisory finding's remediation path
+        // review, as it is non-gating). Every non-advisory finding's remediation path
         // (write-scope / normative-integrity / budget-exhaustion guards) is UNCHANGED.
         if (ledger[key].status === 'open' && ledger[key].class !== 'requirement-quality') {
           const guarded = io.listGuarded()

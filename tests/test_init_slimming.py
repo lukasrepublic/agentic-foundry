@@ -4,7 +4,7 @@ Verifies `skills/init/SKILL.md`'s four settings-writing steps (plugin/marketplac
 git-identity, statusline, sandbox) became delimited VERIFY-ONLY regions carrying the correct
 per-artifact disposition (REFUSE where `[[feat-foundry-bootstrap-cli]]` owns the write, REPORT-ONLY
 + `no shipped writer` where nothing does), that the closing hello-loop step 14 names its five
-stages in order with the one-keypress explanation and a cleanup instruction while staying inside a
+stages in order with the no-signing-step explanation and a cleanup instruction while staying inside a
 tight negative scope, that the honest tiering section carries all five rows with real owners, that
 the numbering/inherited-anchor/grep-lock surface survives, that the untouched step slices
 {1,3,5,6,7,8,9,10,13} are byte-identical to the merge-base blob (supplied via `INIT_SLIMMING_BASE`
@@ -73,11 +73,11 @@ UNTOUCHED_STEPS = (1, 3, 5, 6, 7, 8, 9, 10, 13)
 # once this atom is in the merge base, comparing against that base is comparing text to itself, so
 # the standing anchor becomes this literal. A legitimate edit to any of the nine steps MUST update
 # it in the SAME reviewed diff — the MERGE_BASE_ENTRIES_DIGEST convention, applied here.
-UNTOUCHED_STEPS_DIGEST = "89be3276f88d999902a8b58cd00104f2b1c470509a3fbd8846b687cd82fd8405"
+UNTOUCHED_STEPS_DIGEST = "cd60fadf0411e248e4932898de588eb1bca26dda7ec34569039f893940e57377"
 
 BYPASS_TOKENS = ["--yes", "--dangerously", "bypassPermissions", "acceptEdits", "auto-approve", "allow rule"]
-HELLO_VERBS_IN_ORDER = ["/foundry:intake", "/foundry:spec-review", "/foundry:authorize", "/foundry:dispatch", "merge"]
-ALLOWED_HELLO_VERBS = {"/foundry:intake", "/foundry:spec-review", "/foundry:authorize", "/foundry:dispatch"}
+HELLO_VERBS_IN_ORDER = ["/foundry:intake", "/foundry:spec-review", "commit the Ready spec", "/foundry:dispatch", "merge"]
+ALLOWED_HELLO_VERBS = {"/foundry:intake", "/foundry:spec-review", "/foundry:dispatch"}
 FOREIGN_PATH_PREFIXES = (".claude/", "scripts/", "docs/", "hooks/", "schema/", ".github/", ".foundry/", "packs/", "skills/")
 # Word-boundary patterns (never naive substrings — "gh " is a substring of "through ").
 FOREIGN_COMMAND_PATTERNS = [re.compile(r"\b%s\b" % tok) for tok in
@@ -225,9 +225,7 @@ def check_hello_loop_stages_in_order_and_cleanup(text):
     assert "Guided first atom (the hello-loop)" in slice_
     positions = [slice_.index(s) for s in HELLO_VERBS_IN_ORDER]
     assert positions == sorted(positions), f"hello-loop stages out of order: {positions}"
-    assert "one-keypress" in slice_
-    assert "the operator answers it" in slice_
-    assert "never answers it on the operator's behalf" in slice_
+    assert "no signing step" in slice_
     assert "scratch branch" in slice_
     assert "delete it" in slice_
     return slice_

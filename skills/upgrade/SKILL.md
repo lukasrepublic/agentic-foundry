@@ -20,7 +20,7 @@ Foundry seeds two config files and then the adopter owns them:
 
 | File | Role |
 |---|---|
-| `.claude/foundry-operators.json` | **Identity.** The front-authorization floor resolves `operator_id` against it. |
+| `.claude/foundry-operators.json` | **Identity.** The Definition of Ready floor resolves `operator_id` against it. |
 | `.claude/foundry-project.json` | **Project inventory.** Generic primitives read repo paths / boot recipes from here instead of hardcoding them. |
 
 Until now nothing recorded what was written, and neither file had a schema — so *"has this changed?"* and

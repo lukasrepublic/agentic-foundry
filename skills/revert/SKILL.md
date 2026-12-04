@@ -1,14 +1,14 @@
 ---
 name: revert
-description: Governed incident-revert (/foundry:revert) — first-class, NOT a bypass of the no-skip front-authorization gate. Cuts a revert PR restoring a previously-AUTHORIZED state, reusing the prior authorization (no new contract), still subject to the merge floor + re-certified. Trigger on an escaped-defect merge needing rollback.
+description: Governed incident-revert (/foundry:revert) — first-class, NOT a bypass of the no-skip Definition of Ready gate. Cuts a revert PR restoring a previously-READY state, reusing the prior authorization (no new contract), still subject to the merge floor + re-certified. Trigger on an escaped-defect merge needing rollback.
 ---
 
 # /foundry:revert
 
-The steady-state incident-response path. Front-authorization is
+The steady-state incident-response path. Definition of Ready is
 unconditional (no skip), so an emergency revert is neither impossible nor an un-gated
-hole: it REUSES the prior good state's authorization (you are restoring something the
-operator already authorized + that was proven at its own release), and still clears the merge floor + re-certification.
+hole: it REUSES the prior good state (you are restoring something that was
+already Ready + that was proven at its own release), and still clears the merge floor + re-certification.
 
 ## When to trigger
 
@@ -19,8 +19,8 @@ operator already authorized + that was proven at its own release), and still cle
 ## Procedure
 
 1. **Identify** the bad merge `<bad-sha>` and the prior good state `<good-sha>` to
-   restore (a state that was AUTHORIZED + proven at its own release). A revert to never-authorized
-   history (e.g. pre-Foundry) requires NORMAL authorization, not this path.
+   restore (a state that was READY + proven at its own release). A revert to never-Ready
+   history (e.g. pre-Foundry) requires a NORMAL Ready spec, not this path.
 2. **Write the revert-authorization record** to the fail-closed audit trail (reuses the
    prior authorization; does NOT author a new acceptance-contract):
    ```bash
@@ -43,6 +43,6 @@ operator already authorized + that was proven at its own release), and still cle
 
 ## Anti-patterns
 
-- **Treating revert as a skip** of the front-auth gate — it REUSES prior authorization; it does not bypass it.
+- **Treating revert as a skip** of the Definition of Ready gate — it REUSES a prior Ready state; it does not bypass it.
 - **Skipping re-certification** of the reverted candidate — a broken revert must be caught before acceptance.
-- **Reverting to never-authorized history** without normal authorization.
+- **Reverting to never-Ready history** without a normal Ready spec.

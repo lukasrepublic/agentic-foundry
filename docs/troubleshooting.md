@@ -99,8 +99,8 @@ You started the session in the wrong place, or `.claude/foundry-project.json` ha
   repo (e.g. a scratch directory under the plane). `cd` to the named ancestor.
 - **"repos.\<key\>.path does not resolve to an existing directory"** — a `repos{}` entry in
   *this* project's own manifest points nowhere. Fix the path, or clone the repo there; an
-  unresolved `target_repo` degrades five `/foundry:authorize` grounding floors to warnings (see
-  *Authorize printed `warn: … degraded` lines*, below).
+  unresolved `target_repo` degrades the venue-grounded floors to warnings (see
+  *Authorize printed `warn: … degraded` lines* below, for contracts frozen before 1.20.0).
 - **A deliberately independent adopter nested inside a hosted repo** is a legitimate layout —
   `scripts/foundry_control_plane.py --override <dir>` exits `0` while still printing the finding,
   for scripting around it once you've confirmed it's intentional.

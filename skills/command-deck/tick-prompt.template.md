@@ -16,7 +16,7 @@ If workers are fewer than the ready atoms, that is a STALL and it is this tick's
 Dispatch before doing any coordination yourself: coordination is serial, builds are parallel and
 must never wait on it.
 The ready-set is COMPUTED, not judged — take it from the measurement command below, which applies
-the authorization re-derivation and the wave barrier. Do not talk yourself into or out of a row.
+the readiness re-derivation and the wave barrier. Do not talk yourself into or out of a row.
 [manifest-to-tasklist carve-out] In a TEAM session, this ready-set is ADVISORY once the arm-time
 projection (`skills/command-deck/SKILL.md`, "In a team session") has issued its `TaskCreate` calls —
 the shared task list's own `blockedBy` + self-claim enforce the DAG from here. Outside a team
@@ -61,7 +61,7 @@ share, collapse detail into the `ids:` line and keep the bullet to one clause.
 - Done — what actually landed, by atom id.
 - Next — MY queue, including CI waits and my own unfinished work. NEVER call these impediments.
 - Impediments — ONLY what needs an OPERATOR ACTION I cannot take: a permission denial I must surface,
-  an interactive credential step, atoms awaiting authorization, or a genuine no-consensus fork
+  an interactive credential step, atoms that are not yet Ready, or a genuine no-consensus fork
   after research. If none, write "None." Do NOT pad with my own pending work.
   BEFORE NAMING A PERMISSION DENIAL AS A BLOCKER, CONSULT `.foundry/permissions.yaml` FIRST
   (feat-foundry-authorization-standing-grants-as-policy, AC-SGP-9 — the same rule
@@ -78,8 +78,8 @@ share, collapse detail into the `ids:` line and keep the bullet to one clause.
 Dispatch the ready atoms, respecting the declared order in {{MANIFEST_PATH}}. READ that manifest's
 header comments and each atom's own notes first — they hold adjudications no automated check
 surfaces, and repeatedly the answer being derived was already written there.
-Pipeline: intake → spec + contract → spec-review → OPERATOR AUTHORIZATION → implement → gate → merge.
-An un-authorized spec never reaches main, and you never authorize. Batch the atoms awaiting the gate
+Pipeline: intake → spec + contract → spec-review → READY (Definition of Ready met + committed) → implement → gate → merge.
+A spec that is not Ready never reaches main. Batch the atoms awaiting readiness
 into ONE blocker line rather than one turn each.
 
 VERIFYING
@@ -87,8 +87,8 @@ VERIFYING
   builder. An unrun gate is not a passed gate.
 - DISTINGUISH AN ENVIRONMENTAL RED FROM A REAL RED. A missing binary and genuinely absent code look
   identical in a results table. Reproduce before attributing, and say which.
-- IF THE CONTRACT WAS RE-AUTHORIZED WHILE A BRANCH WAS OPEN, re-run the CURRENT contract against
-  that branch. A criterion added at re-authorization has sat unimplemented for a day on a green PR.
+- IF THE CONTRACT WAS EDITED WHILE A BRANCH WAS OPEN, re-run the CURRENT contract against
+  that branch. A criterion added in that edit has sat unimplemented for a day on a green PR.
 - AN UNCONCLUDED CHECK HAS NOT PASSED. When the rollup and the merge-state disagree, believe the
   merge-state.
 

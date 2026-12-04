@@ -16,11 +16,11 @@ the constraint is verification, not generation.
 
 Four floors, none ever relaxed; each names exactly what it enforces:
 
-1. **Front-authorization.** Specs are authored atomically (stable AC-IDs, a hard 14-AC/8k-word
-   ceiling), single-pass reviewed (three fresh-context lenses), then **authorized by the
-   operator**: the spec + acceptance-contract hashes are frozen and signed. In the factory
-   flow an unauthorized spec cannot reach `main` — approval is the spec merged to your
-   workspace's main; **git history is the ledger**.
+1. **Definition of Ready.** Specs are authored atomically (stable AC-IDs, a hard 14-AC/8k-word
+   ceiling), single-pass reviewed (three fresh-context lenses), then **committed as Ready**: it passes the Definition of Ready (spec-review done, testable ACs
+   covered by checkpoints, `done_when` well-formed). In the factory flow a spec that is not Ready
+   cannot start implementation. There is no signing step. After release, code and tests are the
+   source of truth; **git history is the ledger**.
 2. **The merge floor.** Your platform's own enforcement, tiered honestly (see
    [merge-floor.md](merge-floor.md)): required status checks where your plan supports
    rulesets (Tier A); always-reporting checks + a fail-closed client-side git-discipline
@@ -38,7 +38,7 @@ and the **operator's terminal sign-off**, a recorded practice note that is delib
 ```
         what the machine enforces                what stays human
  ┌────────────────────────────────────┐   ┌──────────────────────────────┐
- │ 1. front-authorization  (no skip)  │   │  the AUTHORIZE decision      │
+ │ 1. Definition of Ready  (no skip)  │   │  the Ready judgment          │
  │ 2. the merge floor      (tiered)   │   │  the sign-off after testing  │
  │ 3. security review      (routed)   │   │  every scope/risk judgment   │
  │ 4. typed contracts + git discipline│   │                              │
@@ -83,7 +83,7 @@ it. What ships is what earned its place.
 ```
 BRAND       "Agentic Foundry"           ← metaphor lives ONLY here
 NAMESPACE   foundry                      ← the plugin namespace
-PRIMITIVES  [foundry]  the governance semantics: contracts, authorization,
+PRIMITIVES  [foundry]  the governance semantics: contracts, readiness,
                        wave planning, certification, the floor discipline
             [native]   Anthropic primitives — Agent · Workflow · Skill · hook · MCP
             [external] git · gh · your CI · your branch protection
@@ -91,7 +91,7 @@ PRIMITIVES  [foundry]  the governance semantics: contracts, authorization,
 
 **Native-primitive-first.** Dispatch is the `Agent` tool; fan-out is the `Workflow` tool;
 review personas are subagents; retrieval is MCP. `[foundry]` exists only where the platform
-has no opinion: what a spec is, who may authorize it, what "certified" means, and how a
+has no opinion: what a spec is, when it is Ready, what "certified" means, and how a
 release earns a human signature.
 
 ## Further reading

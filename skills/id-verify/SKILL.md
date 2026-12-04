@@ -19,7 +19,7 @@ This skill is **ADVISORY** and **READ-ONLY against the environment**. It **recor
 surfaces a report**; it does **NOT gate, approve, or block** any merge, and it issues **no mutating
 verb** (no `tofu apply`, no `kubectl` mutate, no `argocd app sync`). A residual non-empty plan or an
 `OutOfSync` / degraded app is **REPORTED** (feeding `id-drift` / `id-rollback` decisions), **never
-silently reconciled** by this skill. The both-modes floor is unchanged: front-authorization, **the
+silently reconciled** by this skill. The both-modes floor is unchanged: Definition of Ready, **the
 merge floor** (the adopter's branch protection + CI checks — see `docs/merge-floor.md`) **remains
 the merge authority**, security review, typed contracts. Running `id-verify` makes the realize step
 honest — craft guidance **FOR** the trusted operator, not a defense **against** them.

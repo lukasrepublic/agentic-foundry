@@ -20,7 +20,7 @@ pre-merge block. `id-sync` **records** the realization observation; the **realiz
 (`derive_realization_verdict`) + `deploy-status` + `id-rollback` adjudicate the recorded signals.
 The skill **self-certifies NOTHING** (the `id-verify`/`id-plan` discipline — the skill supplies the
 STEPS, the recorded-evidence model + the verdict supply the BAR). The both-modes floor is unchanged:
-front-authorization, the merge floor (the adopter's branch protection + CI checks — see the plugin's
+Definition of Ready, the merge floor (the adopter's branch protection + CI checks — see the plugin's
 `docs/merge-floor.md`), security review, typed contracts. Craft guidance **FOR** the trusted
 operator, not a defense **against** them.
 

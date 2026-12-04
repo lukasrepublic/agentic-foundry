@@ -2,7 +2,7 @@
 (feat-foundry-audit-ledger-taxonomy, AC-ALT-1..6 — the ENABLING atom of the audit-economics
 wave; downstream atoms consume this schema).
 
-`/foundry:authorize` is supposed to require that the §8 adversarial spec-audit ran before it
+the Ready gate (spec-first-r1: authorization retired) is supposed to require that the §8 adversarial spec-audit ran before it
 freezes — but that was prose-only (an un-audited DRAFT once reached the freeze with zero audit and
 nothing caught it). This ledger is the machine-checkable evidence: the audit producer records a row
 bound to the spec's CONTENT hash, and authorize fail-closes unless a matching row exists.

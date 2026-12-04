@@ -44,9 +44,9 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 
 | Verb | What it produces |
 |---|---|
-| `/foundry:authorize` | Freezes the spec and contract hashes and records your signed go-ahead |
-| `/foundry:amend` | Re-freezes an authorized spec after a non-widening amendment (new hashes, a bumped authorization sequence, an Amendments row); refuses a widening or security-surface change and routes it to `/foundry:authorize` |
-| `/foundry:dispatch` | Builds the authorized spec in an isolated worktree and opens a PR |
+| `/foundry:authorize` | **Retired in 1.20.0.** No signing; a spec is Ready when it passes the Definition of Ready and is committed |
+| `/foundry:amend` | **Retired in 1.20.0.** A later change gets a new spec |
+| `/foundry:dispatch` | Builds the Ready spec in an isolated worktree and opens a PR |
 | `/foundry:merge-when-green` | Waits for a PR's checks and mergeStateStatus, then merges the instant both are green — the one primitive that replaces a hand-rolled sleep-then-poll loop |
 | `/foundry:revert` | Rolls a merged change back out through the same governed loop |
 | `/foundry:upgrade` | After a `claude plugin update`, reports whether your adopter config has drifted from the current shape or gone malformed |
@@ -62,7 +62,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:verify` | Runs your stack's static validation and tests — the format/lint/typecheck/build and test recipes the active stack profile declares. Skips when no stack profile is locked |
 | `/foundry:audit` | **Dormant — not the default review.** The exceptional multi-pass deep spec audit; `/foundry:spec-review` is the verb you want |
 | `/foundry:coherence-check` | Confirms a release's specs, contracts, and code still agree with each other |
-| `/foundry:authorize-release` | Records the operator go-ahead that gates a multi-atom release from shipping |
+| `/foundry:authorize-release` | **Retired in 1.20.0.** No release go-ahead record |
 | `/foundry:release` | Shapes a release (manifest + dependency graph) and drives its backlog→planned→active→completed state machine. Closure is re-derived from per-atom evidence and **refused on assertion** — it will not take your word for it |
 | `/foundry:cut-release` | Verifies the release preconditions you staged (both manifests bumped, the changelog section written), refuses until the acceptance gate is green, then emits a publish plan **for you to run** — it never tags or pushes |
 | `/foundry:upstream-submit` | Prepares a change for submission back to an upstream project |
@@ -87,7 +87,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:id-document` | Writes the record of what an infra delivery changed and why |
 | `/foundry:id-promote` | Moves a verified infra change from one environment tier to the next |
 | `/foundry:id-drift` | Detects where a live environment has drifted from its declared plan |
-| `/foundry:drift-sweep` | Sweeps a fleet of environments for the same drift, all at once |
+| `/foundry:drift-sweep` | **Retired in 1.20.0.** |
 | `/foundry:id-sync` | Reconciles a drifted environment back to its declared plan |
 | `/foundry:id-rollback` | Rolls an applied infra change back to its prior known-good state |
 | `/foundry:id-import` | Brings existing, unmanaged infra under this lane's management |

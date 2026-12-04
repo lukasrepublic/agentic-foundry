@@ -35,7 +35,7 @@ it is **not a change being delivered through a merge process** — so it does **
 machine-adjudicated GREEN verdict (mirroring `id-baseline`/`id-verify`, which observe and are
 not-self-certified). The **empty-plan-vs-DRIFT branch** is an **advisory read**, not a frozen
 verdict: it frames a **non-empty `parse_actions_detail` result as DRIFT** — surfaced as an observation,
-never a machine-adjudicated GREEN. The both-modes floor is unchanged: front-authorization, **the merge
+never a machine-adjudicated GREEN. The both-modes floor is unchanged: Definition of Ready, **the merge
 floor** (the adopter's branch protection + CI checks — see `docs/merge-floor.md`) **remains the merge
 authority**, security review, typed contracts.
 

@@ -17,7 +17,7 @@ COMPOSES, NEVER RE-IMPLEMENTS. Three shipped derivations do the heavy lifting an
 by construction (the atom's contract DENIES the first two so that stays true):
   * `foundry_release.load_release`  — slug-only resolution with a realpath/commonpath containment
                                       check. That IS AC-CDW-2; it is not re-derived here.
-  * `foundry_release.derive_run_state` — per-atom authorization (re-derived via `foundry_authz`),
+  * `foundry_release.derive_run_state` — per-atom readiness (re-derived via `foundry_authz`),
                                       superseded/merged/dispatched probes, and the depends_on gate.
                                       Its authorization re-derivation IS AC-CDW-3's carrier, and
                                       because it re-derives on every call it IS AC-CDW-4's carrier.
@@ -183,9 +183,9 @@ def ready_set(release, *, project_dir=None, branch="main", run_rows=None):
 
     Three properties, each carried by a named criterion:
 
-    AC-CDW-3 — an atom enters ONLY when its contract re-derives as authorized at derivation time.
-      `derive_run_state` re-derives via `foundry_authz.is_authorized` on every call, and fail-safes to
-      False on any error, so an absent authorization, a drifted spec/contract hash, and an unreadable
+    AC-CDW-3 — an atom enters ONLY when its spec re-derives as Ready at derivation time.
+      `derive_run_state` re-derives via `foundry_authz.is_ready` on every call, and fail-safes to
+      False on any error, so a failed Definition of Ready, an uncommitted spec/contract, and an unreadable
       contract all exclude. Each exclusion is reported WITH the state that caused it.
 
     AC-CDW-4 — membership is a function of observed state alone, never of which tick first saw the
@@ -256,7 +256,7 @@ def ready_set(release, *, project_dir=None, branch="main", run_rows=None):
             excluded[atom.id] = state
             continue
         if not row.get("authorized"):                      # AC-CDW-3, stated positively
-            excluded[atom.id] = f"{state} (not authorized)" if state else "not authorized"
+            excluded[atom.id] = f"{state} (not ready)" if state else "not ready"
             continue
         if not row.get("runnable"):
             excluded[atom.id] = row.get("blocked_reason") or state or "not runnable"

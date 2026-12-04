@@ -12,7 +12,7 @@ A release is foundry's default operating unit. Foundry ships the middle of the l
 The load-bearing principle (v1.1, post-§8): **`merged-on-main` subsumes the per-atom floor.** An atom cannot
 reach the target repo's `main` without having passed the merge gate, which already ran CHECK 7 (the live-seam
 walk verdict) at full strength — so closure does NOT re-implement a (weaker) walk check. CLOSED is re-derived
-from (a) `foundry_authz.is_authorized` (cryptographic recompute-match of the live contract) and (b) the atom's
+from (a) `foundry_authz.is_ready` (Definition of Ready + committed) and (b) the atom's
 `contract_sha256` appearing in the target repo's branch history (content-based → squash/rebase-safe; bound to
 the authorized contract, not an arbitrary commit).
 
@@ -510,7 +510,7 @@ def append_acceptance(release_id, operator, verdict, note, *, project_dir=None, 
 def _contract_info(atom, project_dir):
     """Read (target_repo, contract_sha256) from an atom's contract_ref (resolved under the project dir).
     target_repo is the top-level CHECK-4b venue field (None = self-host/default repo); contract_sha256 is
-    the frozen authorized: block value. Returns (None, None) on any read error (fail-safe → not-merged).
+    the legacy authorized: block value when present, else the hash of the contract's own proper region. Returns (None, None) on any read error (fail-safe → not-merged).
     (release-loader-vocabulary): a charter-lane atom has no `contract_ref` at all — that is likewise
     "cannot read a contract", not a crash."""
     if not atom.contract_ref:
@@ -522,7 +522,17 @@ def _contract_info(atom, project_dir):
     except (OSError, yaml.YAMLError):
         return (None, None)
     blk = doc.get("authorized") or {}
-    return (doc.get("target_repo"), blk.get("contract_sha256"))
+    csha = blk.get("contract_sha256")
+    if not csha:
+        # spec-first-r1: no frozen block any more — identify the contract by the hash of its own
+        # proper region (a legacy trailer is excluded by construction). Fail-safe → None.
+        try:
+            sys.path.insert(0, HERE)
+            import foundry_contract as _fc
+            csha = _fc.contract_sha256(path)
+        except Exception:
+            csha = None
+    return (doc.get("target_repo"), csha)
 
 
 def _charter_authorized(atom, project_dir):
@@ -543,11 +553,11 @@ def _charter_authorized(atom, project_dir):
 
 
 def _default_authorized(atom, project_dir):
-    """Re-derive an atom's authorization. A charter-lane atom (AC-RLV-3) routes to
-    `_charter_authorized`; a factory-lane atom re-derives via `foundry_authz.is_authorized`
-    (recompute-match of spec_sha256 + contract_sha256 over the live working-tree spec+contract — the
-    same primitive the merge gate's CHECK 1 uses). Resolves spec_ref/contract_ref under the project
-    dir. Fail-safe → False on any error."""
+    """Re-derive an atom's readiness (the field/function keep the `authorized` name for
+    compatibility; it means READY). A charter-lane atom (AC-RLV-3) routes to `_charter_authorized`
+    (charter committed); a factory-lane atom re-derives via `foundry_authz.is_ready` (Definition of
+    Ready passes + spec and contract committed; no hash comparison). Resolves spec_ref/contract_ref
+    under the project dir. Fail-safe → False on any error."""
     if atom.charter_ref:
         return _charter_authorized(atom, project_dir)
     sys.path.insert(0, HERE)
@@ -556,7 +566,7 @@ def _default_authorized(atom, project_dir):
         pd = _project_dir(project_dir)
         spec = os.path.join(pd, atom.spec_ref)
         contract = os.path.join(pd, atom.contract_ref)
-        return bool(fa.is_authorized(spec, contract))
+        return bool(fa.is_ready(spec, contract))
     except Exception:
         return False
 
@@ -925,8 +935,8 @@ def _probe_merged_on_main(atom, project_dir, branch):
     if not isinstance(raw, dict):
         return None, f"{atom.id}: contract malformed ({atom.contract_ref}): not a mapping"
     target_repo, csha = _contract_info(atom, project_dir)
-    if not csha:
-        return False, None   # not yet authorized -- definitively not merged, not unresolvable
+    if not csha or not _default_authorized(atom, project_dir):
+        return False, None   # not yet Ready -- definitively not merged, not unresolvable
     repo = _resolve_repo(target_repo, project_dir)
     err = _probe_repo_branch(repo, branch)
     if err:

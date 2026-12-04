@@ -6,7 +6,7 @@ description: Two advisory pre-merge reads of an infra-delivery change. (v2) The 
 # id-impact — two advisory pre-merge reads (policy-risk findings + the KEPT blast-radius tier hint)
 
 > **v2 amendment (additive).** `id-impact` now gives the operator **two advisory pre-merge reads** of a
-> change, BEFORE authorize: **(1)** the **policy-risk findings** (the REAL change-risk) — surface
+> change, BEFORE the spec is committed as Ready: **(1)** the **policy-risk findings** (the REAL change-risk) — surface
 > `foundry_plan_model.parse_policy_findings` output and distinguish, per the corrected gating table, which
 > findings are HARD-FAIL-shaped (no ack path) vs. ackable-shaped vs. advisory; and **(2)** the
 > **KEPT v1 `blast_radius` fast tier hint** (the pre-policy heuristic, untouched, below). It is **advisory
@@ -96,7 +96,7 @@ This skill is **ADVISORY**. It **surfaces the tier + the required ack**; it does
 or block** any merge. **The merge floor** (the adopter's branch protection + CI checks + human review —
 see `docs/merge-floor.md`) **is the merge authority** — the bespoke merge-gate machinery that once
 composed an "impact-ack" ALLOW step was retired, so this skill feeds a human
-reviewer's judgment, not a machine gate. The both-modes floor is unchanged: front-authorization, the
+reviewer's judgment, not a machine gate. The both-modes floor is unchanged: Definition of Ready, the
 merge floor, security review, and typed contracts. Running `id-impact` makes the blast radius legible and
 prompts the ack; it is craft guidance **FOR** the trusted operator, not a defense **against** them.
 Skipping it only forfeits the classification's benefit — nothing downstream currently re-checks it.

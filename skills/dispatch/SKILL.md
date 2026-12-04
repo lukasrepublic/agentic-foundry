@@ -41,10 +41,10 @@ multi-atom fan-out).
 
 ## Preconditions (fail-closed)
 
-1. **AUTHORIZED.** The atom's `acceptance-contract.yaml` must be state `AUTHORIZED`
-   (`foundry_authz.spec_state`). An un-authorized atom is never dispatched — front
-   authorization is the gate. Refuse otherwise: "atom `<x>` is not AUTHORIZED;
-   run `/foundry:authorize` first."
+1. **READY.** The atom's spec and `acceptance-contract.yaml` must be READY
+   (`foundry_authz.is_ready`: Definition of Ready passes and the current content of both files
+   is committed). A DRAFT atom is never dispatched. Refuse otherwise: "atom `<x>` is not Ready:
+   <reasons>; fix it to the Definition of Ready and commit the spec."
 2. **Spawn context.** The `Agent` tool's worktree-isolated worker must run from a
    context whose worker writes are not hook-blocked (a real dispatcher session, NOT a
    plain operator `claude -n` session — there, `worker-cwd-enforcement` fail-closes a
@@ -293,7 +293,7 @@ harness version with the new number.
   minimal `target_repo` manifest is REQUIRED for multi-repo — that is not the bespoke queue.)
 - **Driving a MULTI-REPO wave through `release-wave.js`** (the `Workflow` sandbox can't write
   the manifest) — dispatch per-atom from the main loop instead.
-- **Dispatching an un-authorized atom.** Front-authorization is unconditional.
+- **Dispatching an atom that is not Ready.** Definition of Ready is unconditional.
 - **Spawning a writing subagent from a plain operator session** (hook-block) — do the work inline there.
 - **Reaching for the retired process-spawn fallback.** It was removed;
   native `Agent`/`Workflow` is the only path (AC-DNW-1/-2).

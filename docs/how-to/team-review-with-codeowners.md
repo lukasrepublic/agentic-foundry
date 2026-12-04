@@ -2,7 +2,7 @@
 
 Foundry deliberately ships **no roles system, no approver workflow, no second review UI** —
 GitHub already has one, server-enforced and tamper-evident. This guide binds Foundry's
-front-authorization to it, so "the person who wrote the spec is not the person who approved
+Definition of Ready to it, so "the person who wrote the spec is not the person who approved
 it" becomes a platform guarantee instead of a team norm.
 
 ## The idea in one picture
@@ -19,13 +19,13 @@ it" becomes a platform guarantee instead of a team norm.
       │                                      ▼
       │                            approves + merges
       ▼
- the merged spec on main IS the front-authorization
- (git history is the ledger; the freeze binds the hashes)
+ the merged spec on main is the committed, Ready spec
+ (git history is the ledger; there is no signing step)
 ```
 
-The load-bearing fact: a frozen acceptance contract is a **tracked file** with no effect
-until it's merged to the workspace `main` via a PR. GitHub gates the artifact — it doesn't
-need to see the `/foundry:authorize` command.
+The load-bearing fact: a spec and its acceptance contract are **tracked files** with no effect
+until they are merged to the workspace `main` via a PR. GitHub gates the artifact — it doesn't
+need to see any Foundry command.
 
 ## Setup (once, about five minutes)
 

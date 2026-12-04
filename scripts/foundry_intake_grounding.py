@@ -4,7 +4,7 @@ feat-foundry-schema-aware-authoring-grounding, AC-SAG-3/-4/-9).
 
 MECHANISM. Atom A (`foundry_system_snapshot.build_system_snapshot`) recovers the live
 persisted-schema + module surface; Atom C (`foundry_contract.system_grounding_errors`) freezes a
-declared `system_grounding` block against that snapshot at `/foundry:authorize`. This atom moves
+declared `system_grounding` block against that snapshot at the Ready gate (spec-first-r1: authorization retired). This atom moves
 the SAME reconciliation one phase earlier — to `/foundry:intake` authoring — so a declared
 `net-new` artifact that is already live is a defect the AUTHOR sees before hand-off to
 `/foundry:audit`, not weeks later at freeze. It is a *prevent* aid, NOT a new enforcement floor:

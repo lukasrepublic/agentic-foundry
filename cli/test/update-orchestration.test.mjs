@@ -375,37 +375,6 @@ test('Phase 4 leaves an already-converged gitignore block untouched (no write sy
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-// amendments-backfill (ER #214, AC-AMB-1/-2/-5) — Phase 4's row and verdict through the real
-// upgrader: a spec that predates /foundry:amend gains the empty section, the phase reports
-// `changed`, and the very next run reports `backfilled 0` and `already current`.
-test('Phase 4 backfills the Amendments section on a pre-amend spec, then settles', async () => {
-  const { cwd, configDir } = steadyStateFixture('amb-uaw-');
-  const first = await invokeUpdate({ cwd, configDir });
-  assert.notEqual(first.res.exitCode, 1, first.res.output);
-  const settled = await invokeUpdate({ cwd, configDir });
-  assert.match(settled.res.output, /\[reinitialization] already current/, settled.res.output);
-
-  const specPath = path.join(cwd, 'specs', 'features', 'p', 'd', 'c', 'feat-old.md');
-  fs.mkdirSync(path.dirname(specPath), { recursive: true });
-  const normative = '# feat-old\n\n<!-- normative -->\n- **AC-OLD-1**: it works.\n<!-- /normative -->\n';
-  fs.writeFileSync(specPath, normative);
-
-  const { res, text } = await invokeUpdate({ cwd, configDir });
-  assert.notEqual(res.exitCode, 1, res.output);
-  assert.match(text, /\[amendments] backfilled 1 of 3 specs \(0 already present, 2 skipped: no normative region\)/, text);
-  // ER #228 (v1.17.2): the run says WHICH updater ran, first; the report carries the denominator
-  assert.match(text.split('\n')[0], /^update-agentic-workspace (unknown|\d+\.\d+\.\d+) \(core create-agentic-workspace \d+\.\d+\.\d+, built for plugin \d+\.\d+\.\d+\)$/, text.split('\n')[0]);
-  assert.match(text, /\[reinitialization] changed/, text);
-  const after = fs.readFileSync(specPath, 'utf-8');
-  assert.ok(after.startsWith(normative), 'the spec body above the section was not preserved');
-  assert.ok(after.endsWith('## Amendments\n\n| date | what changed | why reality required it | auth_seq |\n|---|---|---|---|\n'));
-
-  const again = await invokeUpdate({ cwd, configDir });
-  assert.match(again.text, /\[amendments] backfilled 0 of 3 specs \(1 already present, 2 skipped: no normative region\)/, again.text);
-  assert.match(again.res.output, /\[reinitialization] already current/, again.res.output);
-  assert.equal(fs.readFileSync(specPath, 'utf-8'), after);
-});
-
 // post-upgrade-skill (AC-PUS-1) — the report is written on every completed run and the LAST
 // line names the skill; through the real upgrader, over the steady-state fixture.
 test('every completed run writes .foundry/upgrade-report.json and ends with the post-upgrade hand-off line', async () => {
@@ -419,8 +388,9 @@ test('every completed run writes .foundry/upgrade-report.json and ends with the 
   assert.equal(report.to_plugin_version, PINS.plugin_version);
   assert.ok(Array.isArray(report.phases) && report.phases.some((p) => p.name === 'reinitialization'));
   assert.ok(['created', 'kept'].includes(report.permissions_policy), report.permissions_policy);
-  assert.deepEqual(Object.keys(report.amendments).sort(), ['backfilled', 'failed', 'present', 'skipped', 'total']);
-  assert.equal(report.amendments.backfilled + report.amendments.present + report.amendments.skipped, report.amendments.total);
+  // 1.20.0: the amendments backfill is retired — the report's amendments counts stay all zero
+  assert.deepEqual(report.amendments, { backfilled: 0, present: 0, skipped: 0, failed: 0, total: 0 });
+  assert.match(text.split('\n')[0], /^update-agentic-workspace (unknown|\d+\.\d+\.\d+) \(core create-agentic-workspace \d+\.\d+\.\d+, built for plugin \d+\.\d+\.\d+\)$/, text.split('\n')[0]);
   // ER #228: the report names the updater's core and the plugin it was built for
   assert.match(report.core_version, /^\d+\.\d+\.\d+$/);
   assert.equal(report.updater_plugin_version, report.to_plugin_version);

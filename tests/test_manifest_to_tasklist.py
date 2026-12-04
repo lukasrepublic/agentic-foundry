@@ -159,6 +159,10 @@ def corpus(tmp_path):
         allowed_path="scripts/beta-fixture/**",
     )
 
+    # spec-first-r1: the factory atom is READY once committed (the legacy trailer is ignored).
+    subprocess.run(["git", "-C", root, "add", "--", beta_spec, beta_contract], check=True)
+    subprocess.run(["git", "-C", root, "commit", "-q", "-m", "beta ready"], check=True)
+
     _manifest(root, RELEASE_ID, [
         {"id": "alpha", "charter_ref": alpha_charter, "depends_on": []},
         {"id": "beta", "spec_ref": beta_spec, "contract_ref": beta_contract,

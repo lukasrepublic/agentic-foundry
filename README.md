@@ -3,8 +3,8 @@
 **Governed, spec-driven delivery for agent-built software — as a Claude Code plugin.**
 
 Spec tools stop at "generate documents." Review bots are advisory. Agent platforms sandbox
-execution but not *delivery*. Foundry runs the seam none of them run: **spec → operator
-authorization → governed build → an honestly-tiered merge floor → certification against the
+execution but not *delivery*. Foundry runs the seam none of them run: **spec → Definition of Ready →
+governed build → an honestly-tiered merge floor → certification against the
 real running app → human sign-off.**
 
 > Philosophy in one line: **gates make problems visible, not impossible** — and every gate has
@@ -12,7 +12,7 @@ real running app → human sign-off.**
 > operator's own judgment is what the automation serves, never what it replaces.
 
 **Status: v1.18.5.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
-you can install was itself specced, authorized, floor-gated, and certified through it.
+you can install was itself specced, Ready-gated, floor-gated, and certified through it.
 
 ## The loop, in one picture
 
@@ -33,10 +33,10 @@ you can install was itself specced, authorized, floor-gated, and certified throu
       │           └─────────────────────┘
       ▼
  ┌──────────────┐
- │  AUTHORIZE   │  ← you read every checkpoint, you confirm.
- │  (no skip)   │    spec + contract hashes frozen, signed with your id
+ │    READY     │  ← reviewed, checkpoints cover the ACs,
+ │  (no skip)   │    spec committed (Definition of Ready)
  └──────┬───────┘
-        │ frozen contract
+        │ Ready spec
         ▼
                   ┌─────────────────────┐
                   │ dispatch: implement │       isolated git worktree,
@@ -62,7 +62,7 @@ you can install was itself specced, authorized, floor-gated, and certified throu
  └───────────────┘
 ```
 
-Two hard gates — **authorize** (yours) and **the floor** (your platform's) — then an honest
+Two hard gates — **Ready** (the Definition of Ready) and **the floor** (your platform's) — then an honest
 tail: **certify** produces machine evidence, and the final **sign-off** is yours. Everything
 between the gates is the agent's job.
 
@@ -79,7 +79,7 @@ The core loop, as you'd actually type it:
   … deterministic pre-lints → 3 fresh-context reviewer questions (prior-art,
     steel-man+adversarial, per-AC rubric) → one remediation round → review recorded
 
-> /foundry:authorize specs/features/<product>/api/rate-limit/feat-api-rate-limit.md
+> git commit specs/features/<product>/api/rate-limit/feat-api-rate-limit.md   # a reviewed, committed spec is Ready
   … shows you the contract's checkpoints → you confirm → spec+contract hashes frozen
 
 > /foundry:dispatch feat-api-rate-limit
@@ -194,8 +194,8 @@ grouped by loop stage, is on **[docs/VERBS-QUICK-REF.md](docs/VERBS-QUICK-REF.md
 |---|---|
 | Turn a fuzzy ask into a reviewable spec | `/foundry:intake` |
 | Get a fresh-context review of a draft spec | `/foundry:spec-review` |
-| Give my go-ahead before any code gets touched | `/foundry:authorize` |
-| Have the authorized spec built in an isolated worktree | `/foundry:dispatch` |
+| Mark a spec Ready before any code gets touched | `/foundry:spec-review`, then commit the spec |
+| Have the Ready spec built in an isolated worktree | `/foundry:dispatch` |
 | Prove a release works against a real running instance | `/foundry:certify-local` |
 | Record my own sign-off on a release | `/foundry:release` |
 | Check whether my repo is wired up correctly | `/foundry:doctor` |
@@ -204,7 +204,7 @@ grouped by loop stage, is on **[docs/VERBS-QUICK-REF.md](docs/VERBS-QUICK-REF.md
 
 ## The core loop is six verbs
 
-`intake → spec-review → authorize → dispatch → certify-local → release accept`
+`intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
 That's the whole discipline. The other ~75 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`id-*`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
@@ -231,8 +231,8 @@ is the heart of the [trust model](docs/DESIGN.md). Full mechanics: **[docs/merge
 
 | | Spec Kit / OpenSpec / BMAD | Review bots (CodeRabbit…) | Agent platforms (Devin, Cursor…) | **Foundry** |
 |---|---|---|---|---|
-| Spec artifacts | ✅ generate them | — | plans, ephemeral | ✅ + frozen, hash-bound contracts |
-| Authorization before build | IDE/UX approvals at best | — | — | ✅ operator-signed hash freeze; the factory lane has no skip<sup>†</sup> |
+| Spec artifacts | ✅ generate them | — | plans, ephemeral | ✅ + contracts with observable checkpoints |
+| Definition of Ready before build | IDE/UX approvals at best | — | — | ✅ reviewed, committed, checkable spec; the factory lane has no skip<sup>†</sup> |
 | Merge enforcement | prompt packs | advisory comments | — | ✅ tiered floor, honestly labeled |
 | Certification vs the running app | — | — | — | ✅ deploy-once + real journey suite<sup>‡</sup> |
 | Human authority | varies | — | sandbox-level | ✅ operator sign-off is terminal, by design |
@@ -242,17 +242,17 @@ but a *fresh* adopter cannot currently reach it: `/foundry:certify-local` takes 
 only from an active stack profile, and no shipped code path creates the
 `.foundry/stack-profile.lock` that a profile is resolved through. The `repos.<key>.boot_command`
 field the schema advertises for this is read by nothing. Two atoms are specified to close this
-(`boot-recipe-precedence`, `stack-profile-lock-create`) and are awaiting authorization; until
+(`boot-recipe-precedence`, `stack-profile-lock-create`) and are not yet Ready; until
 they ship, read this row as "built and exercised in this repo", not "available on first install".
 
-<sup>†</sup> `/foundry:authorize` itself has no skip — the freeze is unconditional and
-operator-signed. Separately, the `spec-link-base` merge gate accepts a **declared light lane**
+<sup>†</sup> The Definition of Ready check itself has no skip — it is unconditional
+(no signing step since 1.20.0). Separately, the `spec-link-base` merge gate accepts a **declared light lane**
 for changes that are not spec-driven, applied as the `lane:light` LABEL. It used to be a
 `Lane: light` line in the PR body; that was removed because a PR body is written by its author,
 so a fork could self-declare the light lane and skip the check entirely. A label can only be
 applied by someone with write access — so the declaration is still discretionary, but it is no
 longer self-asserted by an outside contributor.
-So "nothing merges unauthorized" is a property of the factory lane, not of every possible
+So "nothing merges without a Ready spec" is a property of the factory lane, not of every possible
 PR. The trade and how to remove it: [docs/merge-floor.md → *The two lanes*](docs/merge-floor.md#the-two-lanes-and-the-escape-hatch-you-should-know-about).
 
 **When NOT to use Foundry:** exploratory prototyping (use plain Claude Code — our

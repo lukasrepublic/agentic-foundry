@@ -107,12 +107,12 @@ Print both lists, then carry on — they are the inventory the truth pass works 
    self-guard deny pair). Commit the policy file and settings together.
    `docs/how-to/standing-grants.md` is the worked example.
 3. **`requires_capabilities` on unfrozen contracts only — independent of step 2.** For every
-   `acceptance-contract.yaml` WITHOUT a frozen `authorized:` block, add the capabilities its
+   `acceptance-contract.yaml` of a spec that is not yet shipped (a legacy `authorized:` block is ignored), add the capabilities its
    checkpoints shell out to and run `foundry-capability-preflight.py --contract <path>`. Only `missing`
    (a deny rule would refuse it) matters, and only for that atom's later dispatch — it never stops this
    walk. The floor's deny rows are `gh pr merge --admin`, `docker system prune` and
    `tofu destroy -auto-approve`; when no checkpoint uses one, record "nothing can be denied" and move
-   on. A contract WITH a frozen block is listed under "needs `/foundry:amend`" and not touched.
+   on. A contract of a shipped spec is a frozen record and is not touched; a later change gets a new spec.
 4. **Stack-profile lock.** If the doctor's `stack-profile-lock` line says the lock is behind the
    profile version this plugin ships, run the relock command it names (`/foundry:relock`) and commit
    the lock. Any other `stack-profile-lock` finding goes under *For the operator*.
@@ -180,10 +180,10 @@ PR body, never pasted verbatim (its `reason` strings can carry local paths).
 - **Never hand-edit the permission RULES in `.claude/settings.json` (`permissions.allow`/`ask`/`deny`)
   or `.claude/foundry-operators.json`.** The rules are reconciled by the updater and
   `foundry-permissions-compile.py`; a hand edit takes effect against the running session before any
-  PR, and the registry mints authorizers. COMMITTING what those tools wrote (steps 1, 2) is required,
+  PR, and the registry mints operators. COMMITTING what those tools wrote (steps 1, 2) is required,
   and the file's `//` comment keys are prose (step 5).
-- **Never edit a contract carrying a frozen `authorized:` block.** It moves `contract_sha256`;
-  `/foundry:amend` is the path.
+- **Never edit the contract of a shipped spec.** It is a frozen historical record;
+  a new spec is the path.
 - **Never delete a branch the gc's dry-run did not list as `merged`.** The classifier is the evidence.
 - **Never write `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` into any settings file.** Agent teams are an
   explicit per-session opt-in (operator directive, 2026-09-23). If the flag is found in a workspace
