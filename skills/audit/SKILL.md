@@ -293,7 +293,7 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
    operator reviews the full remediated-spec diff before it is committed as Ready (the human root of trust). A
    `NEEDS-OPERATOR` / `NEEDS-REGROUND` / `KILLED` terminus is handed to the operator (or the operator-steer
    sibling).
-7. **Record the audit (ENFORCED at authorize).** Run
+7. **Record the audit (informational).** Run
    ```
    scripts/foundry-audit-record.py --spec <spec> --rounds <N> --operator <id> --tier <riskTier> \
        --verdict converged|needs-operator|needs-reground|killed

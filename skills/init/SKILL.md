@@ -281,8 +281,9 @@ standalone plugin repo) so the gates are live + fail-closed.
     - **`/foundry:intake`** — describe one trivial capability (e.g. "print a greeting") and let
       it produce a spec + acceptance contract under `specs/**`.
     - **`/foundry:spec-review`** — get that spec reviewed and recorded.
-    - **commit the Ready spec** — a spec that passed spec-review and is committed is Ready (the
-      Definition of Ready, the front gate). There is no signing step.
+    - **commit the Ready spec** — fix the spec-review findings, then commit the spec AND its
+      acceptance-contract. `is_ready` checks the structure (ACs covered, `done_when` well-formed) and
+      that both files are committed; spec-review itself is a practice, not a machine check. There is no signing step.
     - **`/foundry:dispatch`** — an implementer builds the toy atom on its own branch.
     - **merge** — the operator merges the resulting change through their own normal review flow.
 

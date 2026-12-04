@@ -16,7 +16,8 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 Foundry no longer signs, freezes or amends specs. A factory-lane spec (Story, `atom`) is **Ready** (`ready`,
 `foundry_authz.is_ready`) when it passes the Definition of Ready and its current content is committed:
-spec-review is done, every testable AC is covered by a checkpoint, and `done_when` is well-formed.
+every testable AC is covered by a checkpoint and `done_when` is well-formed (machine-checked), after
+spec-review (a practice, not a machine check).
 Implementation starts only from a Ready spec. The dispatch, worktree, release, deck and wave gates all
 check readiness.
 
@@ -32,6 +33,9 @@ later change gets a new spec. Nothing reconciles specs to code any more.
 - **Docs and skills:** `docs/merge-floor.md`, `docs/TERMINOLOGY.md`, the glossary, `README.md` and the
   skill prose now say "Definition of Ready" (`ready`) where they said "front-authorization". The
   floor itself is unchanged: no skip.
+- **Not in this release:** the 1.19.0 rename stubs (`sd-*`, `learn-*`, `report-citation-graph`, `index`)
+  stay. Their removal moves to a later release, after the hook and citation-grammar references are
+  repointed.
 
 **Migration.** Nothing to do. Existing `authorized:` trailers are ignored. To make a spec Ready, run
 `/foundry:spec-review`, fix the findings and commit the spec.

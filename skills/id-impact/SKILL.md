@@ -6,7 +6,7 @@ description: Two advisory pre-merge reads of an infra-delivery change. (v2) The 
 # id-impact — two advisory pre-merge reads (policy-risk findings + the KEPT blast-radius tier hint)
 
 > **v2 amendment (additive).** `id-impact` now gives the operator **two advisory pre-merge reads** of a
-> change, BEFORE authorize: **(1)** the **policy-risk findings** (the REAL change-risk) — surface
+> change, BEFORE the spec is committed as Ready: **(1)** the **policy-risk findings** (the REAL change-risk) — surface
 > `foundry_plan_model.parse_policy_findings` output and distinguish, per the corrected gating table, which
 > findings are HARD-FAIL-shaped (no ack path) vs. ackable-shaped vs. advisory; and **(2)** the
 > **KEPT v1 `blast_radius` fast tier hint** (the pre-policy heuristic, untouched, below). It is **advisory

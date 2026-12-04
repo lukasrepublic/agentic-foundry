@@ -64,7 +64,7 @@ Status: Draft | Ready | Done. After Done the spec is not edited; a new change ge
 ## Rules of the lane (unchanged by this template)
 
 - Valid ONLY in `noninteractive` / `interactive` posture — `factory` mode routes to the full
-  spec + `/foundry:authorize` flow instead.
+  spec flow instead: `/foundry:spec-review`, then commit the Ready spec.
 - Security surfaces (auth / secrets / floor machinery) can never ride a charter — route them
   through the full spec flow, and the `security-path` CI gate flags the realized diff.
 - Build in an isolated worktree (native Agent `isolation: worktree`); PR-then-merge; CI green +

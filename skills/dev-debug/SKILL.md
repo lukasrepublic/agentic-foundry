@@ -121,7 +121,7 @@ outcome**, not a failure of the skill.
   gate files). Do not edit it; escalate.
 - **(d) spec / contract defect** — the root cause is in the **spec / acceptance-contract
   itself** (the test is right and the code cannot satisfy it as specified). The correct move
-  is back to `/foundry:intake` / re-authorize — **not** editing the code to game the test.
+  is back to `/foundry:intake` / a revised spec, re-reviewed and re-committed — **not** editing the code to game the test.
 
 **Structured escalation hand-off** — present it as a blocker per the shared blocker schema
 (`schema/blocker.schema.json`, feat-foundry-blocker-requires-evidence, AC-BRE-1/-2): `claim` (your

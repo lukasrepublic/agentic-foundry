@@ -173,7 +173,7 @@ asserted from memory; drift here fails this plugin's own test suite.
   invalidates the frozen hash and forces re-authorization; the hook's bind-check above reads
   that same frozen value.
 - **authorization venue floors** — not-enforced-today. With a `target_repo` that does not
-  resolve to a cloned repo, `scripts/foundry-authorize.py` prints `warn: … degraded` /
+  resolve to a cloned repo, the (retired in 1.20.0) `scripts/foundry-authorize.py` printed `warn: … degraded` /
   `SKIPPED` for every venue-grounded floor (surface⊆scope, the doctor-row baseline,
   system-grounding, `allowed_paths` grounding, checkpoint-locator grounding) and **freezes
   anyway** — the venue floors *degrade to warnings* and the write proceeds regardless,

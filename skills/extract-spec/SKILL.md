@@ -82,6 +82,6 @@ You output a candidate + its behavioral map; the operator and the gates decide w
   contract's checkpoints name a NEW candidate test suite (`surface: test:<path>` for a file the build
   must CREATE), seed that test path into `scope.allowed_paths` in the same draft — a contract whose
   own checkpoints require a file its scope forbids is internally inconsistent, and
-  `foundry-authorize` now fails that freeze CLOSED (the surface⊆scope check). Pre-existing test
+  the contract validator (`foundry_contract.validate_contract`, part of the Definition of Ready) fails it CLOSED (the surface⊆scope check). Pre-existing test
   files the checkpoints merely RUN need no seeding; suite KEYS (`test:<key>` with no `/`) are not
   paths.

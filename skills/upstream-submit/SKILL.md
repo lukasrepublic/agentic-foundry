@@ -82,7 +82,7 @@ Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` n
    invocation the verb makes, including the read-only label probe above — it is a `gh` call like
    any other, and it always runs AFTER the leak scan, never before.
 5. **That's it on the adopter side.** The maintainer triages the issue and, if accepted, runs it
-   through `/foundry:intake → audit → authorize → build` — the ER is just a new intake source.
+   through `/foundry:intake → spec-review → commit the Ready spec → build` — the ER is just a new intake source.
    You'll see it land in a foundry version bump (the CHANGELOG entry cites its `ER #<n>`
    marker); check `claude plugin list` against the marketplace tag, then
    `claude plugin update <plugin>@<marketplace>` (the id must be marketplace-qualified — a bare plugin
