@@ -121,8 +121,8 @@ It prints one plan row per manifest atom, in manifest order — `subject` (`atom
 `description` (charter/spec ref + `done_when` + `escalate_when` + scope), `blockedBy` (the subjects
 of `depends_on`), `authorized`, and `action` (`create`, or `skip` with the existing task's id when a
 subject already exists — idempotent, safe to re-run at every re-arm). An atom whose contract is not
-`AUTHORIZED` (or, charter-lane, not yet committed) still gets a row — `authorized: false` — never
-omitted; report it under Blockers with the authorize handoff, exactly as §2 already does.
+Ready (or, charter-lane, not yet committed) still gets a row — `authorized: false` (the JSON field name is kept for compatibility; it means Ready) — never
+omitted; report it under Blockers as a spec that is not yet Ready, exactly as §2 already does.
 
 Once those `TaskCreate` calls are issued, `derive_run_state`'s ready-set becomes ADVISORY for the
 rest of the run: the harness itself enforces the DAG through `blockedBy` and self-claim, and a
@@ -160,14 +160,14 @@ job is gone means **re-arm**, and the record exists precisely so a restarted ses
 
 ## What the deck may and may not do
 
-- It **drives**; it is not an authority within the lane it drives. It never authorizes an atom, and
-  an un-authorized spec never reaches `main`. Atoms awaiting the operator gate are batched into
+- It **drives**; it is not an authority within the lane it drives. It never marks a spec Ready for the operator, and
+  a spec that is not Ready never reaches `main`. Atoms not yet Ready are batched into
   **one** blocker line, not one turn each.
 - Merge authority is **not** restated here. It lives in `skills/mode-autonomous/SKILL.md` — cited,
   never copied, so the two skills cannot drift into disagreeing about who may merge.
 - It adds no gate, no ledger, no tracker and no approval surface. The native Task graph is the work
   tracker; the release manifest is the queue.
-- **Do not invent review or security machinery for a gap the operator's own authorize gate already
+- **Do not invent review or security machinery for a gap the Ready gate (Definition of Ready) already
   covers.** A five-lens review of this capability once returned 16 Blocks of which 12 were phantom
   gaps assuming the operator had left the room. They have not.
 - **Branch and worktree discipline is not restated here either.** See
@@ -312,7 +312,7 @@ for that message, self-contained:
 
 ## Related
 
-- `/foundry:mode-autonomous` — the implementation driver for one authorized release's atoms, and
+- `/foundry:mode-autonomous` — the implementation driver for one release's Ready atoms, and
   the record of merge authority. The deck is a clock over a whole programme; that is a per-wave
   fan-out. Reach for it when the deck's tick says "implement these three atoms".
 - `scripts/foundry_command_deck.py` — the derivation this skill measures with: `ready_set` (with the
@@ -320,5 +320,4 @@ for that message, self-contained:
   `graph_action`. Every one of those is read-only, no cursor, no memo: every tick re-derives from
   disk. `write_wave_state` (the `write-state` CLI subcommand, above) is the one named exception —
   the wave-close write "next waves learn from previous ones" needs.
-- `/foundry:authorize-release` — how a batch of atoms awaiting the gate is put in front of the
-  operator in one turn.
+- Atoms not yet Ready are reported in one turn: the Definition-of-Ready failures plus "commit the spec once it is Ready".

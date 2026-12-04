@@ -128,8 +128,12 @@ def _write_factory_atom(project_dir, rel_dir, ac_id, done_when=None):
 
 
 def _authorize(spec_path, contract_path):
-    fa.authorize(spec_path, contract_path, operator_id="op_test", merge_autonomy_mode="lean",
-                 authorized_at="2026-09-19T00:00:00Z")
+    """spec-first-r1: an atom becomes READY by being committed (authorization is retired)."""
+    d = os.path.dirname(spec_path)
+    r = _git(d, "add", spec_path, contract_path)
+    assert r.returncode == 0, r.stderr
+    r = _git(d, "commit", "-q", "-m", "ready")
+    assert r.returncode == 0, r.stderr
 
 
 def _write_task(tasks_dir, task_id, subject="atom:fixture/x"):
@@ -241,12 +245,11 @@ def test_hooks_never_write_and_never_execute_locators(tmp_path):
 # ================================================================================================ #
 
 
-def test_created_refused_unauthorized_factory_atom_and_uncommitted_charter(tmp_path):
+def test_created_refused_draft_factory_atom_and_uncommitted_charter(tmp_path):
     project_dir = str(tmp_path / "project")
     _init_repo(project_dir)
 
-    # factory atom: contract validates but carries NO `authorized:` trailer (CONTRACT_FROZEN, not
-    # AUTHORIZED) — never frozen via _authorize().
+    # factory atom: spec + contract validate but are deliberately NEVER committed (DRAFT, not READY).
     spec_ref, contract_ref, _spec_path, _contract_path = _write_factory_atom(
         project_dir, ".foundry/releases/r6/specs/f-atom", "AC-F6-1"
     )
@@ -268,12 +271,56 @@ def test_created_refused_unauthorized_factory_atom_and_uncommitted_charter(tmp_p
     buf_f = io.StringIO()
     with contextlib.redirect_stderr(buf_f):
         assert created_hook.run({"task_subject": "atom:r6/f-atom"}, project_dir=project_dir) == 2
-    assert "/foundry:authorize" in buf_f.getvalue()
+    assert "commit the spec once it is Ready" in buf_f.getvalue()
+    assert "/foundry:authorize" not in buf_f.getvalue()
+    assert "not committed" in buf_f.getvalue()
 
     buf_c = io.StringIO()
     with contextlib.redirect_stderr(buf_c):
         assert created_hook.run({"task_subject": "atom:r6/c-atom"}, project_dir=project_dir) == 2
     assert "commit the charter" in buf_c.getvalue()
+
+
+def test_created_refused_when_definition_of_ready_fails(tmp_path):
+    """A COMMITTED spec whose contract fails the Definition of Ready (no checkpoint covering its
+    AC) is still DRAFT: the refusal names the DoR failure."""
+    project_dir = str(tmp_path / "project")
+    _init_repo(project_dir)
+    spec_ref, contract_ref, spec_path, contract_path = _write_factory_atom(
+        project_dir, ".foundry/releases/r6b/specs/f-atom", "AC-F6B-1"
+    )
+    with open(contract_path, "w", encoding="utf-8") as fh:
+        yaml.safe_dump({"spec_ref": spec_ref, "spec_sha256": fc.spec_sha256(spec_path),
+                        "scope": {"allowed_paths": ["dummy/**"]}, "checkpoints": []}, fh)
+    _authorize(spec_path, contract_path)
+    _write_release(project_dir, "r6b", [
+        {"id": "f-atom", "spec_ref": spec_ref, "contract_ref": contract_ref, "depends_on": []}])
+    buf = io.StringIO()
+    with contextlib.redirect_stderr(buf):
+        assert created_hook.run({"task_subject": "atom:r6b/f-atom"}, project_dir=project_dir) == 2
+    assert "Definition of Ready failed" in buf.getvalue()
+    assert "/foundry:authorize" not in buf.getvalue()
+
+
+def test_edited_committed_spec_stays_ready_without_resigning(tmp_path):
+    """The no-reconcile rule: editing the committed spec (normative region included) and committing
+    again leaves the atom READY — there is no hash to drift, nothing to re-sign."""
+    project_dir = str(tmp_path / "project")
+    _init_repo(project_dir)
+    spec_ref, contract_ref, spec_path, contract_path = _write_factory_atom(
+        project_dir, ".foundry/releases/r6c/specs/f-atom", "AC-F6C-1"
+    )
+    _authorize(spec_path, contract_path)
+    _write_release(project_dir, "r6c", [
+        {"id": "f-atom", "spec_ref": spec_ref, "contract_ref": contract_ref, "depends_on": []}])
+    assert created_hook.run({"task_subject": "atom:r6c/f-atom"}, project_dir=project_dir) == 0
+    with open(spec_path, "a", encoding="utf-8") as fh:
+        fh.write("\nEdited after commit.\n")
+    r = _git(project_dir, "commit", "-q", "-am", "edit spec")
+    assert r.returncode == 0, r.stderr
+    assert fa.is_ready(spec_path, contract_path) is True
+    assert fa.is_authorized(spec_path, contract_path) is True   # compatibility alias
+    assert created_hook.run({"task_subject": "atom:r6c/f-atom"}, project_dir=project_dir) == 0
 
 
 # ================================================================================================ #

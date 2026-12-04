@@ -2,7 +2,7 @@
 """foundry-audit-record — record that the §8 adversarial spec-audit ran for a spec (UL-0006).
 
 Run at the END of /foundry:audit. Writes an evidence row bound to the spec's CURRENT content hash
-to .foundry/audit-ledger.jsonl, so /foundry:authorize can fail-closed on an un-audited spec. See
+to .foundry/audit-ledger.jsonl, so the Ready gate can fail-closed on an un-audited spec. See
 foundry_audit_ledger for the (honest, non-crypto) threat model.
 
 LEDGER v2 (feat-foundry-audit-ledger-taxonomy, AC-ALT-1..3): this CLI writes ONE schema-validated

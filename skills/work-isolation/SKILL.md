@@ -44,20 +44,16 @@ action needed:
    at that leaf path) — `copyfile` never follows a pre-existing symlink through to write outside the
    jail.
 2. **Preflight (hard fail).** Before the worker ever sees the worktree, both staged copies are
-   verified: readable, their recomputed content hash equals the frozen `authorized.spec_sha256` /
-   `authorized.contract_sha256` on the (staged) contract's own trailer — the SAME normative-region /
-   contract-proper-region hash bases `/foundry:authorize` froze (imported from the canonical
-   `foundry_contract` module, never reimplemented) — AND the staged contract independently passes
-   `foundry_contract.validate_contract_bytes`'s structural/integrity floor (the SAME sentinel-
-   injection guard `/foundry:authorize` and `foundry_grounding_conformance.py` apply — catches a
-   second `authorized:` block smuggled above the sentinel even when the post-tamper hash still
-   happens to match). ANY
-   failure — unreadable, absent, hash-mismatched, path-escaping, symlink-shadowed, or
+   verified: readable, AND the staged contract passes `foundry_contract.validate_contract_bytes`'s
+   structural/integrity floor (the SAME sentinel-injection guard the readiness check applies). There is
+   no hash comparison (spec-first-r1: readiness is "committed + Definition of Ready", checked by
+   `foundry_authz.is_ready` before dispatch; a legacy `authorized:` trailer is ignored). ANY
+   failure — unreadable, absent, path-escaping, symlink-shadowed, or
    integrity-failing, for EITHER file — HARD-FAILS the worktree spawn (no stdout path; the harness
    BLOCKS creation per the native `WorktreeCreate` emit-path-or-block contract) with a typed
    diagnostic recorded in `.foundry/dispatch.log`: one of `spec-unreadable`, `spec-absent`,
-   `spec-hash-mismatch`, `spec-path-escape`, `contract-unreadable`, `contract-absent`,
-   `contract-hash-mismatch`, `contract-path-escape`, `contract-integrity`. A manifest with an
+   `spec-path-escape`, `contract-unreadable`, `contract-absent`,
+   `contract-path-escape`, `contract-integrity`. A manifest with an
    EMPTY/absent `contract_ref` also fails closed (`PREFLIGHT-SKIP-NO-CONTRACT` logged) rather than
    silently emitting a worktree with nothing staged/preflighted. A jail that hides — or redirects —
    the spec now fails fast and typed, never a silent halt reported as success.
@@ -66,7 +62,7 @@ Single-repo dispatch (native `Agent isolation:worktree` of the session repo itse
 is unaffected — this staging/preflight only applies to the MULTI-REPO manifest-driven redirect,
 where a separate spec/contract corpus (the workspace) and a separate worktree (the product repo)
 genuinely diverge. Live-seam: `python3 -m pytest tests/test_worktree.py -q` (the converted isolation assertions)
-(offline; positive control + hash-mismatch/absent/unreadable/path-escape/symlink/integrity negative
+(offline; positive control + absent/unreadable/path-escape/symlink/integrity negative
 controls over the real hook).
 
 ## Anti-patterns

@@ -700,15 +700,13 @@ def _make_spec_contract(project_dir, atom_id, ac_id, *, target_repo=None, supers
 
 
 def _authorize(project_dir, spec_rel, contract_rel, operator="op_test"):
-    env = dict(os.environ, CLAUDE_PROJECT_DIR=project_dir)
-    spec_path = os.path.join(project_dir, spec_rel)
-    contract_path = os.path.join(project_dir, contract_rel)
-    _run([sys.executable, os.path.join(REPO_ROOT, "scripts", "foundry-audit-record.py"),
-          "--spec", spec_path, "--rounds", "3", "--operator", operator,
-          "--verdict", "plateau-clean"], env=env)
-    r = _run([sys.executable, os.path.join(REPO_ROOT, "scripts", "foundry-authorize.py"),
-              "--spec", spec_path, "--contract", contract_path, "--operator", operator,
-              "--mode", "lean", "--yes"], env=env)
+    """spec-first-r1: authorization is retired — an atom is READY once its spec + contract
+    pass the Definition of Ready and are committed. This helper commits them (the name is kept
+    so the fixtures read unchanged)."""
+    if not os.path.isdir(os.path.join(project_dir, ".git")):
+        _mkgit(project_dir)
+    _run(["git", "-C", project_dir, "add", "--", spec_rel, contract_rel])
+    r = _run(["git", "-C", project_dir, "commit", "-q", "-m", f"ready: {spec_rel}"])
     return r.returncode == 0, (r.stdout + r.stderr)
 
 
@@ -734,6 +732,7 @@ def run_state_fixture(tmp_path_factory):
     real git + real authorize/record subprocess flows several times — expensive to rebuild per
     test."""
     pd = str(tmp_path_factory.mktemp("release_run_state"))
+    _mkgit(pd)
     os.makedirs(os.path.join(pd, ".claude"))
     json.dump({"schema_version": 1, "operators": {"op_test": {"name": "T", "github": "t",
                                                                "added_at": "2026-01-01"}}},
@@ -747,8 +746,9 @@ def run_state_fixture(tmp_path_factory):
     _run(["git", "-C", code_repo, "commit", "-q", "-m", "seed"])
     _run(["git", "-C", code_repo, "branch", "-M", "main"])
 
-    bad_dir = os.path.join(pd, "not-a-git-dir")
-    os.makedirs(bad_dir)
+    # Outside pd: pd is itself a git repo now (readiness needs committed specs), and a dir nested
+    # in it would resolve to pd's repo instead of being a non-git venue.
+    bad_dir = str(tmp_path_factory.mktemp("not_a_git_dir"))
 
     # FIXTURE FIX (module docstring): the allowed-paths-grounding gate (ER #179) resolves the
     # venue root via the atom's OWN target_repo (code_repo for "dis", bad_dir for "unk") — so
@@ -761,7 +761,7 @@ def run_state_fixture(tmp_path_factory):
             f.write("seed file so scope.allowed_paths: ['src/**'] has >=1 real match\n")
 
     json.dump({"schema_version": 1, "self_host_code_repo": "code-repo",
-               "repos": {"code-repo": {"path": "code-repo"}, "bad-key": {"path": "not-a-git-dir"}}},
+               "repos": {"code-repo": {"path": "code-repo"}, "bad-key": {"path": bad_dir}}},
               open(os.path.join(pd, ".claude", "foundry-project.json"), "w"))
 
     atoms_spec = [
@@ -831,8 +831,8 @@ def run_state_fixture(tmp_path_factory):
 
 class TestReleaseRunState:
     def test_all_atoms_authorized_after_fixture_fix(self, run_state_fixture):
-        """The fixture-fix control: every deliberately-authorized atom's real /foundry:authorize
-        subprocess flow now SUCCEEDS (this was the all-False regression on current main before the
+        """The fixture-fix control: every deliberately-authorized atom's commit-to-ready
+        flow now SUCCEEDS (this was the all-False regression on current main before the
         `src/` fixture fix — see module docstring)."""
         for atom_id, (ok, output) in run_state_fixture["authz_results"].items():
             assert ok, f"{atom_id}: {output}"

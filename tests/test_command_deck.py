@@ -5,10 +5,11 @@ replaces the house `<cmd> && echo TOKEN` form, under which the token is present 
 is zero — so `expect` proves nothing the exit code did not, and an all-skipped run still exits 0 and
 still echoes it. A skipped, deselected or collection-errored test prints nothing, so the row convicts.
 
-FIXTURES ARE MATERIALIZED, NEVER MOCKED: a real git repo, real spec and contract files on disk, real
-`authorized:` trailers with correctly computed hashes, and a real release manifest. The authorization
-criterion (AC-CDW-3) is driven through the SHIPPED `foundry_authz` re-derivation rather than a stub,
-because a stubbed authorization check proves nothing about the thing whose entire job is to check.
+FIXTURES ARE MATERIALIZED, NEVER MOCKED: a real git repo, real spec and contract files on disk, and a
+real release manifest. The readiness criterion (AC-CDW-3) is driven through the SHIPPED `foundry_authz`
+re-derivation rather than a stub, because a stubbed check proves nothing about the thing whose entire
+job is to check. (spec-first-r1: READY = Definition of Ready passes + spec and contract committed; a
+legacy `authorized:` trailer is ignored, so a trailer with a wrong hash does NOT make an atom un-ready.)
 """
 import importlib.util
 import json
@@ -53,8 +54,10 @@ CONTRACT_TMPL = textwrap.dedent("""\
     """)
 
 
-def _write_atom(root, name, *, authorized=True, drift=False, unreadable=False, paths=None):
-    """Materialize one atom's spec + contract. Returns (spec_ref, contract_ref)."""
+def _write_atom(root, name, *, authorized=True, drift=False, unreadable=False, paths=None, broken=False):
+    """Materialize one atom's spec + contract. `authorized` writes a LEGACY trailer (ignored by the
+    readiness check); `broken` drops the checkpoint so the Definition of Ready fails.
+    Returns (spec_ref, contract_ref)."""
     d = os.path.join(root, "specs", name)
     os.makedirs(d, exist_ok=True)
     spec_ref = f"specs/{name}/feat-{name}.md"
@@ -73,10 +76,13 @@ def _write_atom(root, name, *, authorized=True, drift=False, unreadable=False, p
     with open(contract_path, "w", encoding="utf-8") as f:
         f.write(body)
 
+    if broken:
+        with open(contract_path, "w", encoding="utf-8") as f:
+            f.write(f"spec_ref: {spec_ref}\nspec_sha256: \"{spec_sha}\"\nscope:\n  allowed_paths: []\ncheckpoints: []\n")
     if authorized:
         csha = fc.contract_sha256(contract_path)          # excludes the trailer, by construction
         if drift:                                          # a hash that no longer matches the bytes
-            csha = "0" * 64
+            csha = "ab" * 32
         with open(contract_path, "a", encoding="utf-8") as f:
             f.write(
                 f"{fc.SENTINEL}\n"
@@ -120,8 +126,10 @@ def corpus(tmp_path):
 
     specs = {}
     specs["good"] = _write_atom(root, "good", authorized=True)
+    # no trailer at all, and a legacy trailer whose hash is wrong: both READY (no hash freeze)
     specs["noblock"] = _write_atom(root, "noblock", authorized=False)
     specs["drifted"] = _write_atom(root, "drifted", authorized=True, drift=True)
+    specs["draft"] = _write_atom(root, "draft", authorized=False, broken=True)   # DoR fails
     specs["gone"] = _write_atom(root, "gone", authorized=True, unreadable=True)
 
     _manifest(root, "prog-a", [
@@ -132,6 +140,12 @@ def corpus(tmp_path):
         f.write("fixture\n")
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "fixture")
+    # a valid spec that is NOT committed: DRAFT until committed
+    specs["uncommitted"] = _write_atom(root, "uncommitted", authorized=False)
+    _manifest(root, "prog-a", [
+        {"id": k, "spec_ref": v[0], "contract_ref": v[1], "depends_on": []}
+        for k, v in specs.items()
+    ])
     return root
 
 
@@ -197,11 +211,26 @@ def _ready(corpus, rid="prog-a"):
 
 def test_only_authorized_atoms_enter_readyset_4of4(corpus):
     _rel, res = _ready(corpus)
-    assert res["ready"] == ["good"], res
-    for aid in ("noblock", "drifted", "gone"):
+    assert res["ready"] == ["good", "noblock", "drifted"], res
+    for aid in ("draft", "uncommitted", "gone"):
         assert aid in res["excluded"], res
         assert res["excluded"][aid], f"{aid} excluded without a stated reason"
     print("CDW-3-AUTHZ-4of4-OK")
+
+
+def test_edited_committed_spec_stays_ready_no_resign(corpus):
+    """The no-reconcile rule: editing a committed spec (and committing) needs no re-signing."""
+    spec = os.path.join(corpus, "specs", "good", "feat-good.md")
+    with open(spec, "a", encoding="utf-8") as f:
+        f.write("\nAn added paragraph outside the normative region.\n")
+    with open(spec, "r+", encoding="utf-8") as f:
+        t = f.read().replace("SHALL exist.", "SHALL exist and be documented.")
+        f.seek(0); f.truncate(); f.write(t)
+    _git(corpus, "add", "-A")
+    _git(corpus, "commit", "-qm", "edit the spec")
+    _rel, res = _ready(corpus)
+    assert "good" in res["ready"], res
+    print("CDW-3-EDIT-STAYS-READY-OK")
 
 
 def test_admitting_resolver_is_convicted(corpus, monkeypatch):
@@ -214,7 +243,7 @@ def test_admitting_resolver_is_convicted(corpus, monkeypatch):
                  for r in rows]
     res = cd.ready_set(rel, project_dir=corpus, run_rows=admitting)
     assert set(res["ready"]) > {"good"}, "the permissive rows did NOT change the outcome — vacuous"
-    assert "noblock" in res["ready"], res
+    assert "draft" in res["ready"], res
     print("CDW-3-META-OK")
 
 
@@ -229,10 +258,12 @@ def test_readyset_is_tick_independent_and_includes_newly_ready(corpus):
     # An atom that becomes ready AFTER the first tick must be in the next tick's ready-set — the
     # invocation-scoped reading of this criterion is what produced the silent-halt defect.
     _write_atom(corpus, "latecomer", authorized=True)
+    _git(corpus, "add", "-A")
+    _git(corpus, "commit", "-qm", "latecomer")
     _manifest(corpus, "prog-a", [
         {"id": n, "spec_ref": f"specs/{n}/feat-{n}.md",
          "contract_ref": f"specs/{n}/acceptance-contract.yaml", "depends_on": []}
-        for n in ("good", "noblock", "drifted", "gone", "latecomer")])
+        for n in ("good", "noblock", "drifted", "draft", "uncommitted", "gone", "latecomer")])
     rel2 = cd.resolve_programme("prog-a", project_dir=corpus)
     later = cd.ready_set(rel2, project_dir=corpus)["ready"]
     assert "latecomer" in later, later
@@ -244,6 +275,8 @@ def test_readyset_is_tick_independent_and_includes_newly_ready(corpus):
 def test_readyset_respects_wave_barrier(corpus):
     _write_atom(corpus, "first", authorized=True)
     _write_atom(corpus, "second", authorized=True)
+    _git(corpus, "add", "-A")
+    _git(corpus, "commit", "-qm", "wave atoms")
     _manifest(corpus, "prog-w", [
         {"id": "first", "spec_ref": "specs/first/feat-first.md",
          "contract_ref": "specs/first/acceptance-contract.yaml", "depends_on": []},
