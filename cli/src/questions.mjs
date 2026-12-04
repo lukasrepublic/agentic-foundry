@@ -16,6 +16,13 @@
 // draft copy ("writes global git config, machine-wide") was read by the framework's own operator
 // as changing their global identity, which it does not do.
 
+import path from 'node:path';
+import { lockDeclaresInfraProfile } from './infraOptIn.mjs';
+
+// `negationFlag` (AC-IIO-1): a boolean record may name a second flag that sets the value to false.
+// `defaultFrom(resolvedSoFar, ctx)` (AC-IIO-2): a record whose default depends on an earlier answer
+// resolves it here; `ctx` is { cwd, pins }. The static `default` is the fallback.
+
 export const QUESTION_TABLE = [
   {
     id: 'dir',
@@ -40,6 +47,26 @@ export const QUESTION_TABLE = [
       'only the missing pieces are added.\n' +
       'Enter alone means no. y, yes, true or 1 mean yes.',
     default: false,
+    interactive: true,
+  },
+  {
+    id: 'withInfra',
+    flag: 'with-infra',
+    negationFlag: 'no-infra',
+    type: 'boolean',
+    prompt: 'Also enable the foundry-infra plugin (infrastructure verbs)?',
+    description:
+      'Adds foundry-infra@agentic-foundry to enabledPlugins in the new\n' +
+      '.claude/settings.json, after foundry. Claude Code installs it when you\n' +
+      'trust the folder. --with-infra says yes; --no-infra says no.\n' +
+      'The default is yes only when the target already holds\n' +
+      '.foundry/stack-profile.lock naming a stack profile that declares\n' +
+      'infra_binding. Otherwise the default is no.\n' +
+      'An existing .claude/settings.json is never merged: the run prints the\n' +
+      'claude plugin install command instead and exits 2.\n' +
+      'Enter alone takes the default. y, yes, true or 1 mean yes.',
+    default: false,
+    defaultFrom: (resolved, ctx) => lockDeclaresInfraProfile(path.resolve(ctx.cwd, resolved.dir), ctx.pins),
     interactive: true,
   },
   {
