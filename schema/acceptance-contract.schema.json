@@ -420,9 +420,8 @@
     },
     "authorized": {
       "type": "object",
-      "additionalProperties": false,
-      "description": "Operator attestation written by /foundry:authorize. EXCLUDED from contract_sha256 (lives below the trailer sentinel). Absent on a DRAFT/HARDENED/FROZEN-but-unauthorized contract.",
-      "required": ["operator_id", "authorized_at", "auth_seq", "spec_sha256", "contract_sha256", "merge_autonomy_mode"],
+      "additionalProperties": true,
+      "description": "DEPRECATED and IGNORED since 1.20.0 (spec authorization/signing was retired). Optional; no tool writes or reads it. Kept only so contracts frozen before 1.20.0 still validate.",
       "properties": {
         "operator_id": {
           "type": "string",

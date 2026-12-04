@@ -85,41 +85,6 @@ class TestIntakeRecordsOperatorOverride:
         assert "never silently" in text or "not silently" in text.lower()
 
 
-class TestAuthorizeReleaseRetiresTheBulkLoop:
-    """AC-CDR-3/4: display + just-in-time single-atom routing; no bulk-sign loop."""
-
-    def test_no_procedural_batch_loop_wording(self):
-        text = _read(AUTHORIZE_RELEASE_SKILL)
-        count = len(re.findall(r"for each atom|every atom|batch", text, re.IGNORECASE))
-        assert count == 0, (
-            f"skills/authorize-release/SKILL.md must contain no batch-loop wording "
-            f"(found {count} match(es))"
-        )
-
-    def test_displays_atoms_with_lane_and_readiness(self):
-        text = _read(AUTHORIZE_RELEASE_SKILL).lower()
-        assert "lane" in text
-        assert "readiness" in text
-
-    def test_routes_only_the_next_atom(self):
-        text = _read(AUTHORIZE_RELEASE_SKILL)
-        assert re.search(r"\bnext\b.*atom|atom.*\bnext\b", text, re.IGNORECASE)
-        assert "depends_on" in text
-
-    def test_single_authorize_invocation_per_atom(self):
-        text = _read(AUTHORIZE_RELEASE_SKILL)
-        # exactly one bash code fence shows the routing mechanism — no loop over N fences
-        assert text.count("```bash") == 1
-        assert text.count("```") == 2  # one fenced block: one open, one close
-
-    def test_no_all_flag_used_on_the_authorize_script(self):
-        text = _read(AUTHORIZE_RELEASE_SKILL)
-        fence_start = text.index("```bash")
-        fence_end = text.index("```", fence_start + len("```bash"))
-        invocation = text[fence_start:fence_end]
-        assert "--all" not in invocation
-
-
 class TestModeSkillStatesCharterDefault:
     """AC-CDR-5: the noninteractive paragraph states charter is the default lane, factory
     reserved for the security set."""
@@ -134,15 +99,3 @@ class TestModeSkillStatesCharterDefault:
         assert "default" in paragraph.lower()
         assert "factory lane" in paragraph
         assert "security" in paragraph.lower()
-
-
-class TestFoundryAuthorizeScriptUnchanged:
-    """Out-of-scope confirmation: `scripts/foundry-authorize.py` already authorizes one atom
-    per call — this atom must not add a batch/`--all` mode to it (denied_paths)."""
-
-    def test_script_has_no_all_flag(self):
-        script_path = os.path.join(REPO_ROOT, "scripts", "foundry-authorize.py")
-        text = _read(script_path)
-        assert "--all" not in text
-        assert text.count('ap.add_argument("--spec"') == 1
-        assert text.count('ap.add_argument("--contract"') == 1

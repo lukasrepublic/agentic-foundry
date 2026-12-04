@@ -224,16 +224,6 @@
       "rationale": "routine-wake (autonomy-continuation R3, AC-RWK-1): validates <programme>/--deck-name as [a-z0-9-]+ slugs and prints the self-contained Routine prompt plus the /schedule recipe and prerequisites; reads no corpus state and writes nothing"
     },
     {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-authorize.py:*)",
-      "tier": "ask",
-      "rationale": "ceremony: front-authorization; --yes/--skip-audit-reason arrive after other args, not prefix-keyable, so the whole script is ask"
-    },
-    {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-amend.py:*)",
-      "tier": "ask",
-      "rationale": "writes the frozen authorized: trailer (re-freeze after a non-widening amendment) — operator-prompted until permissions.yaml (R1) tiers it; a widening is refused by the verb itself"
-    },
-    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-bootstrap.sh:*)",
       "tier": "ask",
       "rationale": "writes GLOBAL git config (--global --unset-all/--get-regexp, two includeIf.*.path writes); machine-scope state"
@@ -261,7 +251,7 @@
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-merge-when-green.py:*)",
       "tier": "ask",
-      "rationale": "issues gh pr merge <pr> --squash once every check is green — a merge is a repo-state mutation, ask like foundry-authorize.py/foundry-amend.py, never a self-grant"
+      "rationale": "issues gh pr merge <pr> --squash once every check is green — a merge is a repo-state mutation, ask, never a self-grant"
     },
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-project-sync.py:*)",
@@ -345,6 +335,14 @@
     }
   ],
   "not_invoked": [
+    {
+      "script": "foundry-authorize.py",
+      "rationale": "retired in 1.20.0: prints the retirement message and exits 0; writes nothing, so it needs no tier"
+    },
+    {
+      "script": "foundry-amend.py",
+      "rationale": "retired in 1.20.0: prints the retirement message and exits 0; writes nothing, so it needs no tier"
+    },
     {
       "script": "foundry_shell_scan.py",
       "rationale": "library: no argparse/__main__; the stdlib shell tokenizer imported by the two PreToolUse(Bash) guards (guard-structured-observations)"

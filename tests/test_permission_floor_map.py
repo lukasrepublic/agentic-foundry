@@ -362,7 +362,6 @@ def test_ceremony_and_denial_rules_are_pinned():
         rule_count[e["rule"]] = rule_count.get(e["rule"], 0) + 1
 
     ask_pins = [
-        f"Bash({G}/scripts/foundry-authorize.py:*)",
         f"Bash({G}/scripts/foundry-decommission.py record:*)",
         f"Bash({G}/scripts/foundry-decommission.py gate-check:*)",
         f"Bash({G}/scripts/foundry_release.py accept:*)",
@@ -579,7 +578,7 @@ def test_doctor_green_regression(tmp_path):
 # --------------------------------------------------------------------------------------------- #
 # v1.18.0 (AC-V118A-2): re-pinned for the two dropped rows (deny `Bash(git push --force:*)`, ask
 # `Bash(claude plugin tag:*)`).
-MERGE_BASE_ENTRIES_DIGEST = "3ba5b9256e4e87be2edb7585ca96e639e061890ce716426d71ec09890f0a9a73"
+MERGE_BASE_ENTRIES_DIGEST = "e222bf5330ff7d2ca6a3a26ec0751217e8e8a4871785386f351a4262cf0b91f8"
 
 
 def _entries_digest(entries):
