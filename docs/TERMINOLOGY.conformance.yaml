@@ -32,3 +32,23 @@ rules:
   - id: verb-object-grammar
     type: attribution_present
     pattern: "verb-object"
+  - id: two-layer-dictionary-present
+    type: section_present
+    heading: "## 7. The two-layer dictionary"
+  - id: not-adopted-present
+    type: section_present
+    heading: "## 8. Terms not adopted"
+  - id: renames-present
+    type: section_present
+    heading: "## 9. Planned renames (one table)"
+  - id: source-status-present
+    type: section_present
+    heading: "## 10. Source status"
+  - id: sections-ordered-two-layer
+    type: section_order
+    headings:
+      - "## 6. The playbook authoring convention"
+      - "## 7. The two-layer dictionary"
+      - "## 8. Terms not adopted"
+      - "## 9. Planned renames (one table)"
+      - "## 10. Source status"
