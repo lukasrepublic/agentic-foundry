@@ -131,10 +131,6 @@ jobs:
       - name: Default-branch catalogue coherence (push-to-main only)
         if: github.event_name == 'push'
         run: python3 scripts/foundry_main_catalogue.py --tree . --default-branch main
-      - name: Graph builder selftest
-        run: python3 scripts/foundry-build-citation-graph.py --selftest
-      - name: Graph MCP selftest
-        run: python3 scripts/foundry-graph-mcp.py --selftest
       - name: Doctor (fail-closed health check)
         run: python3 scripts/foundry-doctor.py
       - name: Workflow syntax

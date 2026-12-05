@@ -39,7 +39,7 @@ The principles on this page come from these sources:
 |---|---|---|
 | Layered instructions (guides) | Steer the agent before it acts, from general to specific. | Claude Code loads user `CLAUDE.md`, then project `CLAUDE.md`; this repo ships `AGENTS.md`. `SessionStart` hooks in `hooks/hooks.json` add the health status. |
 | Progressive disclosure | Load a short summary first. Load the detail only when it is needed. | Each skill loads its `description` first and its body only when it runs (`skills/*/SKILL.md`). `/foundry:help` lists the catalog. [docs/README.md](README.md) is a map, not a manual. |
-| Just-in-time retrieval | Keep references (paths, IDs) in context. Fetch the content on demand. | The citation graph (`scripts/foundry-build-citation-graph.py`) is served by the `foundry-graph` MCP server (`scripts/foundry-graph-mcp.py`) with `graph_node`, `graph_neighbors` and `graph_backlinks`. Specs carry paths and AC-IDs, not copied content. |
+| Just-in-time retrieval | Keep references (paths, IDs) in context. Fetch the content on demand. | `scripts/foundry-coherence-check.py` builds the citation graph in memory and reads its backlink index. Specs carry paths and AC-IDs, not copied content. |
 | Compaction with re-injection | Summarise a long session, then restore what must not be lost. | Native `/compact`. After it, `hooks/foundry-compact-reinject.sh` restores the pinned context: the active release and its state, and the active contract path. |
 | Structured note-taking (agentic memory) | Write state to files outside the context window. Read it back later. | Claude Code auto memory (a `MEMORY.md` index, one fact per file). Release wave state in `.foundry/releases/<id>/state.yaml` (`schema/wave-state.schema.json`). |
 | Context reset with a handoff artifact | End a long run cleanly. Start the next one from a short written state. | `/foundry:context` snapshot and resume (`skills/context/SKILL.md`). Each `/foundry:command-deck` tick re-reads state from disk, not from the transcript. |
@@ -62,8 +62,8 @@ actions keep the cache. Other actions break it, and the next turn pays for the f
 | Switch the model | Broken. | No hook changes the model. `tests/test_skill_listing_budget.py` scans the entry script of every hook for `claude mcp` and `--model`. It does not scan the helper modules that a script imports. |
 | Run a skill with `model:` and without `context: fork` | Broken. The skill switches the model of the main conversation. | The same test requires `context: fork` on every skill that sets `model:`. Agents are exempt: an agent runs in its own context. |
 | Run `/compact` | Broken. The history is rewritten. | Foundry cannot prevent it. `hooks/foundry-compact-reinject.sh` restores the pinned context after it. |
-| Add or remove an MCP server with tool search off | Broken. | Foundry ships one MCP server (`foundry-graph`). No hook adds or removes a server. |
-| Enable or disable a plugin that ships an MCP server | Broken. | Foundry ships an MCP server, so toggle the plugin between sessions, not inside one. |
+| Add or remove an MCP server with tool search off | Broken. | Foundry ships no MCP server. No hook adds or removes a server. |
+| Enable or disable a plugin that ships an MCP server | Broken. | Foundry ships no MCP server. Toggle any plugin that ships one between sessions, not inside one. |
 
 The `SessionStart` hooks add text at the start of a session. That text must be the same on every
 run, and it must stay far under the `10,000`-character cap on hook `additionalContext`.

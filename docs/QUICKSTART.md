@@ -33,7 +33,7 @@ What you'll produce, artifact by artifact:
 - **Claude Code** (CLI or desktop).
 - **python3** with `pyyaml`, `jsonschema` (`pip install -r requirements.txt`, runtime deps) and
   `pytest` (`pip install -r requirements-dev.txt`, dev deps).
-- **node 22+** — for the Workflow templates and Playwright journeys (the graph MCP server is Python).
+- **node 22+** — for the Workflow templates and Playwright journeys.
 - A repo you own, on GitHub, with CI you trust (the floor derives from YOUR checks).
 
 ## Before your first session

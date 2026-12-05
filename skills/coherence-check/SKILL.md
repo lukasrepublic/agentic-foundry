@@ -5,12 +5,11 @@ description: Advisory citation-coherence sweep of the workspace corpus (/foundry
 
 # /foundry:coherence-check
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Advisory citation-coherence sweep over the direct-edit WORKSPACE corpus (/foundry:coherence-check). Builds the citation graph FRESH every run (no cache trust), then reports broken citations vs out-of-scope citations as deterministic JSON with a tri-state fail-closed exit. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), not a branch-protection required status, never reads a PR-merged diff. Trigger to sweep the workspace corpus for dangling/malformed citations.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Advisory citation-coherence sweep over the direct-edit WORKSPACE corpus (/foundry:coherence-check). Builds the citation graph FRESH every run, then reports broken citations vs out-of-scope citations as deterministic JSON with a tri-state fail-closed exit. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), not a branch-protection required status, never reads a PR-merged diff. Trigger to sweep the workspace corpus for dangling/malformed citations.
 
 An operator/agent **ADVISORY** sweep that walks the **direct-edit WORKSPACE corpus**
 (`docs/`, `foundry/`, `specs/` markdown) and reports citation coherence. It builds the
-citation graph **fresh in-memory on every run** — it does NOT read the committed
-`.foundry/graph.json` (no cache trust, no `is_stale` branch, single `fresh-walk`
+citation graph **fresh in-memory on every run** (single `fresh-walk`
 provenance shape).
 
 ```bash
@@ -68,9 +67,6 @@ kept reporting vacuous results under self-hosting — a recorded incident where 
 corpus paused the program. The coherence sweep therefore lives at the **workspace /
 operator venue** as an advisory, where the tree it walks actually IS the corpus.
 
-The authoritative graph-staleness derivation is `foundry_graph.is_stale` (consumed by the graph
-tooling, e.g. `foundry-graph-mcp.py`), not this advisory citation sweep. Keep them distinct.
-
 ### Governance-propagation advisory mode
 
 An **additive, ADVISORY** mode that treats a governance-doc change as an *event that cascades*
@@ -87,7 +83,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-coherence-check.py" --governance-
   `docs/`) names the cascade triggers.
 - **Reuses the existing graph.** It builds the corpus graph via the **existing**
   `foundry_graph.build_graph` over the canonical scope and reads the **materialized
-  reverse/backlink index** (the same index that backs the `graph_backlinks` MCP tool) — it does
+  reverse/backlink index** — it does
   **not** re-implement the markdown / citation parser.
 - **Deterministic worklist.** For each governance doc **present** in the corpus it lists, in a
   **stable sorted order**, the nodes that cite it (`"these N nodes reference <doc> — review for
@@ -113,6 +109,6 @@ nothing currently proves it keeps running if this mode regresses. A future port 
 ## Anti-patterns
 
 - **Promoting exit `1` into a required merge status.** It is advisory by contract.
-- **Reading `.foundry/graph.json`.** This sweep always re-walks fresh; it never trusts the cache.
+- **Caching the graph.** This sweep always re-walks fresh.
 - **Treating an empty walk as clean.** Zero nodes is exit `2` (error), never `0`.
 - **Running the consumer over the live corpus inside doctor.** (Any doctor consumer must use a temp corpus only.)

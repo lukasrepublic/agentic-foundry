@@ -146,7 +146,7 @@ def test_cli_real_tree():
         assert a[:-3] in out
     for w in os.listdir(os.path.join(ROOT, "workflows")):
         assert w in out
-    assert "foundry-graph" in out
+    assert "foundry-graph" not in out and "citation-graph" not in out
     detail = subprocess.run([sys.executable, SCRIPT, "spec-review"], capture_output=True, text=True, check=True).stdout
     assert detail.startswith("# spec-review") and "Called by:" in detail
 

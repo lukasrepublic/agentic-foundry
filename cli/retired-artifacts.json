@@ -15,7 +15,7 @@
     "_comment": "context-diet-r1 D4: plugin skills removed from the shipped plugin. Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set) that still names `/foundry:<name>`, so the operator can repoint it. `.claude/skills` and operator files are never touched.",
     "names": [
     { "name": "index", "removed_in": "1.21.0", "use": "/foundry:help" },
-    { "name": "report-citation-graph", "removed_in": "1.21.0", "use": "/foundry:citation-graph" },
+    { "name": "report-citation-graph", "removed_in": "1.21.0", "use": "/foundry:coherence-check" },
     { "name": "learn-capture", "removed_in": "1.21.0", "use": "/foundry:retro-capture" },
     { "name": "learn-distill", "removed_in": "1.21.0", "use": "/foundry:retro" },
     { "name": "sd-debug", "removed_in": "1.21.0", "use": "/foundry:dev-debug" },
@@ -53,6 +53,7 @@
     { "name": "decommission-gate", "removed_in": "1.22.0", "use": "/foundry-infra:decommission-gate (plugin foundry-infra@agentic-foundry)" },
     { "name": "mode", "removed_in": "1.23.0", "use": "the `fork_policy` key in `.claude/foundry-project.json` (values `park` | `two-way-auto`; the operator edits the file)" },
     { "name": "mode-autonomous", "removed_in": "1.23.0", "use": "/foundry:command-deck <programme-id> (the deck drives a release unattended; the merge-authority record is in `skills/command-deck/SKILL.md`)" },
+    { "name": "citation-graph", "removed_in": "1.23.0", "use": "/foundry:coherence-check" },
     { "name": "mode-interactive", "removed_in": "1.23.0", "use": "/foundry:dispatch (see `skills/dispatch/SKILL.md`, \"Implement in the main session\")" }
     ]
   },
@@ -74,6 +75,7 @@
     { "path": ".claude/session-learnings", "kind": "dir", "retired_in": "1.0.0", "reason": "the old learnings location; the partition is .foundry/session-learnings" },
     { "path": ".claude/hooks/*-exec-guard.sh", "kind": "file", "exclude_prefix": "foundry-", "retired_in": "1.8.0", "reason": "the retired session-context framework's cloud-cli exec guard; a hook still named by a command in .claude/settings*.json is refused, never removed" },
     { "path": ".foundry/admission-ledger.jsonl", "kind": "file", "retired_in": "0.24.0", "reason": "the retired ADL admission gate's ledger; nothing reads it" },
-    { "path": ".claude/hooks/foundry-subagent-statusline.sh", "kind": "file", "retired_in": "1.18.2", "reason": "the subagent status line is retired (the status line runs for the root session only); removed only once no settings file names it" }
+    { "path": ".claude/hooks/foundry-subagent-statusline.sh", "kind": "file", "retired_in": "1.18.2", "reason": "the subagent status line is retired (the status line runs for the root session only); removed only once no settings file names it" },
+    { "path": ".foundry/graph.json", "kind": "file", "retired_in": "1.23.0", "reason": "the citation-graph cache; no release builds or reads it" }
   ]
 }

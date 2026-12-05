@@ -187,7 +187,7 @@ test('context-diet-r1 D4: a workspace file naming a removed verb is reported, ne
   const { planRetiredVerbs, renderRetiredVerbRows } = await import('../src/retiredArtifacts.mjs');
   const root = scratch();
   const cat = loadRetiredCatalogue(CLI_DIR);
-  for (const n of ['index', 'sd-debug', 'learn-capture', 'authorize', 'report-citation-graph', 'id-plan', 'infra-sandboxed-apply', 'data-tier-cutover', 'mode', 'mode-autonomous', 'mode-interactive']) {
+  for (const n of ['index', 'sd-debug', 'learn-capture', 'authorize', 'report-citation-graph', 'id-plan', 'infra-sandboxed-apply', 'data-tier-cutover', 'mode', 'mode-autonomous', 'mode-interactive', 'citation-graph']) {
     assert.ok(cat.retired_verbs.names.some((v) => v.name === n), n);
   }
   assert.deepEqual(planRetiredVerbs({ physicalRoot: root, catalogue: cat }).rows, []);

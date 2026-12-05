@@ -37,6 +37,18 @@ behaviour.
 - **Removed module:** `scripts/foundry_session_mode.py` and its session store. The permission floor row moves to
   `scripts/foundry_fork_policy.py`.
 
+### The citation-graph cache and the foundry-graph MCP server are removed
+
+Usage data showed that no session called a graph tool or the skill, and that no workspace held a `graph.json`.
+The MCP server also loaded its tool schemas into every session.
+
+- **Removed:** the `foundry-graph` MCP server (`.mcp.json`, `scripts/foundry-graph-mcp.py`), the cache builder
+  `scripts/foundry-build-citation-graph.py` and `/foundry:citation-graph`. Foundry now ships no MCP server.
+- **Retired lists:** `citation-graph` is a retired verb in `cli/retired-artifacts.json`, and `.foundry/graph.json`
+  is a retired file. The updater and `/foundry:doctor` report them. Use `/foundry:coherence-check` instead.
+- **Kept:** `scripts/foundry_graph.py` now holds only `build_graph` and `backlinks_of`. The coherence check uses it.
+- **Permission floor:** two rows are removed, one for each deleted script. No row is added.
+
 ### Security review
 
 The change had a security review at its final head. It found no Block. It confirmed that the merge-authority

@@ -1,8 +1,7 @@
-"""foundry_graph — citation-graph builder with MATERIALIZED backlinks (§19 + delta-1).
+"""foundry_graph — in-memory citation graph builder with MATERIALIZED backlinks.
 
-Plain-text files are the source of truth; the graph is a derived, reproducible cache.
-delta-1 (the §21.7 hard prereq) = materialized backlinks: an O(1) "what cites X" reverse
-index, so foundry-graph-mcp's graph_backlinks tool is O(1), not a full scan.
+Plain-text files are the source of truth; the graph is built fresh in memory on each call.
+The materialized backlinks are an O(1) "what cites X" reverse index.
 
 Generic + de-jargoned (§19.6): citation keywords are generic (Doc/Atom/...), not
 project-specific. Edges come from markdown links + `[Keyword: target]` citation forms.
@@ -11,7 +10,6 @@ Stdlib-only.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 
@@ -20,28 +18,15 @@ import re
 _CITE_RE = re.compile(r"\[(?:Doc|Atom|adopter|Feature|Foundation|Source|memory):\s*([^\]\|]+?)\]")
 _MDLINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+\.md)(?:#[^)]*)?\)")
 
-# Graph schema version (UL-0017 / feat-foundry-graph-coherence-substrate). v1 adds
-# broken_edges + out_of_scope + build_scope + builder_version. A reader that finds NO
-# schema_version must treat the graph as pre-substrate (re-walk; an absent broken_edges
-# key is "unknown", NEVER "clean").
+# Graph schema version. v1 carries broken_edges + out_of_scope + build_scope + builder_version.
 SCHEMA_VERSION = 1
 
-# Bumped whenever the resolver / citation-regex changes in a way that could re-classify an
-# edge. Folded into the staleness comparison so a builder-version skew reads STALE.
+# Bumped whenever the resolver / citation-regex changes in a way that could re-classify an edge.
 BUILDER_VERSION = "graph-builder-v1"
 
 
 def _norm(root: str, path: str) -> str:
     return os.path.relpath(os.path.abspath(path), os.path.abspath(root))
-
-
-def _resolve(root: str, src_rel: str, target: str) -> str | None:
-    """Resolve a citation target to a node (repo-relative .md path) or None.
-
-    Retained for back-compat; build_graph uses _resolve_target (which distinguishes the
-    failure reasons _resolve collapses into None — AC-GCOH-1)."""
-    resolved, _reason = _resolve_target(root, src_rel, target)
-    return resolved
 
 
 def _resolve_target(root: str, src_rel: str, target: str) -> tuple[str | None, str]:
@@ -138,42 +123,7 @@ def build_graph(root: str, subdirs: list[str] | None = None) -> dict:
     }
 
 
-def write_graph(graph: dict, out_path: str) -> None:
-    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
-    tmp = out_path + ".tmp"
-    with open(tmp, "w") as fh:
-        json.dump(graph, fh, sort_keys=True, indent=0, separators=(",", ":"))
-    os.replace(tmp, out_path)
-
-
-def is_stale(root: str, graph_path: str) -> tuple[bool, str]:
-    """AC-GCOH-2: scope-pinned, content-based staleness gate. Recompute the signature over
-    the committed graph's RECORDED build_scope (NOT the full-root default — a scope mismatch
-    must not masquerade as content drift) and compare signature + builder_version.
-
-    Returns (stale, reason). reason ∈ {current, absent, unreadable, pre-substrate,
-    builder-version, content-drift}. Fail-closed: anything but an exact match is STALE."""
-    if not os.path.isfile(graph_path):
-        return True, "absent"
-    try:
-        g = json.load(open(graph_path))
-    except Exception:
-        return True, "unreadable"
-    if not all(k in g for k in ("source_signature", "schema_version", "build_scope")):
-        return True, "pre-substrate"          # predates the substrate → re-walk, record provenance
-    if g.get("builder_version") != BUILDER_VERSION:
-        return True, "builder-version"
-    scope = g.get("build_scope") or None        # [] = full-root build
-    fresh = build_graph(root, scope)
-    if fresh["source_signature"] != g["source_signature"]:
-        return True, "content-drift"
-    return False, "current"
-
-
-# O(1) query helpers (consumed by foundry-graph-mcp).
+# O(1) reverse-index lookup.
 def backlinks_of(graph: dict, node: str) -> list[str]:
     return graph.get("backlinks", {}).get(node, [])
 
-
-def neighbors_of(graph: dict, node: str) -> list[str]:
-    return [e["dst"] for e in graph.get("edges", []) if e["src"] == node]

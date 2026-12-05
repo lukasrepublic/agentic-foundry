@@ -104,7 +104,7 @@ Foundry maps each part of the harness to a standard agentic pattern:
 
 | Pattern | Foundry implementation |
 |---|---|
-| Agent harness (extension) | The `foundry` plugin: subagents, skills, hooks, workflow scripts, an MCP server, a statusline |
+| Agent harness (extension) | The `foundry` plugin: subagents, skills, hooks, workflow scripts, a statusline |
 | System of record | The workspace repo: specs, operator registry, repo manifest |
 | Orchestrator-workers (long-running) | `/foundry:command-deck`: a scheduled task wakes the session; each tick re-reads state from disk and dispatches workers |
 | Plan-and-execute | `/foundry:command-deck` drives one release wave by wave |
@@ -120,7 +120,7 @@ The full component → pattern → mechanism map is in **[docs/architecture.md](
 Foundry curates what the model sees at each step:
 
 - **Progressive disclosure.** A skill loads its description first and its body only when it runs.
-- **Just-in-time retrieval.** The `foundry-graph` MCP server answers "what cites X" on demand.
+- **Just-in-time retrieval.** The coherence check builds the citation graph in memory and answers "what cites X" on demand.
 - **Compaction with re-injection.** After `/compact`, a hook restores the pinned context.
 - **Structured notes.** Release wave state lives in a file on disk, not in the transcript.
 - **Sub-agent context isolation.** Reviewers run in fresh contexts and return summaries.
@@ -268,9 +268,9 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That is the whole discipline. The other ~36 skills are an **optional catalog** — release-wave
+That is the whole discipline. The other ~35 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`foundry-infra`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
-citation-graph MCP, fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
+citation coherence check, fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
 need them. A small change uses a one-page charter, not the full spec
 (`skills/intake/SKILL.md`, "Spec size"); the process is the same.
 
