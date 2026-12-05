@@ -630,3 +630,17 @@ def test_doctor_outcome_ledger_row_is_advisory_only(proj, tmp_path):
     src = open(DOCTOR, encoding="utf-8").read()
     assert not re.search(r"_run\(\s*[\"']outcome-ledger[\"']", src)
     assert '_render_row("outcome-ledger"' in src
+
+
+def test_identifier_keys_keep_long_paths_but_secrets_still_redacted(proj, monkeypatch):
+    """AC-OLG-4 (amended): a long spec_ref path survives; a high-entropy value in a free-text key
+    and a base64-shaped value in an identifier key are still redacted; known token formats are
+    redacted in every key."""
+    s = fo.sanitize_string
+    path = "specs/features/foundry/learning/outcome-ledger/feat-foundry-learning-outcome-ledger.md"
+    assert s(path, "spec_ref") == (path, False)
+    assert s(path)[1] is True  # same text in a free-text key: entropy pass applies
+    b64 = "Zm9vYmFyYmF6cXV4cXV1eHh5ejEyMzQ1Njc4OTA+/AbCdEfGh="
+    assert s(b64, "spec_ref") == ("[redacted]", True)
+    ghp = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+    assert s(ghp, "head_ref") == ("[redacted]", True)

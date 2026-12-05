@@ -8,7 +8,7 @@ One append-only, schema-validated JSONL record of factory outcomes at
   append_event(event_type, data, provenance=None, *, source, project_dir=None)
                                                       -> (event, None) | (None, reason)
   read_events(project_dir=None, types=None)           -> (events, skipped)
-  sanitize_string(s)                                  -> (text, redacted)
+  sanitize_string(s, key=None)                        -> (text, redacted)
   validate_event(event)                               -> list[str]  ([] means valid)
   failure_count(project_dir=None)                     -> int
 
@@ -203,12 +203,27 @@ def validate_event(event):
 _USERINFO_RE = re.compile(r"://[^/@\s]+@")
 
 
-def sanitize_string(s):
+# Identifier keys whose values come from scripts and git (paths, branch and release names). For these
+# keys the known-format secret scan still runs; the entropy pass is skipped only when the whole value
+# is a plain identifier or path (no `+` or `=`, which base64 secrets carry).
+IDENTIFIER_KEYS = frozenset({"spec_ref", "head_ref", "base_ref", "atom", "release", "deck"})
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9._/-]{1,300}$")
+
+
+def sanitize_string(s, key=None):
     """Return (text, redacted): strip URL user-info, redact a secret-shaped or high-entropy string,
     cut to 300 characters. The entropy pass has no line-context exemption (only pure hex of a known
-    digest length is exempt)."""
+    digest length is exempt, and a plain identifier value of an IDENTIFIER_KEYS key)."""
     sr = _sibling("foundry_security_review")
     text = _USERINFO_RE.sub("://", s)
+    if key in IDENTIFIER_KEYS and _IDENTIFIER_RE.match(text):
+        # Known token formats only (the pinned ruleset); no entropy pass for a plain identifier.
+        try:
+            if any(rx.search(text) for _typ, rx in sr._RULES):
+                return "[redacted]", True
+        except Exception:  # noqa: BLE001 -- a scan failure is never a silent clean
+            return "[redacted]", True
+        return text[:STRING_CAP], False
     try:
         if sr.scan_text(text, "outcome-event"):
             return "[redacted]", True
@@ -222,14 +237,14 @@ def sanitize_string(s):
     return text[:STRING_CAP], False
 
 
-def _walk(value, fn_str, cap_arrays):
-    """Rebuild `value` with fn_str applied to each string and arrays cut to the cap."""
+def _walk(value, fn_str, cap_arrays, key=None):
+    """Rebuild `value` with fn_str(text, key) applied to each string and arrays cut to the cap."""
     if isinstance(value, str):
-        return fn_str(value)
+        return fn_str(value, key)
     if isinstance(value, list):
-        return [_walk(v, fn_str, cap_arrays) for v in value[:cap_arrays]]
+        return [_walk(v, fn_str, cap_arrays, key) for v in value[:cap_arrays]]
     if isinstance(value, dict):
-        return {k: _walk(v, fn_str, cap_arrays) for k, v in value.items()}
+        return {k: _walk(v, fn_str, cap_arrays, k) for k, v in value.items()}
     return value
 
 
@@ -307,8 +322,8 @@ def _build_event(event_type, data, provenance, source):
         data["reasons"] = data["reasons"][:REASONS_CAP]
     flag = {"redacted": False}
 
-    def clean(text):
-        out, red = sanitize_string(text)
+    def clean(text, key=None):
+        out, red = sanitize_string(text, key)
         flag["redacted"] = flag["redacted"] or red
         return out
 
