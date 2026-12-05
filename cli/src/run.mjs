@@ -166,7 +166,6 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
       templatesDir: path.join(pkgDir, 'templates'),
       physicalRoot,
       projectName: path.basename(targetRoot),
-      stageMode: answers.stageMode,
       settingsBytes,
     });
     const plan = planManagedFiles(managedFiles);

@@ -50,7 +50,10 @@
     { "name": "infra-sandboxed-apply", "removed_in": "1.22.0", "use": "/foundry-infra:sandboxed-apply (plugin foundry-infra@agentic-foundry)" },
     { "name": "data-tier-cutover", "removed_in": "1.22.0", "use": "/foundry-infra:data-tier-cutover (plugin foundry-infra@agentic-foundry)" },
     { "name": "dashboards-as-code", "removed_in": "1.22.0", "use": "/foundry-infra:dashboards-as-code (plugin foundry-infra@agentic-foundry)" },
-    { "name": "decommission-gate", "removed_in": "1.22.0", "use": "/foundry-infra:decommission-gate (plugin foundry-infra@agentic-foundry)" }
+    { "name": "decommission-gate", "removed_in": "1.22.0", "use": "/foundry-infra:decommission-gate (plugin foundry-infra@agentic-foundry)" },
+    { "name": "mode", "removed_in": "1.23.0", "use": "the `fork_policy` key in `.claude/foundry-project.json` (values `park` | `two-way-auto`; the operator edits the file)" },
+    { "name": "mode-autonomous", "removed_in": "1.23.0", "use": "/foundry:command-deck <programme-id> (the deck drives a release unattended; the merge-authority record is in `skills/command-deck/SKILL.md`)" },
+    { "name": "mode-interactive", "removed_in": "1.23.0", "use": "/foundry:dispatch (see `skills/dispatch/SKILL.md`, \"Implement in the main session\")" }
     ]
   },
   "entries": [

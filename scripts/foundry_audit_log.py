@@ -7,7 +7,7 @@ act. A failed append/verify RAISES (fail-closed) — the caller must NOT proceed
 the gated action. This is the independent, append-ordered position an agent cannot
 backdate (§22.6c).
 
-Distinct from the gitignored .claude/dispatch-log.jsonl (the dispatcher/noninteractive
+Distinct from the gitignored .claude/dispatch-log.jsonl (the dispatcher
 audit trail): this trail is the authorization + merge-gate non-repudiation record.
 """
 from __future__ import annotations

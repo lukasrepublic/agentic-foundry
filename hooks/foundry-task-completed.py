@@ -5,7 +5,7 @@ the task-completion loop (feat-foundry-authorization-floor-hooks, AC-FLH-2, AC-F
 Reads the `TaskCompleted` payload from stdin (same field shape as `TaskCreated`; hooks reference
 re-read 2026-09-19: exit 2 "Blocks task completion"). Refuses (exit 2, one-line stderr reason) a
 completion whose `task_subject` names an atom unless its EVIDENCE RECORD
-(`.foundry/evidence/<atom-id>.json`, written by the builder — the tick prompt's / mode-autonomous's
+(`.foundry/evidence/<atom-id>.json`, written by the builder — the tick prompt's
 definition-of-done step, AC-FLH-5) declares a `met` row, newer than the task's own creation time
 AND not more than 300s in the future (review round 1, item 4 — a far-future stamp like `2099-01-01`
 no longer satisfies "newer" forever), for every one of the atom's declared `done_when` locators

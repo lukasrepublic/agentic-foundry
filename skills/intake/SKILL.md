@@ -7,14 +7,14 @@ description: 'Turn a fuzzy ask (prose, PRD, design export, connector) into an at
 
 > **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + Definition of Ready. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
 
-Phase 0 — the front of the pipeline. Turns fuzzy inputs into a routed atom: a **charter**
-(the default lane) or a deterministic atomic **spec** (the factory lane, reserved for the
-security set — see "Lane routing" below). The factory-lane pipeline is CLOSED: `intake →
+Phase 0 — the front of the pipeline. Turns fuzzy inputs into a sized atom: a one-page **charter**
+(a small change) or a deterministic atomic **spec** (the full spec, for the security set — see
+"Spec size" below). Both sizes use one process. The pipeline is CLOSED: `intake →
 spec-review (the single-pass review default) → commit (Ready) → release-shape → implement →
 certification run → the merge floor → closeout → deploy-observe`. (`/foundry:audit`'s
 multi-pass engine stays dormant-invocable for an exceptional deep audit — see
-`skills/audit/SKILL.md` — it is never the default step here.) The charter lane skips
-straight to the noninteractive build; see `skills/mode/SKILL.md`.
+`skills/audit/SKILL.md` — it is never the default step here.) A charter takes the same path with a one-page document in place of
+the full spec and contract; see "Spec size" below.
 
 ## When to trigger
 
@@ -40,11 +40,11 @@ downstream pipeline.
    four lists in the opening context, not an afterthought appended to them. If a named release has
    no `state.yaml`, say so in one line and continue — do **not** fabricate learning that was never
    recorded.
-2. **Route the lane (the game test)** — see "Lane routing" below. Classify the atom
-   **charter lane by default**; only a `security: true` atom, or one whose scope names auth,
-   secrets, custody, a production mutation, or a cross-repo pin, or whose contract's
-   `mandatory_review` names a security review, routes to the **factory lane**. The routed
-   lane decides the artifact the remaining steps produce (a charter vs. an atomic spec).
+2. **Size the spec (the game test)** — see "Spec size" below. Classify the atom as a **charter**
+   unless it is `security: true`, or its scope names auth, secrets, custody, a production
+   mutation, or a cross-repo pin, or its contract's `mandatory_review` names a security
+   review. Those atoms need the **full spec** plus acceptance contract. The size decides the
+   artifact the remaining steps produce (a charter vs. an atomic spec).
 3. **Discovery (interactive)** — walk the decision tree (see the Discovery-interview
    discipline below). Use native `AskUserQuestion` to resolve the load-bearing
    ambiguities (scope, surfaces, acceptance criteria). Do NOT invent requirements; ask.
@@ -52,11 +52,11 @@ downstream pipeline.
 4. **Research gate (before authoring)** — for a non-trivial approach decision, run the
    research gate (see below) BEFORE authoring; carry its outcome into the spec.
 5. **Author the atom.**
-   - **Charter lane (default)** — author a one-page charter from
+   - **Charter (a small change)** — author a one-page charter from
      `${CLAUDE_PLUGIN_ROOT}/context/charter-template.md`: Goal, Acceptance criteria, Out of
-     scope, Scope (write boundary), Verification, Merge, Amendments. Commit it; the commit is
-     the record — no frozen acceptance-contract, no §8 audit.
-   - **Factory lane (security set)** — author the atomic spec, one atom = one
+     scope, Scope (write boundary), Verification, Merge, Amendments. It has no separate
+     acceptance contract and no §8 audit.
+   - **Full spec (the security set)** — author the atomic spec, one atom = one
      capability-behavior, per the spec taxonomy:
      `specs/features/<product>/<domain>/<capability>/feat-….md`, from
      `context/feat-spec-template.md` (the industry-grounded shape — see "The template shape"
@@ -66,11 +66,12 @@ downstream pipeline.
      **schema-aware survey** (see "Schema-aware authoring" below) — `dev-discover`'s fifth
      dimension, composed with `explore-before-ask` and the `data model`
      clarification-taxonomy dimension — BEFORE drafting the section from memory.
-6. **Hand off** — charter lane → the noninteractive build (isolated worktree → PR → CI green
-   + fresh-context review → operator merge, per `skills/mode/SKILL.md`). Factory lane →
-   `/foundry:spec-review` (the default single-pass review — see `skills/spec-review/SKILL.md`)
-   → contract-author → commit the Ready spec (Definition of Ready). Intake never reviews or implements;
-   it produces the charter or the spec.
+6. **Hand off** — both sizes go to `/foundry:spec-review` (the default single-pass review — see
+   `skills/spec-review/SKILL.md`) and are committed before build (Definition of Ready). A full spec
+   also goes through contract-author. Then build in an isolated worktree → PR → CI green +
+   fresh-context review → merge (see `skills/dispatch/SKILL.md`; who merges: the *Merge authority*
+   section of `skills/command-deck/SKILL.md`). Intake never reviews or implements; it produces the
+   charter or the spec.
 7. **Create the release's integration branch — the LAST step, and ONLY when this intake is
    opening a brand-new release** (branch-and-worktree-discipline, AC-BWD-4; a no-op for
    an atom intake into an already-`planned`/`active` release, which already has one). From `main`:
@@ -80,30 +81,28 @@ downstream pipeline.
    `context/branch-discipline.md`). Every atom this release dispatches then PRs into THIS branch,
    never `main` (`/foundry:merge-when-green --release <id>` enforces it).
 
-## Lane routing (the game test)
+## Spec size
 
-Route every atom by **Beck's game test** — most work is "the plumbing game" (low stakes, cheap
-to redo, ship and learn); a minority is "the mortgage game" (irreversible, high consequence,
-warrants ceremony before the fact). Foundry's two lanes implement that split:
+Size every atom by **Beck's game test**. Most work is "the plumbing game" (low stakes, cheap to redo,
+ship and learn). A minority is "the mortgage game" (irreversible, high consequence, warrants ceremony
+before the fact). Foundry has one process and two spec sizes:
 
-- **Charter lane — the default.** A one-page charter (`context/charter-template.md`), no
-  frozen acceptance-contract, no §8 audit precondition. This is the lane for ordinary product
-  work: it is cheap to redo, reviewed live in the PR, and the operator's merge is the
-  go-ahead.
-- **Factory lane — reserved for the security set.** Route to the full spec + frozen
-  acceptance-contract + the Definition of Ready (`ready`) + mandatory review when, and only when, the atom
-  is `security: true`, OR its scope names one of: **auth**, **secrets**, **custody**, a
-  **production mutation**, or a **cross-repo pin**, OR its acceptance-contract's
-  `mandatory_review` field names a security review. Any one of these routes to the factory
-  lane; none of them present means the atom stays on the charter lane. This trigger is
-  re-checked when the contract is authored (spec-review → contract-author): a contract whose
-  `mandatory_review` names security re-routes the atom to the factory lane even if intake
-  placed it on the charter lane.
+- **Charter, for a small change.** A one-page charter (`context/charter-template.md`) with no separate
+  acceptance contract and no §8 audit precondition. It suits ordinary product work that is cheap to redo.
+- **Full spec plus acceptance contract, for the security set.** Use the full spec, the frozen
+  acceptance contract, the Definition of Ready (`ready`) and mandatory review when, and only when, the
+  atom is `security: true`, OR its scope names one of: **auth**, **secrets**, **custody**, a
+  **production mutation**, or a **cross-repo pin**, OR its acceptance contract's `mandatory_review`
+  field names a security review. Any one of these needs the full spec. This check runs again when the
+  contract is authored (spec-review → contract-author): a contract whose `mandatory_review` names
+  security makes the atom a full spec even if intake sized it as a charter.
 
-**Operator override.** The operator may override the routed lane for an atom in either
-direction. When they do, record the override and its reason immediately: in the atom's charter
-`## Amendments` table (charter lane) or the spec's `## Clarifications` section (factory lane) —
-never silently, and never without the reason.
+**Both sizes pass `/foundry:spec-review` and are committed before build (Definition of Ready).** The
+size changes the document, not the process.
+
+**Operator override.** The operator may change the size for an atom in either direction. Record the
+override and its reason at once: in the atom's charter `## Amendments` table (charter) or the spec's
+`## Clarifications` section (full spec). Never override silently, and never without the reason.
 
 ## The template shape (what intake emits)
 

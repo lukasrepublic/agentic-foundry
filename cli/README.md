@@ -9,8 +9,8 @@ session exists**, in the operator's own terminal.
 npx create-agentic-workspace --dir my-workspace
 ```
 
-The CLI walks you through the target directory, greenfield-vs-existing, git/GitHub identity, and
-stage mode, **previews every file it will write and every capability it will declare**, writes
+The CLI walks you through the target directory, greenfield-vs-existing, git/GitHub identity,
+**previews every file it will write and every capability it will declare**, writes
 the workspace, and stops. `create-agentic-workspace` never runs `claude`, never accepts the
 workspace trust dialog, and never pre-grants anything — it *declares*, the platform's trust dialog
 is the consent ceremony.

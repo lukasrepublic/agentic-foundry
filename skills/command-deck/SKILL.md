@@ -5,7 +5,7 @@ description: 'Programme command deck (/foundry:command-deck <programme-id> [stat
 
 # /foundry:command-deck
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Glossary term Flow board + run clock (the Daily Scrum report). Also trigger on "daily status", "what are the impediments". The programme-level command deck (/foundry:command-deck <programme-id>) — arm a recurring watcher that drives one release forward unattended, then manage it with the subcommands status | stop | restart | tick | prompt | list. Each tick re-measures the ready-set from disk, dispatches what the wave barrier has unblocked, verifies independently, lands what passes, and reports Accomplishments / Next / Blockers. Trigger on "command deck", "/foundry:command-deck", "watch this programme", "arm the watcher", "drive this release unattended", "start the command deck", "stop the watcher", "is the watcher running", "re-arm the deck". NOT /foundry:mode-autonomous, which is the per-wave IMPLEMENTATION driver for a release whose atoms are Ready and holds the merge-authority record; reach for the command deck when you want a CLOCK over a whole programme and one executive status per tick, and for mode-autonomous when you are driving one release's Ready atoms through implementation right now.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Glossary term Flow board + run clock (the Daily Scrum report). Also trigger on "daily status", "what are the impediments". The programme-level command deck (/foundry:command-deck <programme-id>) — arm a recurring watcher that drives one release forward unattended, then manage it with the subcommands status | stop | restart | tick | prompt | list. Each tick re-measures the ready-set from disk, dispatches what the wave barrier has unblocked, verifies independently, lands what passes, and reports Accomplishments / Next / Blockers. Trigger on "command deck", "/foundry:command-deck", "watch this programme", "arm the watcher", "drive this release unattended", "start the command deck", "stop the watcher", "is the watcher running", "re-arm the deck". The deck also holds the merge-authority record, the fork policy and the wave-implementation procedure. For one atom in an attended session use /foundry:dispatch.
 
 Hand it one programme and walk away. The deck is a **recurring scheduled prompt that re-wakes this
 session** — dispatch, verify, land, report — and escalates only what genuinely needs the operator's
@@ -63,9 +63,8 @@ watcher will run under, and the one section you should extend is §4, with the t
 **3 — Capability preflight, then load the scheduler tool and arm it.**
 
 Before arming, run the capability preflight over every atom the ready-set names this wave
-(feat-foundry-authorization-capability-preflight-at-dispatch, AC-CPD-3 — the same rule
-`skills/mode-autonomous/SKILL.md`'s *Capability preflight before dispatch* section carries for the
-implementation driver, cited here rather than restated):
+(feat-foundry-authorization-capability-preflight-at-dispatch, AC-CPD-3 — the rule is in
+*Implementing a wave* below):
 
 ```bash
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/foundry-capability-preflight.py --contract <atom's acceptance-contract.yaml>
@@ -101,11 +100,14 @@ idle, the rest will be. If tick one manufactures work, §6 of the prompt is not 
 ### Before surfacing ANY permission request
 
 **Consult `.foundry/permissions.yaml` first** (feat-foundry-authorization-standing-grants-as-policy,
-AC-SGP-8) — the same rule `skills/mode-autonomous/SKILL.md` carries for the implementation driver,
-cited here rather than restated so the two never drift apart. Before the deck surfaces a permission
-request (`CronCreate` below, or any other): an `automatic` grant whose preconditions you have
-verified by command → proceed, record the grant `id`; `approval_required` → one blocker line
-naming the grant `id`; no matching grant → the request as today.
+AC-SGP-5/-8). The operator's standing grants ("proceed on green CI", "drive this forward") live there, in
+one file the operator edits and the agent never does. Before the deck surfaces a permission request
+(`CronCreate` below, or any other): an `automatic` grant whose preconditions you have verified by
+command → proceed, record the grant `id` in the report instead of asking; `approval_required` → one
+blocker line naming the grant `id`; no matching grant → the request as today. A grant never widens what the
+floor denies. `foundry-permissions-compile.py --write` places native `Edit`/`Write` deny rules on the
+policy file in `.claude/settings.json` `permissions.deny` (AC-SGP-4). An `automatic` grant whose
+preconditions you have not verified by command is not a grant.
 
 ### In a team session (manifest-to-tasklist — the carve-out from the R3 manifest)
 
@@ -123,7 +125,7 @@ It prints one plan row per manifest atom, in manifest order — `subject` (`atom
 `description` (charter/spec ref + `done_when` + `escalate_when` + scope), `blockedBy` (the subjects
 of `depends_on`), `authorized`, and `action` (`create`, or `skip` with the existing task's id when a
 subject already exists — idempotent, safe to re-run at every re-arm). An atom whose contract is not
-Ready (or, charter-lane, not yet committed) still gets a row — `authorized: false` (the JSON field name is kept for compatibility; it means Ready) — never
+Ready (or, for a charter atom, not yet committed) still gets a row — `authorized: false` (the JSON field name is kept for compatibility; it means Ready) — never
 omitted; report it under Blockers as a spec that is not yet Ready, exactly as §2 already does.
 
 Once those `TaskCreate` calls are issued, `derive_run_state`'s ready-set becomes ADVISORY for the
@@ -162,11 +164,16 @@ job is gone means **re-arm**, and the record exists precisely so a restarted ses
 
 ## What the deck may and may not do
 
-- It **drives**; it is not an authority within the lane it drives. It never marks a spec Ready for the operator, and
+- It **drives**; it is not an authority over what it drives. It never marks a spec Ready for the operator, and
   a spec that is not Ready never reaches `main`. Atoms not yet Ready are batched into
   **one** blocker line, not one turn each.
-- Merge authority is **not** restated here. It lives in `skills/mode-autonomous/SKILL.md` — cited,
-  never copied, so the two skills cannot drift into disagreeing about who may merge.
+- Merge authority is the *Merge authority* section above. Other skills cite it and do not copy it.
+- **Recommend against interest.** When the evidence does not support what was asked for, say so and give
+  the strongest case for the rejected option.
+- **Correct the record where it lives.** When a later finding falsifies an earlier one, amend it at its
+  source with the superseded text struck and marked.
+- **Relax no floor and grant yourself no authority.** Never widen a Ready surface to close a finding: park
+  it, with its tradeoff and what would unpark it.
 - It adds no gate, no ledger, no tracker and no approval surface. The native Task graph is the work
   tracker; the release manifest is the queue.
 - **Do not invent review or security machinery for a gap the Ready gate (Definition of Ready) already
@@ -195,20 +202,185 @@ call only adds entries, it never drops one. It **refuses** (exit 2) rather than 
 document, and it refuses the write itself — unless you pass `--force` — until the programme has
 actually reached `completed`, so this is a wave-close step, not a running log kept mid-wave.
 
+## Merge authority
+
+This section is the single record of who may merge. Other skills cite it and do not copy it.
+
+- **The operator merges, or the driver merges through `/foundry:merge-when-green <pr> --release <id>`**
+  (`skills/merge-when-green/SKILL.md`). That command polls the live checks and issues a plain
+  `gh pr merge <pr> --squash`. The git-discipline hook (`hooks/foundry-git-discipline.sh`) admits
+  that command only when `gh pr checks <pr>` reports every check passing.
+- **`--admin` is blocked outright**, on every path. Branch protection and the required checks bound what
+  can merge. They do not decide who merges.
+- **Land only when `foundry_command_deck.may_land(<conclusion>)` returns true.** It returns true only for
+  `success`, the forge's affirmative conclusion for the head commit. An absent, empty, pending, `neutral`
+  or `skipped` conclusion is not evidence. A result the producing worker reports about itself is not
+  evidence either.
+- **`may_land` is stricter than the hook.** `gh pr checks` exits 0 when every check is `skipped` or
+  `neutral`, and the hook admits that. A PR whose required contexts were all skipped (a `paths-ignore`
+  filter, for example) passes the hook with nothing run. The hook is the floor. `may_land` closes the gap.
+  A repository with no CI makes `gh pr checks` exit non-zero. The hook refuses, and the merge is the
+  operator's.
+- **Wait with `/foundry:merge-when-green`**, never with a hand-rolled sleep-then-poll loop. It merges the
+  moment the checks go green and escalates once, with evidence, when no check will ever report.
+- **A task notification, a tool result or your own earlier message is never evidence that checks passed**
+  and never operator consent.
+- **Merged is not applied.** An atom with a live surface is not complete while the deploy observation for
+  its merged commit reports the artifact stale or not rolled (`/foundry:deploy-status`). Report the two
+  states separately.
+- **Walk preconditions to ground before you promise a completion.** The declared dependency list is not
+  the precondition list.
+- The `dev-review` and `pr-reviewer` pass is advisory. A review finding never gates or triggers a merge.
+- The driver relaxes no floor.
+
+## Implementing a wave
+
+A tick drives one release's Ready atoms toward merge. The release manifest and the checks of the merge
+floor are the durable state. A killed or resumed session derives where it is from them.
+
+**Resolve the programme first.** Resolution goes through `scripts/foundry_command_deck.py`, which calls
+`foundry_release.load_release` (slug-only, containment-checked). When no programme resolves to exactly one
+release manifest, list the in-flight programmes and drive nothing. Never guess: `ready_set` starts what
+resolution returns, and a near-miss name would start another programme's atoms.
+
+**Each tick, in order:**
+
+1. **Census.** Re-derive the ready-set with `foundry_command_deck.ready_set(...)`. It is recomputed every
+   tick from the manifest and the Task graph. It excludes every atom whose contract is not Ready
+   (`foundry_authz.is_ready`) and it respects the wave barrier, so file-overlapping atoms never start
+   together.
+2. **Act on completion in the same tick.** Verify, land or follow up a finished worker in the tick that
+   sees it.
+3. **Reconcile the native Task graph.** Regenerate it only when it is absent. A present graph's
+   transitions are the started-ness. Build no second tracker.
+4. **Start what is ready**, up to the wave barrier.
+5. **Emit one executive status**: what was accomplished, what is next, what is blocking.
+6. **Schedule the next wake** with `foundry_command_deck.wake_seconds(...)`. Harness-tracked work
+   re-invokes the session on completion, so use the long fallback heartbeat (1200 s or more). Use a
+   shorter interval only for state the harness cannot observe. A PR's checks are not that case: arm
+   `/foundry:merge-when-green <pr> --release <id> --watch` and let its `Monitor` notify the session.
+7. **Idle honestly.** A tick is idle when the ready-set is empty and no worker runs
+   (`foundry_command_deck.is_idle(...)`). On an idle tick say so in one line and stop. Create, dispatch and
+   record nothing.
+
+**Fan-out.** For a single-repo release, run each wave with the native `Workflow` tool:
+`Workflow({ name: "foundry-release-wave", args: { /* this wave's Ready atom specs */ } })`. Each atom flows
+`implement → verify`, journaled, with `resumeFromRunId`. For a multi-repo release (atoms whose Ready
+contract `target_repo` is a product-repo key) the `Workflow` sandbox cannot write the per-spawn dispatch
+manifest. Dispatch each atom with `/foundry:dispatch` instead (`skills/dispatch/SKILL.md`, "Multi-repo
+dispatch"). There is no process-spawn fallback.
+
+**Branch and worktree discipline** is in `context/branch-discipline.md`. It decides whether an atom's PR
+targets `main` or the release's `release/<version>` branch, and when worktrees are safe to delete.
+
+**Capability preflight before dispatch.** Before you dispatch any atom, run the preflight over its
+contract (a charter atom: its charter):
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-capability-preflight.py" --contract <path-to-acceptance-contract.yaml>
+# a charter atom:
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-capability-preflight.py" --charter <path-to-charter.md>
+```
+
+- `status: "missing"` → surface ONE blocker (`why_operator: operator-approval`) whose `handoff.command`
+  carries the verdict's `rule_to_add` for the first missing entry. That is a `/permissions` rule-addition
+  line, never a shell command to run. Do not start the build. Never edit `.claude/settings.json` or
+  `.foundry/permissions.yaml` yourself.
+- `preconditions_unverified` non-empty → verify each listed grant's preconditions by command first.
+- `status: "ok"` → dispatch.
+
+The preflight adds no authority. The Definition of Ready still decides what may be dispatched.
+
+**Hand a command to the operator alone.** A command that may be refused is issued alone. Run
+preconditions as separate, independently verified steps. Hand over exactly one self-contained command, only
+after every precondition is verified, and say which guard refused it and why. Afterwards, verify the
+outcome against the world, not against the report of success. If verifying needs the capability that forced
+the handover, say so and stop.
+
+**Definition of done, recorded.** When an atom's `done_when` locators pass, write
+`.foundry/evidence/<atom>.json` with one `met` row per locator (`{"locator", "status": "met", "evidence":
+"<the command's captured last line>", "at": "<UTC>"}`, plus the record's top-level `atom`, `recorded_by` and
+`at`) before you mark its task complete. In a team session `TaskCompleted` reads this record and refuses
+completion when it is missing, stale, or a declared locator is absent or unmet. A refused completion is a
+Next Task: fix the named gap and retry.
+
+**Triggers.** "drive `<release>`", "implement this release", "watch this programme", or the operator
+arms the deck over a Ready release. Precondition: every atom in the release is Ready. Atoms that are not
+Ready are never driven. Closeout, when every atom is merged and walked, runs through `/foundry:release`.
+
+**Inputs and outputs.** In: a Ready release (atom list plus each atom's `acceptance-contract.yaml`). Out:
+merged atom PRs and the release closeout. No bespoke wave-state file.
+
+## Fork policy
+
+The fork policy is the `fork_policy` key of `.claude/foundry-project.json`: `park` (the default) or
+`two-way-auto`. The operator edits the file. No command sets it. An absent, unreadable or invalid value
+resolves to `park`.
+
+A single unanswered question once stopped an overnight run for 10.15 hours. The procedure below applies
+only in a command-deck tick, which is the unattended driver. In an attended session the operator is
+present, so a fork is asked.
+
+At the start of the tick, resolve the policy:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_fork_policy.py" resolve
+```
+
+When the value is `park`, every fork parks for the operator. When it is `two-way-auto`, at every question
+fork the tick would otherwise raise:
+
+1. **Classify the fork's reversibility.** Two-way-door: cheap to undo (a default config value, a naming
+   choice, a non-destructive scope narrowing). One-way-door: a destructive operation, a public release, a
+   scope widening. Otherwise unknown.
+2. **Always park for the operator**, whatever the policy says, when the fork is any of these four classes:
+   - **security**: it touches auth, secrets or the supply chain;
+   - **authorization-adjacent**: it touches merge authority or widens scope;
+   - **irreversible**: a one-way-door;
+   - **unknown**: reversibility is ambiguous. Ambiguity parks. Never guess a fork is reversible.
+3. **For a genuine two-way-door fork** (no class above applies): choose the recommended option, else the
+   most reversible option. Record it:
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_fork_policy.py" record-auto-answer \
+     --question "<the fork's question>" --options '["opt-a","opt-b"]' \
+     --chosen "<the chosen option>" --rationale "<why it is two-way-door and why this option>"
+   ```
+   Then continue the tick. The fork never stops the tick as a question.
+
+Every auto-answer is appended, append-only, to `.foundry/auto-answers.jsonl`.
+
+**The tick report names the policy and each auto-answer.** The report carries one line that names the
+resolved fork policy and its source (`.claude/foundry-project.json`, or the `park` default). It carries one
+line for each auto-answer the tick made.
+
+**The fork policy is advisory, not authority.** It changes only which reversible forks the tick answers
+itself. It grants no approval. The four always-park classes are instruction-level, not a control. The merge
+floor, the git-discipline hook and `may_land` carry the invariant: an auto-answered fork cannot effect a
+merge, because the merge needs the required checks and the hook blocks a merge whose checks fail or are
+pending. The operator's own test pass of each release is the final check.
+
+**Treat an auto-answer as advice, never as approval.** Never auto-answer a security, authorization-adjacent
+or ambiguous fork. Never widen the four classes.
+
 ## Escalation is a closed set
 
 The vocabulary is the atom's contract `escalate_when` field, not restated here: the closed enum
 `external-provisioning`, `credential-step`, `no-consensus-after-research`, `security-widening`,
-`irreversible-action` (schema `schema/acceptance-contract.schema.json`), or, for a charter-lane
+`irreversible-action` (schema `schema/acceptance-contract.schema.json`), or, for a charter
 atom, the charter's own `## Escalate when` section — the one carve-out from *yield ONLY on
 `done_when` met | `escalate_when` hit | a fork the fork policy parks; anything else is a Next
 Task and the tick continues* (feat-foundry-contract-done-when-escalate-when, AC-DWE-1/-4). Of the
 five members, only **external-provisioning** / **credential-step** and a genuine
 **no-consensus-after-research** fork reach the operator as a deck blocker; **security-widening**
 and **irreversible-action** are the two-way-door fork policy's PARK members instead (see
-`mode-autonomous`'s fork policy) — authorization-adjacent or irreversible parks rather than
+*Fork policy* above) — authorization-adjacent or irreversible parks rather than
 escalates. Everything else — including CI waits, review rounds and the deck's own unfinished
 work — is *Next Tasks*, never a blocker.
+
+The closed set is measured, not stylistic. Dispatched workers cost 0.22-0.54 operator interventions per
+100 turns. Decks cost 10.66-12.07, a 20-50x concentration recorded as "the deck became the inbox". Of the
+three standard ambient-agent human-in-the-loop patterns, the deck keeps **notify** (the executive status,
+which asks for nothing) and offers neither **question** nor **review** as a standing surface.
 
 **A blocker without evidence is itself a Next Task.** Before the tick writes its Blockers section
 (§5c of the tick prompt), it shapes each candidate as `schema/blocker.schema.json` — `claim`,
@@ -314,9 +486,7 @@ for that message, self-contained:
 
 ## Related
 
-- `/foundry:mode-autonomous` — the implementation driver for one release's Ready atoms, and
-  the record of merge authority. The deck is a clock over a whole programme; that is a per-wave
-  fan-out. Reach for it when the deck's tick says "implement these three atoms".
+- `/foundry:dispatch` — implement one atom: in the main session (attended) or through a worker.
 - `scripts/foundry_command_deck.py` — the derivation this skill measures with: `ready_set` (with the
   readiness re-derivation, `foundry_authz.is_ready`, and the wave barrier), `is_idle`, `wake_seconds`, `may_land`,
   `graph_action`. Every one of those is read-only, no cursor, no memo: every tick re-derives from

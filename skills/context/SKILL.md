@@ -67,7 +67,7 @@ The handoff procedure:
 
 ### Autonomous-driver variant
 
-A driver operating without a human at the wheel (factory/noninteractive mode, a supervisor loop
+A driver operating without a human at the wheel (a command-deck tick, a supervisor loop
 dispatching successive mandates) follows the same procedure as a scheduled step, not an exception: on
 reaching the over-budget threshold — or at each mandate boundary, whichever comes first — the driver
 `snapshot`s the arc-state, ends the session, and respawns a fresh session from the snapshot + the release

@@ -21,9 +21,9 @@ export const TEMPLATE_ENTRIES = Object.freeze([
 ]);
 
 /** Render a template's raw text with the CLAUDE.md substitutions (the only templated file). */
-function renderTemplate(target, raw, { projectName, stageMode }) {
+function renderTemplate(target, raw, { projectName }) {
   if (target === 'CLAUDE.md') {
-    return raw.replaceAll('{{PROJECT_NAME}}', projectName).replaceAll('{{STAGE_MODE}}', stageMode);
+    return raw.replaceAll('{{PROJECT_NAME}}', projectName);
   }
   return raw;
 }
@@ -36,7 +36,6 @@ export function buildManagedFiles({
   templatesDir,
   physicalRoot,
   projectName,
-  stageMode,
   settingsBytes,
   entries = TEMPLATE_ENTRIES,
 }) {
@@ -50,7 +49,7 @@ export function buildManagedFiles({
       );
     }
     const raw = fs.readFileSync(path.join(templatesDir, entry.template), 'utf-8');
-    const rendered = renderTemplate(entry.target, raw, { projectName, stageMode });
+    const rendered = renderTemplate(entry.target, raw, { projectName });
     files.push({
       relPath: entry.target, absPath: joined, bytes: Buffer.from(rendered, 'utf-8'),
       ...(entry.seed ? { seed: true } : {}),

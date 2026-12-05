@@ -99,8 +99,8 @@ evidence, not a virtue to be accumulated:
 - Enforcement the platform already provides (branch protection, required checks) is *used*,
   never duplicated — a bespoke copy of a server-side control is strictly weaker than the
   original, minus the platform's tamper resistance.
-- Ceremony is tiered to blast radius: a small change earns a small process, with the
-  zero-ceremony interactive mode as a first-class, documented lane — not a workaround.
+- Ceremony is tiered to blast radius: a small change earns a small process (a one-page charter
+  in place of the full spec), and every change passes the same one process.
 
 The result is a deliberately small enforcement core with a large *optional* catalog around
 it. What ships is what earned its place.

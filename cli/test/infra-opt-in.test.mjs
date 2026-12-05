@@ -196,7 +196,7 @@ test('AC-IIO-4: preview row names the infra key and settings file before the con
   const parent = scratch();
   // interactive run: every answer given by flag, then decline at the confirmation
   const input = new PassThrough();
-  const declined = await create(parent, 'ask', ['--existing=false', '--stage-mode', 'lean', '--git-author', '', '--with-infra'], { isTTY: true, input, output: answeringSink(input, 'n\n') });
+  const declined = await create(parent, 'ask', ['--existing=false', '--git-author', '', '--with-infra'], { isTTY: true, input, output: answeringSink(input, 'n\n') });
   input.destroy();
   assert.equal(declined.exitCode, 1, declined.text);
   const lines = declined.text.split('\n');

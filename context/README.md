@@ -14,8 +14,8 @@ It ships **with the plugin**, so `claude plugin update` delivers template improv
   standard `/foundry:spec-review` reviews against. Copy it to your own workspace's
   `CONSTITUTION.md`, fill the placeholders, and cite it as the checked standard from your own specs
   and skills — do not edit this shipped copy in place.
-- `charter-template.md` — the one-page noninteractive-mode unit of work (the lightweight lane's
-  spec substitute; committed to the workspace before the build).
+- `charter-template.md` — the one-page spec for a small change (committed to the workspace
+  before the build).
 - `staging-checklist-template.md` — the staging certification checklist `/foundry:certify-staging`
   fills (deploy observation + journeys re-run rows + the operator sign-off line).
 

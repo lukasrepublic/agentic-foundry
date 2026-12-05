@@ -70,23 +70,6 @@ export const QUESTION_TABLE = [
     interactive: true,
   },
   {
-    id: 'stageMode',
-    flag: 'stage-mode',
-    type: 'string',
-    prompt: 'Stage mode',
-    description:
-      'How much process ceremony this workspace enforces.\n' +
-      "Recorded in your workspace's CLAUDE.md; agents read it each session,\n" +
-      'and you can change it later by editing that line.',
-    default: 'lean',
-    choices: ['lean', 'scale'],
-    choiceDescriptions: {
-      lean: 'development loop with lighter ceremony — the solo/small-team norm',
-      scale: 'higher ceremony loop enforced end to end',
-    },
-    interactive: true,
-  },
-  {
     id: 'ghAccount',
     flag: 'gh-account',
     type: 'string',

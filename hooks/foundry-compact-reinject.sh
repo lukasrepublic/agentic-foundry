@@ -6,12 +6,11 @@
 # The (a)/(b)/(c) pinned-context section below fires ONLY on a SessionStart event whose `source`
 # is `compact` (checked inline, defense-in-depth against the `hooks.json` matcher which now also
 # admits the other three SessionStart sources for the section below). Emits a <=2048-UTF-8-byte
-# pinned-context manifest to stdout — the active release id + its run-state `--summary` digest,
-# the session posture (`foundry_session_mode.resolve`), and the active atom's contract path (from
-# the `.agent/assignment.json` dispatch/work marker) — every field re-derived at FIRE TIME (no
-# cache, no prior-emission read). Advisory + fail-open: a broken/absent resolver never blocks or
-# delays a session; this hook ALWAYS exits 0, and prints NOTHING unless a component genuinely
-# resolves (posture-resolution failure or ANY unhandled error => print nothing).
+# pinned-context manifest to stdout — the active release id + its run-state `--summary` digest
+# and the active atom's contract path (from the `.agent/assignment.json` dispatch/work marker) —
+# every field re-derived at FIRE TIME (no cache, no prior-emission read). Advisory + fail-open: a
+# broken/absent resolver never blocks or delays a session; this hook ALWAYS exits 0, and prints
+# NOTHING unless a component genuinely resolves (ANY unhandled error => print nothing).
 #
 # Sibling shape to hooks/foundry-session-learnings.sh: a thin bash dispatcher around an inline
 # python body (portable; no new plugin-shipped python module — the logic lives HERE, in the one
@@ -65,7 +64,7 @@ def _fits(t):
     return len(t.encode("utf-8")) <= CEILING
 
 
-def _render(release_line, digest_text, posture_line, contract_line):
+def _render(release_line, digest_text, contract_line):
     lines = [HEADER]
     if release_line:
         lines.append(release_line)
@@ -73,21 +72,20 @@ def _render(release_line, digest_text, posture_line, contract_line):
         lines.append("run-state:")
         for l in digest_text.split("\n"):
             lines.append("  " + l)
-    lines.append(posture_line)
     if contract_line:
         lines.append("active-atom-contract: " + contract_line)
     return "\n".join(lines) + "\n"
 
 
-def _assemble(release_line, digest_text, posture_line, contract_line):
+def _assemble(release_line, digest_text, contract_line):
     """AC-CRI-2 deterministic priority truncation (lowest-value shed first), re-checked after
     EVERY shedding step so the smallest amount of content is ever dropped: (1) the run-state
     digest body is truncated on a whole-character boundary, trailing MARK appended, kept as long
     as possible; (2) once the digest is fully exhausted (or never existed) and it STILL doesn't
     fit, the active-atom contract path (c) is dropped entirely; (3) if it STILL doesn't fit, the
-    run-state section is dropped ENTIRELY (not just truncated). The posture line and the release
-    id(s) are NEVER dropped at any step."""
-    text = _render(release_line, digest_text, posture_line, contract_line)
+    run-state section is dropped ENTIRELY (not just truncated). The release id line is NEVER
+    dropped at any step."""
+    text = _render(release_line, digest_text, contract_line)
     if _fits(text):
         return text
 
@@ -97,20 +95,20 @@ def _assemble(release_line, digest_text, posture_line, contract_line):
         n = len(digest_text)
         for k in range(n - 1, -1, -1):
             cand = (digest_text[:k] + MARK) if k > 0 else MARK
-            t = _render(release_line, cand, posture_line, contract_line)
+            t = _render(release_line, cand, contract_line)
             if _fits(t):
                 return t
 
     # Step 2: (c) dropped. The digest stays at its most-truncated form (a bare MARK) if one
     # existed at all; nothing left to shrink further short of removing it outright (step 3).
     minimal_digest = MARK if digest_text else None
-    t = _render(release_line, minimal_digest, posture_line, None)
+    t = _render(release_line, minimal_digest, None)
     if _fits(t):
         return t
 
     # Step 3: the run-state section is dropped ENTIRELY (not just truncated). (c) already gone.
-    # Best-effort floor: the posture line + release id(s) are never dropped by this function.
-    return _render(release_line, None, posture_line, None)
+    # Best-effort floor: the release id line is never dropped by this function.
+    return _render(release_line, None, None)
 
 
 SESSION_START_SOURCES = ("startup", "resume", "clear", "compact")
@@ -215,18 +213,8 @@ def main():
 
     session_id = payload.get("session_id") or None
 
-    # ── (b) posture — resolved FIRST, at fire time. AC-CRI-4: a posture-resolution failure
-    # suppresses the ENTIRE manifest (its own dedicated clause, stronger than per-component omit).
-    try:
-        import foundry_session_mode as fsm
-        posture = fsm.resolve(project_dir, session_id=session_id)
-        if posture not in fsm.MODES:
-            raise ValueError("resolver returned a value outside the closed mode set")
-    except Exception:
-        return
-
     # ── (a) active release id + its run-state --summary digest — independent + non-fatal: any
-    # failure here OMITS (a) only, never suppresses (b)/(c) (AC-CRI-4 per-component degradation).
+    # failure here OMITS (a) only, never suppresses (c) (AC-CRI-4 per-component degradation).
     # Every field is re-derived HERE, at fire time — never a cached/prior emission (AC-CRI-3).
     release_line = None
     digest_text = None
@@ -277,13 +265,14 @@ def main():
     except Exception:
         contract_line = None
 
-    # ── AC-CRI-5: no active release AND default posture (`factory`) AND no active atom
-    # resolvable AND no programme-state summary -> emit NOTHING (overrides (b)'s otherwise-
-    # unconditional inclusion; no noise on an unrelated session).
-    if release_line is None and posture == "factory" and contract_line is None and not programme_summary:
+    # ── AC-CRI-5: no active release AND no active atom resolvable -> no pinned-context manifest
+    # (no noise on an unrelated session); a programme-state summary, if any, is still emitted alone.
+    if release_line is None and contract_line is None:
+        if programme_summary:
+            sys.stdout.write(programme_summary + "\n")
         return
 
-    manifest_text = _assemble(release_line, digest_text, "posture: " + posture, contract_line)
+    manifest_text = _assemble(release_line, digest_text, contract_line)
     if programme_summary:
         manifest_text = programme_summary + "\n\n" + manifest_text
 

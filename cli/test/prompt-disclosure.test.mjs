@@ -13,6 +13,20 @@ import { defaultToken, promptSuffix, renderPromptBlock } from '../src/answers.mj
 
 const byId = (id) => QUESTION_TABLE.find((r) => r.id === id);
 
+// The shipped table holds no enumerated-choice question. The choice rendering is a property of the
+// renderers, so these tests drive it with a synthetic record.
+const CHOICE_REC = {
+  id: 'shape',
+  flag: 'shape',
+  type: 'string',
+  prompt: 'Shape',
+  description: 'Which shape the probe uses.',
+  default: 'round',
+  choices: ['round', 'square'],
+  choiceDescriptions: { round: 'a round shape', square: 'a square shape' },
+  interactive: true,
+};
+
 test('AC-WPD-1: every record declares a non-empty description', () => {
   for (const rec of QUESTION_TABLE) {
     assert.equal(typeof rec.description, 'string', `${rec.id} has no description`);
@@ -21,24 +35,23 @@ test('AC-WPD-1: every record declares a non-empty description', () => {
 });
 
 test('AC-WPD-2: the description renders above the prompt line', () => {
-  const rec = byId('stageMode');
+  const rec = byId('ghAccount');
   const block = renderPromptBlock(rec);
-  assert.ok(block.includes('How much process ceremony this workspace enforces.'));
+  assert.ok(block.includes('GitHub account for commit identity.'));
   // the block is what precedes the prompt line; the prompt itself is never inside it
   assert.ok(!block.includes(`${rec.prompt}${promptSuffix(rec)}: `));
 });
 
 test('AC-WPD-3: one indented line per choice, between the description and the prompt', () => {
-  const rec = byId('stageMode');
-  const lines = renderPromptBlock(rec).split('\n');
-  const descIdx = lines.findIndex((l) => l.includes('How much process ceremony'));
-  const leanIdx = lines.findIndex((l) => l.trimStart().startsWith('lean'));
-  const scaleIdx = lines.findIndex((l) => l.trimStart().startsWith('scale'));
-  assert.ok(leanIdx > descIdx, 'choice lines must follow the description');
-  assert.ok(scaleIdx > leanIdx, 'choices render in declared order');
-  for (const i of [leanIdx, scaleIdx]) assert.match(lines[i], /^ {2}\S/, 'choice lines are indented');
-  assert.match(lines[leanIdx], /development loop with lighter ceremony/);
-  assert.match(lines[scaleIdx], /higher ceremony loop enforced end to end/);
+  const lines = renderPromptBlock(CHOICE_REC).split('\n');
+  const descIdx = lines.findIndex((l) => l.includes('Which shape the probe uses'));
+  const roundIdx = lines.findIndex((l) => l.trimStart().startsWith('round'));
+  const squareIdx = lines.findIndex((l) => l.trimStart().startsWith('square'));
+  assert.ok(roundIdx > descIdx, 'choice lines must follow the description');
+  assert.ok(squareIdx > roundIdx, 'choices render in declared order');
+  for (const i of [roundIdx, squareIdx]) assert.match(lines[i], /^ {2}\S/, 'choice lines are indented');
+  assert.match(lines[roundIdx], /a round shape/);
+  assert.match(lines[squareIdx], /a square shape/);
 });
 
 // THE ER #88 REGRESSION. Asserted as a PROPERTY over the whole table, not as one literal string:
@@ -55,11 +68,11 @@ test('AC-WPD-4: a record with a default renders it even when it declares choices
       assert.ok(suffix.includes(`(${rec.choices.join('/')})`), `${rec.id}: choices missing from suffix`);
     }
   }
-  assert.equal(promptSuffix(byId('stageMode')), ' (lean/scale) [lean]');
+  assert.equal(promptSuffix(CHOICE_REC), ' (round/square) [round]');
 });
 
 test('AC-WPD-5: a non-empty string default renders in brackets', () => {
-  assert.equal(defaultToken(byId('stageMode')), '[lean]');
+  assert.equal(defaultToken(CHOICE_REC), '[round]');
 });
 
 test('AC-WPD-6: an empty-string default renders [blank], never [] and never nothing', () => {
@@ -106,26 +119,26 @@ test('AC-WPD-10: --help renders each description as an indented continuation', (
     }
   }
   // multi-line descriptions stay multi-line rather than being collapsed onto the flag line
-  const flagLine = help.split('\n').find((l) => l.includes('--stage-mode'));
-  assert.ok(!flagLine.includes('How much process ceremony'), 'description is not jammed onto the flag line');
+  const flagLine = help.split('\n').find((l) => l.includes('--gh-account'));
+  assert.ok(!flagLine.includes('GitHub account for commit identity'), 'description is not jammed onto the flag line');
 });
 
 test('AC-WPD-11: --help renders one line per choice', () => {
-  const help = renderHelp(QUESTION_TABLE);
+  const help = renderHelp([...QUESTION_TABLE, CHOICE_REC]);
   const lines = help.split('\n');
-  const flagIdx = lines.findIndex((l) => l.includes('--stage-mode'));
-  const leanIdx = lines.findIndex((l, i) => i > flagIdx && /^\s+lean\s/.test(l));
-  const scaleIdx = lines.findIndex((l, i) => i > flagIdx && /^\s+scale\s/.test(l));
-  assert.ok(leanIdx > flagIdx && scaleIdx > leanIdx);
-  assert.match(lines[leanIdx], /development loop with lighter ceremony/);
+  const flagIdx = lines.findIndex((l) => l.includes('--shape'));
+  const roundIdx = lines.findIndex((l, i) => i > flagIdx && /^\s+round\s/.test(l));
+  const squareIdx = lines.findIndex((l, i) => i > flagIdx && /^\s+square\s/.test(l));
+  assert.ok(roundIdx > flagIdx && squareIdx > roundIdx);
+  assert.match(lines[roundIdx], /a round shape/);
 });
 
 test('AC-WPD-12: every rendered line derives from the question table, not a second list', () => {
   const help = renderHelp(QUESTION_TABLE);
   // a table-only edit must propagate to BOTH surfaces with no other file touched
   const probe = QUESTION_TABLE.map((r) =>
-    r.id === 'stageMode' ? { ...r, description: 'PROBE-SENTINEL-TEXT' } : r);
+    r.id === 'ghAccount' ? { ...r, description: 'PROBE-SENTINEL-TEXT' } : r);
   assert.ok(renderHelp(probe).includes('PROBE-SENTINEL-TEXT'), '--help must read the table');
-  assert.ok(renderPromptBlock(probe.find((r) => r.id === 'stageMode')).includes('PROBE-SENTINEL-TEXT'), 'the prompt must read the table');
+  assert.ok(renderPromptBlock(probe.find((r) => r.id === 'ghAccount')).includes('PROBE-SENTINEL-TEXT'), 'the prompt must read the table');
   assert.ok(!help.includes('PROBE-SENTINEL-TEXT'), 'the real render is unaffected by the probe');
 });
