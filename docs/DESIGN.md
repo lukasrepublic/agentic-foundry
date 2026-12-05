@@ -74,9 +74,6 @@ terminal sign-off**, a recorded practice note that is deliberately **not** machi
         the automation makes every human decision INFORMED — it never replaces it
 ```
 
-There is no signing step. Front-authorization, signed specs, frozen hashes and spec amendment were
-retired in 1.20.0.
-
 ## Gates make problems visible, not impossible
 
 The doctrine that shapes every design decision: prefer outcome-level controls that cannot

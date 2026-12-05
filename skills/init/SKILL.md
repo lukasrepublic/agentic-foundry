@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /foundry:init
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Adopter scaffolder (/foundry:init). Stands up a new adopting project's Foundry wiring — operator registry, per-project gh identity isolation (multi-account machines), the app-exercise binding (the live-seam driver map, the generic analog of `make dev`), env/identity mapping — then fail-closes via /foundry:doctor. Branch-protection-as-CODE is retired pending a Rulesets-API rebuild; Tier A itself is NOT retired — it is applied by hand and is live on this framework's own main. An adopter who has not applied it is on Tier B advisory (ci.yml + btb-gates) + the git-discipline gh clause. Trigger when onboarding a new repo to Foundry, or extracting Foundry to a standalone plugin repo.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Adopter scaffolder (/foundry:init). Stands up a new adopting project's Foundry wiring — operator registry, per-project gh identity isolation (multi-account machines), the app-exercise binding (the live-seam driver map, the generic analog of `make dev`), env/identity mapping — then fail-closes via /foundry:doctor. Branch-protection-as-CODE is retired pending a Rulesets-API rebuild; Tier A itself is NOT retired — it is applied by hand and is live on this framework's own main. An adopter who has not applied it is on Tier B advisory (ci.yml + btb-gates) + the git-discipline gh clause. Trigger when onboarding a new repo to Foundry, or extracting Foundry to a standalone plugin repo.
 
 The adopter onboarding + extraction scaffolder. Foundry is the framework; the
 adopting project is the example. `/foundry:init` wires a new adopter (or the extracted
@@ -174,8 +174,7 @@ standalone plugin repo) so the gates are live + fail-closed.
 7. **Env/identity mapping.** Map the adopter's own vars onto `FOUNDRY_*` (Foundry owns
    the `FOUNDRY_*` namespace; never bake a project-specific var into a primitive).
 8. **Mechanical-rename port (extraction only).** Copy the adopter's `.claude/` primitives
-   into `foundry/` under their foundry names (the KEEP→rename bulk) by hand — the
-   `foundry-migrate.py` helper this step originally named was retired and does not ship. Deeper prose
+   into `foundry/` under their foundry names (the KEEP→rename bulk) by hand. Deeper prose
    generification is a separate review pass.
 9. **Stack-profile lock (opt-in adoption, `feat-foundry-stack-profile-lock-create`, AC-SPLC-7).**
    Foundry ships four stack profiles under `packs/stack-profiles/` (`aws-eks-karpenter`, `node-web`,
@@ -205,15 +204,13 @@ standalone plugin repo) so the gates are live + fail-closed.
 11. **Status lines (opt-in, additive — isolation-first) — VERIFY-ONLY.** A wired native
    `statusLine` surfaces the highest-value ambient signals every prompt (isolation state,
    current task, context-window headroom) — fail-open, opt-in, and for the ROOT session in a
-   visual terminal only (v1.18.2: the `subagentStatusLine` key is retired — it ran once per
-   subagent per refresh and fed a process storm); this step's verdict does not affect
+   visual terminal only (the `subagentStatusLine` key is never set — it runs once per
+   subagent per refresh and feeds a process storm); this step's verdict does not affect
    `DOCTOR-GREEN`.
 
    <!-- foundry:init-verify-only:statusline v1 -->
    VERIFY-ONLY. init does not write the `statusLine` wiring. The shipped writers are
-   **`create-agentic-workspace`** whenever it writes `.claude/settings.json` itself (since v1.18.3 — the
-   operator reversed [[feat-foundry-bootstrap-cli]] AC-BCL-4(c)'s exclusion: a new workspace had no
-   status line), **`npx update-agentic-workspace@latest`** (since v1.17.0), and
+   **`create-agentic-workspace`** whenever it writes `.claude/settings.json` itself, **`npx update-agentic-workspace@latest`**, and
    `create-agentic-workspace --existing --reconcile-floor` on a workspace that already carries
    `.claude/settings.json`. They install the wrapper under `.claude/hooks/` (framework-owned:
    converged when it carries the marker, kept when it does not; a kept or refused wrapper is never
@@ -268,7 +265,7 @@ standalone plugin repo) so the gates are live + fail-closed.
     default-deny `.foundry/*` block (re-including only the small designed-tracked set:
     `README.md`, `build-provenance.yaml`, the `/foundry:relock` pin, `stack-profile.lock`) as an idempotent
     managed block in the repo's root `.gitignore`, so a routine `git add -A` after a factory session
-    can no longer sweep an unlisted runtime artifact into a commit — the class of leak recorded in
+    cannot sweep an unlisted runtime artifact into a commit — the class of leak recorded in
     [Doc: GO-PUBLIC.md] §5.4. `scripts/foundry-bootstrap.sh` already invokes this on the real target
     path for a freshly-cloned or `--existing` repo; run it by hand for a repo bootstrapped before this
     step existed. Before flipping any repo's visibility to public, also run
@@ -286,7 +283,7 @@ standalone plugin repo) so the gates are live + fail-closed.
     - **`/foundry:spec-review`** — get that spec reviewed and recorded.
     - **commit the Ready spec** — fix the spec-review findings, then commit the spec AND its
       acceptance-contract. `is_ready` checks the structure (ACs covered, `done_when` well-formed) and
-      that both files are committed; spec-review itself is a practice, not a machine check. There is no signing step.
+      that both files are committed; spec-review itself is a practice, not a machine check.
     - **`/foundry:dispatch`** — an implementer builds the toy atom on its own branch.
     - **merge** — the operator merges the resulting change through their own normal review flow.
 
@@ -294,29 +291,28 @@ standalone plugin repo) so the gates are live + fail-closed.
     `specs/**` — once the operator has seen the loop end to end, delete it: remove the scratch
     branch and its spec files rather than leaving toy content behind.
 
-## What init verifies — and what it no longer does
+## What init verifies — and what it does not do
 
-Init is not purely conversational — it still writes three artifacts (the closing line below).
-What changed is the five surfaces below: init used to prescribe writing four of them; now it
-only verifies and reports on all five, and names the real owner for each.
+Init is not purely conversational — it writes three artifacts (the closing line below).
+For the five surfaces below, init only verifies and reports, and names the real owner for each.
 
-- **status lines** — verifies: whether `statusLine` is wired (the retired `subagentStatusLine` is removed by the updater), and to what.
-  no longer does: install the wrapper scripts or set the `.claude/settings.json` keys. owner:
-  `npx update-agentic-workspace@latest` (since v1.17.0; also `create-agentic-workspace --existing
+- **status lines** — verifies: whether `statusLine` is wired (the updater removes a `subagentStatusLine` key), and to what.
+  does not: install the wrapper scripts or set the `.claude/settings.json` keys. owner:
+  `npx update-agentic-workspace@latest` (also `create-agentic-workspace --existing
   --reconcile-floor` on a trusted workspace) — or by hand, see QUICKSTART's "Before your first session".
 - **native Bash sandbox** — verifies: whether `sandbox.enabled` is set, and its value.
-  no longer does: enable the sandbox. owner: no shipped writer — enable it by hand, see
+  does not: enable the sandbox. owner: no shipped writer — enable it by hand, see
   QUICKSTART's "Before your first session".
 - **git identity** — verifies: the per-account jail's authentication (the read-only `gh api
-  user` proof) and the resolved commit identity. no longer does: seed the jail, wire the global
+  user` proof) and the resolved commit identity. does not: seed the jail, wire the global
   `includeIf`, or write `.claude/gh-identity`. owner: pre-session bootstrap
   (`scripts/foundry-bootstrap.sh` owns the commit-identity half; see step 4's verify-only
   region for the two sub-artifacts that have no shipped writer at all).
-- **plugin enablement** — verifies: that `/foundry:*` skills resolve. no longer does: install
+- **plugin enablement** — verifies: that `/foundry:*` skills resolve. does not: install
   or enable the plugin/marketplace. owner: pre-session bootstrap.
 - **permission floor** — verifies: reports what `/foundry:doctor`'s `permission-floor` probe
   finds today (a degraded form until a sibling probe lands — see the probe's own output).
-  no longer does: write or repair `.claude/settings.json`'s `permissions` key.
+  does not: write or repair `.claude/settings.json`'s `permissions` key.
   owner: pre-session bootstrap.
 
 **init still writes** three artifacts, unaffected by anything above: `.claude/foundry-operators.json`

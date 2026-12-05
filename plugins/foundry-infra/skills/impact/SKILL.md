@@ -5,7 +5,7 @@ description: 'Infra pre-merge advisory read of a change: policy-risk findings an
 
 # impact — two advisory pre-merge reads (policy-risk findings + the KEPT blast-radius tier hint)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Two advisory pre-merge reads of an infra-delivery change. (v2) The POLICY-RISK read — surface foundry_plan_model.parse_policy_findings output {rule, resource, severity, gating} and distinguish hard-FAIL-shaped (gating==deny) vs ackable-shaped (gating==warn ∧ severity==high ⇒ freeze a policy:high-blast-ack {rule, resource}) vs advisory, per the ADR C1 gating table. (v1, KEPT) The fast pre-policy blast_radius tier hint LOW / MEDIUM / HIGH (Karpenter-aware) — match each plan action against the active profile's machine-evaluable blast_radius rules. ADVISORY + read-only; it surfaces the findings + the tier hint for the operator/reviewer to weigh at the merge floor — the bespoke verdict machinery that once mechanically enforced the gating table was retired, so this read is not machine-enforced today (see docs/merge-floor.md).
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Two advisory pre-merge reads of an infra-delivery change. (v2) The POLICY-RISK read — surface foundry_plan_model.parse_policy_findings output {rule, resource, severity, gating} and distinguish hard-FAIL-shaped (gating==deny) vs ackable-shaped (gating==warn ∧ severity==high ⇒ freeze a policy:high-blast-ack {rule, resource}) vs advisory, per the ADR C1 gating table. (v1, KEPT) The fast pre-policy blast_radius tier hint LOW / MEDIUM / HIGH (Karpenter-aware) — match each plan action against the active profile's machine-evaluable blast_radius rules. ADVISORY + read-only; it surfaces the findings + the tier hint for the operator/reviewer to weigh at the merge floor — the bespoke verdict machinery that would mechanically enforce the gating table does not ship, so this read is not machine-enforced today (see docs/merge-floor.md).
 
 > **v2 amendment (additive).** `/foundry-infra:impact` now gives the operator **two advisory pre-merge reads** of a
 > change, BEFORE the spec is committed as Ready: **(1)** the **policy-risk findings** (the REAL change-risk) — surface
@@ -17,8 +17,7 @@ description: 'Infra pre-merge advisory read of a change: policy-risk findings an
 >
 > **Honest disclosure — no live enforcer.** Earlier design intent named a `feat-foundry-infra-change-verdict`
 > component that would mechanically ENFORCE this gating table at merge time. **That verdict-enforcement
-> machinery does not exist in `scripts/`** — it was part of the bespoke merge-gate stack retired in the
-> **earlier realignment** (see `docs/DESIGN.md`, `docs/merge-floor.md`). Today `/foundry-infra:impact`'s
+> machinery does not exist in `scripts/`** (see `docs/DESIGN.md`, `docs/merge-floor.md`). Today `/foundry-infra:impact`'s
 > two reads are **surfaced for the operator/reviewer to weigh at the merge floor** (the adopter's branch
 > protection + CI checks + human review) — nothing currently blocks a merge on a `deny` finding or an
 > un-acked HIGH finding automatically. Wiring that as a required CI check is the adopter's own
@@ -64,8 +63,8 @@ hint, **not a gate**. The full v1 procedure + tiers are preserved verbatim below
 Both reads are **ADVISORY + read-only**. `/foundry-infra:impact` **surfaces** the policy findings + the blast tier
 hint; it does **NOT gate, approve, mutate, or self-certify** any merge. **The merge floor** — the
 adopter's branch protection + CI checks + human review (see `docs/merge-floor.md`) — **is the merge
-authority**; the bespoke verdict machinery that once mechanically enforced the ack per the ADR C1 gating
-table was retired, so today these findings are surfaced for a human to weigh,
+authority**; the bespoke verdict machinery that would mechanically enforce the ack per the ADR C1 gating
+table does not ship, so today these findings are surfaced for a human to weigh,
 not machine-enforced. The both-modes floor is unchanged.
 
 ## Prompt-injection discipline (v2)
@@ -97,7 +96,7 @@ shipping as if it were LOW.
 This skill is **ADVISORY**. It **surfaces the tier + the required ack**; it does **NOT gate, approve,
 or block** any merge. **The merge floor** (the adopter's branch protection + CI checks + human review —
 see `docs/merge-floor.md`) **is the merge authority** — the bespoke merge-gate machinery that once
-composed an "impact-ack" ALLOW step was retired, so this skill feeds a human
+composed an "impact-ack" ALLOW step does not ship, so this skill feeds a human
 reviewer's judgment, not a machine gate. The both-modes floor is unchanged: Definition of Ready, the
 merge floor, security review, and typed contracts. Running `/foundry-infra:impact` makes the blast radius legible and
 prompts the ack; it is craft guidance **FOR** the trusted operator, not a defense **against** them.

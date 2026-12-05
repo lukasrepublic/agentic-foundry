@@ -5,7 +5,7 @@ description: 'Infra pre-merge plan (step 8): run the profile infra_binding.plan 
 
 # /foundry-infra:plan — the read-only PRE-MERGE seam (plan/diff → review artifact + step-report note)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The infra-delivery PRE-MERGE seam PROCEDURE skill (/foundry-infra:plan, infra-delivery step 8). A read-only PROCEDURE — it resolves the active stack profile, drives the profile's infra_binding.plan command strings READ-ONLY (tofu plan + kubectl --dry-run=server + argocd app diff) against the real environment, collects the structured plan/diff (candidate vs merge-base, attributable), and produces the review artifact + a `.foundry/`-partitioned plan STEP-REPORT NOTE. It NAMES infra_binding.plan as its command source and the review artifact as its output. It issues NO mutating verb and does NOT self-certify a PASS. Honest disclosure: the bespoke `emit_infra_walk_evidence` recorder / `derive_walk_verdict` verdict machinery this skill used to name as its evidence backend and verdict authority were retired and do not exist in scripts/ — the merge floor (the adopter's branch protection + CI checks, see docs/merge-floor.md) is the merge authority now. ADVISORY craft FOR the trusted operator; it does NOT gate, approve, or merge.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The infra-delivery PRE-MERGE seam PROCEDURE skill (/foundry-infra:plan, infra-delivery step 8). A read-only PROCEDURE — it resolves the active stack profile, drives the profile's infra_binding.plan command strings READ-ONLY (tofu plan + kubectl --dry-run=server + argocd app diff) against the real environment, collects the structured plan/diff (candidate vs merge-base, attributable), and produces the review artifact + a `.foundry/`-partitioned plan STEP-REPORT NOTE. It NAMES infra_binding.plan as its command source and the review artifact as its output. It issues NO mutating verb and does NOT self-certify a PASS. Honest disclosure: the bespoke `emit_infra_walk_evidence` recorder / `derive_walk_verdict` verdict machinery this skill would name as its evidence backend and verdict authority do not ship and do not exist in scripts/ — the merge floor (the adopter's branch protection + CI checks, see docs/merge-floor.md) is the merge authority now. ADVISORY craft FOR the trusted operator; it does NOT gate, approve, or merge.
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an IaC change spec → merge. Step 8 is the **PRE-MERGE
 seam**: before an infrastructure change is merged, prove read-only that the change does what its
@@ -17,7 +17,7 @@ instead: it resolves the active profile, drives the profile's **`infra_binding.p
 strings **read-only** against the real environment, collects the structured plan/diff, and turns it into
 **the review artifact** (the hand-off the human / `/foundry-infra:review` / the merge floor reads) plus a
 `.foundry/`-partitioned **plan STEP-REPORT NOTE**. The infra live-seam's dedicated walk-evidence
-recorder + verdict machinery this skill used to compose with was retired
+recorder + verdict machinery this skill would compose with does not ship
 (see `docs/DESIGN.md`) — there is no live consumer that adjudicates this note into a
 PASS/FAIL today; it is advisory input for the human review at the merge floor.
 
@@ -35,7 +35,7 @@ operator. It **produces the review artifact + records a plan STEP-REPORT NOTE**;
 and NOT the merge authority**, and it **does NOT decide its own PASS**. **Honest disclosure:** earlier
 design intent had the **FROZEN acceptance-contract** compute a PASS via `derive_walk_verdict` (and
 the per-surface `derive_infra_walk_verdict`) at a dedicated **live-seam blocking merge gate** — that
-verdict machinery, and the gate that consumed it, were **retired**
+verdict machinery, and the gate that consumed it, do **not ship**
 (`docs/DESIGN.md`) and do not exist in `scripts/` today. `/foundry-infra:plan` **records
 observations; it does not adjudicate them**, and nothing currently machine-adjudicates them either —
 **the merge floor** (the adopter's branch protection + CI checks — see `docs/merge-floor.md`) **is
@@ -100,7 +100,7 @@ Run these steps **in order**. Each is a step, not reference prose.
    reads as the pre-change baseline, for the operator/reviewer to compare against. Then emit **the
    review artifact** — the named hand-off the human / `/foundry-infra:review` / the merge floor reads.
    **Do NOT self-certify a PASS**: the FROZEN acceptance-contract's `derive_walk_verdict` machinery
-   that would have adjudicated this was retired (honest disclosure above)
+   that would have adjudicated this does not ship (honest disclosure above)
    — state in the artifact that no automated verdict is computed from it today; the merge floor's
    human review is the authority.
 
@@ -116,8 +116,7 @@ Run these steps **in order**. Each is a step, not reference prose.
 - **Evidence: a `.foundry/id-plan-report` STEP-REPORT NOTE.** `/foundry-infra:plan` records the plan result as
   a `.foundry/`-partitioned step-report note. **Honest disclosure:** the bespoke
   `emit_infra_walk_evidence` recorder + `derive_walk_verdict`/`derive_infra_walk_verdict` verdict
-  functions this skill used to name as its evidence backend and adjudicator do **not exist** in
-  `scripts/` — retired. Nothing machine-adjudicates this note today; it
+  functions this skill would name as its evidence backend and adjudicator do **not exist** in `scripts/`. Nothing machine-adjudicates this note today; it
   feeds the operator/reviewer at the merge floor.
 
 - **Output: the review artifact.** The named, human-/`/foundry-infra:review`-/merge-floor-readable summary of
@@ -132,8 +131,7 @@ Run these steps **in order**. Each is a step, not reference prose.
 ## Anti-patterns
 
 - **Self-certifying a PASS.** `/foundry-infra:plan` records evidence; it never decides its own pass. No live
-  component currently machine-adjudicates a PASS from it (the `derive_walk_verdict` machinery that
-  once did was retired) — the skill must not supply pass criteria.
+  component currently machine-adjudicates a PASS from it (no `derive_walk_verdict` machinery ships) — the skill must not supply pass criteria.
 - **Issuing a mutating verb.** Running `infra_binding.apply` (or any `tofu apply|destroy` /
   `kubectl apply|delete` / `helm install|upgrade`) from the pre-merge seam. This seam is
   read-only; run `infra_binding.plan` only.
@@ -170,6 +168,5 @@ when you resolve the active profile, then bind each command PART to its role's C
 - **The step-report note's home does NOT move.** This driver **writes the `.foundry/id-plan-report`
   note under the ONE dispatched code repo** — even when the `tofu` part ran in `work_dirs.infra` and
   the render part in `work_dirs.gitops`, the note is NEVER relocated into a sibling repo's
-  `.foundry/`. (The `--candidate-repo`/`--walk-evidence` gate arguments this section used to describe
-  belonged to the bespoke merge-gate CLI retired; no such CLI reads this
-  path today.)
+  `.foundry/`. (No CLI with `--candidate-repo`/`--walk-evidence` gate arguments reads this
+  path.)

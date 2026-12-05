@@ -5,7 +5,7 @@ description: 'Persist the full claim-level research trail (verified and refuted)
 
 # /foundry:research-capture — durably persist the research gate's full evidence trail
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The durable research-evidence-trail discipline. At a deep-research-bearing research-first gate, persist the FULL claim-level trail (verified ∧ REFUTED) as <run-id>-<slug>.md at the configured governance.research_path (defaults to .foundry/research/) from the research-artifact template, and author the ADR at the configured governance.decisions_path (defaults to .foundry/decisions/) with a `## Refuted / disconfirming evidence` section — so a later auditor can check whether the claimed "industry consensus" was real. A discipline (a template + an author convention), NOT a code helper. Trigger after a deep-research run feeds a design decision. Glossary term Spike evidence. Also trigger on "record the spike".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The durable research-evidence-trail discipline. At a deep-research-bearing research-first gate, persist the FULL claim-level trail (verified ∧ REFUTED) as <run-id>-<slug>.md at the configured governance.research_path (defaults to .foundry/research/) from the research-artifact template, and author the ADR at the configured governance.decisions_path (defaults to .foundry/decisions/) with a `## Refuted / disconfirming evidence` section — so a later auditor can check whether the claimed "industry consensus" was real. A discipline (a template + an author convention), NOT a code helper. Trigger after a deep-research run feeds a design decision. Glossary term Spike evidence. Also trigger on "record the spike".
 
 The research-first `record` phase writes a **distilled** decision record (at the configured
 `governance.decisions_path`, defaults to `.foundry/decisions/`) — the *why*. But the **full claim-level evidence** behind a `deep-research` run (every verified claim, its
@@ -23,9 +23,7 @@ was **novel machinery for a solved problem** (a deep-spec-audit category-error).
 prior-art basis** for a human-read prose doc (it governs machine-consumed attestations, not narratives).
 The hand-written `.foundry/research/wf_c3c6df43-3b5-machinery-view.md` — complete, with a *Refuted/Killed*
 section + both-way ADR links, authored with **zero** new code — is the decisive disproof. So capture is
-**authoring from a template**; the lightweight drop-in wiring lint this line originally shipped
-was removed with the drop-in-check registry and was not ported (see the note below) — capture
-ships no code.
+**authoring from a template**; capture ships no code (see the note below).
 
 ## The discipline
 
@@ -65,14 +63,10 @@ separate step bolted on; it is *how* a deep-research-bearing gate records.
 
 ## Exercise
 
-**Currently unverified by machine (named honestly).** The drop-in **wiring lint**
-(a drop-in per-check selftest, AC-RCAP-1..3 — confirming
-`research-artifact-template.md` carries its required `## Refuted` section and that
-`skills/research-first/SKILL.md`'s `record` phase references this discipline) and its
-`foundry-doctor.py --research-capture-selftest` registration were removed with the rest of the
-drop-in-check registry (the v0.25.0 test-suite realignment, the doctor-thinning to a 5-check probe — see
-`skills/doctor/SKILL.md`) and were **not** ported to the `tests/` pytest suite. The discipline
-itself is unaffected (it was always advisory prose + a template, never a hard gate — see "Honest
-limitations" above); what is gone is the cheap presence check that the template + the
-`research-first` cross-reference haven't silently drifted apart. A future port belongs in
+**Unverified by machine (named honestly).** No check confirms that
+`research-artifact-template.md` carries its required `## Refuted` section or that
+`skills/research-first/SKILL.md`'s `record` phase references this discipline. The discipline
+is advisory prose + a template, never a hard gate — see "Honest
+limitations" above; nothing checks that the template + the
+`research-first` cross-reference have not silently drifted apart. A future port belongs in
 `tests/` (CONSTITUTION.md §8) as a plain file-presence/grep-shaped assertion, not a new drop-in CLI.

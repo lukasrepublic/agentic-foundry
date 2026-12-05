@@ -172,12 +172,10 @@ asserted from memory; drift here fails this plugin's own test suite.
   `contract_sha256` covers, above the trailer sentinel, so re-pointing it after authorization
   invalidates the frozen hash and forces re-authorization; the hook's bind-check above reads
   that same frozen value.
-- **authorization venue floors** — not-enforced-today. With a `target_repo` that does not
-  resolve to a cloned repo, the (retired in 1.20.0) `scripts/foundry-authorize.py` printed `warn: … degraded` /
-  `SKIPPED` for every venue-grounded floor (surface⊆scope, the doctor-row baseline,
-  system-grounding, `allowed_paths` grounding, checkpoint-locator grounding) and **freezes
-  anyway** — the venue floors *degrade to warnings* and the write proceeds regardless,
-  incrementing `auth_seq` in the frozen `authorized:` trailer.
+- **authorization venue floors** — not-enforced-today. No shipped script grounds a contract
+  against its venue root (surface⊆scope, the doctor-row baseline, system-grounding,
+  `allowed_paths` grounding, checkpoint-locator grounding). A `target_repo` that does not
+  resolve to a cloned repo blocks nothing here.
 - **doctor registry validation** — not-enforced-today. The operator-invoked `/foundry:doctor`
   reads `repos{}` and exits non-zero on a dangling entry or on a wrongly-rooted session; the
   advisory `--session-start` cadence still exits zero regardless, on purpose, so it never wedges

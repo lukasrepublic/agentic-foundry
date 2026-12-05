@@ -5,7 +5,7 @@ description: 'Build or refresh the citation-graph cache and serve it via the fou
 
 # /foundry:citation-graph
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Build/refresh the citation-graph cache + expose it natively via MCP (/foundry:citation-graph). Rebuilds .foundry/graph.json (materialized backlinks = delta-1) and serves it through the foundry-graph MCP server. Trigger to refresh the graph or query "what cites X" / "what does X cite". Formerly report-citation-graph.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Build/refresh the citation-graph cache + expose it natively via MCP (/foundry:citation-graph). Rebuilds .foundry/graph.json (materialized backlinks = delta-1) and serves it through the foundry-graph MCP server. Trigger to refresh the graph or query "what cites X" / "what does X cite". Formerly report-citation-graph.
 
 The graph layer — a WRAP over native MCP. Plain-text files are the source of
 truth; the graph is a derived, reproducible cache.
@@ -40,8 +40,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-build-citation-graph.py" --check-
   absent/pre-substrate. **Do NOT trust the cache** — **re-walk fresh** (rebuild via step 1) and use
   the freshly-built graph. Never read a stale graph's `broken_edges`/backlinks.
 
-(The doctor staleness line this sentence originally named was retired with the drop-in registry; staleness is read via `foundry_graph.is_stale` by the MCP server, and it never
-flips `DOCTOR-RED`). The blocking merge-gate consumer of staleness this line originally named was retired; staleness is now surfaced advisorily (`foundry_graph.is_stale`, read by `foundry-graph-mcp.py`).
+(Staleness is read via `foundry_graph.is_stale` by the MCP server, and it never
+flips `DOCTOR-RED`). Staleness is surfaced advisorily (`foundry_graph.is_stale`, read by `foundry-graph-mcp.py`); no merge gate consumes it.
 The staleness signature is content-based (stable across checkouts), not mtime.
 
 ## Inputs / Outputs

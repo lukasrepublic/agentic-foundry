@@ -5,7 +5,7 @@ description: 'Show and tear down this session''s own ephemeral dev/test resource
 
 # /foundry:env-hygiene
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Environment-isolation-hygiene — own-scoped ephemeral-env lifecycle + teardown (/foundry:env-hygiene). Status of this session's owned dev/test resources (containers, kind/k3d/minikube clusters, LocalStack, dev servers) + the shared runtime daemon; on-demand own-scoped teardown; the reuse-before-start / label-what-you-start / pair-setup-with-teardown / never-stop-the-shared-runtime directive. Trigger to check what this session left running, tear down own resources, or learn the hygiene lifecycle.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Environment-isolation-hygiene — own-scoped ephemeral-env lifecycle + teardown (/foundry:env-hygiene). Status of this session's owned dev/test resources (containers, kind/k3d/minikube clusters, LocalStack, dev servers) + the shared runtime daemon; on-demand own-scoped teardown; the reuse-before-start / label-what-you-start / pair-setup-with-teardown / never-stop-the-shared-runtime directive. Trigger to check what this session left running, tear down own resources, or learn the hygiene lifecycle.
 
 The environment-isolation-hygiene lifecycle. Agents that spin up ephemeral dev/test
 RESOURCES must bring them DOWN when the work is done — no stacking, no leaks. The enforcement
@@ -95,7 +95,7 @@ for both fixes (see its module docstring for the full design + industry-groundin
   and its conductor-mutex acquisition are both uncontended — this atom adds isolation for the
   concurrent case without changing the single-worker lifecycle.
 
-Live-seam: `python3 -m pytest tests/test_env_isolation.py -q` (the v0.25.0 test-suite realignment — converted to pytest).
+Live-seam: `python3 -m pytest tests/test_env_isolation.py -q`.
 
 ## Scope + non-goals
 

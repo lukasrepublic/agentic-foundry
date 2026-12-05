@@ -37,8 +37,8 @@ tests in `tests/`, templates in `context/`, stack profiles in `packs/`.
   hook scans the whole command string, heredoc bodies included, so `cat > f <<EOF` with a
   body mentioning a force-push or `--admin` is refused (docs, tests, commit bodies, PR
   bodies). An inline `-m "…"` is fine. See `docs/merge-floor.md`.
-- **The retired-framework token fails CI.** `ci.yml` greps the whole tree, case-insensitive,
-  for the three-letter name of the retired environment tool (the one that starts with `c`
+- **The environment-tool token fails CI.** `ci.yml` greps the whole tree, case-insensitive,
+  for the three-letter name of a banned environment tool (the one that starts with `c`
   and ends with `x`); any occurrence in any file — code, comment, doc, fixture — is red.
 - **PR trailers**: code-change PRs carry a `Spec:` trailer naming the authorizing spec (the
   `spec-link-base` gate in `.github/workflows/btb-gates-base.yml` checks it; docs-only diffs

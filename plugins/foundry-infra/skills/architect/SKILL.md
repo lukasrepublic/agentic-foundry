@@ -5,7 +5,7 @@ description: 'Infra read-only design of a target topology for an app with no dep
 
 # architect — read-only forward-design craft (infra-delivery step 2, ★ entry mode)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The read-only forward-design ENTRY mode (infra-delivery step 2) — for "the app runs locally, there is NO deployment yet — design where it should run." Design a target infra topology from requirements (archetype × load projection × cost/ops/compliance → selected stack-profile(s)), then run the adversarial DESIGN-AUDIT loop to convergence BEFORE any IaC is written. A PROCEDURE skill the generic agent runs: its cost/quota/capability lookups are all read-only. It NEVER scaffolds IaC, applies, or provisions — architect designs + audits; the output is the audited topology design + a .foundry/id-architect-report design-audit STEP-REPORT NOTE (NOT walk-evidence, NOT a verdict input, no candidate-GREEN claim — this step runs no plan). ADVISORY craft FOR the operator; it is NOT a gate.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The read-only forward-design ENTRY mode (infra-delivery step 2) — for "the app runs locally, there is NO deployment yet — design where it should run." Design a target infra topology from requirements (archetype × load projection × cost/ops/compliance → selected stack-profile(s)), then run the adversarial DESIGN-AUDIT loop to convergence BEFORE any IaC is written. A PROCEDURE skill the generic agent runs: its cost/quota/capability lookups are all read-only. It NEVER scaffolds IaC, applies, or provisions — architect designs + audits; the output is the audited topology design + a .foundry/id-architect-report design-audit STEP-REPORT NOTE (NOT walk-evidence, NOT a verdict input, no candidate-GREEN claim — this step runs no plan). ADVISORY craft FOR the operator; it is NOT a gate.
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an infra change → merge. Step 2 has four **entry modes**, one
 per starting condition. `/foundry-infra:architect` is the entry mode for **"the app runs locally, there is NO
@@ -115,8 +115,7 @@ owned by `/foundry:audit`, not re-implemented here).
 > **Provenance — why a note, not a dedicated plan recorder.** `/foundry-infra:architect` **runs no plan**, has no
 > `plan_results`, and structurally **cannot** record a free-form design-audit record through a
 > plan-shaped recorder — so it records a **`.foundry/id-architect-report` design-audit NOTE** instead.
-> (Earlier design intent named `emit_infra_walk_evidence` as the `/foundry-infra:plan` step's plan recorder for
-> that contrast; that producer does not exist in `scripts/` today — it was retired. This blockquote explains why this step records a plain note regardless.)
+> (`emit_infra_walk_evidence`, the producer a plan-shaped contrast would name, does not exist in `scripts/`. This blockquote explains why this step records a plain note regardless.)
 
 ## Anti-patterns
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://foundry.dev/schema/blocker.schema.json",
   "title": "Foundry blocker (deck-tick candidate)",
-  "description": "feat-foundry-blocker-requires-evidence, AC-BRE-1: a blocker without evidence is a Next Task. A deck tick's Blockers section used to be free prose, so anything could be called a blocker and the operator became the inbox. This schema gives a candidate blocker a shape a script can check BEFORE it is reported: a claim, the evidence for it, what was already tried, and a why_operator drawn from the SAME closed `escalate_when` set the contract schema already fixes (schema/acceptance-contract.schema.json, feat-foundry-contract-done-when-escalate-when AC-DWE-1) -- not redefined here in prose. `scripts/foundry_blocker_check.py` reads a list of these and partitions valid from invalid; the invalid ones are Next Tasks, not blockers.",
+  "description": "feat-foundry-blocker-requires-evidence, AC-BRE-1: a blocker without evidence is a Next Task. Free prose lets anything be called a blocker, so the operator becomes the inbox. This schema gives a candidate blocker a shape a script can check BEFORE it is reported: a claim, the evidence for it, what was already tried, and a why_operator drawn from the SAME closed `escalate_when` set the contract schema already fixes (schema/acceptance-contract.schema.json, feat-foundry-contract-done-when-escalate-when AC-DWE-1) -- not redefined here in prose. `scripts/foundry_blocker_check.py` reads a list of these and partitions valid from invalid; the invalid ones are Next Tasks, not blockers.",
   "type": "object",
   "additionalProperties": false,
   "required": ["claim", "evidence", "attempted", "why_operator"],

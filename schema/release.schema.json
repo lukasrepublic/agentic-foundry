@@ -20,7 +20,7 @@
     "integration_branch": {
       "type": "string",
       "minLength": 1,
-      "description": "(branch-and-worktree-discipline, AC-BWD-4, v1.16.0) The release's integration branch, e.g. 'release/1.16.0' -- created from `main` as `/foundry:intake`'s LAST step. Purely descriptive: never read by the RA/RD state machine or `derive_closure`. Consumed by `/foundry:merge-when-green` (the base-branch refusal) and `skills/cut-release/SKILL.md` (the R -> R2 -> tag flow)."
+      "description": "(branch-and-worktree-discipline, AC-BWD-4) The release's integration branch, e.g. 'release/1.16.0' -- created from `main` as `/foundry:intake`'s LAST step. Purely descriptive: never read by the RA/RD state machine or `derive_closure`. Consumed by `/foundry:merge-when-green` (the base-branch refusal) and `skills/cut-release/SKILL.md` (the R -> R2 -> tag flow)."
     },
     "acceptance": {
       "type": "array",

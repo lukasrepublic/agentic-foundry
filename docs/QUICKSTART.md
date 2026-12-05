@@ -111,8 +111,7 @@ workspace directory:
 npx update-agentic-workspace@latest
 ```
 
-It refreshes the marketplace (migrating a pre-v1.7.0 tag-pinned registration if it finds one),
-updates the plugin in **every scope that enables it**, and re-runs the managed-file and
+It refreshes the marketplace updates the plugin in **every scope that enables it**, and re-runs the managed-file and
 permission-floor reconcile, so a floor written by an older scaffold picks up rules a later release
 added. It reads the marketplace catalogue manifest back to confirm the refresh actually landed —
 the CLI's own "success" line does not prove that. The per-scope plugin updates are not individually
@@ -174,8 +173,7 @@ git add specs/features/app/export/csv/ && git commit -m "spec: export csv"
 
 A spec is **Ready** when it passes the Definition of Ready (spec-review done, testable ACs
 covered by checkpoints, `done_when` well-formed) and its current content is committed.
-**Implementation starts only from a Ready spec — there is no skip.** There is no signing step
-(retired in 1.20.0). After release, the code and tests are the source of truth.
+**Implementation starts only from a Ready spec — there is no skip.** After release, the code and tests are the source of truth.
 
 ## 4. Build
 

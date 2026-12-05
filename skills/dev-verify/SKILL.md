@@ -5,7 +5,7 @@ description: 'Run and read the stack profile''s static validation (/foundry:dev-
 
 # /foundry:dev-verify — the static-validation gate (drive the executor, read the static records, surface fail-closed)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The software-delivery VERIFY step skill — the STATIC-VALIDATION gate the generic agent runs at the verify step (/foundry:dev-verify, software-delivery verify step, step 7). A PROCEDURE — it DRIVES the MERGED foundry-verify.py executor over the active stack profile and reads the run records whose phase == "static_validation" (format / lint / typecheck / build); GREEN iff every static_validation record passed, surfacing the verdict FAIL-CLOSED ("nothing to run" / no-profile is NEVER green). It IGNORES the test_recipe records (the separate dev-test step). It does NOT re-implement verification (the executor owns that, proven in tests/test_release.py). Advisory: it surfaces a verdict for the trusted operator; it does NOT gate, approve, or merge.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The software-delivery VERIFY step skill — the STATIC-VALIDATION gate the generic agent runs at the verify step (/foundry:dev-verify, software-delivery verify step, step 7). A PROCEDURE — it DRIVES the MERGED foundry-verify.py executor over the active stack profile and reads the run records whose phase == "static_validation" (format / lint / typecheck / build); GREEN iff every static_validation record passed, surfacing the verdict FAIL-CLOSED ("nothing to run" / no-profile is NEVER green). It IGNORES the test_recipe records (the separate dev-test step). It does NOT re-implement verification (the executor owns that, proven in tests/test_release.py). Advisory: it surfaces a verdict for the trusted operator; it does NOT gate, approve, or merge.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **verify** step (step 7) — the **STATIC-VALIDATION gate**
 that runs *before* the test step. A change must **format / lint / typecheck / build** clean for
@@ -55,9 +55,7 @@ linter / formatter / typechecker / build of its own — it **drives** the backen
    is the **BACKEND** — `run_verify(...)` resolves the profile and runs the profile-declared
    `static_validation` + `test_recipe` commands fail-closed, returning
    `{verdict, records: [{phase, key, command, exit_code, passed}], …}`. The executor's behavioral
-   proof lives in `tests/test_release.py` (the v0.25.0 test-suite realignment ported the drop-in `foundry-verify.py`
-   selftest's real fixtures/assertions there; the standalone `--foundry-verify-selftest` CLI flag
-   it used to register no longer exists — `foundry-doctor.py` is now a thin 5-check probe, see
+   proof lives in `tests/test_release.py` (no standalone selftest CLI flag exists; `foundry-doctor.py` is a thin probe, see
    `skills/doctor/SKILL.md`); do **not** re-prove or re-implement it here.
 
 3. **Read the run records whose `phase == "static_validation"`** — the four static-validation
@@ -90,9 +88,7 @@ linter / formatter / typechecker / build of its own — it **drives** the backen
 This skill **declares** the verify procedure; it does **NOT** and **CANNOT** behaviorally verify
 that any verification was run or passed — the executor (driven at runtime, proven in
 `tests/test_release.py`) and the merge floor (`ci.yml` + `btb-gates`) own that (SHARED honesty
-floor). The doctor anti-dormancy check that used to assert this SKILL.md's own prose stayed
-structured (a labeled-section presence check over the skill body itself) was removed with the rest
-of the drop-in-check registry (the v0.25.0 test-suite realignment, the doctor-thinning to a 5-check probe) and was never
-a behavioral proof of verification running in the first place — CONSTITUTION.md §8 names exactly
+floor). No doctor check asserts this SKILL.md's own prose stays
+structured; such a presence check is not a behavioral proof of verification running — CONSTITUTION.md §8 names exactly
 this class of check ("prose-conformance grep... is a finding, not a contribution") as the wrong
 home for that kind of assertion anyway.

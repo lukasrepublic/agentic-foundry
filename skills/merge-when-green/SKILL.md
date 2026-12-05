@@ -5,7 +5,7 @@ description: 'Wait for a PR''s checks and merge it the moment all pass and the s
 
 # /foundry:merge-when-green
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The one primitive that replaces sleep-then-poll around a merge (/foundry:merge-when-green <pr>). Polls `gh pr checks <pr>` and `gh pr view <pr> --json mergeStateStatus` and merges via the single already-permitted `gh pr merge <pr> --squash` shape the instant every check has concluded pass AND mergeStateStatus is CLEAN; blocks naming a failing check or a behind-main state (remediation `git rebase origin/main`); escalates ONCE with evidence when no check will ever report at all. Trigger instead of a hand-rolled sleep-then-retry loop, whenever a PR's checks need to be waited on before merging — "wait for PR <n> to go green and merge it", "/foundry:merge-when-green <pr>", or a driver about to land an atom whose checks are still pending.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The one primitive that replaces sleep-then-poll around a merge (/foundry:merge-when-green <pr>). Polls `gh pr checks <pr>` and `gh pr view <pr> --json mergeStateStatus` and merges via the single already-permitted `gh pr merge <pr> --squash` shape the instant every check has concluded pass AND mergeStateStatus is CLEAN; blocks naming a failing check or a behind-main state (remediation `git rebase origin/main`); escalates ONCE with evidence when no check will ever report at all. Trigger instead of a hand-rolled sleep-then-retry loop, whenever a PR's checks need to be waited on before merging — "wait for PR <n> to go green and merge it", "/foundry:merge-when-green <pr>", or a driver about to land an atom whose checks are still pending.
 
 The mechanical half is `scripts/foundry-merge-when-green.py`. It is the primitive
 `skills/mode-autonomous/SKILL.md` and `skills/command-deck/tick-prompt.template.md`'s LANDING
@@ -59,7 +59,7 @@ single release, plus one permanent deadlock where no check ever reported at all.
 
 - `<pr>` — a **literal** PR number, never a shell variable or the current branch's PR (mirrors
   the discipline hook's own refusal of an ambient PR selector).
-- `--release <id>` (branch-and-worktree-discipline, AC-BWD-5, v1.16.0; optional) — enforces the
+- `--release <id>` (branch-and-worktree-discipline, AC-BWD-5; optional) — enforces the
   release manifest's `integration_branch` (`context/branch-discipline.md`, rule 3): if release
   `<id>`'s manifest names one AND this PR's real base (`gh pr view <pr> --json baseRefName`) is
   literally `main` instead of it, refuses BEFORE polling — `blocked` (exit 3), `remediation: "gh pr

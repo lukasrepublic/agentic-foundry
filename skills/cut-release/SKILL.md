@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /foundry:cut-release — the cut-release playbook
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Cut an agentic-foundry release as a guarded playbook (/foundry:cut-release). Encodes the hand-run cut procedure as a loop whose EXIT GATE is the existing acceptance verdict — verifies the ordered preconditions (plugin.json version, CHANGELOG section, clean tree, and the candidate tree's own test suite; note the preflight TOLERATES a marketplace.json catalogue version left at the preceding release but the acceptance gate HARD-STOPS on it, so the catalogue bumps in R and only source.sha defers to the re-pin commit R2), refuses to emit any publish plan until run_acceptance returns pass, and only afterward emits the gotcha-correct publish plan (re-pin marketplace source.sha to the release commit → annotated tag on the re-pin commit → machine-verify the tag → push, never force) WITHOUT pushing. Trigger when the operator is cutting/releasing a version — "cut a release", "release v0.6.1", "/foundry:cut-release", "ship the release". Glossary term Increment release. Also trigger on "release the Increment".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Cut an agentic-foundry release as a guarded playbook (/foundry:cut-release). Encodes the hand-run cut procedure as a loop whose EXIT GATE is the existing acceptance verdict — verifies the ordered preconditions (plugin.json version, CHANGELOG section, clean tree, and the candidate tree's own test suite; note the preflight TOLERATES a marketplace.json catalogue version left at the preceding release but the acceptance gate HARD-STOPS on it, so the catalogue bumps in R and only source.sha defers to the re-pin commit R2), refuses to emit any publish plan until run_acceptance returns pass, and only afterward emits the gotcha-correct publish plan (re-pin marketplace source.sha to the release commit → annotated tag on the re-pin commit → machine-verify the tag → push, never force) WITHOUT pushing. Trigger when the operator is cutting/releasing a version — "cut a release", "release v0.6.1", "/foundry:cut-release", "ship the release". Glossary term Increment release. Also trigger on "release the Increment".
 
 The FIRST foundry **playbook** (a guarded, looping skill — task-triggered, loop held by an
 **EXIT GATE**, floors orthogonal; see `docs/TERMINOLOGY.md`). It turns the release-cut procedure — which lived only as memory-prose
@@ -199,8 +199,8 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
 
       **On a protected `main`, `push origin main` is REJECTED — even for the operator.** This
       repo's `main` is Tier A (required contexts + `enforce_admins`), so R2 cannot be pushed
-      directly; the tag pushes fine. Observed on v1.4.0: the tag landed and verified while `main`
-      stayed a commit behind, leaving `main`'s `marketplace.json` naming the PREVIOUS release's
+      directly; the tag pushes fine. Result: the tag lands and verifies while `main`
+      stays a commit behind, leaving `main`'s `marketplace.json` naming the PREVIOUS release's
       sha. The published artifact is unaffected (adopters resolve at the tag), but the unstable
       `--ref main` install path subsequently serves the previous version and the next cut starts
       from a wrong baseline. So **create R and R2 on a BRANCH and PR them from the start** — two
@@ -211,8 +211,8 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    **Why the order matters.** An adopter installs by ref: `marketplace add <repo>#vX.Y.Z` resolves
    `marketplace.json` **at the tag** and installs the commit its `source.sha` names. Tagging before
    the re-pin leaves the tag serving the **previous** release's sha, so the install delivers the
-   previous version's code — for a security patch, the fix is simply not delivered. That shipped on
-   both v1.0.0 and v1.0.1 and was hand-corrected each time.
+   previous version's code — for a security patch, the fix is simply not delivered. Check this pin by hand
+   before you tag.
 
    **Why step 6 is not optional.** On the cut that *creates* the tag, the preflight coherence check
    reports "not applicable" — the tag does not exist yet, so there is nothing to inspect. Step 6 is
@@ -230,7 +230,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    claude plugin update foundry@agentic-foundry
    ```
 
-   **Or, since v1.9.0, the shipped tool that does this and the checking around it:**
+   **Or the shipped tool that does this and the checking around it:**
 
    ```
    npx update-agentic-workspace@latest
@@ -241,7 +241,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    the only path that verifies delivery rather than reporting it:
 
    - **Phase 1** — refreshes the marketplace, first migrating a registration still carrying a pinned
-     `ref` (the pre-v1.7.0 leftover): removed, re-added tagless, plugin re-installed, **once per
+     `ref`: removed, re-added tagless, plugin re-installed, **once per
      affected scope**, that scope's other settings preserved. This is the one-time migration written
      out by hand further down; the tool finds the affected scopes instead of the operator guessing.
      It reads the **marketplace catalogue manifest** before and after, and reports `changed` only
@@ -320,8 +320,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    exactly the shape that produced it: a stale project row shadows a fresh user one, the tool prints
    `changed` from the catalogue delta, and the session keeps loading the previous version. Check **both scopes**: a stale project row shadows a fresh user one, so a
    user-scope update can report success while the session keeps loading the old tree. Identify the
-   tree actually loaded by a version-unique path, never by process start time. Missed on the v1.4.1
-   cut, where the plugin sat at 1.4.0 through several "successful" update runs. For this repo's own adopters
+   tree actually loaded by a version-unique path, never by process start time. A plugin can sit at the old version through several "successful" update runs. For this repo's own adopters
    that is `claude plugin marketplace update agentic-foundry` → `claude plugin update foundry@agentic-foundry`
    (`claude plugin list` prints the qualified id if you are unsure).
    Afterward, **verify the SHIPPED artifact, not the source tree** — run `/foundry:doctor` and any atom's
@@ -355,7 +354,7 @@ and emits their closes.
   such referenced-but-not-closed ER from the plan before executing; close only the ones the release
   actually shipped. The advisory's OPEN list is your review surface, not an auto-close order.
 
-## Release-branch flow (branch-and-worktree-discipline, AC-BWD-4, v1.16.0)
+## Release-branch flow (branch-and-worktree-discipline, AC-BWD-4)
 
 `context/branch-discipline.md` is the full discipline (cited, never copied); this is where it
 lands in the cut-release playbook specifically — for the plugin's own repo AND for an adopter's.

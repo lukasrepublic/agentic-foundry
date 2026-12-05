@@ -1,6 +1,6 @@
 # Branch and worktree discipline
 
-Authored ONCE here (branch-and-worktree-discipline, AC-BWD-1, v1.16.0) and INCLUDED BY REFERENCE
+Authored ONCE here (branch-and-worktree-discipline, AC-BWD-1) and INCLUDED BY REFERENCE
 from `skills/mode-autonomous/SKILL.md`, `skills/command-deck/SKILL.md`,
 `skills/command-deck/tick-prompt.template.md`, and `skills/dispatch/SKILL.md` — never copied.
 If you are reading one of those files and were pointed here, this section IS the full discipline;

@@ -5,15 +5,15 @@ description: 'Single-pass spec review (/foundry:spec-review), the default before
 
 # /foundry:spec-review — the single-pass review (THE default before Ready)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — THE DEFAULT review verb before Definition of Ready, the multi-pass deep audit is opt-in only (measured: multi-pass runs do not converge, and paying findings land in rounds 1-2). Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 BINDING size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out THREE fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3 records the review evidence; the committed spec is Ready when it meets the Definition of Ready. workflows/spec-audit.js (the multi-pass engine) stays dormant-invocable for an exceptional deep audit — it is NEVER the default path. Trigger when a spec is drafted/refined and needs review before it is Ready.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — THE DEFAULT review verb before Definition of Ready, the multi-pass deep audit is opt-in only (measured: multi-pass runs do not converge, and paying findings land in rounds 1-2). Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 BINDING size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out THREE fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3 records the review evidence; the committed spec is Ready when it meets the Definition of Ready. workflows/spec-audit.js (the multi-pass engine) stays dormant-invocable for an exceptional deep audit — it is NEVER the default path. Trigger when a spec is drafted/refined and needs review before it is Ready.
 
-The single-pass review realigns the review step to the industry-consensus shape (Spec-Kit/Kiro).
-The prior multi-pass remediate-between-passes engine
-(`workflows/spec-audit.js`, driven by `/foundry:audit`) is **retired from the default path** —
+The single-pass review follows the industry-consensus shape (Spec-Kit/Kiro).
+The multi-pass remediate-between-passes engine
+(`workflows/spec-audit.js`, driven by `/foundry:audit`) is **not on the default path** —
 the measured record: multi-pass runs do not converge, rounds 3+ regenerate rather than
 resolved findings, and every documented paying catch landed in rounds 1–2 (87% ≤2 rounds), which
-is why the single-pass review is now the default.
-**`/foundry:spec-review` is now the default review verb.** `/foundry:audit` stays
+is why the single-pass review is the default.
+**`/foundry:spec-review` is the default review verb.** `/foundry:audit` stays
 **dormant-invocable** for an exceptional deep audit (see `skills/audit/SKILL.md`) — it is never
 the path a normal atom runs.
 
@@ -40,7 +40,7 @@ The fallback: absent that token, run the small-tier mask (the consolidated steel
 Run these checks, in order, over the target `<spec>` (and its sibling `acceptance-contract.yaml`
 if one exists). **Any REFUSE stops here** — fix the spec, re-run Phase 0 before spending any LLM
 budget on Phase 1 (the "cheap, deterministic, zero-token, run first" lesson,
-generalized from the retired engine's G-2/G-3/G-4 preconditions).
+the deep audit engine's G-2/G-3/G-4 preconditions).
 
 1. **Size ceiling + reference-closure — by COMMAND, not by describing an import.** Run:
    ```bash
@@ -53,14 +53,14 @@ generalized from the retired engine's G-2/G-3/G-4 preconditions).
      (`scripts/foundry-audit-prepare.py` — distinct normative AC-IDs + total word count) against a
      ceiling **HARDCODED at 14 ACs / 8,000 words** — deliberately NOT the adopter-tunable
      `.claude/foundry-project.json` `gates.audit_size` resolution the dormant deep spec audit
-     engine reads (that knob soft-tunes the retired engine's own warn/hard thresholds; the ceiling
+     engine reads (that knob soft-tunes the deep audit engine's own warn/hard thresholds; the ceiling
      THIS lint enforces is a constitution-bound floor, not an adopter dial). **Oversize FAILS
      unconditionally** — `foundry-spec-lint.py` exposes no override flag, full stop (the size
      ceiling is the one control the data fully validates — it is made binding, not advisory). The
      remedy is **decomposition into smaller atoms**, never a bypass.
    - **Reference-closure — CONSTITUTION.md §14 (grounding integrity).**
      `gate_reference_closure(spec_path, project_dir=...)` (`scripts/foundry_audit_preconditions.py`,
-     the retired engine's G-4 gate, kept as a cheap deterministic lint).
+     the deep audit engine's G-4 gate, used here as a cheap deterministic lint).
      Every `[[feat-slug]]` / `[Atom: <id>]` / bare `AC-<PREFIX>-<N>` reference in the spec's
      normative region must resolve to a live, non-superseded corpus atom (Ready if the
      reference is load-bearing) — a dangling reference FAILS, naming it.
@@ -125,8 +125,8 @@ which tier fired the mask above (see "Conditional — one-shot security question
 Dispatch the **`spec-reviewer` agent** (`agents/spec-reviewer.md`) as **separate, fresh-context
 invocations**, each scoped to exactly ONE question — never one combined mega-prompt (a single
 dispatch answering multiple questions loses the fresh-context independence that makes each lens
-honest; this is the SAME "critic ≠ reviser, separate fresh context" principle the retired engine
-enforced, applied to the surviving high-yield lenses instead of a five-phase loop). Every
+honest; this is the SAME "critic ≠ reviser, separate fresh context" principle the deep audit engine
+enforces, applied to three high-yield lenses instead of a five-phase loop). Every
 dispatched question reads the **same** spec text (there is no between-question remediation in
 Phase 1 — that is Phase 2's job):
 
@@ -140,14 +140,14 @@ Phase 1 — that is Phase 2's job):
    first pass).
 2. **Steel-man + adversarial, consolidated** (CONSTITUTION.md §13/§17) — *"Assume the design is
    right: where is it under-specified? Assume an adversary: where does it fail open, what's a
-   vacuous-pass hole?"* ONE consolidated dispatch — the retired engine's own data showed these two
-   lenses catalogued mostly the same finds (taxonomy, not yield); merge them permanently.
+   vacuous-pass hole?"* ONE consolidated dispatch — the data showed these two
+   lenses catalogue mostly the same finds (taxonomy, not yield); they stay merged.
 3. **Per-AC rubric** (CONSTITUTION.md §13, advisory) — score **each acceptance criterion once**
    against completeness / clarity / measurability / consistency. Grade the **requirement's prose**,
    never the code or runtime behavior — that boundary belongs to the merge floor's CI checks +
    certification. This is
-   **advisory**: it sharpens the spec, it never blocks by itself (the retired engine's own
-   `requirement-quality` class was correctly non-gating; this replicates that, scored once instead
+   **advisory**: it sharpens the spec, it never blocks by itself (the deep audit engine's
+   `requirement-quality` class is non-gating too; it is scored once instead
    of on a treadmill).
 
 **Conditional — one-shot security question.** A **security-flagged** spec (an auth / secrets /
@@ -171,8 +171,8 @@ automatic third round.** A third round requires an **operator decision recorded 
 before it runs — absent that recorded decision, a spec still contested after round 2 is either
 **decomposed** (it was probably oversize/multi-capability to begin with) or gets an
 **operator-directed disposition** (ship with the residual named, or park) — never a silent
-automatic loop. This is the same "no re-litigating" discipline the retired engine's own
-value-density curve motivated (87% of real findings resolved in ≤2 rounds, convergence never
+automatic loop. This is the same "no re-litigating" discipline the
+value-density curve motivates (87% of real findings resolved in ≤2 rounds, convergence never
 actually reached beyond that; a prior run reached 4 rounds / 26 Blocks and never converged) —
 codified here as a hard cap rather than a norm.
 
@@ -209,8 +209,8 @@ questions quoting the same defect pay for the same fix twice if you triage them 
 ## Phase 3 — record the review evidence, then commit = Ready
 
 **Record the review, content-bound to the spec (before the spec is committed as Ready).** A
-single-pass review is now the NORMAL case, not an exception — so it earns its own evidence row,
-the same way the retired engine's audits did, rather than routing through the operator-exception
+single-pass review is the NORMAL case, not an exception — so it earns its own evidence row,
+the same way the deep audits do, rather than routing through the operator-exception
 skip token every time. Run:
 
 ```bash
@@ -219,9 +219,9 @@ CLAUDE_PROJECT_DIR=<workspace> python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-au
 ```
 
 This writes a row to `.foundry/audit-ledger.jsonl` bound to the spec's CURRENT `spec_sha256` (the
-same evidence file the retired engine wrote to — `scripts/foundry_audit_ledger.py`).
+same evidence file the deep audit engine writes to — `scripts/foundry_audit_ledger.py`).
 `--tier` is a free-form string (no enum constraint on the CLI) so `single-pass-review` names this
-disposition honestly rather than overloading one of the retired engine's own tier aliases (T0–T3)
+disposition honestly rather than overloading one of the deep audit engine's own tier aliases (T0–T3)
 or model aliases; `--verdict plateau-clean` is a real `V2_VERDICTS` member (a clean terminus, no
 open Critical/High/Medium) — the correct verdict for a review that completed its one remediation
 round with nothing left open (a review that halted with a real blocker unresolved should NOT
@@ -248,14 +248,14 @@ testable ACs and `done_when` (no hash freeze, no signature).
 - **Letting a locator-less Block through as a Block.** No AC-ID and no `file:line` → downgrade to
   Risk and say why (AC-CTR-4/-5) — never wave it through un-downgraded because it "sounds severe."
 - **Combining the three Phase-1 questions into one dispatch.** Fresh context per question is what
-  makes each lens honest; a combined prompt reintroduces the same-context bias the retired engine's
-  critic/reviser split existed to avoid.
+  makes each lens honest; a combined prompt reintroduces the same-context bias the deep audit engine's
+  critic/reviser split exists to avoid.
 - **Passing `allow_oversize`/an override to the size ceiling.** There is none, by design — decompose.
 - **Reaching for `/foundry:audit`/`workflows/spec-audit.js` by default.** It is dormant-invocable for
   an exceptional deep audit only (see `skills/audit/SKILL.md`) — never the default path a normal
   atom runs.
 - **Treating the per-AC rubric as gating.** It is advisory (CONSTITUTION.md §III), same as the
-  retired engine's `requirement-quality` phase.
+  deep audit engine's `requirement-quality` phase.
 - **Recording `--verdict plateau-clean` over a genuinely unresolved Block/Risk finding.** The
   ledger row is evidence the review actually happened AND concluded clean — a review that halts
   with a real blocker needs the operator's judgment: escalate it per the shared blocker schema

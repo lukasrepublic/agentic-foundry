@@ -38,9 +38,9 @@ rules:
   - id: not-adopted-present
     type: section_present
     heading: "## 8. Terms not adopted"
-  - id: renames-present
+  - id: infra-skill-names-present
     type: section_present
-    heading: "## 9. Planned renames (one table)"
+    heading: "## 9. Infra-delivery skill names"
   - id: source-status-present
     type: section_present
     heading: "## 10. Source status"
@@ -50,5 +50,5 @@ rules:
       - "## 6. The playbook authoring convention"
       - "## 7. The two-layer dictionary"
       - "## 8. Terms not adopted"
-      - "## 9. Planned renames (one table)"
+      - "## 9. Infra-delivery skill names"
       - "## 10. Source status"

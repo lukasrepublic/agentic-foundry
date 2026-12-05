@@ -7,8 +7,7 @@
   binding definition of done.
 - **Live seam** — the runtime surface where a change is proven against the real running app
   (status ≠ functional). Exercised today by certification: `/foundry:certify-local` deploys the
-  release once and runs the atoms' tagged journeys against it. (The bespoke "walk" engine that
-  originally exercised this seam was retired.)
+  release once and runs the atoms' tagged journeys against it.
 - **Front-authorization** — the operator signs *what* gets built before any implementation;
   no skip.
 - (Add your project's domain terms here.)

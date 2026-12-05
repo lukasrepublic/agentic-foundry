@@ -60,7 +60,7 @@ intake → spec-review → READY → wave-plan → build → review → done →
 Every stage names what controls it. The Definition of Ready is a deterministic gate with no
 skip. Required checks + branch protection (the merge floor) decide the merge; see
 [merge-floor.md](merge-floor.md). Acceptance tests run against the real running release. The
-operator signs off last. Signing and hash-freezing of specs were retired in 1.20.0.
+operator signs off last.
 
 ## 3. Component → pattern → mechanism
 

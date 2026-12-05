@@ -421,14 +421,9 @@ class TestDocsStateThePrecedence:
             "docs/troubleshooting.md must not describe boot_command as declarative-only "
             "(AC-BRP-8)")
 
-    def test_docs_state_the_precedence_known_limitation_narrowed_not_deleted(self):
-        # Release reconciliation (v0.29.0): the sibling lock-create atom landed in the SAME
-        # release, so the limitation this note narrowed is now genuinely resolved. The honest
-        # doc state is either the narrowed "Known limitation" (lock-create absent) or the
-        # "Resolved (previously known limitations)" record (lock-create present) — in both,
-        # the historical record and both atom slugs must survive, never a silent deletion.
+    def test_docs_state_the_precedence_and_name_both_atoms(self):
+        # The troubleshooting note names the lock-create path and the boot-recipe precedence as
+        # current behaviour (timeless docs: no 'Resolved (previously known limitation)' history).
         text = self._read()
-        assert ("Known limitation" in text) or ("Resolved (previously known limitation" in text), (
-            "the limitation note must be narrowed or explicitly resolved, never deleted")
         assert "stack-profile.lock" in text
         assert "feat-foundry-stack-profile-lock-create" in text

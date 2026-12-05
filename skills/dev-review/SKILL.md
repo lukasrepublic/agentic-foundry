@@ -5,7 +5,7 @@ description: 'Two-lens advisory review (/foundry:dev-review): dispatches pr-revi
 
 # /foundry:dev-review — the two-lens advisory review procedure (general always + security on high-risk)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The two-lens advisory review procedure the generic agent runs at the software-delivery review step (/foundry:dev-review, software-delivery review step). A PROCEDURE — it DISPATCHES the MERGED pr-reviewer general code lens (agents/pr-reviewer.md) ALWAYS, plus the security-reviewer security lens (agents/security-reviewer.md) WHEN the change touches auth/IAM, secrets/credentials, or supply-chain/dependencies, then collates the categorized findings for the operator. It does NOT re-implement review (the agents own the review craft). Advisory: it surfaces findings to the operator; it does NOT gate, approve, or merge — the merge floor (the adopter's branch protection + CI checks) is the merge authority.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The two-lens advisory review procedure the generic agent runs at the software-delivery review step (/foundry:dev-review, software-delivery review step). A PROCEDURE — it DISPATCHES the MERGED pr-reviewer general code lens (agents/pr-reviewer.md) ALWAYS, plus the security-reviewer security lens (agents/security-reviewer.md) WHEN the change touches auth/IAM, secrets/credentials, or supply-chain/dependencies, then collates the categorized findings for the operator. It does NOT re-implement review (the agents own the review craft). Advisory: it surfaces findings to the operator; it does NOT gate, approve, or merge — the merge floor (the adopter's branch protection + CI checks) is the merge authority.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **review** step. A separate-context review pass over a change
 before it walks to the merge floor. Without a procedure the implementing agent reviews in its own
@@ -76,7 +76,7 @@ Run these directives in order. Determine the change's risk surface first, then d
 
 ## Honesty floor — this skill DECLARES a process; it does not verify a review happened
 
-This skill confirms (the doctor anti-dormancy check this line originally named was retired with the drop-in registry) that the review **procedure** is **declared
+This skill confirms that the review **procedure** is **declared
 and carried in shape** — both lens dispatches + the security trigger + the advisory-not-authority
 framing as labeled directives. They do **NOT** and **CANNOT** behaviorally verify that the lenses
 were actually dispatched or that the findings were sound — that is the trusted operator's judgment

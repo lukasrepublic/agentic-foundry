@@ -5,7 +5,7 @@ description: 'Infra read-only survey of target infra and the change surface, pro
 
 # discover — read-only everyday-change survey craft (infra-delivery step 2, ★ entry mode)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The everyday-change ENTRY survey (infra-delivery step 2 default) — a read-only inventory of the target infra (the relevant IaC roots + the in-scope live resources) plus the change surface the intended change touches, producing the change-scope report. A PROCEDURE skill the generic agent runs: the `tofu plan` / `argocd app diff` / `kubectl get` reads are all read-only, the baseline way. It NEVER applies, scaffolds, or reconciles — discovery is read-only survey + scope, nothing more. ADVISORY craft (produces the change-scope report + a `.foundry/`-partitioned survey step-report note; it surveys, it does NOT claim a machine-adjudicated GREEN verdict — the merge floor, branch protection + CI checks, is the merge authority).
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The everyday-change ENTRY survey (infra-delivery step 2 default) — a read-only inventory of the target infra (the relevant IaC roots + the in-scope live resources) plus the change surface the intended change touches, producing the change-scope report. A PROCEDURE skill the generic agent runs: the `tofu plan` / `argocd app diff` / `kubectl get` reads are all read-only, the baseline way. It NEVER applies, scaffolds, or reconciles — discovery is read-only survey + scope, nothing more. ADVISORY craft (produces the change-scope report + a `.foundry/`-partitioned survey step-report note; it surveys, it does NOT claim a machine-adjudicated GREEN verdict — the merge floor, branch protection + CI checks, is the merge authority).
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an infra change → merge. Step 2 has four **entry modes**, one
 per starting condition. `/foundry-infra:discover` is the **everyday-change default** — the entry mode for
@@ -29,11 +29,11 @@ claim a machine-adjudicated GREEN verdict (mirroring `/foundry-infra:baseline`/`
 advisory and not-self-certified). The change-scope report is the **survey output** — the inventoried
 roots/resources + the scoped change surface — recorded as a plain step-report note for the operator
 + the downstream `/foundry-infra:implement`/`/foundry-infra:plan`/`/foundry-infra:impact` consumers, **NOT** an automated PASS. **Honest
-disclosure:** the bespoke `emit_infra_walk_evidence` recorder this note used to be written through
-does not exist in `scripts/` — retired.
+disclosure:** the bespoke `emit_infra_walk_evidence` recorder this note would be written through
+does not exist in `scripts/`.
 
 It therefore does **NOT depend on any coverage-delta attributability notion**. That notion was for an
-*attributable change being delivered* through the retired merge-gate machinery; a survey records an
+*attributable change being delivered* through a bespoke merge-gate; a survey records an
 *observation*, not a machine verdict. The both-modes floor is unchanged: Definition of Ready, **the
 merge floor** (the adopter's branch protection + CI checks — see `docs/merge-floor.md`) **remains the
 merge authority**, security review, and typed contracts. Running `/foundry-infra:discover` makes the operator
@@ -97,8 +97,8 @@ Run these steps **in order**. Every command is **read-only**.
   `.foundry/build-provenance.yaml`) — **NOT** inside the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the
   citation gate's CANONICAL_SCOPE** by construction (advisory per-run runtime output, NOT part of the
   corpus). It feeds the operator + the downstream spine, not an automated PASS. **Honest disclosure:**
-  the bespoke `emit_infra_walk_evidence` recorder this note used to be written through does not exist
-  in `scripts/` — retired.
+  the bespoke `emit_infra_walk_evidence` recorder this note would be written through does not exist
+  in `scripts/`.
 
 ## Anti-patterns
 

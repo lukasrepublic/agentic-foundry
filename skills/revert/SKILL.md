@@ -5,7 +5,7 @@ description: 'Governed incident revert (/foundry:revert): cut a revert PR that r
 
 # /foundry:revert
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Governed incident-revert (/foundry:revert) — first-class, NOT a bypass of the no-skip Definition of Ready gate. Cuts a revert PR restoring a previously-READY state, reusing the prior Ready spec and contract (no new contract), still subject to the merge floor + re-certified. Trigger on an escaped-defect merge needing rollback.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Governed incident-revert (/foundry:revert) — first-class, NOT a bypass of the no-skip Definition of Ready gate. Cuts a revert PR restoring a previously-READY state, reusing the prior Ready spec and contract (no new contract), still subject to the merge floor + re-certified. Trigger on an escaped-defect merge needing rollback.
 
 The steady-state incident-response path. Definition of Ready is
 unconditional (no skip), so an emergency revert is neither impossible nor an un-gated

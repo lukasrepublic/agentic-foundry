@@ -6,16 +6,11 @@ disable-model-invocation: true
 
 # /foundry:upgrade — post-update config hygiene
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Post-plugin-update config hygiene (/foundry:upgrade). After `claude plugin update foundry@<marketplace>`, answers the two questions nothing else in Foundry could: has my adopter config drifted since it was set up, and is it even well-formed? Drives scripts/foundry-config.py — `check` reports per-key drift against a recorded baseline plus JSON-Schema validity (read-only, writes nothing), and `adopt` records the baseline. NEITHER verb ever writes .claude/foundry-operators.json or .claude/foundry-project.json — drift is reported, the operator edits by hand. Trigger after a plugin update, when the operator says "/foundry:upgrade", "did my config drift", "check my foundry config", or to record the baseline for the first time.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Post-plugin-update config hygiene (/foundry:upgrade). After `claude plugin update foundry@<marketplace>`, answers the two questions nothing else in Foundry could: has my adopter config drifted since it was set up, and is it even well-formed? Drives scripts/foundry-config.py — `check` reports per-key drift against a recorded baseline plus JSON-Schema validity (read-only, writes nothing), and `adopt` records the baseline. NEITHER verb ever writes .claude/foundry-operators.json or .claude/foundry-project.json — drift is reported, the operator edits by hand. Trigger after a plugin update, when the operator says "/foundry:upgrade", "did my config drift", "check my foundry config", or to record the baseline for the first time.
 
 **The name is kept deliberately.** There is no `upgrade` *verb* — but this is where an operator arrives after
 `claude plugin update`, asking *"is my setup still right?"*. Discoverability at that moment matters more than
 nominal symmetry with the verb names.
-
-> **Historical note.** This skill was previously a tombstone: it described a gate-wiring-pin auto-heal that was
-> retired (`foundry-wiring-hash.py`, `foundry-merge-gate.py`, and
-> `foundry-doctor.py --heal`, now a documented no-op). That machinery is still gone. The skill now has a real
-> job again — adopter-config drift, which is a different concern entirely.
 
 ## What it does
 

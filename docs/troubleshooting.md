@@ -22,7 +22,7 @@ The output names the failing probe. The seven probes and their usual causes:
 That's expected, not a bug. `/foundry:init` only **verifies and reports** on the
 `statusLine` wiring, the native Bash sandbox enable, the `gh` jail's
 authentication, and the `GH_CONFIG_DIR` session-env carrier — it never writes any of them.
-The status-line wiring has a shipped writer since v1.17.0: `npx update-agentic-workspace@latest` (and
+The status-line wiring has a shipped writer: `npx update-agentic-workspace@latest` (and
 `create-agentic-workspace --existing --reconcile-floor` on a trusted workspace) installs the
 wrappers and adds the keys when absent. The other three still have **no shipped writer** (a
 plugin cannot edit its own session's confinement), so init's job there is to name what it found
@@ -99,8 +99,7 @@ You started the session in the wrong place, or `.claude/foundry-project.json` ha
   repo (e.g. a scratch directory under the plane). `cd` to the named ancestor.
 - **"repos.\<key\>.path does not resolve to an existing directory"** — a `repos{}` entry in
   *this* project's own manifest points nowhere. Fix the path, or clone the repo there; an
-  unresolved `target_repo` degrades the venue-grounded floors to warnings (see
-  *Authorize printed `warn: … degraded` lines* below, for contracts frozen before 1.20.0).
+  unresolved `target_repo` fails the dispatch bind-check.
 - **A deliberately independent adopter nested inside a hosted repo** is a legitimate layout —
   `scripts/foundry_control_plane.py --override <dir>` exits `0` while still printing the finding,
   for scripting around it once you've confirmed it's intentional.
@@ -126,8 +125,8 @@ value.
 
 **This message is not a check failure.** If checks were genuinely red you would instead see
 *"not every check is green"* with the failing rows. This one means the command could not be
-pinned to a single pull request — previously the guard would silently verify a *different* PR
-that merely shared a number, which could admit a red merge. See
+pinned to a single pull request — the guard refuses rather than verify a *different* PR
+that merely shares a number, which could admit a red merge. See
 [merge-floor.md](merge-floor.md) → *The git-discipline hook*.
 
 ## The merge was refused
@@ -178,51 +177,10 @@ By design it never passes vacuously. The refusal names what's missing:
   lists the ids available under `packs/stack-profiles/`), or any named id is schema-invalid,
   core-incompatible, or leaks into the core plugin's `skills/` bundle.
 
-  > **Resolved (previously known limitations).** Earlier releases shipped no lock-create verb —
-  > `/foundry:relock` only refreshed an existing lock ("nothing to relock") — and
-  > `repos.<key>.boot_command` was accepted by the schema but never read. Both are fixed in this
-  > release: `--lock` (above) creates the lock (`feat-foundry-stack-profile-lock-create`), and
-  > `boot_command` is now the first-precedence boot recipe
+  > `--lock` (above) creates the lock (`feat-foundry-stack-profile-lock-create`), and
+  > `boot_command` is the first-precedence boot recipe
   > (`feat-foundry-boot-recipe-precedence`) — certification is reachable from a clean install by
   > either path.
-
-## The authorize gate refused to freeze
-
-- **"DRAFT — no review recorded"** → run `/foundry:spec-review <spec>` first; its evidence
-  row is the precondition.
-- **Contract validation failed** → the output names the freeze floor that failed. Fix the
-  contract (re-specify); the gate is never the thing to relax.
-- **Oversize spec** → the spec size ceiling (fourteen criteria / eight thousand words) has no override. Decompose into
-  smaller atoms.
-
-## Authorize printed `warn: … degraded` lines and froze anyway
-
-**Read these before you confirm — they mean less was checked than usual.**
-
-When a contract's `target_repo` names a `repos{}` key whose `path` does not resolve to a real
-directory, there is no venue root to ground against, and five floors degrade to a printed
-warning instead of running:
-
-| Floor | Warning |
-|---|---|
-| surface ⊆ scope | `surface⊆scope check degraded` |
-| doctor-row baseline | `doctor-row-baseline check degraded` |
-| system-grounding | `system-grounding floor SKIPPED` |
-| `allowed_paths` grounding | `allowed_paths grounding degraded` |
-| checkpoint-locator grounding | `checkpoint locator grounding degraded` |
-
-The freeze then proceeds and `auth_seq` still increments. This is deliberate — it exists so a
-repo you simply have not cloned yet cannot wedge an authorization — but it means **a typo in
-`target_repo` looks exactly like a not-yet-cloned repo**.
-
-- **You expected the degrade** (the repo genuinely is not cloned here): fine, carry on.
-- **You did not**: you have a manifest defect. Check `target_repo` against the `repos{}` keys in
-  `.claude/foundry-project.json`, fix it, and re-authorize — the earlier freeze validated far
-  less than a normal one.
-
-Note that the *absent* `target_repo` case behaves oppositely and **fails closed** with
-*"matches ZERO paths under the venue root"*, because the scope then grounds against the
-workspace root and matches nothing.
 
 ## Wedged or stale install
 
@@ -266,7 +224,7 @@ discards every version of every plugin from every marketplace, which is right wh
 can be trusted. If the install itself is fine and you just want a stale/duplicate marketplace registration gone,
 `npx update-agentic-workspace@latest --cleanup` is the surgical alternative: it removes only a
 registration no scope still enables, and lists superseded plugin-cache versions without deleting them
-(v1.18.2: deleting one out from under a running session broke every hook in it — close your sessions
+(deleting one out from under a running session breaks every hook in it — close your sessions
 first if you remove one by hand) — never the blunt `rm -rf` above. Run it without `--cleanup`
 first to preview what it would remove; nothing is deleted until you pass the flag.
 

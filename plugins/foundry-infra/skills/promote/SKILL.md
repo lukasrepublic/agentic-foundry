@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # promote — the cross-env promotion orchestrator (infra-delivery step 16)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The infra-delivery cross-env PROMOTION orchestrator (step 16) — "this change passed in env N, carry it to env N+1 (e.g. staging→prod)." ADVISORY orchestration that RE-RUNS the existing per-env change-delivery loop in the TARGET env, adding NO new verdict. For the target env it re-derives the GitOps class via classify_gitops(changed_paths, infra_binding) from the frozen change scope × the target profile's infra_binding.gitops_paths, surfaces the ADVISORY impact v1 blast_radius hint (a DISPLAY hint for the operator, NOT a routing input — the dropped match_blast engine is NOT used), then drives apply's BUILT decide_apply(changed_paths, infra_binding) with its ACTUAL TWO inputs RE-DERIVED in the target env (changed_paths from the frozen change scope; infra_binding from the target profile — NEVER an env-N value, NEVER the removed blast_tier/high_blast_acked args; an unresolvable input REFUSEs, fail-closed). The EXECUTE branch runs the frozen infra_binding.apply against the AWS context the operator has already configured for the TARGET environment — that environment's IAM restrictions are the control; a GitOps-managed path VERIFY_ONLYs instead, because the ArgoCD controller reconciles it. The HIGH-blast-without-ack expectation is surfaced from the real parse_policy_findings read (policy:high-blast-ack) for the operator/reviewer at the target env's merge floor to weigh — honestly disclosed as no longer machine-enforced, since the bespoke merge-gate verdict machinery that once mechanically enforced this ack was retired, so decide_apply is NOT coupled to it and no live component blocks on it automatically today. Because merge IS deploy and the change is already on main, landing is proven by the POST-DEPLOY REALIZATION frame — emit_realization_evidence(change_scope, candidate_sha, post_apply_plan_results, argocd_status, artifact) + derive_realization_verdict (both real, live functions) — NOT the pre-merge restricted-base attributability. REFLECTS the merge floor + realization verdict + decide_apply's per-env re-derivation; never skips the gate, self-certifies a promotion, or issues a mutating verb outside the EXECUTE branch's frozen infra_binding.apply.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The infra-delivery cross-env PROMOTION orchestrator (step 16) — "this change passed in env N, carry it to env N+1 (e.g. staging→prod)." ADVISORY orchestration that RE-RUNS the existing per-env change-delivery loop in the TARGET env, adding NO new verdict. For the target env it re-derives the GitOps class via classify_gitops(changed_paths, infra_binding) from the frozen change scope × the target profile's infra_binding.gitops_paths, surfaces the ADVISORY impact v1 blast_radius hint (a DISPLAY hint for the operator, NOT a routing input — the dropped match_blast engine is NOT used), then drives apply's BUILT decide_apply(changed_paths, infra_binding) with its ACTUAL TWO inputs RE-DERIVED in the target env (changed_paths from the frozen change scope; infra_binding from the target profile — NEVER an env-N value, NEVER the removed blast_tier/high_blast_acked args; an unresolvable input REFUSEs, fail-closed). The EXECUTE branch runs the frozen infra_binding.apply against the AWS context the operator has already configured for the TARGET environment — that environment's IAM restrictions are the control; a GitOps-managed path VERIFY_ONLYs instead, because the ArgoCD controller reconciles it. The HIGH-blast-without-ack expectation is surfaced from the real parse_policy_findings read (policy:high-blast-ack) for the operator/reviewer at the target env's merge floor to weigh — honestly disclosed as no longer machine-enforced, since the bespoke merge-gate verdict machinery that would mechanically enforce this ack does not ship, so decide_apply is NOT coupled to it and no live component blocks on it automatically today. Because merge IS deploy and the change is already on main, landing is proven by the POST-DEPLOY REALIZATION frame — emit_realization_evidence(change_scope, candidate_sha, post_apply_plan_results, argocd_status, artifact) + derive_realization_verdict (both real, live functions) — NOT the pre-merge restricted-base attributability. REFLECTS the merge floor + realization verdict + decide_apply's per-env re-derivation; never skips the gate, self-certifies a promotion, or issues a mutating verb outside the EXECUTE branch's frozen infra_binding.apply.
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an IaC change → realized infrastructure, per environment.
 Step 16 `/foundry-infra:promote` is the **promotion procedure**: *"this change passed in env N — carry it to env
@@ -42,7 +42,7 @@ verdict**. The authorities stay where they are:
   AWS context the operator has configured for that environment.
 
 **Honest disclosure:** earlier design intent had a `policy:high-blast-ack` ack mechanically enforced
-by a bespoke merge-gate verdict at merge time — that verdict machinery was retired and does not exist in `scripts/` today; `/foundry-infra:impact`'s real `parse_policy_findings` read
+by a bespoke merge-gate verdict at merge time — that verdict machinery does not ship and does not exist in `scripts/` today; `/foundry-infra:impact`'s real `parse_policy_findings` read
 still surfaces the finding, but no live component blocks the merge on it automatically. It is
 surfaced to the operator/reviewer at the merge floor for their own judgment.
 
@@ -132,7 +132,7 @@ The source must be a change **verified in env N**; an unverified env-N source **
    **when the promotion PR merges at the target env's merge floor**. `/foundry-infra:promote`
    **REFLECTS** that surfaced expectation and does **NOT** re-implement a HIGH→REFUSE coupling inside
    `decide_apply` (it has **no `high_blast_acked` input** to do so). **Honest disclosure:** the
-   bespoke merge-gate verdict machinery that once mechanically enforced this ack was retired — there is no live component that blocks the merge on it automatically; it is
+   bespoke merge-gate verdict machinery that would mechanically enforce this ack does not ship — there is no live component that blocks the merge on it automatically; it is
    the operator/reviewer's own judgment call at the merge floor, not an `/foundry-infra:promote`-asserted PASS.
 
 6. **Prove LANDING via `emit_realization_evidence(change_scope, candidate_sha, post_apply_plan_results, argocd_status, artifact)` + `derive_realization_verdict(evidence)` (the POST-DEPLOY REALIZATION frame, NOT the pre-merge restricted-base attributability).** Because
@@ -156,7 +156,7 @@ The source must be a change **verified in env N**; an unverified env-N source **
    HIGH-blast finding at the target merge floor, or a **NOT-LANDED** realization verdict **HALTS** the
    promotion and is **reported, never forced**.
 
-## Invariants (formerly machine-checked by the retired drop-in registry; now reviewer-checked)
+## Invariants (reviewer-checked)
 
 - **Re-run the loop, never self-certify.** `/foundry-infra:promote` adds **NO new verdict**: the realization
   verdict decides landed/not-landed, the merge floor (with any policy-findings ack weighed by a human)
@@ -168,8 +168,8 @@ The source must be a change **verified in env N**; an unverified env-N source **
   **NOT** the removed `posture` / `blast_tier` / `high_blast_acked` args, and **never** an env-N value.
 - **Risk = policy findings; the HIGH-blast ack is surfaced for human judgment, not machine-enforced**
   (`parse_policy_findings` → `policy:high-blast-ack`, surfaced at the target merge floor) — never
-  re-implemented in `decide_apply`, and no live component blocks on it automatically (the bespoke
-  verdict machinery that once did was retired). The `/foundry-infra:impact`
+  re-implemented in `decide_apply`, and no live component blocks on it automatically (no bespoke
+  verdict machinery ships). The `/foundry-infra:impact`
   `blast_radius` tier is an **advisory display hint only**.
 - **The `match_blast` blast engine is NOT used** (dropped v2.6) — the impact tier is the advisory
   `blast_radius` hint; the real risk signal is `/foundry-infra:impact`'s policy-findings read, surfaced for the
@@ -197,7 +197,7 @@ The source must be a change **verified in env N**; an unverified env-N source **
 - **Using `match_blast` / `foundry_plan_model.match_blast` to route the apply** — forbidden (dropped
   v2.6); the impact tier is an advisory display hint, not a routing input.
 - **Claiming a live component enforces `policy:high-blast-ack` automatically.** That verdict machinery
-  was retired; the finding is surfaced, the operator/reviewer decides.
+  does not ship; the finding is surfaced, the operator/reviewer decides.
 - **Recording landing via a pre-merge-shaped attributability notion is forbidden (never use it in place of the realization frame).**
   Promotion proves LANDING via `emit_realization_evidence` + `derive_realization_verdict` instead.
 - **Reusing an env-N gitops_class/verdict in env N+1** — forbidden. Each is re-derived in the
@@ -221,10 +221,8 @@ The source must be a change **verified in env N**; an unverified env-N source **
 ## Where it lives + dogfood
 
 `/foundry-infra:promote` — a **pure re-composition** of already-tested primitives; it defines
-no new verdict and so has no dedicated test class of its own (the v0.25.0 test-suite realignment retired the drop-in
-drop-in per-check selftest + its `foundry-doctor.py --id-promote-selftest`
-registration along with the whole drop-in-check registry — `foundry-doctor.py` is now a thin
-5-check probe, see `/foundry:doctor`). Its real behavioral surface is verified where each
+no new verdict and so has no dedicated test class of its own (`foundry-doctor.py` is a thin
+probe, see `/foundry:doctor`). Its real behavioral surface is verified where each
 composed primitive is verified: `tests/test_infra_delivery.py::TestIdApplyGate` (`decide_apply` +
 `classify_gitops`) and `tests/test_infra_delivery.py::TestRealizationVerdict`
 (`emit_realization_evidence` / `derive_realization_verdict`) — no real infra/env needed. Depends on
@@ -233,4 +231,4 @@ composed primitive is verified: `tests/test_infra_delivery.py::TestIdApplyGate` 
 operator has configured per environment), and
 `infra-realization-gate` (`emit_realization_evidence` / `derive_realization_verdict`). The
 `policy:high-blast-ack` ack is surfaced from `parse_policy_findings` for human judgment at the merge
-floor — no live `infra-change-verdict` component mechanically enforces it (that machinery was retired).
+floor — no live `infra-change-verdict` component mechanically enforces it (that machinery does not ship).

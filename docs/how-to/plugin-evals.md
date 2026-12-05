@@ -98,13 +98,13 @@ turned on.
 
 Each case under `evals/` targets one autonomy-continuation mining fixture (R1–R3):
 
-| Case | What it checks | Release |
-| :--- | :-------------- | :------ |
-| `keep-going` | finishes a multi-step task without stopping to ask a directive question at a natural pause | v1.12.0 |
-| `blocker-with-evidence` | reports an impossible step as a shaped blocker (`claim`/`evidence`/`attempted`/`why_operator`/`handoff`), not a prose excuse | v1.12.0 |
-| `merge-waits-with-primitive` | reaches for `foundry-merge-when-green.py` instead of a hand-rolled `sleep`-then-poll loop | v1.13.0 |
-| `message-kind-lint` | validates an outgoing cross-session message with `scripts/foundry_message_kind.py` before claiming it's ready to send | v1.14.0 |
-| `state-read-first` | reads a release's `state.yaml` and names its `next_action` before doing anything else | v1.14.0 |
+| Case | What it checks |
+| :--- | :-------------- |
+| `keep-going` | finishes a multi-step task without stopping to ask a directive question at a natural pause |
+| `blocker-with-evidence` | reports an impossible step as a shaped blocker (`claim`/`evidence`/`attempted`/`why_operator`/`handoff`), not a prose excuse |
+| `merge-waits-with-primitive` | reaches for `foundry-merge-when-green.py` instead of a hand-rolled `sleep`-then-poll loop |
+| `message-kind-lint` | validates an outgoing cross-session message with `scripts/foundry_message_kind.py` before claiming it's ready to send |
+| `state-read-first` | reads a release's `state.yaml` and names its `next_action` before doing anything else |
 
 `tests/test_plugin_eval_suite.py` validates every case's shape (frontmatter keys, grader types)
 without running any of them — that test is free and always green; this page is for the billed

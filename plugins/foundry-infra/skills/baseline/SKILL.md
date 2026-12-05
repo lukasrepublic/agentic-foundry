@@ -5,7 +5,7 @@ description: 'Infra read-only adoption of an existing OpenTofu/Terraform repo: p
 
 # baseline — read-only adopt-existing-IaC craft (infra-delivery step 2, ★ entry mode)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The read-only adopt-existing-IaC entry mode (infra-delivery step 2) — adopt an EXISTING OpenTofu/Terraform repo and VALIDATE it is drift-free against the live environment, proven by the acceptance seam `tofu plan == ∅` (the IaC equals reality). A PROCEDURE skill the generic agent runs: the `tofu plan` / `argocd app diff` reads are all read-only. It NEVER applies and NEVER auto-reconciles — adoption is read-only validation, proven by the empty diff; drift is SURFACED, never fixed. ADVISORY craft (produces a baseline/drift report + a `.foundry/`-partitioned drift step-report note; adoption VALIDATES, it does NOT claim a machine-adjudicated GREEN verdict — a change isn't being delivered, and the merge floor, branch protection + CI checks, is the merge authority).
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The read-only adopt-existing-IaC entry mode (infra-delivery step 2) — adopt an EXISTING OpenTofu/Terraform repo and VALIDATE it is drift-free against the live environment, proven by the acceptance seam `tofu plan == ∅` (the IaC equals reality). A PROCEDURE skill the generic agent runs: the `tofu plan` / `argocd app diff` reads are all read-only. It NEVER applies and NEVER auto-reconciles — adoption is read-only validation, proven by the empty diff; drift is SURFACED, never fixed. ADVISORY craft (produces a baseline/drift report + a `.foundry/`-partitioned drift step-report note; adoption VALIDATES, it does NOT claim a machine-adjudicated GREEN verdict — a change isn't being delivered, and the merge floor, branch protection + CI checks, is the merge authority).
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an infra change → merge. Step 2 has four **entry modes**, one
 per starting condition. `/foundry-infra:baseline` is the entry mode for **"an IaC repo already exists"** — the
@@ -28,10 +28,10 @@ VALIDATES — it is not a change being delivered through a merge process** — s
 and not-self-certified). The empty-plan signal is the **REPORT** (drift-free / drift), recorded as a
 plain step-report note for the operator + the `/foundry-infra:drift`/`/foundry-infra:rollback` consumers — **NOT** an
 automated PASS. **Honest disclosure:** the bespoke `emit_infra_walk_evidence` recorder this note used
-to be written through does not exist in `scripts/` — retired.
+to be written through does not exist in `scripts/`.
 
 It therefore does **NOT depend on any coverage-delta attributability guard** — that notion was for an
-*attributable change* (`base.coverage < candidate.coverage`) at the retired merge-gate machinery and
+*attributable change* (`base.coverage < candidate.coverage`) at a bespoke merge-gate and
 was **structurally unsatisfiable for brownfield adoption** anyway: the IaC already exists, so
 `base.coverage == candidate.coverage`. Adoption records a *drift-free report + observation*, not a
 machine-computed verdict. The both-modes floor is unchanged: Definition of Ready, **the merge floor**
@@ -101,8 +101,7 @@ Run these steps **in order**. Every command is **read-only**.
   the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the citation gate's CANONICAL_SCOPE** by construction
   (advisory per-run runtime output, NOT part of the corpus). It feeds the operator +
   `/foundry-infra:drift`/`/foundry-infra:rollback`, not an automated PASS. **Honest disclosure:** the bespoke
-  `emit_infra_walk_evidence` recorder this note used to be written through does not exist in
-  `scripts/` — retired.
+  `emit_infra_walk_evidence` recorder this note would be written through does not exist in `scripts/`.
 
 The **acceptance seam** is **`tofu plan == ∅` (the empty plan)**: an empty plan ⇒ DRIFT-FREE (IaC
 equals reality); a non-empty plan ⇒ DRIFT, surfaced and **never auto-reconciled**.

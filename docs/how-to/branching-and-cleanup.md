@@ -3,8 +3,7 @@
 `context/branch-discipline.md` is the full discipline (cited by
 `skills/mode-autonomous/SKILL.md`, `skills/command-deck/SKILL.md`,
 `skills/command-deck/tick-prompt.template.md`, and `skills/dispatch/SKILL.md`). This page is the
-worked adopter example plus the cleanup recipe (branch-and-worktree-discipline, `AC-BWD-7`,
-v1.16.0).
+worked adopter example plus the cleanup recipe (branch-and-worktree-discipline, `AC-BWD-7`).
 
 ## The failure this closes
 

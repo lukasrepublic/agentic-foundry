@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /foundry:post-upgrade — finish what the updater cannot
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The judgement half of a plugin upgrade (/foundry:post-upgrade). `npx update-agentic-workspace@<version>` does the deterministic half — marketplace refresh, plugin update, managed-file reconcile, the permission floor, the permissions seed, the statusline wiring — and ends by writing `.foundry/upgrade-report.json` and naming this skill. This skill reads that report, COMMITS what the updater wrote, then walks the steps a script cannot honestly do: standing grants, `requires_capabilities` on UNFROZEN contracts, a truth pass over the adopter's own prose against the CHANGELOG sections the upgrade crossed, retired-artifact cleanup, branch garbage collection, verification, one PR. It RUNS TO THE END: every step has a default, and the only stops are the preconditions. Refuses without a fresh report from THIS environment. Never edits a frozen contract, never deletes a branch the gc did not classify merged, never enables agent teams. Trigger right after an upgrade, when the updater's last line names it, or when the operator says "/foundry:post-upgrade", "finish the upgrade", "post-upgrade cleanup".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The judgement half of a plugin upgrade (/foundry:post-upgrade). `npx update-agentic-workspace@<version>` does the deterministic half — marketplace refresh, plugin update, managed-file reconcile, the permission floor, the permissions seed, the statusline wiring — and ends by writing `.foundry/upgrade-report.json` and naming this skill. This skill reads that report, COMMITS what the updater wrote, then walks the steps a script cannot honestly do: standing grants, `requires_capabilities` on UNFROZEN contracts, a truth pass over the adopter's own prose against the CHANGELOG sections the upgrade crossed, retired-artifact cleanup, branch garbage collection, verification, one PR. It RUNS TO THE END: every step has a default, and the only stops are the preconditions. Refuses without a fresh report from THIS environment. Never edits a frozen contract, never deletes a branch the gc did not classify merged, never enables agent teams. Trigger right after an upgrade, when the updater's last line names it, or when the operator says "/foundry:post-upgrade", "finish the upgrade", "post-upgrade cleanup".
 
 An upgrade has two halves. `update-agentic-workspace` owns the deterministic one and leaves a report.
 This skill owns the other: committing what the updater wrote (so the workspace's `main` matches what
@@ -194,7 +194,7 @@ The PR link and the table. If a step was skipped, the table says so and why.
 
 ## Anti-patterns
 
-- **Stopping to ask.** Every question this skill used to raise mid-walk — grant proposals, a large gc
+- **Stopping to ask.** Every question this skill could raise mid-walk — grant proposals, a large gc
   count, a gate tripped by the backfill, a comment in `settings.json` — has a default above. Take it,
   and put anything the operator should see in the PR body.
 - Leaving the updater's writes uncommitted: the workspace's `main` then drifts from what its sessions

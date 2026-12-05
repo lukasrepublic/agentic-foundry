@@ -54,7 +54,7 @@
           },
           "description": {
             "type": "string",
-            "description": "Optional free-form prose about this repo record -- the home for anything that used to be written into `role` before `role` closed to its governance vocabulary."
+            "description": "Optional free-form prose about this repo record -- the home for anything that does not fit `role`, which is a closed governance vocabulary."
           },
           "packages": {
             "type": "object",
