@@ -123,6 +123,20 @@ The Definition of Ready stays short. This release adds only checks that a script
   release certification tail and the cut-release steps call the new verbs. The permission floor lists
   `foundry-retro.py` as `allow`. The old capture and distill machinery stays until its removal atom.
 
+### The session-learnings, harvest and distill machinery is removed
+
+- **Removed.** The session-learnings and harvest hooks, their shared library, `bin/foundry-learn-capture`,
+  `scripts/foundry-distill.py` and the `/foundry:retro-capture` skill are removed. Four entries leave
+  `hooks/hooks.json`. `/foundry:retro` replaces them.
+- **Worker return.** The worker return has no `learnings` field. `foundry-work-isolation.sh cleanup` removes
+  the worktree and the branch and copies nothing.
+- **Permission floor.** The allow row for `foundry-distill.py` is removed from both floor files.
+- **Updater and doctor.** The updater reports `.foundry/session-learnings` and `.foundry/session-markers`.
+  `--cleanup` removes them. The doctor names `/foundry:retro-capture` as a removed verb.
+- **Variable.** `FOUNDRY_SESSION_LEARNINGS` has no effect.
+- **Security review.** The change edits `hooks/hooks.json` and both permission-floor files. It adds no
+  permission, no hook and no network call.
+
 ## v1.23.0 — 2026-12-05
 
 `create-agentic-workspace` changes in this release: the installer no longer asks for a stage mode.

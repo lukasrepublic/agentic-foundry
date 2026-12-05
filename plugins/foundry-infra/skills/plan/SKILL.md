@@ -123,7 +123,7 @@ Run these steps **in order**. Each is a step, not reference prose.
   the plan/diff (the candidate vs. base observations, the action counts, the policy
   result), written as **advisory per-run runtime output** in the `.foundry/` runtime partition of
   the *code* repo — a sibling of the other `.foundry/` runtime partitions (e.g.
-  `.foundry/session-learnings/`, `.foundry/build-provenance.yaml`), **outside** the citation
+  `.foundry/build-provenance.yaml`), **outside** the citation
   gate's the citation-scope roots (`docs/`, `foundry/`, `specs/`) CANONICAL_SCOPE (so it is citation-exempt by construction; it is
   per-run runtime output, NOT part of the corpus). The artifact **states that no automated PASS
   verdict is computed from it** — the merge floor's human review is the authority.

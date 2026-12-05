@@ -120,8 +120,7 @@ Run these steps **in order**, on each cadence tick. Every command is **read-only
 - **The `.foundry/`-partitioned drift step-report note.** Record the **drift step-report note** to
   **`.foundry/id-drift-report`** in the *code* repo — a free-form advisory record (the empty/DRIFT
   finding + the diverging resources). This is a `.foundry/` runtime/work partition — a sibling of the
-  other `.foundry/` runtime partitions (e.g. `.foundry/discovery/`, `.foundry/session-learnings/`,
-  `.foundry/build-provenance.yaml`) — **NOT** inside the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the
+  other `.foundry/` runtime partitions (e.g. `.foundry/discovery/`, `.foundry/build-provenance.yaml`) — **NOT** inside the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the
   citation gate's CANONICAL_SCOPE** by construction (advisory per-run runtime output, NOT part of the
   corpus). It feeds the operator + `/foundry-infra:sync`/`/foundry-infra:rollback`, not an automated PASS, and it is
   recorded as a plain step-report note.

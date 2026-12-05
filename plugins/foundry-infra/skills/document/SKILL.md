@@ -110,7 +110,7 @@ the plan, or flips a gate.
   **NOT** from `infra_binding.apply`.
 - **The `.foundry/` doc step-report NOTE.** `/foundry-infra:document` records its OWN output as the advisory
   **`.foundry/id-document-report`** record — a `.foundry/` runtime/work partition (a sibling of
-  `.foundry/infra-walk/`, `.foundry/discovery/`, `.foundry/session-learnings/`), **outside**
+  `.foundry/infra-walk/`, `.foundry/discovery/`), **outside**
   the citation-scope roots (`docs/`, `foundry/`, `specs/`) and the citation gate's CANONICAL_SCOPE by construction. It is **NOT**
   walk-evidence (this step runs no plan and records a plain note; the bespoke
   `emit_infra_walk_evidence` recorder it is sometimes contrasted against does not exist in

@@ -87,11 +87,8 @@ multi-atom fan-out).
      > --base <PR target branch>` to record the quality snapshot (a failure of this step never blocks the PR). Then cut the PR via
      > `gh pr create`; the merge floor (branch protection / required CI checks, plus
      > `hooks/foundry-git-discipline.sh` within sessions) decides the merge. Return the structured result per the
-     > worker return contract below (pointers only), INCLUDING your learning records
-     > (friction, successes, distill candidates) in `learnings[]` — the durable
-     > worker-emission channel; do NOT rely on files left in the worktree, which is
-     > auto-cleaned.
-3. **Consume the structured return** (native) — `{branch, pr_url, files_touched, seam_verdict, summary, learnings}`. No `result.json` polling; the `Agent` tool returns it directly. The worker's `learnings[]` are **captured automatically** — a `PostToolUse(Agent|Workflow)` hook (`foundry-harvest-learnings.sh posttooluse`) writes them into `.foundry/session-learnings/<date>/<sid>__<task>.jsonl` (the `/foundry:retro` partition) when the tool call completes. **Do not** run `capture-return` by hand for an `Agent`/`Workflow` dispatch — the hook already did it (a manual run would double-capture). `capture-return` is only for a direct caller that bypasses the `Agent` tool. The PreToolUse(Bash) sidecar harvest is defense-in-depth for any explicit `git worktree remove`. Then record the build outcome: write the structured return to a file and run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" build --atom <release>/<atom> --result <file>` (it keeps only `status`, `seam_verdict`, `branch` and `pr_url`).
+     > worker return contract below (pointers only).
+3. **Consume the structured return** (native) — `{branch, pr_url, files_touched, seam_verdict, summary}`. No `result.json` polling; the `Agent` tool returns it directly. Record the build outcome: write the structured return to a file and run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" build --atom <release>/<atom> --result <file>` (it keeps only `status`, `seam_verdict`, `branch` and `pr_url`).
 4. **The merge floor.** The PR is admitted by the native merge floor — branch protection / required
    CI checks (`docs/merge-floor.md`), plus `hooks/foundry-git-discipline.sh` for any merge attempted
    from inside a session. Merge per the atom's `merge_autonomy_mode` (Regular → operator/diff-review; Lean → pr-reviewer pass + merge-on-green (reviewer advisory, never the merge approval)).
@@ -102,7 +99,7 @@ mined from transcripts + the spec corpus) is the standing autonomy instrument
 
 ## Worker return contract (claim-check) — AC-WCD-2
 
-RETURN POINTERS ONLY: a status enum, evidence PATHS, and learnings[] — NEVER return a full file body.
+RETURN POINTERS ONLY: a status enum and evidence PATHS — NEVER return a full file body.
 
 This rule is stated VERBATIM in every dispatch template (this skill's step-2 worker contract
 above) so a compliant worker never
@@ -116,16 +113,11 @@ fields below), never its body.
 {"branch": "<str>", "pr_url": "<str|null>", "files_touched": ["<path>"],
  "seam_verdict": "PASS|FAIL|EVIDENCE-MISSING|NOT-APPLICABLE",  # worker-self-reported live-seam result ("walk_verdict" is the legacy name for this field)
  "summary": "<str>", "status": "ready|failed",
- "evidence": ["<path — walk-evidence / test / build artifact, never the artifact's body>"],
- "learnings": [{"<record per the retro buffer schema; forwarded UNVALIDATED>": "..."}]}
+ "evidence": ["<path — walk-evidence / test / build artifact, never the artifact's body>"]}
 ```
 
 `status` is a closed enum (`ready|failed`); `evidence` and `files_touched` are PATHS, never inlined
-bodies (the claim-check rule above). The `learnings[]` records are the **durable worker-emission
-channel**: the dispatcher captures them from the return into the session-learnings buffer (step 3),
-so they survive the worktree auto-clean by construction — no teardown race, no dependence on reading
-the ephemeral worktree. Records are forwarded UNVALIDATED; `/foundry:retro` is the schema
-authority.
+bodies (the claim-check rule above).
 
 ## Multi-atom fan-out
 

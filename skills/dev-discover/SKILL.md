@@ -71,8 +71,7 @@ and proceed; the value is on an existing codebase.
 
 - **Write location:** write the per-run discovery note to **`.foundry/discovery/<atom>-discovery-note.md`**
   in the *code* repo (`<atom>` = the atom slug). This is a `.foundry/` runtime/work partition — a
-  sibling of the other `.foundry/` runtime partitions (e.g. `.foundry/session-learnings/`,
-  `.foundry/build-provenance.yaml`) — **NOT** inside the citation-scope roots (`docs/`, `foundry/`, `specs/`).
+  sibling of the other `.foundry/` runtime partitions (e.g. `.foundry/build-provenance.yaml`) — **NOT** inside the citation-scope roots (`docs/`, `foundry/`, `specs/`).
 - **Outside the citation gate's CANONICAL_SCOPE.** Because the coherence / broken-citation gate's
   `CANONICAL_SCOPE` is the citation-scope roots (`docs/`, `foundry/`, `specs/`), `.foundry/discovery/<atom>-discovery-note.md` sits
   **outside scope by construction**: the gate never scans it, so the note's free-text is

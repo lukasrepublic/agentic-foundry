@@ -104,7 +104,7 @@ Run these steps **in order**. Every command is **read-only**.
 - **The `.foundry/`-partitioned STEP-REPORT NOTE.** Record the **pass/fail** observation to
   **`.foundry/id-test-report`** in the *code* repo. This is a `.foundry/` runtime/work partition — a
   sibling of the other `.foundry/` runtime partitions (e.g. `.foundry/infra-walk/`,
-  `.foundry/discovery/`, `.foundry/session-learnings/`, `.foundry/build-provenance.yaml`) — **NOT**
+  `.foundry/discovery/`, `.foundry/build-provenance.yaml`) — **NOT**
   inside the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the citation gate's CANONICAL_SCOPE** by
   construction (advisory per-run runtime output, NOT part of the corpus). It is a **STEP-REPORT NOTE**,
   **NOT** walk-evidence — it feeds the operator + `id-debug`, not an automated PASS.

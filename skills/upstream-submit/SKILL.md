@@ -8,7 +8,7 @@ description: Submit a triaged learning upstream as a GitHub enhancement-request 
 > **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Submit a triaged learning UPSTREAM to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh ISSUE. The ER is a REQUEST (a new /foundry:intake source), never a contribution to foundry main, so Definition of Ready is preserved. Trigger when a distilled learning would benefit EVERY adopter, not just this product.
 
 The cross-repo promotion stage of the self-improvement loop. The within-repo loop
-(`retro-capture → retro`) distills session learnings into *local* HBK/memory/skill
+(`retro`) distills session learnings into *local* HBK/memory/skill
 candidates. Most learnings stop there — they are adopter-local. This verb handles the few that
 belong **upstream in the framework**, carrying them across the adopter→framework **trust
 boundary** without leaking proprietary context and without bypassing the both-modes floor.

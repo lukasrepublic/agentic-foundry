@@ -60,7 +60,7 @@ verb-object form and the model learns the natural-language aliases.
 | Machinery | How it triggers | Explicit command form | Natural-language trigger (lives in the `description`) |
 |---|---|---|---|
 | **Playbook** (guarded looping skill) | Model-invoked by `description` match; loops to its exit criteria | `/foundry:cut-release v0.7.0` | "cut the v0.7.0 release" · "ship the release" |
-| **Skill** (model-invoked) | Model reads `description`, decides to load | `/foundry:intake` (also user-invocable) | "turn this PRD into a spec" → `intake` · "capture this session's learnings" → `retro-capture` |
+| **Skill** (model-invoked) | Model reads `description`, decides to load | `/foundry:intake` (also user-invocable) | "turn this PRD into a spec" → `intake` |
 | **Command** (explicit) | The **user** decides; deterministic | `/foundry:spec-review <spec-path>` | "review the spec at `<path>`" (the natural-language alias of the same skill) |
 | **Subagent** (delegated) | Dispatched into an isolated context; summary returns | (via the dispatch/Agent path) | "run a security review on the PR #51 diff" → `security-reviewer` · "give me a fresh code-review pass" → `pr-reviewer` |
 
@@ -131,7 +131,7 @@ internal key is the name in files, schema keys and commands. The key does not ch
 | **Definition of Done** | The team-wide quality standard that every Increment meets. In foundry: the merge floor. | merge floor (`docs/merge-floor.md`) |
 | **Increment** | A usable, Done result that could be released. In foundry: a shipped version. | release tag |
 | **Release review** | The inspection of the Increment with the Product Owner. In foundry: certify, then operator sign-off. | `certify-local`, `certify-staging`, operator sign-off |
-| **Retrospective** | The inspection of the way of working, with improvements. In foundry: the learning loop. | `retro`, its report `.foundry/learnings/DISTILL_REPORT-<date>.md` |
+| **Retrospective** | The inspection of the way of working, with improvements. In foundry: the learning loop. | `retro` |
 | **Product Owner** | The person who is accountable for value and who accepts the work. In foundry: the operator. | operator, `.claude/foundry-operators.json` |
 | **WIP limit** | A cap on how many items are in progress at one time. In foundry: the deck slots and one build agent per atom. | deck slots |
 | **Spike** | A short research task that reduces uncertainty before building. | `research-first`, `research-capture` |
