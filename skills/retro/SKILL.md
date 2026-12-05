@@ -1,43 +1,82 @@
 ---
 name: retro
-description: 'Cluster session-learning records into handbook, memory or skill candidates (/foundry:retro), on demand or on a schedule. Use for "run a retro" or a cluster report.'
+description: 'Run the event retro and the release retro (/foundry:retro): link failure events to short learning items, read the release metrics, and open one small improvement PR per due item. Use for "run a retro" or after a release tag.'
 ---
 
 # /foundry:retro
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Cluster session-learning records into HBK/memory/skill candidates (/foundry:retro), on a native-scheduled cadence. The distill consumer (token-overlap clustering, deterministic) is CUSTOM; the CADENCE is a WRAP over native ScheduleWakeup/CronCreate. Trigger on the scheduled tick, when the operator asks for a cluster report, or on "run a retrospective" / "run a retro". Formerly learn-distill.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The
+> retro turns outcome-ledger events into short, blameless learning items, and turns the release metrics
+> into findings and recommendations. Scripts compute every number and every status. The session writes
+> only short texts. Trigger on the deck tick step that lists unlinked triggers, after the release tag,
+> and on "run a retro" or "run a retrospective".
 
-The self-improvement consumer — a native-scheduling WRAP for the cadence. Two halves:
+Two scripts do the computing: `scripts/foundry-retro.py` (the CLI) and `scripts/foundry_retro.py` (the
+library). They read the outcome ledger through `foundry_outcomes.read_events`. They keep the learning
+items in `.foundry/learning-items.json` under a lock. No learning item is loaded into any prompt. A
+learning reaches the factory only as a small improvement PR to a skill, template, lint or check. That PR
+passes the normal merge floor.
 
-- **CUSTOM (no native equivalent):** the deterministic clustering + report logic, implemented in
-  **`scripts/foundry-distill.py`** — read the dated
-  partitions under `.foundry/session-learnings/<YYYY-MM-DD>/*.jsonl` (the reconciliation
-  `.harvest-log.jsonl` + dotfiles excluded), token-overlap cluster (≥3 shared normalized tokens drawn
-  from every string scalar field + `tags`; no embeddings; fully-pinned canonicalization + ordering →
-  **byte-reproducible**), threshold-promote (≥3-record components) to HBK/memory/skill/unclassified
-  candidates over the real `type`/`kind` vocabulary, write
-  `.foundry/learnings/DISTILL_REPORT-<UTC-date>.md` (an **untracked** runtime artifact — NOT the
-  governed `specs/` tree), then prune buffer partitions whose **directory-NAME date** is >90 days old
-  (never by mtime). Run it directly: `scripts/foundry-distill.py [--date YYYY-MM-DD] [--dry-run]`;
-  self-test `scripts/foundry-distill.py --selftest`. An open
-  loop is visible only by running the distiller itself.
-- **WRAP over native:** the CADENCE. Instead of a bespoke scheduler, the distill tick
-  is scheduled via native **`ScheduleWakeup`** (session-local) or **`CronCreate`**
-  (persistent) — e.g. a daily tick that runs the consumer. Producers feed the buffer
-  via `/foundry:retro-capture` (the in-session path) + the worker-sidecar harvest.
+## Event retro
 
-## Procedure
+Run it from the deck tick, or on demand.
 
-1. **Scheduled tick** (native `CronCreate` daily, or `ScheduleWakeup`): invoke the consumer —
-   `scripts/foundry-distill.py`.
-2. **Consume** the buffer (Read → Cluster → Threshold → Write → Retention, in that strict order —
-   retention prunes only partitions whose NAME-date is >90 days old, never a within-window partition).
-3. **Emit** `.foundry/learnings/DISTILL_REPORT-YYYY-MM-DD.md` with HBK/memory/skill/unclassified
-   candidates (operator-reviewed; no auto-dispatch).
+1. List the triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" triggers --json`.
+   Each entry names one ledger event and one rule: `revert-or-hotfix`, `ci-fail`, `review-block`,
+   `spec-review-long` or `escalation`. The list holds only events from the last 90 days that no item
+   links yet.
+2. For each trigger, read the event and its provenance. Write one learning item for it. The item states
+   what happened, the contributing cause, and the prevention. It names no person. It has at most 280
+   characters and one line.
+3. Pick the target: one existing file of the factory that the prevention would change. The path starts
+   with `skills/`, `context/`, `scripts/`, `hooks/`, `agents/`, `schema/`, `templates/`, `workflows/` or
+   `docs/`.
+4. Record the item: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" item add --event <event id>
+   --target <path> --text "<item>"`. The script prints the item id. A second event for the same rule and
+   target raises `seen` on the same item and keeps the first text.
+
+## Release retro
+
+Run it after `foundry-cut-release.py --verify-tag` and the release quality capture.
+
+1. Curate the items: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" curate <version>`. The
+   script expires stale items, marks an item seen three times as `proposal-due`, adopts the items whose
+   improvement PR merged, and runs the effect check.
+2. Read the report: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" release <version> --json`.
+   Before the tag, run `release` without a version for the provisional window.
+3. For each `proposal-due` item, open ONE improvement PR. The PR changes the item target in a small way.
+   The PR body names the item id and the target metric. Pick a metric whose series has five or more
+   measured values. Then record it: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" item propose
+   <item id> --pr-url <url> --metric <metric>`.
+4. Merge the improvement PR on green through the normal merge floor, with `/foundry:merge-when-green`. The
+   security review applies when the PR touches a security surface. The release report marks a PR whose
+   target is a measurement file.
+5. Open no revert PR for a `flagged-revert` item. The release review shows the item, with the checked
+   releases. The operator decides any revert. `/foundry:revert` stays available.
+
+The report also shows `trending` items (advisory, not a result), `unmeasured` items, the derived sign-off
+outcome of recent releases, and `unlinked_triggers`.
+
+## Analysis
+
+The analysis runs after `foundry-retro.py release <version> --json`. It reads only that output and copies
+its `report_core_sha256`. Write one JSON file with exactly these keys: `version`, `report_core_sha256`,
+`findings` and `recommendations`. A finding has `id`, `metric` and `observation`. A recommendation has
+`id`, `finding_ids`, `metric`, `target` and `text`. The file holds no JSON number. Then run
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" analysis <version> --file <path>`. The script
+refuses a file whose hash does not match the report. Each accepted recommendation becomes or updates a
+learning item. A recommendation alone never opens a PR: an item needs three sources first.
+
+## What the model writes
+
+The model writes only item text, analysis text and PR content, and never a number. Scripts compute every
+status, counter, metric, signal and exit code. No script reads the model text to make a decision. The
+model text passes a length check and the secret scan, and nothing else.
 
 ## Anti-patterns
 
-- **A bespoke scheduler** — use native `ScheduleWakeup`/`CronCreate` for the cadence.
-- **Embeddings / semantic clustering** — clustering is deterministic token-overlap (reproducible across runs).
-- **Running retention before the read phase** — order is non-negotiable.
-- **Auto-dispatching candidates** — the report is a recommendation; the operator drives follow-ups.
+- Writing a number, a percentage or a verdict into an item or an analysis. Copy the report instead.
+- Naming a person in an item. State the cause in the process, not in a person.
+- One PR for several items, or an improvement PR with no target metric.
+- A revert PR for a `flagged-revert` item.
+- Loading learning items into a prompt, `CLAUDE.md` or memory.

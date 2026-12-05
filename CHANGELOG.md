@@ -102,6 +102,27 @@ The Definition of Ready stays short. This release adds only checks that a script
 - **Security review:** mandatory. The change touches the Ready check, the contract schema and both
   permission-floor files.
 
+### Retrospective: event retros, release retros and a closed loop
+
+- **Event retro.** `scripts/foundry-retro.py triggers` lists the failure events of the last 90 days that no
+  learning item links: a revert or hotfix, a failed CI first pass, a review Block, a long spec review, an
+  escalation. `item add` records one short blameless item per event. The store is
+  `.foundry/learning-items.json`. It is written under a lock, as a temporary file plus `os.replace`.
+- **Release retro.** `foundry-retro.py release` computes eight delivery metrics and the code-quality
+  numbers per release. It compares each with the earlier releases by XmR signal rules (a point outside the
+  limits, or a run of 8). It also shows the improvement PRs, the items flagged `flagged-revert`, the
+  advisory `trending` items, and the derived sign-off outcome of each release.
+- **Analysis step.** `foundry-retro.py analysis <version> --file <path>` accepts findings and
+  recommendations only when the file holds no number and carries the hash of the report. Each
+  recommendation feeds an item.
+- **Curation and effect check.** `curate <version>` expires stale items, marks an item seen three times as
+  `proposal-due`, adopts an item when its improvement PR merged, and checks the target metric over the
+  next releases. An item becomes `effective` only on an XmR rule-1 point or a post-adoption run of 8.
+  Nothing reverts automatically.
+- **Skill and wiring.** `/foundry:retro` is rewritten for the two retros. The command deck tick, the
+  release certification tail and the cut-release steps call the new verbs. The permission floor lists
+  `foundry-retro.py` as `allow`. The old capture and distill machinery stays until its removal atom.
+
 ## v1.23.0 — 2026-12-05
 
 `create-agentic-workspace` changes in this release: the installer no longer asks for a stage mode.

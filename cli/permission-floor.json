@@ -119,6 +119,11 @@
       "rationale": "pre-cut acceptance gate wrapping the tool's own first-party claude plugin validators"
     },
     {
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-retro.py:*)",
+      "tier": "allow",
+      "rationale": "retrospective CLI: triggers and release read the outcome ledger and the learning-item store and write nothing; item, analysis and curate write only the learning-item store and the analysis file under .foundry/"
+    },
+    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-spec-lint.py:*)",
       "tier": "allow",
       "rationale": "Phase 0 deterministic pre-lint wrapper for /foundry:spec-review; read-only checks"
@@ -358,6 +363,10 @@
     {
       "script": "foundry_quality.py",
       "rationale": "library: no argparse/__main__; the quality-snapshot capture, parsers and delta functions imported by foundry-quality.py"
+    },
+    {
+      "script": "foundry_retro.py",
+      "rationale": "library: no argparse/__main__; the retrospective triggers, learning-item store, metrics and XmR functions imported by foundry-retro.py"
     },
     {
       "script": "foundry_yaml_load.py",
