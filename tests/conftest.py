@@ -101,12 +101,9 @@ def project_dir(tmp_path, monkeypatch):
     return tmp_path
 
 
-# Test modules that run an outcome writer (merge, cut-release verify, blocker check) with no project dir
-# of their own. Each such test gets a throwaway ledger root, so no test writes into the real ledger.
-_LEDGER_SANDBOX_MODULES = frozenset({
-    "test_merge_when_green", "test_blocker_check", "test_tag_pin_coherence",
-    "test_published_tag_coherence", "test_cut_release_reconcile", "test_release_suite_gate",
-})
+# Every test gets a throwaway outcome-ledger root by default, so no test can write the real workspace
+# ledger. A module listed here relies on the cwd fallback of CLAUDE_PROJECT_DIR and runs no writer.
+_NO_LEDGER_SANDBOX_MODULES = frozenset({"test_dashboards_decommission"})
 
 
 @pytest.fixture(autouse=True)
@@ -115,5 +112,5 @@ def _clean_env(request, monkeypatch, tmp_path_factory):
     into a test that doesn't explicitly request one via the fixtures above."""
     monkeypatch.delenv("CLAUDE_PLUGIN_ROOT", raising=False)
     monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
-    if request.module.__name__.rsplit(".", 1)[-1] in _LEDGER_SANDBOX_MODULES:
+    if request.module.__name__.rsplit(".", 1)[-1] not in _NO_LEDGER_SANDBOX_MODULES:
         monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path_factory.mktemp("ledger-sandbox")))

@@ -40,12 +40,17 @@ class FindingsError(Exception):
     """The input is not a findings file."""
 
 
+def _safe_segment(seg):
+    """An owner or repo name that cannot steer an API path: not `.`/`..`, no leading dot."""
+    return bool(seg) and not seg.startswith(".")
+
+
 def pr_url_parts(url):
     """(owner, repo, number) of a PR URL, else None."""
     if not isinstance(url, str) or len(url) > 300:
         return None
     m = PR_URL_RE.match(url)
-    if not m:
+    if not m or not (_safe_segment(m.group(1)) and _safe_segment(m.group(2))):
         return None
     return m.group(1), m.group(2), int(m.group(3))
 
@@ -64,6 +69,8 @@ def repo_from_remote(directory, timeout=GIT_TIMEOUT_SECONDS):
     for rx in _REMOTE_RES:
         m = rx.match(url)
         if m:
+            if not (_safe_segment(m.group(1)) and _safe_segment(m.group(2))):
+                return None
             return f"{m.group(1)}/{m.group(2)}"
     return None
 

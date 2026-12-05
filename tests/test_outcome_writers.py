@@ -1112,3 +1112,16 @@ def test_repo_rule_forms_and_user_info(tmp_path):
         d = make_repo(tmp_path / re.sub(r"\W", "_", url), url)
         assert ow.repo_from_remote(d) == want, url
     assert ow.repo_from_remote(str(tmp_path / "missing")) is None
+
+
+def test_repo_rule_rejects_dot_segments():
+    """review:368 Risk 3: an owner or repo of `.`/`..` or with a leading dot cannot steer a gh api path."""
+    import importlib.util, pathlib
+    path = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "foundry_outcome_writers.py"
+    spec = importlib.util.spec_from_file_location("ow_dot", path)
+    ow = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ow)
+    assert ow.pr_url_parts("https://github.com/../x/pull/1") is None
+    assert ow.pr_url_parts("https://github.com/o/../pull/1") is None
+    assert ow.pr_url_parts("https://github.com/o/.hidden/pull/1") is None
+    assert ow.pr_url_parts("https://github.com/o/r.git-x/pull/7") == ("o", "r.git-x", 7)

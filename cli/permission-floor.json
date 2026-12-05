@@ -86,7 +86,7 @@
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-outcome.py:*)",
       "tier": "allow",
-      "rationale": "read-only query of the outcome ledger; prints events and writes nothing"
+      "rationale": "outcome-ledger CLI: query prints events; build, review and tick append session-reported counts to .foundry/outcomes.jsonl (enum fields and counts only)"
     },
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-permissions-compile.py --check:*)",
