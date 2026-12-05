@@ -8,6 +8,43 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.23.0 — Unreleased
+
+`create-agentic-workspace` changes in this release: the installer no longer asks for a stage mode.
+
+### One delivery process; the session modes are removed
+
+Foundry has one delivery process: Definition of Ready → build → merge floor → certify → operator sign-off.
+The session modes `factory`, `noninteractive` and `interactive` are removed, and so is the stage mode
+(`lean` / `scale`). Usage data showed that no code read the stage mode, and that the modes changed almost no
+behaviour.
+
+- **Three commands are removed:** `/foundry:mode`, `/foundry:mode-autonomous` and `/foundry:mode-interactive`.
+  All three are listed in `retired_verbs` in `cli/retired-artifacts.json`. The updater and `/foundry:doctor`
+  report a workspace file that still names one; they never change the file.
+- **Where their functions went:**
+  - Merge authority, the fork-policy procedure and implementing a wave are sections of the command deck skill.
+  - Implementing in the main session is a section of the dispatch skill.
+- **The fork policy is a project setting.** Set `fork_policy` (`park` or `two-way-auto`) in
+  `.claude/foundry-project.json`. The default is `park`, and a missing or invalid value also resolves to
+  `park`. No command sets it. `scripts/foundry_fork_policy.py` reads it and records auto-answers in
+  `.foundry/auto-answers.jsonl`. Security, authorization-adjacent, irreversible and unknown forks always park.
+  Each command deck tick report names the value, its source and every auto-answer.
+- **The status line shows no mode**, and the compact re-inject hook prints no posture line.
+- **The charter is a spec size, not a lane.** A small change may use the one-page charter template. Both sizes
+  pass `/foundry:spec-review`.
+- **Installer:** the stage-mode question and the `--stage-mode` flag are removed; the flag is refused as unknown.
+- **Removed module:** `scripts/foundry_session_mode.py` and its session store. The permission floor row moves to
+  `scripts/foundry_fork_policy.py`.
+
+### Security review
+
+The change had a security review at its final head. It found no Block. It confirmed that the merge-authority
+rules moved intact (checks green only, never `--admin`), that the fork-policy carve-outs hold, and that the
+permission floor changed only by the one row swap. Recorded Risks: the fork policy is no longer visible on the
+status line (a committed `two-way-auto` is seen only in deck tick reports), and the auto-answer log append
+follows a symlink, as before.
+
 ## v1.22.0 — 2026-12-04
 
 `create-agentic-workspace` and `update-agentic-workspace` change in this release (see the installer section).
