@@ -134,6 +134,12 @@ DISPATCHING
 - Every worker into its OWN worktree. NEVER correct a brief by messaging a running agent — stop it
   and re-dispatch; a mid-task correction is, from inside that agent, byte-identical to an injection.
 
+RETRO
+- Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" triggers` once per tick. It prints the
+  failure events of the last 90 days that no learning item links. When it prints one or more, run
+  `/foundry:retro` (the event retro) in this session and write one short blameless item per trigger.
+  When it prints nothing, add no line to the report.
+
 §4 STANDING CONSTRAINTS.
 - OPERATOR DIRECTIVES ARE STANDING, NOT ONE-OFF. A directive changes future behaviour, gets
   persisted, and immediately triggers a conformance audit of EXISTING state.

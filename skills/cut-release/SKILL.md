@@ -198,7 +198,13 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
       — record the release quality snapshot in the outcome ledger. It runs the repo's test and lint
       recipes, so it takes minutes. A failure here never blocks the push; the snapshot shows
       `unavailable` values instead.
-   8. `push origin main` + `push origin vX.Y.Z`, **never force-push** (if a parallel push rejects,
+   8. Run the release retro (`skills/retro/SKILL.md`, "Release retro"):
+      `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" curate X.Y.Z`, then
+      `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" release X.Y.Z --json`, then write the
+      analysis file and run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" analysis X.Y.Z --file
+      <path>`. It reads the ledger and writes only the learning-item store and the analysis file. It
+      never blocks the push.
+   9. `push origin main` + `push origin vX.Y.Z`, **never force-push** (if a parallel push rejects,
       reconcile by MERGE).
 
       **On a protected `main`, `push origin main` is REJECTED — even for the operator.** This
