@@ -185,8 +185,8 @@ An implementer persona builds the [Story](TERMINOLOGY.md#71-agile-layer-terms) (
 contract and opens a PR. Merges wait on your repo's own checks — details in **the full
 install**, below.
 
-Prefer hands-on? `/foundry:mode-interactive` is the zero-ceremony lane: plain Claude Code,
-you implement and review yourself. Small changes deserve small process.
+Prefer hands-on? Implement in the main session (`skills/dispatch/SKILL.md`, "Implement in the main
+session"): you pace the loop and review the diff at the merge. Small changes deserve small process.
 
 ## 5. Certify against the real thing
 

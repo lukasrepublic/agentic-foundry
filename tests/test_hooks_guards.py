@@ -187,7 +187,7 @@ def test_compact_reinject_emits_preserved(tmp_path):
                  extra_env={"CLAUDE_PROJECT_DIR": str(project_dir)})
     assert p.returncode == 0, p.stdout + p.stderr
     assert "[foundry:compact-reinject]" in p.stdout, p.stdout
-    assert "posture: " in p.stdout, p.stdout
+    assert not [l for l in p.stdout.splitlines() if l.startswith("posture:")], p.stdout
     assert contract_ref in p.stdout, p.stdout
 
 
@@ -654,11 +654,10 @@ def test_discipline_blocks_on_unrecognized_evaluator_verdict(tmp_path, mode):
 
 # ==================================================================== AC-SCW-14 =================
 
-def test_compact_reinject_still_emits_release_and_posture_after_removal(tmp_path):
+def test_compact_reinject_still_emits_release_and_no_posture_after_removal(tmp_path):
     """Post the AC-SCW-8 dead run-ledger-spawn removal: the real hook, driven as a subprocess
     over a `source: compact` payload against a fixture project dir holding exactly one active
-    release, still exits 0 and still writes a manifest carrying both the release line and the
-    posture line — the surviving (a)/(b) sections assemble unchanged."""
+    release, still exits 0 and still writes a manifest carrying the release line and no posture line."""
     project_dir = tmp_path / "project"
     release_dir = project_dir / ".foundry" / "releases" / "scw-fixture"
     release_dir.mkdir(parents=True)
@@ -680,7 +679,7 @@ def test_compact_reinject_still_emits_release_and_posture_after_removal(tmp_path
                  extra_env={"CLAUDE_PROJECT_DIR": str(project_dir)})
     assert p.returncode == 0, p.stdout + p.stderr
     assert "release: scw-fixture" in p.stdout, p.stdout
-    assert "posture: " in p.stdout, p.stdout
+    assert not [l for l in p.stdout.splitlines() if l.startswith("posture:")], p.stdout
 
 
 # ---------------------------------------------------------------- uncovered hook selftests

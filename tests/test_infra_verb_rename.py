@@ -118,7 +118,7 @@ def test_core_forwarding_stubs_are_removed():
 def test_retired_verbs_list_the_22_old_names_with_new_use():
     with open(os.path.join(REPO, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
         rows = {v["name"]: v for v in json.load(fh)["retired_verbs"]["names"]}
-    assert len(rows) == 15 + 22
+    assert len(rows) == 15 + 22 + 3
     new_for = dict(zip(OLD_NAMES, NEW_NAMES))
     for old, new in new_for.items():
         row = rows[old]
@@ -135,7 +135,7 @@ def test_retired_verbs_list_the_22_old_names_with_new_use():
          "import {loadRetiredCatalogue} from './src/retiredArtifacts.mjs';"
          "const c=loadRetiredCatalogue('.');console.log(c.retired_verbs.names.length)"],
         cwd=os.path.join(REPO, "cli"), capture_output=True, text=True)
-    assert r.returncode == 0 and r.stdout.strip() == "37", r.stderr
+    assert r.returncode == 0 and r.stdout.strip() == "40", r.stderr
 
 
 # ------------------------------------------------------------------------------------------ AC-IVR-5
@@ -272,7 +272,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "e8ff700957c6f4acd47e045c7af9b9036d6ce712e903cd46efaa993f6c2b30da"  # 66 rules, 28 scripts
+FLOOR_DIGEST_AT_BASE = "8d5d2986fc7bf1c808789661c39acc6d2b56afa0f92f0e86c0157928e2d876fd"  # 66 rules, 28 scripts
 
 
 def _floor_digest(path):

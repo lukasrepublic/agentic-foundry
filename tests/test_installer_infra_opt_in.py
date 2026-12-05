@@ -47,7 +47,7 @@ def test_with_infra_record_negation_flag_and_help(tap):
     _assert_ok(tap, "AC-IIO-1:")
     src = (CLI / "src" / "questions.mjs").read_text(encoding="utf-8")
     assert "id: 'withInfra'" in src and "negationFlag: 'no-infra'" in src
-    assert src.index("id: 'existing'") < src.index("id: 'withInfra'") < src.index("id: 'stageMode'")
+    assert src.index("id: 'existing'") < src.index("id: 'withInfra'") < src.index("id: 'ghAccount'")
     argv = (CLI / "src" / "argv.mjs").read_text(encoding="utf-8")
     assert "no-infra" not in argv, "the negation flag must come from the record, not a literal"
 

@@ -6,8 +6,8 @@ release accept`. Everything else is an optional catalog you can ignore forever.
 
 **Can I skip the Definition of Ready for a small change?**
 Not through the factory — Definition of Ready has no skip, by design. But small changes
-don't have to go through the factory: `/foundry:mode-interactive` is plain Claude Code with
-zero ceremony, documented as a first-class lane. Small changes deserve small process.
+don't have to go through the full spec: a small change uses a one-page charter
+(`skills/intake/SKILL.md`, "Spec size"), and the process is the same. Small changes deserve small process.
 
 **Does Foundry write worse/slower code than plain Claude Code?**
 Foundry doesn't write code at all — the same Claude Code agents do. It governs what they

@@ -64,13 +64,16 @@ share, collapse detail into the `ids:` line and keep the bullet to one clause.
   an interactive credential step, atoms that are not yet Ready, or a genuine no-consensus fork
   after research. If none, write "None." Do NOT pad with my own pending work.
   BEFORE NAMING A PERMISSION DENIAL AS A BLOCKER, CONSULT `.foundry/permissions.yaml` FIRST
-  (feat-foundry-authorization-standing-grants-as-policy, AC-SGP-9 — the same rule
-  `skills/mode-autonomous/SKILL.md` and `skills/command-deck/SKILL.md` carry): an `automatic`
+  (feat-foundry-authorization-standing-grants-as-policy, AC-SGP-9 — the rule is in
+  `skills/command-deck/SKILL.md`): an `automatic`
   grant whose preconditions I have verified by command → proceed, name the grant `id` in the
   report instead; `approval_required` → the ONE blocker line names the grant `id`; no matching
   grant → surface the request as today.
   REPORT ONLY WHAT CHANGED OR IS STILL OPEN. A resolved blocker is not news. Before naming any
   blocker, CHECK YOUR OWN PRIOR ACTIONS: you may already have done the thing.
+- Fork policy line, one per report: run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_fork_policy.py" resolve`
+  and name the value and its source (`.claude/foundry-project.json`, or the `park` default), then one line for
+  each auto-answer this tick recorded. The procedure is in `skills/command-deck/SKILL.md` "Fork policy".
 - Cost line, one per report: `throughput <K> (items closed) | WIP <N> (agents started) | budget <C> (longest agent calls)`.
   The numbers are the same as before; only the labels are new.
 

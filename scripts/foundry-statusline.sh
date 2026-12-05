@@ -29,14 +29,6 @@
 #      the default 65 on ANY invalid shape (absent file, non-numeric, fractional, zero/negative,
 #      >=100). ADVISORY ONLY — never blocks/delays/exits non-zero; degrades to the current
 #      non-escalated rendering when `remaining_percentage` is absent/non-numeric/out-of-range.
-#   4. SESSION MODE (feat-foundry-session-posture, additive — never displaces the leading isolation
-#      token): `⚙️ factory` / `⚡ noninteractive` / `⏸ interactive`, resolved for the payload
-#      `.session_id` (sanitized) via `foundry_session_mode.py resolve`. Default/absent/unreadable/
-#      invalid stored value -> `⚙️ factory` (fail-safe, handled inside the resolver). Only a HARD
-#      failure to execute the resolution at all omits the segment; the line never breaks.
-#      Fork policy (feat-foundry-autonomous-fork-policy, AC-AFP-5) appends `+auto` to this SAME
-#      glyph when `fork_policy=two-way-auto` (e.g. `⚡ noninteractive+auto`) — additive, same
-#      fail-open wrapper, never a standalone segment.
 #
 # Opt-in extras (model / cost / ahead-behind) are OFF by default, gated behind FOUNDRY_STATUSLINE_EXTRAS.
 #
@@ -199,42 +191,6 @@ if [ -n "$TOK" ]; then
   fi
 fi
 
-# ── segment 4: session mode posture (⚙️ factory / ⚡ noninteractive / ⏸ interactive) ─────────────────
-# Additive; appended after the context bar, before the opt-in extras — the leading isolation-
-# orientation token (segment 1) is never displaced. Fail-safe default handled INSIDE the resolver
-# (absent/unreadable/invalid stored value -> "factory", exit 0); this segment is omitted ONLY when the
-# resolution cannot be executed at all (python3 absent, script absent, non-zero exit, unparsable stdout).
-MODESEG=""
-if command -v python3 >/dev/null 2>&1; then
-  MODE_PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd 2>/dev/null)}"
-  MODE_SCRIPT="${MODE_PLUGIN_ROOT}/scripts/foundry_session_mode.py"
-  if [ -f "$MODE_SCRIPT" ]; then
-    MRESOLVED="$(python3 "$MODE_SCRIPT" resolve --session-id "$SID" 2>/dev/null)"
-    MRC=$?
-    if [ "$MRC" -eq 0 ]; then
-      case "$MRESOLVED" in
-        factory) MODESEG="⚙️ factory" ;;
-        noninteractive) MODESEG="⚡ noninteractive" ;;
-        interactive) MODESEG="⏸ interactive" ;;
-        *) MODESEG="" ;;   # unparsable stdout -> treat as an exec failure, omit (never fabricate)
-      esac
-    fi
-  fi
-fi
-
-# ── segment 4b: fork-policy suffix (feat-foundry-autonomous-fork-policy, AC-AFP-5) ──────────────────
-# Additive: appended to the SAME mode glyph (never a standalone token) so the operator always sees
-# "this session may auto-answer" right next to the posture — never before segment 1 (isolation),
-# never fabricated when the mode glyph itself is absent. Fail-safe: any resolution failure (script
-# absent, non-zero exit, unparsable stdout) leaves MODESEG unchanged — no crash, no fabricated "+auto".
-if [ -n "$MODESEG" ] && command -v python3 >/dev/null 2>&1 && [ -f "$MODE_SCRIPT" ]; then
-  FPRESOLVED="$(python3 "$MODE_SCRIPT" resolve-fork-policy --session-id "$SID" 2>/dev/null)"
-  FPRC=$?
-  if [ "$FPRC" -eq 0 ] && [ "$FPRESOLVED" = "two-way-auto" ]; then
-    MODESEG="${MODESEG}+auto"
-  fi
-fi
-
 # ── opt-in extras (model / cost / ahead-behind), OFF by default ───────────────────────────────────
 EXTRAS=""
 case "${FOUNDRY_STATUSLINE_EXTRAS:-}" in
@@ -261,7 +217,7 @@ esac
 
 # ── join non-empty segments with ' · ' (isolation leads) ──────────────────────────────────────────
 OUT=""
-for seg in "$ISO" "$TASK" "$TOK" "$MODESEG" "$EXTRAS"; do
+for seg in "$ISO" "$TASK" "$TOK" "$EXTRAS"; do
   [ -z "$seg" ] && continue
   if [ -z "$OUT" ]; then OUT="$seg"; else OUT="$OUT · $seg"; fi
 done

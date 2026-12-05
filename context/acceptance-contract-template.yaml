@@ -19,7 +19,7 @@ checkpoints:
       op: count_gte       # non-empty | count_gte | equals | matches — a POSITIVE lower bound
       value: 1            # count_gte:1 (never :0); equals:<literal>; matches:<non-vacuous regex>
       baseline: pre-change   # pre-change = attributable (RED on base, GREEN on candidate); >=1 checkpoint MUST be pre-change
-# done_when:              # OPTIONAL, >=1 item — the driver's (deck tick / mode-autonomous) stop
+# done_when:              # OPTIONAL, >=1 item — the driver's (a command-deck tick) stop
 #   - "test:<path>[::name]"   # closed locator-prefix set: test: | cli: | file: | checkpoint:AC-<TOKEN>-<n>
 # escalate_when:           # OPTIONAL — CLOSED set only, the one carve-out from "anything else is a Next Task":
 #   - "external-provisioning"      # | "credential-step" | "no-consensus-after-research"

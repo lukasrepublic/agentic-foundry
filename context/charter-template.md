@@ -1,8 +1,8 @@
-# Charter template — the noninteractive-mode unit of work
+# Charter template — the one-page spec for a small change
 
-A **charter** is the one-page spec for a single atom delivered in `noninteractive` posture. It is
-deliberately NOT an atomic spec + frozen acceptance-contract: no deep-audit ceremony, no hash
-freeze. The charter is committed to the workspace before the build starts — the commit IS the
+A **charter** is the one-page spec for a single small atom. It is deliberately NOT an atomic spec
+plus acceptance contract: no deep-audit ceremony. The charter passes `/foundry:spec-review` and is
+committed to the workspace before the build starts (Definition of Ready) — the commit IS the
 record (git history is the ledger). Its **Scope** section
 names the paths the build may touch. Requirements changed mid-build? Edit the charter and
 commit again — a fresh history entry.
@@ -12,7 +12,7 @@ Copy the block below; keep it under a page. Delete guidance comments.
 ```markdown
 # Charter: <imperative one-line goal>
 
-**Date:** <YYYY-MM-DD> · **Mode:** noninteractive · **Repo:** <target repo>
+**Date:** <YYYY-MM-DD> · **Repo:** <target repo>
 
 ## Goal
 <2-4 sentences: what exists when this is done, and why now.>
@@ -25,7 +25,7 @@ Copy the block below; keep it under a page. Delete guidance comments.
 
 ## Done when
 <!-- >=1 machine-checkable locator: test:<path>[::name] | cli:<command> | file:<path> |
-     checkpoint:AC-<TOKEN>-<n>. The driver (deck tick / mode-autonomous) yields on these — a
+     checkpoint:AC-<TOKEN>-<n>. The driver (a command-deck tick) yields on these — a
      stop with none met and no escalate_when hit is a silent yield, not a finish. -->
 - <locator>
 
@@ -47,7 +47,7 @@ Copy the block below; keep it under a page. Delete guidance comments.
 <!-- literal paths only — no globs; these become the light marker's allowed/denied paths -->
 allowed_paths:
   - <path/to/file-or-dir>
-denied_paths: []          # security surfaces are refused by the lane itself; list extras here
+denied_paths: []          # security surfaces are refused by the charter size itself; list extras here
 
 ## Verification
 <!-- how "done" is demonstrated: the test/command a reviewer or CI runs -->
@@ -60,26 +60,12 @@ operator-merges            # or: auto-merge-on-green (explicit opt-in, per PR)
 Status: Draft | Ready | Done. After Done the spec is not edited; a new change gets a new spec.
 ```
 
-## Rules of the lane (unchanged by this template)
+## Rules for a charter
 
-- Valid ONLY in `noninteractive` / `interactive` posture — `factory` mode routes to the full
-  spec flow instead: `/foundry:spec-review`, then commit the Ready spec.
-- Security surfaces (auth / secrets / floor machinery) can never ride a charter — route them
-  through the full spec flow, and the `security-path` CI gate flags the realized diff.
+- Use a charter for a small change. An atom that needs the full spec and acceptance contract (see
+  `skills/intake/SKILL.md` "Spec size") does not use this template.
+- The charter passes `/foundry:spec-review` and is committed (Definition of Ready) before build.
+- Security surfaces (auth / secrets / floor machinery) can never ride a charter — use the full
+  spec, and the `security-path` CI gate flags the realized diff.
 - Build in an isolated worktree (native Agent `isolation: worktree`); PR-then-merge; CI green +
   a fresh-context `pr-reviewer` pass before merge.
-
-## Native permission-mode pairing (guidance, per posture)
-
-The session posture and Claude Code's native permission mode are **separate controls that pair**
-— the framework cannot set the native mode (hooks receive `permission_mode` read-only; only
-settings `permissions.defaultMode`, the CLI flag, or the operator's gesture change it):
-
-| posture          | recommended native mode        | rationale                                  |
-|------------------|--------------------------------|--------------------------------------------|
-| `factory`        | `plan` → `default`             | plan-first; edits gated while specs settle |
-| `noninteractive` | `acceptEdits` (or `auto`)      | autonomous single-atom delivery            |
-| `interactive`    | `acceptEdits`                  | fast vibe/debug loop, operator present     |
-
-Set a workspace default in `.claude/settings.json` → `permissions.defaultMode`; flip per-session
-with the native gesture (Shift+Tab) — the pairing is a recommendation, never enforced.

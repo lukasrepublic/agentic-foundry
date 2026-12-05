@@ -230,17 +230,6 @@ allowlist:
     reason: >-
       Skill prose recording that the branch-protection.json config the retired applier pinned is
       also deleted; a retirement note, not a live config reference.
-  - path: skills/mode-autonomous/SKILL.md
-    token: 'foundry-spawn-worker'
-    reason: >-
-      Skill prose recording the bespoke process-spawn fallback (foundry-fanout/foundry-spawn
-      -worker) was REMOVED in the v0.24.0 subtraction; a retirement note, not an invocation
-      instruction.
-  - path: skills/mode-autonomous/SKILL.md
-    token: 'foundry-fanout'
-    reason: >-
-      Same retirement note as the foundry-spawn-worker entry above; not an invocation
-      instruction.
   - path: skills/release/SKILL.md
     token: 'foundry[_-]wiring[_-]hash'
     reason: >-

@@ -2,7 +2,7 @@
 """foundry_command_deck — the command-deck watcher's resolution layer.
 
 Implements feat-foundry-fleet-command-deck-watcher (AC-CDW-1..12). The watcher itself is BEHAVIOUR,
-carried in `skills/mode-autonomous/SKILL.md`. This module is the part of it a machine can decide, and
+carried in `skills/command-deck/SKILL.md`. This module is the part of it a machine can decide, and
 it exists so that the two questions the driver gets wrong are COMPUTED rather than judged:
 
     "which atoms may I start right now?"      -> ready_set()

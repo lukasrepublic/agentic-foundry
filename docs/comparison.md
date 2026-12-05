@@ -7,7 +7,7 @@ not use Foundry.**
 ## When NOT to use Foundry
 
 - **Exploratory prototyping / vibe-coding a throwaway.** Ceremony would be pure tax. Use
-  plain Claude Code — our `/foundry:mode-interactive` *is* plain Claude Code, on purpose.
+  plain Claude Code.
 - **You're not on Claude Code.** The verbs are Claude Code skills. The *artifacts* (specs,
   contracts, journeys — plain YAML/markdown/git) survive without the tool, but the
   workflow is Claude-Code-native. No GitLab support yet, stated plainly.

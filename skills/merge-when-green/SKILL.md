@@ -8,15 +8,15 @@ description: 'Wait for a PR''s checks and merge it the moment all pass and the s
 > **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The one primitive that replaces sleep-then-poll around a merge (/foundry:merge-when-green <pr>). Polls `gh pr checks <pr>` and `gh pr view <pr> --json mergeStateStatus` and merges via the single already-permitted `gh pr merge <pr> --squash` shape the instant every check has concluded pass AND mergeStateStatus is CLEAN; blocks naming a failing check or a behind-main state (remediation `git rebase origin/main`); escalates ONCE with evidence when no check will ever report at all. Trigger instead of a hand-rolled sleep-then-retry loop, whenever a PR's checks need to be waited on before merging — "wait for PR <n> to go green and merge it", "/foundry:merge-when-green <pr>", or a driver about to land an atom whose checks are still pending.
 
 The mechanical half is `scripts/foundry-merge-when-green.py`. It is the primitive
-`skills/mode-autonomous/SKILL.md` and `skills/command-deck/tick-prompt.template.md`'s LANDING
-guidance now point at, in place of a driver guessing a `wake_seconds` interval and re-checking
+`skills/command-deck/SKILL.md` (*Merge authority*) and `skills/command-deck/tick-prompt.template.md`'s LANDING
+guidance point at, in place of a driver guessing a `wake_seconds` interval and re-checking
 `gh pr checks` by hand — measured at 90 sleep-blocks and 83 "pending checks" refusals across a
 single release, plus one permanent deadlock where no check ever reported at all.
 
 ## When to trigger
 
 - "wait for PR `<n>` to go green and merge it", "/foundry:merge-when-green `<pr>`".
-- A driver (`/foundry:mode-autonomous`, a command-deck tick) is about to land an atom whose PR
+- A driver (a command-deck tick) is about to land an atom whose PR
   has checks still pending, rather than reasoning about polling itself.
 - **Never** as a substitute for `hooks/foundry-git-discipline.sh`'s own `gh pr merge` clause —
   this CLI's merge call is the SAME plain, already-permitted shape that clause admits on a
@@ -114,6 +114,6 @@ fail-closed by design: no CI reporting at all means there is no merge floor to h
 
 - `hooks/foundry-git-discipline.sh` — the `gh pr merge` clause this CLI's own merge call is
   admitted by; never a new exemption.
-- `skills/mode-autonomous/SKILL.md` — the driver whose LANDING guidance now points here instead
-  of a hand-rolled poll.
+- `skills/command-deck/SKILL.md` — the *Merge authority* record; the driver's LANDING guidance points
+  here instead of a hand-rolled poll.
 - `skills/command-deck/tick-prompt.template.md` — the tick's own LANDING section, same pointer.

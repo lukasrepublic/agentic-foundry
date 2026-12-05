@@ -92,7 +92,7 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
      verb — see `skills/coherence-check/SKILL.md`; it never gates a merge). **Inside
      `/foundry:spec-review`, a nonzero `findings` list across the release's atoms is a coherence
      Block.** For each `findings[]` entry, derive the **owning atom of each side** — the path
-     segment immediately after `specs/` (or, for a charter-lane atom, the charter filename's
+     segment immediately after `specs/` (or, for a charter atom, the charter filename's
      slug) for `src`, and the same segment parsed out of the raw `target` string, **even when
      `target` did not resolve** (`resolved: null` — the broken citation is itself the trace of the
      drift; do not require it to resolve to name the other side). Emit **one Block per finding,

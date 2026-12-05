@@ -53,11 +53,11 @@ Remedies:
 
   ```bash
   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-capability-preflight.py" --contract <path-to-acceptance-contract.yaml>
-  # or, for a charter-lane atom:
+  # or, for a charter atom:
   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-capability-preflight.py" --charter <path-to-charter.md>
   ```
 
-  `/foundry:mode-autonomous` already runs this preflight before dispatching any atom — the doctor
+  `/foundry:command-deck` already runs this preflight before dispatching any atom — the doctor
   line is the same signal, visible without a live dispatch.
 
 - **`policy drift (<k>)`** — reconcile the compiled settings from the policy source (`--check` is

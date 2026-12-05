@@ -7,6 +7,12 @@
   "required": ["schema_version"],
   "properties": {
     "schema_version": {"type": "integer", "minimum": 1},
+    "fork_policy": {
+      "type": "string",
+      "enum": ["park", "two-way-auto"],
+      "default": "park",
+      "description": "Project fork policy for a command-deck tick. 'park' (the default): every question fork waits for the operator. 'two-way-auto': the tick answers a reversible (two-way-door) fork itself, records it in .foundry/auto-answers.jsonl and names it in the tick report. Security, authorization-adjacent, irreversible and unknown forks always park. An absent or invalid value resolves to 'park'."
+    },
     "project": {
       "type": "object",
       "properties": {

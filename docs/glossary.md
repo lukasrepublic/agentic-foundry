@@ -16,7 +16,7 @@ The Agile terms (Story, Epic, Definition of Ready and others) are defined in
   observable checkpoints per AC-ID. A spec is Ready (`ready`) when its ACs are covered by checkpoints —
   the binding definition of done until release. See [QUICKSTART](QUICKSTART.md).
 - **Definition of Ready (`ready`)** — (see
-  [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): a factory-lane spec is Ready when spec-review is done,
+  [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): a spec is Ready when spec-review is done,
   its testable ACs are covered by checkpoints, `done_when` is well-formed, and its current content is
   committed (`foundry_authz.is_ready`). Implementation starts only from a Ready spec. After release, code and tests are the source of truth.
 - **Operator** — the human who accepts and signs off. Registered in
@@ -31,10 +31,9 @@ The Agile terms (Story, Epic, Definition of Ready and others) are defined in
   maintainer's self-hosting workspace (Foundry is built with Foundry) and do not ship in this
   repo — treat the ids as provenance stamps, not links. Your own atoms' ids resolve in YOUR
   workspace the same way.
-- **The both-modes floor** — the four never-relaxed invariants that hold in every mode:
-  Definition of Ready (factory lane), the merge floor, security review on sensitive paths, typed contracts +
-  git discipline. "Both modes" is historical (attended/autonomous); the floor predates and
-  outlives the mode names.
+- **The floor** — the four never-relaxed invariants that hold for every change:
+  Definition of Ready, the merge floor, security review on sensitive paths, typed contracts +
+  git discipline.
 - **The merge floor** — required checks + branch protection (the merge floor), plus the
   git-discipline hook in the session. It is the tiered enforcement between a PR and `main`.
   Not a bespoke gate. See
@@ -50,8 +49,6 @@ The Agile terms (Story, Epic, Definition of Ready and others) are defined in
   practice note, deliberately never a machine gate.
 - **Stack profile** — a versioned pack describing how a stack boots, tests, and verifies
   (`packs/stack-profiles/`). The certify/verify verbs read it.
-- **Stage mode (`lean` / `scale`)** — how much ceremony the workspace runs with; lean is
-  the solo default, scale enforces the full gates.
 - **Doctor** — the seven-probe health check (`/foundry:doctor`); `DOCTOR-GREEN` or a named
   failure, in under a second. See [QUICKSTART](QUICKSTART.md).
 - **Intake** — the front door: fuzzy ask → interactive discovery → atomic spec + contract.
@@ -75,7 +72,7 @@ The Agile terms (Story, Epic, Definition of Ready and others) are defined in
   procedure families the dev and infra skills form, walked by the operator/agent in order.
   "Step N" labels a skill's position in the sequence — there is no shipped workflow engine
   or state-machine file behind them.
-- **Charter** — the one-page unit of work of the charter lane (the default lane): a Goal,
+- **Charter** — the one-page spec for a small change: a Goal,
   acceptance criteria, `Done when`, `Escalate when`, the write scope, verification, the merge
   rule and a status — committed to the workspace, no separate spec/contract pair. See [context/charter-template.md](../context/charter-template.md).
 - **Blocker** — a candidate escalation with a required shape (a claim, its evidence, what was
@@ -118,15 +115,14 @@ One line each: the standard term, then the Foundry thing it names. Primary sourc
 - **Inferential control** — a check that an LLM runs (LLM-as-judge). It advises. In Foundry: the
   findings of the spec, PR and security reviewer agents.
 - **Orchestrator-workers** — one agent splits the work and sends the parts to worker agents. In
-  Foundry: `command-deck` (the session orchestrates; each tick dispatches workers) and
-  `mode-autonomous`.
+  Foundry: `command-deck` (the session orchestrates; each tick dispatches workers).
 - **Evaluator-optimizer** — one agent produces, a second agent evaluates, and the first one improves,
   in a loop. In Foundry: spec-review with at most two remediation rounds; build, then review, then fix.
 - **Parallelization** — run independent parts at the same time (sectioning), or run one task more than
   once and compare (voting). In Foundry: `workflows/release-wave.js` fans out a wave; `dispatch` gives
   each worker its own git worktree.
 - **Routing** — classify an input and send it to the correct handler. In Foundry: `intake` selects
-  the lane (charter or factory) and the builder persona.
+  the spec size (charter or full spec) and the builder persona.
 - **Verification loop** — the machine checks that run on every change before human review. In
   Foundry: tests, `verify`, `merge-when-green`, CI jobs.
 - **Backpressure** — sensors that push a failure back to the agent, so that it corrects the work

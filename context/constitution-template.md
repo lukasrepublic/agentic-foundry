@@ -77,18 +77,16 @@ delete any section your project's mode (§V) doesn't carry.
     says so; silence is never success. Findings are flagged, not silently worked around — the
     flag is the contribution.
 
-## V. The modes (who carries how much of this)
+## V. One process
 
-- **`<factory mode name>`** — all of the above, in full: spec → plan (task-graph waves) →
-  build → integrate → certify locally → operator acceptance → staging.
-- **`<lean/noninteractive mode name>`** — I, II, IV in full; III reduced to a one-page charter
-  (goal, EARS ACs, out-of-scope, literal scope, verification, merge policy).
-- **`<interactive mode name>`** — I.2/I.4 and IV only. Zero spec process; the operator is
-  present.
+One delivery process covers every change: Definition of Ready (a spec that passed review and is
+committed), then build, then the merge floor (the platform's own required checks), then certify, then
+operator sign-off. A small change uses a one-page charter. A change that touches auth, secrets, custody,
+a production mutation or a cross-repo pin uses the full spec plus acceptance contract. Both sizes pass
+the same process.
 
 ---
 
-*Fill every `<placeholder>`, delete or rename the mode names in §V to match your own stage-mode
-vocabulary, and set your own numbers for the binding ceiling in §III.12. This is a template —
+*Fill every `<placeholder>` and set your own numbers for the binding ceiling in §III.12. This is a template —
 `context/README.md` explains how the plugin ships it; an adopter workspace copies it to its own
 `CONSTITUTION.md` rather than editing this file in place.*
