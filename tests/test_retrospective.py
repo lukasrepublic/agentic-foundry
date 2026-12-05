@@ -1344,3 +1344,26 @@ def test_no_decision_reads_model_written_text(tmp_path, monkeypatch):
     assert any(i["rule"] == "release-analysis" for i in st.values())
     # the only operations on model text are the valid-text checks: a text is stored verbatim
     assert any(i["text"] == ta["items"][0] for i in st.values())
+
+
+def test_analysis_refuses_a_symlinked_retro_directory(proj, tmp_path):
+    """review:rtr-pr Risk 1: a symlinked .foundry/retro or <version> directory is refused; nothing is
+    written outside the project and the store stays byte-identical."""
+    w, versions = series_world(proj, [50, 52, 50, 52, 50, 52])
+    put_store(proj, [])
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    retro = os.path.join(proj, ".foundry", "retro")
+    if os.path.isdir(retro) and not os.path.islink(retro):
+        import shutil
+        shutil.rmtree(retro)
+    os.symlink(str(outside), retro)
+    store = os.path.join(proj, ".foundry", "learning-items.json")
+    before = open(store, "rb").read() if os.path.exists(store) else None
+    path = tmp_path / "a.json"
+    path.write_text(json.dumps(_valid_analysis("1.5.0", _sha("1.5.0"))))
+    rc, out, err = run("analysis", "1.5.0", "--file", str(path))
+    assert rc == 2 and "symlink" in err
+    assert list(outside.iterdir()) == []
+    if before is not None:
+        assert open(store, "rb").read() == before

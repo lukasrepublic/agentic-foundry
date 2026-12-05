@@ -124,6 +124,9 @@ def main(argv=None):
     except fr.RetroError as e:
         print(f"retro error: {e}", file=sys.stderr)
         return 2
+    except OSError as e:
+        print(f"retro error: os-error: {e.__class__.__name__}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

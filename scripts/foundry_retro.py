@@ -326,6 +326,23 @@ def touches_measurement(target):
 # --------------------------------------------------------------------------------------- #
 # the store
 # --------------------------------------------------------------------------------------- #
+def _safe_subdir(parent, name):
+    """parent/name as a real directory: created 0o700 when missing; a symlink or non-directory refused."""
+    import stat as _stat
+    path = os.path.join(parent, name)
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        try:
+            os.mkdir(path, 0o700)
+        except FileExistsError:
+            pass
+        st = os.lstat(path)
+    if _stat.S_ISLNK(st.st_mode) or not _stat.S_ISDIR(st.st_mode):
+        raise RetroError(f"the {name} directory is a symlink or not a directory")
+    return path
+
+
 def _foundry_dir(root):
     path = os.path.join(root, ".foundry")
     try:
@@ -1077,20 +1094,25 @@ def accept_analysis(project_dir, version, path, decks=None, now=None, root=None,
                                          "finding_ids": list(r["finding_ids"])},
                            metric=r["metric"])
             ids.append(item["id"])
-        out_dir = os.path.dirname(_analysis_path(_project_root(project_dir), version))
-        os.makedirs(out_dir, exist_ok=True)
+        root = _project_root(project_dir)
+        final = _analysis_path(root, version)
+        # Refuse a symlinked .foundry, retro or <version> directory, as for the store.
+        out_dir = _safe_subdir(_safe_subdir(_foundry_dir(root), "retro"), version)
+        if os.path.dirname(final) != out_dir:
+            raise RetroError("the analysis path is outside the retro directory")
         fd, tmp = tempfile.mkstemp(dir=out_dir, prefix=".analysis.", suffix=".tmp")
         try:
             with os.fdopen(fd, "wb") as fh:
                 fh.write(dumps(obj).encode("utf-8"))
-            os.replace(tmp, _analysis_path(_project_root(project_dir), version))
+            # The store commits first; the analysis file appears only after the store is written.
+            s.commit()
+            os.replace(tmp, final)
         except BaseException:
             try:
                 os.unlink(tmp)
             except OSError:
                 pass
             raise
-        s.commit()
         return sorted(set(ids))
 
 
