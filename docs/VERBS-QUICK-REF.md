@@ -87,7 +87,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry-infra:rollback` | Rolls an applied infra change back to its prior known-good state |
 | `/foundry-infra:import` | Brings existing, unmanaged infra under this lane's management |
 | `/foundry-infra:data-tier-cutover` | Walks a data-tier migration through a governed cutover sequence |
-| `/foundry-infra:decommission-gate` | Gates the teardown of infra that is no longer in use |
+| `/foundry-infra:decommission-gate` | Gates the teardown of infra that is not in use |
 | `/foundry-infra:dashboards-as-code` | Generates monitoring dashboards from the same declared plan as the infra |
 | `/foundry:deploy-status` | Reports the live deployment status of an infra-delivered environment |
 
@@ -111,11 +111,5 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:repos` | Fleet verbs over the repos{} registry — sync (clone/fetch), status, foreach, validate |
 | `/foundry:retro-capture` | Records a learning surfaced during a session for later distillation |
 | `/foundry:retro` | Turns captured learnings into a durable update to the shipped guidance |
-
-Removed in 1.21.0 (the 1.19.0 rename stubs and the 1.20.0 retirement stubs): `index` → `help`,
-`report-citation-graph` → `citation-graph`, `learn-capture` → `retro-capture`, `learn-distill` → `retro`,
-`sd-<step>` → `dev-<step>`; `authorize`, `authorize-release`, `amend` and `drift-sweep` have no successor
-(use `/foundry:spec-review` and the Definition of Ready). The updater and `/foundry:doctor` name any
-leftover reference to a removed verb in your workspace.
 
 Live catalog, always current: run `/foundry:help` in any wired session.

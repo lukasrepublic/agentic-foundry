@@ -696,20 +696,16 @@ def _readme_section():
 def test_readme_section_names_install_command_namespace_change_and_all_22_verbs():
     sec = _readme_section()
     assert INSTALL_CMD in sec
-    assert "/foundry:<name>" in sec and "/foundry-infra:<name>" in sec
+    assert "/foundry-infra:<name>" in sec
     for n in MOVED_SKILLS:
         assert f"`/foundry-infra:{n}`" in sec, n
 
 
-def test_readme_migration_names_stub_removal_release_and_stale_allow_rule_path():
+def test_readme_setup_names_the_decommission_allow_rule_path_and_forbids_allowing_it():
     sec = _readme_section()
-    assert STUB_REMOVAL_RELEASE in sec
-    # R8: an adopter allow rule with the old script path is stale; the note gives the new path
-    assert "cache/*/foundry/*/scripts/foundry-decommission.py" in sec
     assert "cache/*/foundry-infra/*/scripts/foundry-decommission.py" in sec
-    assert "stale" in sec
     # review:#349 R1: the note must NOT tell adopters to allow the shell-running decommission script.
-    assert "Do not add a new allow rule" in sec
+    assert "Do not add an allow rule" in sec
     assert "Replace `foundry/*` with `foundry-infra/*`" not in sec
 
 
@@ -730,8 +726,6 @@ def test_meta_mutating_verb_check_convicts_a_model_invocable_skill(tmp_path):
     assert fm.get("disable-model-invocation") is not True
 
 
-# test_changelog_gets_no_release_section_from_this_atom (AC-FIS-12, CHANGELOG half) was atom-scoped. The
-# v1.21.0 release commit removed it when it added the CHANGELOG section that the test guarded against.
 
 
 # ---------------------------------------------------------------------------------- AC-FIS-13

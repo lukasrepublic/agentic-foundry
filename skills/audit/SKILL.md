@@ -5,10 +5,10 @@ description: Run the dormant multi-pass deep spec audit (/foundry:audit) via the
 
 # /foundry:audit — the dormant-invocable deep audit (NOT the default review)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): DORMANT-INVOCABLE, non-default deep audit (/foundry:audit) via the native Workflow tool — a PHASED remediate-between-passes engine. The single-pass /foundry:spec-review (see skills/spec-review/SKILL.md) replaced this as the default review verb; this engine is kept for an EXCEPTIONAL deep audit only (operator-invoked, never automatic). Runs an ORDERED sequential sweep prior-art -> requirement-quality -> steel-man -> adversarial -> red-team (workflows/spec-audit.js, itself unmodified/dormant); after each phase a SEPARATE fresh-context reviser self-remediates the spec IN the engine, guarded by a deterministic control-plane. Per an internal assessment establishing that 0 of 17 real runs converged and every paying finding landed in rounds 1-2, this is no longer the audit-before-merge gate and is never invoked automatically.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): DORMANT-INVOCABLE, non-default deep audit (/foundry:audit) via the native Workflow tool — a PHASED remediate-between-passes engine. The single-pass /foundry:spec-review (see skills/spec-review/SKILL.md) replaced this as the default review verb; this engine is kept for an EXCEPTIONAL deep audit only (operator-invoked, never automatic). Runs an ORDERED sequential sweep prior-art -> requirement-quality -> steel-man -> adversarial -> red-team (workflows/spec-audit.js, itself unmodified/dormant); after each phase a SEPARATE fresh-context reviser self-remediates the spec IN the engine, guarded by a deterministic control-plane. Per an internal assessment establishing that 0 of 17 real runs converged and every paying finding landed in rounds 1-2, this is no longer the audit-before-merge gate and is never invoked automatically.
 
-> **Binding disposition:** this multi-pass engine is **no longer the default review
-> path.** `/foundry:spec-review` (`skills/spec-review/SKILL.md`) is now the default review verb
+> **Binding disposition:** this multi-pass engine is **not the default review
+> path.** `/foundry:spec-review` (`skills/spec-review/SKILL.md`) is the default review verb
 > before Definition of Ready — a single-pass Phase-0-lints + three-question fan-out + one
 > remediation round. This engine's own empirical record is why: **0 of 17 real v2 runs CONVERGED**, every documented paying
 > finding landed in **rounds 1–2** (87% within 2 rounds), and rounds 3+ demonstrably *regenerated*
@@ -150,7 +150,7 @@ un-anchored (rejected/un-applied) reviser output.
   escalate) → a **security/auth/secrets/supply-chain** finding or edit halts at **`NEEDS-OPERATOR`**.
 - **Draft-only precondition** — the engine reads the **sibling `acceptance-contract.yaml`** trailer and
   REFUSES to auto-remediate a spec whose contract carries a legacy authorized trailer or block.
-  Since 1.20.0 a Ready or shipped spec carries no trailer, so this guard does NOT protect it: the
+  A Ready or shipped spec carries no trailer, so this guard does NOT protect it: the
   operator's review of the diff before commit is the protection.
 
 Ledger status ∈ `{open, pending-fix, fixed-verified, accepted-residual}`, threaded across phases + passes.
@@ -280,8 +280,8 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
 4. **Apply `finalSpecText` under the write-jail (defense-in-depth draft-only guard).** After the workflow
    returns, **the skill** performs the ONLY file write (the workflow wrote nothing): write `finalSpecText`
    back to `<target>` — the exact path the binder read from — **only if** (a) `finalSpecText` differs from the
-   **freshly RE-READ on-disk `<target>`** (skip a no-op write — since the skill no longer holds the spec text
-   in memory, it re-reads the on-disk target for this comparison; a host-side re-read, NOT an `args` transit,
+   **freshly RE-READ on-disk `<target>`** (skip a no-op write — the skill does not hold the spec text
+   in memory, so it re-reads the on-disk target for this comparison; a host-side re-read, NOT an `args` transit,
    so it does not reopen the fidelity wall) **and** (b) you **re-read the on-disk sibling
    `acceptance-contract.yaml` and confirm it carries NO authorized trailer** (`FOUNDRY-AUTHORIZED-TRAILER`).
    The file-capable actor that owns the write independently enforces the draft-only floor at the write
@@ -309,7 +309,7 @@ model judgment, and cross-spec references to dead siblings that no gate resolved
    to write an evidence row bound to the spec's content hash into `.foundry/audit-ledger.jsonl`. Pass the
    engine's returned **`riskTier`** (T0–T3) as `--tier` — the ledger row's generic `tier` string field
    records the RISK tier here (distinct from the `auditModel` alias surfaced above). A `KILLED` terminus
-   maps to `--verdict killed --kill-reason <the engine's kill_reason>`. Since v1.11.0 the row is
+   maps to `--verdict killed --kill-reason <the engine's kill_reason>`. The row is
    **informational**: the Definition of Ready check does not require it — it
    treats a row as informational and proceeds either
    way; `--skip-audit-reason` is a deprecated no-op. Record the row anyway: it is what makes the audit
@@ -407,8 +407,7 @@ path).
 - **Adding a mechanism layer to close a meta-regress finding** ("who verifies the verifier") — bound it at
   the human root-of-trust (the operator review before the spec is Ready); the control-plane caps the blast radius.
 - **Invoking this engine as the default review step for a normal atom.** It is dormant-invocable
-  for an exceptional deep audit ONLY (a deliberate disposition since the v0.25.0 review-pipeline
-  realignment) — `/foundry:spec-review` is the default;
+  for an exceptional deep audit ONLY — `/foundry:spec-review` is the default;
   reaching for this engine automatically, or presenting it as "the" review step, is the anti-pattern
   this reframe exists to correct.
 - **Re-implementing the loop imperatively** — the orchestration is the `Workflow` tool.

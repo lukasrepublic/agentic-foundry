@@ -5,7 +5,7 @@ description: 'Disciplined debug loop (/foundry:dev-debug): reproduce, isolate, r
 
 # /foundry:dev-debug — the disciplined reproduce → isolate → root-cause → minimal-fix → re-verify loop
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The disciplined debug/fix loop the generic agent runs when a dev-verify / dev-test run FAILS (/foundry:dev-debug, software-delivery debug step, step 9). A PROCEDURE — reproduce → isolate → root-cause → minimal-fix → re-verify, ONE hypothesis per iteration (NOT shotgun edits), BOUNDED so it converges (the failure is fixed and re-verified) or escalates to the operator with a structured hand-off. Advisory: it disciplines a debugging process; it does NOT gate, approve, or merge.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The disciplined debug/fix loop the generic agent runs when a dev-verify / dev-test run FAILS (/foundry:dev-debug, software-delivery debug step, step 9). A PROCEDURE — reproduce → isolate → root-cause → minimal-fix → re-verify, ONE hypothesis per iteration (NOT shotgun edits), BOUNDED so it converges (the failure is fixed and re-verified) or escalates to the operator with a structured hand-off. Advisory: it disciplines a debugging process; it does NOT gate, approve, or merge.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **debug** step (step 9). Fires when a `dev-verify` /
 `dev-test` run goes **RED**. Without a procedure the agent tends toward
@@ -133,7 +133,7 @@ closed set). The agent **STOPS editing** and hands off; the trusted operator tak
 
 ## Honesty floor — this skill DECLARES a process; it does not verify debugging happened
 
-This skill confirms (the doctor anti-dormancy check this line originally named was retired with the drop-in registry) that the debug **process** is
+This skill confirms that the debug **process** is
 **declared and followed in shape**. They do **NOT** and **CANNOT** behaviorally verify that
 real debugging occurred or that a fix is correct — that is the merge floor's and the operator's
 job (SHARED honesty floor). The re-verify phase, not this skill, is what proves a fix.

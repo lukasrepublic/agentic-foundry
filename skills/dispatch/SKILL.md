@@ -5,7 +5,7 @@ description: 'Dispatch one Ready atom''s implementation to a worker in an isolat
 
 # /foundry:dispatch
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Dispatch one Ready atom's implementation to a worker via the NATIVE Agent tool (/foundry:dispatch). The lean replacement for the bespoke dispatch-queue + dispatch-agent stack — no queue/flock/manifest for SINGLE-REPO adopters. A MULTI-REPO adopter (workspace ⟷ product-clone) adds a minimal target_repo manifest + WorktreeCreate redirect + foundry-wt. Trigger to implement a Ready atom (one that meets the Definition of Ready) in an isolated worktree, or point at workflows/release-wave.js for single-repo multi-atom fan-out.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Dispatch one Ready atom's implementation to a worker via the NATIVE Agent tool (/foundry:dispatch). The lean replacement for the bespoke dispatch-queue + dispatch-agent stack — no queue/flock/manifest for SINGLE-REPO adopters. A MULTI-REPO adopter (workspace ⟷ product-clone) adds a minimal target_repo manifest + WorktreeCreate redirect + foundry-wt. Trigger to implement a Ready atom (one that meets the Definition of Ready) in an isolated worktree, or point at workflows/release-wave.js for single-repo multi-atom fan-out.
 
 The lean dispatch path — a native-primitive REPLACEMENT for the bespoke dispatch stack. Worker spawn = the native **`Agent` tool**
 (`isolation: "worktree"`, structured return); multi-atom fan-out = the native
@@ -94,8 +94,8 @@ multi-atom fan-out).
    CI checks (`docs/merge-floor.md`), plus `hooks/foundry-git-discipline.sh` for any merge attempted
    from inside a session. Merge per the atom's `merge_autonomy_mode` (Regular → operator/diff-review; Lean → pr-reviewer pass + merge-on-green (reviewer advisory, never the merge approval)).
 
-Run-duration capture is retired; `scripts/foundry-autonomy-instrument.py` (report-only, six ratios
-mined from transcripts + the spec corpus) is the standing successor
+`scripts/foundry-autonomy-instrument.py` (report-only, six ratios
+mined from transcripts + the spec corpus) is the standing autonomy instrument
 (feat-yield-and-silent-yield-instrument, autonomy-continuation R1).
 
 ## Worker return contract (claim-check) — AC-WCD-2
@@ -167,8 +167,7 @@ race let two sessions drive the SAME release onto shared worktrees concurrently.
 - **Single-worker path is unchanged (AC-PWE-4).** A lone dispatch acquires the conductor mutex
   without contention and the existing `env-hygiene` teardown lifecycle is untouched.
 
-Live-seam: `python3 -m pytest tests/test_env_isolation.py -q` (converted to pytest in the v0.25.0
-test-suite realignment).
+Live-seam: `python3 -m pytest tests/test_env_isolation.py -q`.
 
 ### Worker definition-of-done self-gate (feat-foundry-worker-dod-self-gate, AC-WDG-1..4)
 
@@ -176,7 +175,7 @@ Closes a recorded design gap (a design-partner empirical driver): a worker that 
 merge floor can otherwise false-green into a wasted, context-rebuilding resume. Before
 `release-wave.js` accepts an implement worker's `status: 'ready'` as ready, the worker's Verify stage
 runs the **definition-of-done self-gate** — the ci.yml command battery + the btb-gates lane checks
-(re-pointed from the retired bespoke checker) — over the worker's diff (the change
+— over the worker's diff (the change
 between the dispatch-recorded base sha and the worktree HEAD):
 
 What the shipped probe actually runs (its fixed prompt in `workflows/release-wave.js`): the
@@ -231,7 +230,7 @@ dispatch per-atom from `/foundry:dispatch` under `/foundry:mode-autonomous`'s `/
    **stages the atom's spec + acceptance-contract into the claimed worktree** (stage-by-copy, same
    relative path) and **hard-preflights** the source spec + contract for readiness (`foundry_authz.is_ready`:
    committed, clean, Definition of Ready met; a legacy `authorized:` block is ignored) (feat-foundry-worktree-on-native-isolation,
-   AC-WNI-1/-2 — closes a recorded design gap, a jail that previously hid the spec and still reported a
+   AC-WNI-1/-2 — a jail that hid the spec would report a
    false-green `exit:0`; see `skills/work-isolation/SKILL.md` → *Spec-staged-and-preflighted
    jail*), and only then prints the **product-repo** worktree path → the worker's cwd. Any
    preflight failure hard-fails the spawn instead (typed diagnostic in `.foundry/dispatch.log`,
@@ -242,16 +241,11 @@ dispatch per-atom from `/foundry:dispatch` under `/foundry:mode-autonomous`'s `/
    required CI checks, plus `hooks/foundry-git-discipline.sh` within sessions) then governs admission
    in that repo the same way it does for single-repo dispatch.
 
-## Process-spawn fan-out — RETIRED (historical note)
+## Fan-out
 
-The bespoke process-spawn orchestrator (`scripts/foundry-fanout`), its worker primitive
-(`scripts/foundry-spawn-worker`, including the persona-scoped Bash grant and headless
-`claude -p` mechanics this section used to specify), and the `FOUNDRY_DISPATCH=bespoke`
-switch were **removed** — none of it ships. Multi-atom fan-out
-is `workflows/release-wave.js` over native `Agent` isolation (worktrees). Genuinely
-process-isolated multi-repo fan-out is a current limitation, tracked on the roadmap — not
-a shipped capability. This heading is kept as a tombstone so older references land on the
-honest disposition.
+Multi-atom fan-out is `workflows/release-wave.js` over native `Agent` isolation (worktrees).
+Process-isolated multi-repo fan-out is a current limitation, tracked on the roadmap — not
+a shipped capability.
 
 ## Context economy — AC-WCD-4
 
@@ -301,5 +295,5 @@ harness version with the new number.
   the manifest) — dispatch per-atom from the main loop instead.
 - **Dispatching an atom that is not Ready.** Definition of Ready is unconditional.
 - **Spawning a writing subagent from a plain operator session** (hook-block) — do the work inline there.
-- **Reaching for the retired process-spawn fallback.** It was removed;
+- **Reaching for a process-spawn fallback.** None ships;
   native `Agent`/`Workflow` is the only path (AC-DNW-1/-2).

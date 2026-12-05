@@ -5,7 +5,7 @@ description: 'Release lifecycle (/foundry:release): shape release.yaml, advance 
 
 # /foundry:release
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
 
 The release shaping (RA) + closure (RD) surface over `scripts/foundry_release.py`. A **release is foundry's
 default operating unit** (atoms are driven as a release; a single feature is a release of N=1). Foundry ships
@@ -71,7 +71,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_release.py" ...   # (driven via t
   `activate`/`close` above are untouched consumers of the same primitives).
 - **`accept <id> --operator <op> --verdict {accepted|rejected} [--note "…"]`** — append a
   one-line PRACTICE acceptance record `{date, operator, verdict, note}` to the manifest's
-  optional `acceptance:` list (the v0.25.0 certification realignment — see the Certification tail section below). A
+  optional `acceptance:` list (see the Certification tail section below). A
   **PRACTICE record, never a gate**: it does not participate in `close`/`derive_closure`/any
   floor primitive above. Idempotent per `(operator, date, verdict)`; refuses an unknown release
   and a non-terminal verdict (the closed 2-value enum `accepted`/`rejected`).

@@ -35,7 +35,7 @@ it does invoke `claude` (bounded by a closed allowlist — see its own README).
   `drifted` and left byte-identical, never overwritten. Never-clobber is unconditional.
 - The permission-floor reconcile is additive with ONE narrow exception: a row shaped exactly like
   the floor's own root-glob rows (`Bash(<plugin-root-glob>/scripts/<name>[ <sub>]:*)`), whose
-  `(name, sub)` PAIR — not the script name alone — the shipped floor no longer declares, is retired
+  `(name, sub)` PAIR — not the script name alone — the shipped floor does not declare, is dropped
   from `allow`/`ask` and printed `[retired] <row>`. The pair, not just the name, matters: retiring
   one subcommand of a script that still ships other subcommands (say `<name> --a:*` is dropped
   while `<name> --b:*` remains) removes only the stale `(name, sub)` row, never the whole family —
@@ -52,8 +52,8 @@ it does invoke `claude` (bounded by a closed allowlist — see its own README).
 - `.foundry/permissions.yaml` is a SEED, not a managed file: written once when absent (an empty,
   commented starter for standing grants — see the plugin's `docs/how-to/standing-grants.md`),
   then operator-owned — reported `[kept]`, never compared, never drifted, never written again.
-- The Amendments backfill: every `specs/**/*.md` (any basename, since v1.17.1) with a normative region and no
-  `## Amendments` section after it gets the empty section the retired amend verb required, reported as
+- The Amendments backfill: every `specs/**/*.md` (any basename) with a normative region and no
+  `## Amendments` section after it gets an empty section, reported as
   one row (`[amendments] backfilled N of M specs (K already present, J skipped: no normative
   region)`). Outside the hashed region, so no `spec_sha256` moves; already-present, marker-less and
   symlinked specs are never written; `--dry-run` prints the same row.

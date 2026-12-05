@@ -5,7 +5,7 @@ description: 'Autonomous implementation driver (/foundry:mode-autonomous): /loop
 
 # /foundry:mode-autonomous
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The autonomous implementation driver (/foundry:mode-autonomous). WRAP composing the native /loop (outer session cadence) + the foundry-release-wave Workflow (per-wave fan-out) + the native merge floor (ci.yml + btb-gates). Replaces impl-wizard's impl-progress.yaml wave-state with the Workflow journal + native scheduling. Trigger to drive a release's Ready atoms toward merge (the auto-merge grant was RESTORED 2026-08-13 by operator decision, bounded by the git-discipline hook's checks-green clause — --admin stays blocked outright and a plain merge needs every check passing). NOT /foundry:command-deck, which is the PROGRAMME-level clock — a recurring watcher armed over one release that re-measures, dispatches and reports once per tick; reach for this one when you are driving a release's Ready atoms through implementation right now, and for the command deck when you want a programme watched unattended.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The autonomous implementation driver (/foundry:mode-autonomous). WRAP composing the native /loop (outer session cadence) + the foundry-release-wave Workflow (per-wave fan-out) + the native merge floor (ci.yml + btb-gates). Replaces impl-wizard's impl-progress.yaml wave-state with the Workflow journal + native scheduling. Trigger to drive a release's Ready atoms toward merge (the auto-merge grant was RESTORED 2026-08-13 by operator decision, bounded by the git-discipline hook's checks-green clause — --admin stays blocked outright and a plain merge needs every check passing). NOT /foundry:command-deck, which is the PROGRAMME-level clock — a recurring watcher armed over one release that re-measures, dispatches and reports once per tick; reach for this one when you are driving a release's Ready atoms through implementation right now, and for the command deck when you want a programme watched unattended.
 
 The autonomous driver. Replaces the bespoke `impl-wizard`
 wave-state engine (`impl-progress.yaml` — the
@@ -24,9 +24,8 @@ silent-halt source) with native primitives:
   the native floor (ci.yml + btb-gates) runs against that product repo's own PR. See
   `/foundry:dispatch` → *Multi-repo dispatch*.
   Native `Workflow`/`Agent` fan-out is the unconditional DEFAULT (feat-foundry-dispatch-on-native-
-  workflow, AC-DNW-1/-2); the bespoke process-spawn fallback (`foundry-fanout`/
-  `foundry-spawn-worker` + the `FOUNDRY_DISPATCH` switch) was REMOVED
-  — the driver has exactly one path.
+  workflow, AC-DNW-1/-2); there is no process-spawn fallback —
+  the driver has exactly one path.
 - **merge authority** → **an earlier realignment release: the former `noninteractive`
   auto-merge grant was WITHDRAWN (see the 2026-08-13 restoration below).** The merge-gate PASS verdict it hinged on no
   longer exists — the merge signals are now the native floor (`ci.yml`'s pytest battery +

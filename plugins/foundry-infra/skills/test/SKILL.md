@@ -5,7 +5,7 @@ description: 'Infra pre-merge offline policy tests (conftest/OPA) and tofu valid
 
 # test — read-only infra policy/contract TEST craft (infra-delivery step 7)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The infra-delivery TEST step (step 7) — run the active stack profile's EXISTING read-only `infra_binding.policy` slot (the policy-as-code / CONTRACT tests, `conftest test` / OPA over `kustomize build` / `helm template` output) backstopped by read-only `tofu validate`, against the change, and RECORD the pass/fail observation as a `.foundry/`-partitioned STEP-REPORT NOTE (`.foundry/id-test-report`). A PROCEDURE skill the generic agent runs: the `conftest test` + `tofu validate` reads are all read-only. It NEVER applies and NEVER auto-fixes — a failing test is reported, never fixed, and the live env is never mutated. It runs entirely offline — no live cloud account, no cluster, no credentials — and issues no mutating command. ADVISORY craft — it surfaces a pass/fail verdict to the operator + downstream steps; it does NOT gate, approve, or merge (the merge floor — the adopter's branch protection + CI checks, see docs/merge-floor.md — is the merge authority), and (running no `tofu plan`, having no plan-evidence surface) it records a step-report NOTE, NOT walk-evidence — the bespoke `emit_infra_walk_evidence` recorder this note used to be contrasted against was retired and does not exist in scripts/.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The infra-delivery TEST step (step 7) — run the active stack profile's EXISTING read-only `infra_binding.policy` slot (the policy-as-code / CONTRACT tests, `conftest test` / OPA over `kustomize build` / `helm template` output) backstopped by read-only `tofu validate`, against the change, and RECORD the pass/fail observation as a `.foundry/`-partitioned STEP-REPORT NOTE (`.foundry/id-test-report`). A PROCEDURE skill the generic agent runs: the `conftest test` + `tofu validate` reads are all read-only. It NEVER applies and NEVER auto-fixes — a failing test is reported, never fixed, and the live env is never mutated. It runs entirely offline — no live cloud account, no cluster, no credentials — and issues no mutating command. ADVISORY craft — it surfaces a pass/fail verdict to the operator + downstream steps; it does NOT gate, approve, or merge (the merge floor — the adopter's branch protection + CI checks, see docs/merge-floor.md — is the merge authority), and (running no `tofu plan`, having no plan-evidence surface) it records a step-report NOTE, NOT walk-evidence — the bespoke `emit_infra_walk_evidence` recorder this note would be contrasted against does not ship and does not exist in scripts/.
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an infra change → merge. Step 7 is the **TEST step**: after
 `/foundry-infra:validate` (step 6, the static fmt/lint/render pass) and before `/foundry-infra:plan` (step 8, the read-only
@@ -31,8 +31,8 @@ GREEN verdict.
 policy-test pass/fail runs **no `tofu plan`**, so it has **no `plan_results` / plan-evidence
 surface**. `/foundry-infra:test` records a **`.foundry/`-partitioned STEP-REPORT NOTE** (`.foundry/id-test-report`)
 — a free-form advisory artifact that is **NOT** walk-evidence and **NOT** a verdict input. **Honest
-disclosure:** the bespoke `emit_infra_walk_evidence` plan recorder this note used to be contrasted
-against as "the `/foundry-infra:plan` step's producer" does **not exist** in `scripts/` — retired. (The post-deploy realization producer `emit_realization_evidence` is real and is also not
+disclosure:** the bespoke `emit_infra_walk_evidence` plan recorder this note would be contrasted
+against as "the `/foundry-infra:plan` step's producer" does **not exist** in `scripts/`. (The post-deploy realization producer `emit_realization_evidence` is real and is also not
 `/foundry-infra:test`'s — it is owned by `/foundry-infra:sync` / `/foundry-infra:verify` / `/foundry-infra:rollback`.)
 
 ## Read-only, never-fix — the safety invariant
@@ -89,7 +89,7 @@ Run these steps **in order**. Every command is **read-only**.
    **`.foundry/id-test-report`** in the *code* repo. This is a free-form advisory artifact — **NOT**
    walk-evidence and **NOT** a verdict input. Because this step runs **no `tofu plan`** and has **no
    plan-evidence surface**, it never had a plan recorder to bind to (and the `emit_infra_walk_evidence`
-   recorder that produced other steps' plan evidence no longer exists in `scripts/` regardless — see
+   recorder that produced other steps' plan evidence does not exist in `scripts/` regardless — see
    the honest disclosure above). A **failing test is reported here, never auto-fixed**; the verdict
    feeds the operator + `id-debug`.
 
@@ -117,7 +117,7 @@ Run these steps **in order**. Every command is **read-only**.
   fixed**; the live env is **never mutated**.
 - **Naming `emit_infra_walk_evidence` as test's recorder.** `/foundry-infra:test` runs no `tofu plan` and
   has no plan-evidence surface, so it records a **`.foundry/` step-report note**, **NOT** walk-evidence.
-  `emit_infra_walk_evidence` itself no longer exists in `scripts/` (retired); the realization recorder (`emit_realization_evidence`) is real and belongs to
+  `emit_infra_walk_evidence` itself does not exist in `scripts/`; the realization recorder (`emit_realization_evidence`) is real and belongs to
   `/foundry-infra:sync` / `/foundry-infra:verify` / `/foundry-infra:rollback`, not `/foundry-infra:test`.
 - **Naming a `infra_binding.test` slot or `tofu test` as a slot/command to run.** There is no `test`
   slot in the shipped schema and `tofu test` is not read-role-allowlisted — `/foundry-infra:test` runs the

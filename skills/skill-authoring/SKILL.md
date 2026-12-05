@@ -5,7 +5,7 @@ description: 'Reference for writing or revising a foundry SKILL.md: progressive 
 
 # /foundry:skill-authoring — the discipline for writing foundry skills
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The discipline for authoring foundry skills — information hierarchy / progressive disclosure, leading words, completion criteria, no-op pruning. A REFERENCE the author consults when writing or revising a skills/<name>/SKILL.md; advisory craft, it does NOT gate, approve, or merge.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The discipline for authoring foundry skills — information hierarchy / progressive disclosure, leading words, completion criteria, no-op pruning. A REFERENCE the author consults when writing or revising a skills/<name>/SKILL.md; advisory craft, it does NOT gate, approve, or merge.
 
 A reference for authoring `skills/<name>/SKILL.md` files that are **predictable, lean, and
 self-describing**. Foundry ships many skills; this codifies the discipline so they stay
@@ -58,8 +58,8 @@ Every skill conforms to the **Foundry Terminology Standard** (`docs/TERMINOLOGY.
 industry-grounded lexicon + trigger grammar. Two rules bind the author:
 
 - **Use the standard terms.** A primitive is a `skill` / `agent` / `subagent` / `tool` / `hook` / `command`;
-  a task-triggered, looping, model-invoked skill is a **playbook** (NOT a "micro-workflow" — that term is
-  retired; `workflow` is reserved for the predefined-path macro layer). The coinages `floor` / `engine` /
+  a task-triggered, looping, model-invoked skill is a **playbook** (NOT a "micro-workflow" — do not use that term;
+  `workflow` is reserved for the predefined-path macro layer). The coinages `floor` / `engine` /
   `atom` / `live-seam` / `exit-gate` are defined there — use them as defined.
 - **The `description` is the trigger surface.** It is the only thing the model matches a request against, so
   it MUST carry **(1) the canonical `verb-object`** (e.g. `cut-release`, `review spec`) and **(2) 2–3

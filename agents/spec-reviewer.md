@@ -73,7 +73,7 @@ Against the industry-grounded template (the foundry context kit — `context/fea
 
 ## Operating in one focused question at a time (the `/foundry:spec-review` fan-out)
 
-`/foundry:spec-review` (introduced in the v0.25.0 review-pipeline realignment as the default single-pass review — `skills/spec-review/SKILL.md`)
+`/foundry:spec-review` (the default single-pass review — `skills/spec-review/SKILL.md`)
 dispatches you as **three separate, fresh-context invocations**, each scoped to exactly ONE
 question: **prior-art** ("is this the approach the industry actually builds?"), **steel-man +
 adversarial, consolidated** ("where is it under-specified / where does it fail open?"), and the
@@ -81,8 +81,7 @@ adversarial, consolidated** ("where is it under-specified / where does it fail o
 advisory). A security-flagged spec adds one more one-shot **security** question. When your dispatch
 prompt names ONE of these questions, answer **only that question** — do not also run the other
 lenses in the same pass; the fresh-context separation across dispatches is what keeps each lens
-honest (the same "critic ≠ reviser" independence principle the retired multi-pass deep audit engine
-used, applied here to the three surviving high-yield lenses instead of a five-phase loop). A dispatch
+honest (the "critic ≠ reviser" independence principle, applied to three high-yield lenses). A dispatch
 that does not name a specific question (a general "review this spec" ask) still runs the full
 shape/requirement-quality rubric below, unchanged.
 

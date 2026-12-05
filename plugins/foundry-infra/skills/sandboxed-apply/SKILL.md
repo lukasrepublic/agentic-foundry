@@ -6,24 +6,23 @@ disable-model-invocation: true
 
 # /foundry-infra:sandboxed-apply — the sandbox-apply convergence procedure
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The SANDBOX-APPLY-CONVERGENCE-PROCEDURE (feat-foundry-infra-live-seam-sandboxed-apply) — an UNATTENDED, real `tofu apply` in a THROWAWAY sandbox account followed by a post-apply convergence proof (`apply -> re-plan == ∅`), originally designed to emit a dedicated `sandbox-apply` walk-evidence surface for the since-retired bespoke merge gate (see the DORMANT note). EXPLICIT CLI ORCHESTRATION (never native `tofu test`, which is opaque — no saved plan / `-detailed-exitcode` / plan-JSON): `tofu init` (throwaway backend) -> resolve the applying identity from the OpenTofu PROVIDER's OWN `aws_caller_identity` in the SAME provider config that applies (NEVER a sidecar `aws` CLI) -> `decide_sandbox_apply` (pure, fail-closed; REFUSE unless the provider-evaluated id is a `^\d{12}$` member of the committed `.foundry/sandbox-accounts.json` allowlist, no provider credential override, the policy gate passes, and the pre-apply plan is non-empty) -> arm the crash-backstop `tofu destroy` trap BEFORE any mutation -> `plan -out=planfile -lock-timeout=120s` -> `show -json planfile` -> the MANDATORY policy gate over the saved plan (absent/error/fail all REFUSE, no ack escape) -> `apply -lock-timeout=120s planfile` (exit≠0 partial-apply is a COMPUTED FAIL, not a crash) -> `show -json > state.json` (coverage) -> `plan -out=replan` -> `show -json replan` -> assert convergence (exit-0 AND an empty parsed resource-change set, via the shipped `foundry_plan_model.parse_actions_detail`) -> an EXPLICIT captured `tofu destroy` (its real exit sets the recorded `teardown` status; runs on GREEN, convergence-FAIL, AND apply-FAIL) -> `emit_infra_walk_evidence` on every computed outcome. Composes with — never re-builds — the shipped EXECUTE/VERIFY_ONLY/REFUSE apply router (`foundry_id_apply`): the sandboxed apply IS an EXECUTE bound to the throwaway sandbox account, allowlist-checked; the operator's real environments are never a reachable target of this procedure. ADVISORY craft procedure FOR the trusted operator — it does NOT gate, approve, or merge; the merge floor (the adopter's branch protection + CI, docs/merge-floor.md) is the merge authority. CURRENTLY DORMANT (named honestly): the `decide_sandbox_apply`/`emit_infra_walk_evidence` primitives this procedure drives, and its drop-in doctor selftest, were not shipped (no surviving implementation) in scripts/ — this SKILL.md is design intent for a re-implementation against the current floor (ci.yml + btb-gates), not a live procedure today.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The SANDBOX-APPLY-CONVERGENCE-PROCEDURE (feat-foundry-infra-live-seam-sandboxed-apply) — an UNATTENDED, real `tofu apply` in a THROWAWAY sandbox account followed by a post-apply convergence proof (`apply -> re-plan == ∅`), originally designed to emit a dedicated `sandbox-apply` walk-evidence surface for the bespoke merge gate (see the DORMANT note). EXPLICIT CLI ORCHESTRATION (never native `tofu test`, which is opaque — no saved plan / `-detailed-exitcode` / plan-JSON): `tofu init` (throwaway backend) -> resolve the applying identity from the OpenTofu PROVIDER's OWN `aws_caller_identity` in the SAME provider config that applies (NEVER a sidecar `aws` CLI) -> `decide_sandbox_apply` (pure, fail-closed; REFUSE unless the provider-evaluated id is a `^\d{12}$` member of the committed `.foundry/sandbox-accounts.json` allowlist, no provider credential override, the policy gate passes, and the pre-apply plan is non-empty) -> arm the crash-backstop `tofu destroy` trap BEFORE any mutation -> `plan -out=planfile -lock-timeout=120s` -> `show -json planfile` -> the MANDATORY policy gate over the saved plan (absent/error/fail all REFUSE, no ack escape) -> `apply -lock-timeout=120s planfile` (exit≠0 partial-apply is a COMPUTED FAIL, not a crash) -> `show -json > state.json` (coverage) -> `plan -out=replan` -> `show -json replan` -> assert convergence (exit-0 AND an empty parsed resource-change set, via the shipped `foundry_plan_model.parse_actions_detail`) -> an EXPLICIT captured `tofu destroy` (its real exit sets the recorded `teardown` status; runs on GREEN, convergence-FAIL, AND apply-FAIL) -> `emit_infra_walk_evidence` on every computed outcome. Composes with — never re-builds — the shipped EXECUTE/VERIFY_ONLY/REFUSE apply router (`foundry_id_apply`): the sandboxed apply IS an EXECUTE bound to the throwaway sandbox account, allowlist-checked; the operator's real environments are never a reachable target of this procedure. ADVISORY craft procedure FOR the trusted operator — it does NOT gate, approve, or merge; the merge floor (the adopter's branch protection + CI, docs/merge-floor.md) is the merge authority. CURRENTLY DORMANT (named honestly): the `decide_sandbox_apply`/`emit_infra_walk_evidence` primitives this procedure drives, and its drop-in doctor selftest, were not shipped (no surviving implementation) in scripts/ — this SKILL.md is design intent for a re-implementation against the current floor (ci.yml + btb-gates), not a live procedure today.
 
 > **CURRENTLY DORMANT — no surviving implementation (named honestly, not silently left to mislead).**
 > The `decide_sandbox_apply` / `emit_infra_walk_evidence` primitives this procedure drives below, and
-> the drop-in doctor selftest that proved them, were removed from `scripts/` in an earlier
-> realignment (the merge-gate/walk-evidence machinery retirement) with no replacement wired.
+> the drop-in doctor selftest that proved them, are absent from `scripts/`, with no replacement wired.
 > Everything below is the **design intent** for a real sandbox-apply procedure — useful as a spec for
 > a future re-implementation against the current floor (`.github/workflows/ci.yml` + `btb-gates`) —
 > **not a live procedure any session can run today.** Do not invoke `/foundry-infra:sandboxed-apply`
 > expecting it to actually `tofu apply` anything; there is no code behind it.
 
-The shipped **read-only** infra live-seam (`the retired infra live-seam atom`) proves `tofu plan == ∅`
+The shipped **read-only** infra live-seam (the read-only infra live-seam) proves `tofu plan == ∅`
 against **already-applied** infrastructure. That answers "is the codified state converged *right
 now*", never "does this change actually **apply** cleanly and **then** converge". This skill is the
 **SANDBOX-APPLY-CONVERGENCE-PROCEDURE**: it runs an unattended, real `tofu apply` in a **throwaway
 sandbox account**, then proves the post-apply state is a **fixed point** — a re-plan that must be
 **empty** — and was designed to emit the proof on a dedicated `sandbox-apply` walk-evidence surface consumed by
-the since-retired bespoke merge gate (see the dormancy note below — none of that machinery ships today).
+the bespoke merge gate (see the dormancy note below — none of that machinery ships).
 
 **It NEVER touches a real environment.** The sandboxed apply is authorized **only** against the
 sandbox account binding named in the committed allowlist (an `/foundry-infra:apply` EXECUTE bound to that
@@ -42,9 +41,9 @@ real infrastructure. Nothing in this procedure widens that boundary.
 ## ADVISORY — this skill advises the trusted operator; it is NOT the merge authority
 
 This is an **ADVISORY** craft procedure + mechanical mistake-catcher **FOR** the trusted operator. It
-was designed to produce walk-evidence for the since-retired bespoke merge gate; it does
+was designed to produce walk-evidence for the bespoke merge gate; it does
 **NOT** self-certify a merge, does not approve, and does not merge. The decision authority it
-named, `decide_sandbox_apply`, was retired with `scripts/foundry_walk_evidence.py` — neither ships today (see the dormancy note: this file is design intent, not a live procedure).
+named, `decide_sandbox_apply`, does not ship — nor does `scripts/foundry_walk_evidence.py` (see the dormancy note: this file is design intent, not a live procedure).
 
 ## Threat model — TRUSTED OPERATOR, SECURITY-CLASS (it touches apply authority)
 
@@ -147,7 +146,7 @@ walk-evidence this framework emits).
     ONLY case with NO emit — the trap's best-effort destroy ran, but the walk simply FAILs (no
     evidence, no vacuous pass).
 
-## Invariants (formerly machine-checked by the retired drop-in registry; design intent)
+## Invariants (design intent)
 
 - **The checked identity IS the applying identity** — provider-evaluated, one credential chain, no
   override. No sidecar `aws` CLI is ever in the boundary path.
@@ -165,11 +164,7 @@ walk-evidence this framework emits).
   frozen `intended` address set must be non-empty (the no-op guard), the post-apply re-plan must be
   empty, and coverage must be `> 0` — never a new attributability notion.
 
-**No machine proof currently exists for controls (a)-(m).** The drop-in
-drop-in per-check selftest that asserted them over SYNTHETIC
-in-memory inputs (never a real apply, never a real cloud call), and its `foundry-doctor.py`
-registration, were removed with the rest of the drop-in-check registry (the v0.25.0 test-suite realignment) and never
-ported — `decide_sandbox_apply`/the `sandbox-apply` producer-adjudicator no longer exist in
+**No machine proof currently exists for controls (a)-(m).** No selftest asserts them over SYNTHETIC
+in-memory inputs, and `decide_sandbox_apply`/the `sandbox-apply` producer-adjudicator do not exist in
 `scripts/` at all (see the DORMANT notice at the top of this file). A future re-implementation
-should land its behavioral proof directly in `tests/` (CONSTITUTION.md §8), the way that realignment ported
-every other retired drop-in check that stayed live.
+should land its behavioral proof directly in `tests/` (CONSTITUTION.md §8), like every other live check.

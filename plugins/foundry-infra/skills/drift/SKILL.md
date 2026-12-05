@@ -5,7 +5,7 @@ description: 'Infra read-only drift check (tofu plan == empty) that compares rea
 
 # drift — the recurring drift sentinel (infra-delivery, post-spine)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The infra-delivery RECURRING drift sentinel (post-spine) — a read-only forever drift check that re-runs the empty-plan seam (`tofu plan == ∅`) on a CADENCE to compare reality vs the merged IaC. It runs the active profile's `infra_binding.plan` as a read-only `tofu plan`, reads the per-resource plan delta from the canonical contractless parser `foundry_plan_model.parse_actions_detail`, and frames an empty plan as DRIFT-FREE / a non-empty plan as DRIFT — naming the diverging resources. It records its observation as a `.foundry/`-partitioned STEP-REPORT NOTE (`.foundry/id-drift-report`), NOT contract-keyed walk-evidence; there is no `argocd app diff` live read. ADVISORY craft — drift is SURFACED and handed to sync/rollback, NEVER auto-reconciled.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The infra-delivery RECURRING drift sentinel (post-spine) — a read-only forever drift check that re-runs the empty-plan seam (`tofu plan == ∅`) on a CADENCE to compare reality vs the merged IaC. It runs the active profile's `infra_binding.plan` as a read-only `tofu plan`, reads the per-resource plan delta from the canonical contractless parser `foundry_plan_model.parse_actions_detail`, and frames an empty plan as DRIFT-FREE / a non-empty plan as DRIFT — naming the diverging resources. It records its observation as a `.foundry/`-partitioned STEP-REPORT NOTE (`.foundry/id-drift-report`), NOT contract-keyed walk-evidence; there is no `argocd app diff` live read. ADVISORY craft — drift is SURFACED and handed to sync/rollback, NEVER auto-reconciled.
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an infra change → merge. After that spine, `/foundry-infra:drift` is the
 **recurring** step — a forever **drift sentinel** that re-runs the **empty-plan seam**
@@ -50,10 +50,9 @@ as a `.foundry/`-partitioned STEP-REPORT NOTE** — the **drift step-report note
 artifact for the operator + `/foundry-infra:sync`/`/foundry-infra:rollback`).
 
 It does **NOT** call a contract-keyed pre-merge emitter — **honest disclosure:** the bespoke
-`emit_infra_walk_evidence` producer this section used to name as "the frozen-verdict plan recorder for
-an atom being delivered through the merge gate" does **not exist** in `scripts/` — retired. **This is where `/foundry-infra:drift` correctly DIVERGES from `/foundry-infra:baseline`/`/foundry-infra:import`**:
-those skills' descriptions once named the same now-retired producer for their one-time entry-mode plan
-records; `/foundry-infra:drift` is the recurring contractless sentinel → **step-report note**, and always was
+`emit_infra_walk_evidence` producer this section would name as "the frozen-verdict plan recorder for
+an atom being delivered through the merge gate" does **not exist** in `scripts/`. **This is where `/foundry-infra:drift` correctly DIVERGES from `/foundry-infra:baseline`/`/foundry-infra:import`**:
+those skills record their one-time entry-mode plan; `/foundry-infra:drift` is the recurring contractless sentinel → **step-report note**, and always was
 distinct from that pattern regardless. It sources `actions_detail` directly from
 **`foundry_plan_model.parse_actions_detail`** (real, live code) as pure **DATA**.
 
@@ -143,7 +142,7 @@ equals the merged IaC); a non-empty plan ⇒ DRIFT, surfaced and **never auto-re
   belongs to the realization gate, not drift.
 - **Routing the observation through `emit_infra_walk_evidence`.** `/foundry-infra:drift` is a contractless recurring
   sentinel; it records a **step-report note** (`.foundry/id-drift-report`), **not** contract-keyed
-  walk-evidence. `emit_infra_walk_evidence` itself no longer exists in `scripts/` (retired) — there is no live producer to route through in the first place.
+  walk-evidence. `emit_infra_walk_evidence` itself does not exist in `scripts/` — there is no live producer to route through in the first place.
 - **Claiming a machine-adjudicated GREEN verdict.** `/foundry-infra:drift` OBSERVES; it is **not a change being
   delivered**. The empty-plan signal is the **advisory report**, **not** an automated PASS.
 - **Treating the skill as a gate.** It is advisory; it produces a report + a step-report note — it never

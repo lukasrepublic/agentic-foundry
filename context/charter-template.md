@@ -3,8 +3,7 @@
 A **charter** is the one-page spec for a single atom delivered in `noninteractive` posture. It is
 deliberately NOT an atomic spec + frozen acceptance-contract: no deep-audit ceremony, no hash
 freeze. The charter is committed to the workspace before the build starts — the commit IS the
-record (git history is the ledger; the retired light-authorize verb + provenance marker this
-template originally named were removed). Its **Scope** section
+record (git history is the ledger). Its **Scope** section
 names the paths the build may touch. Requirements changed mid-build? Edit the charter and
 commit again — a fresh history entry.
 

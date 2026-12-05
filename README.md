@@ -21,7 +21,7 @@ you can install was itself specced, Ready-gated, floor-gated, and acceptance-tes
 2. **Review the spec.** `/foundry:spec-review` runs fresh-context reviewers over it. You fix what
    they find.
 3. **Commit the spec. Then it is Ready.** A reviewed spec and contract that pass the Definition of
-   Ready and are committed are Ready. There is no signing step and no hash.
+   Ready and are committed are Ready.
 4. **Build, merge and accept.** Agents build Ready [Stories](docs/TERMINOLOGY.md#71-agile-layer-terms)
    (`atom` in identifiers) in isolated worktrees. Required checks + branch protection (the merge
    floor) decide the merge. Acceptance tests run against the running app. You sign off last.
@@ -211,11 +211,10 @@ Already installed, and want to be current? Run one command from inside the works
 npx update-agentic-workspace
 ```
 
-It refreshes the marketplace (migrating a pre-v1.7.0 tag-pinned registration if it finds one),
-updates the plugin in **every scope that enables it**, and re-runs the workspace and
+It refreshes the marketplace updates the plugin in **every scope that enables it**, and re-runs the workspace and
 permission-floor reconcile so your floor picks up rules a release added. It reads the marketplace
 catalogue back to confirm it actually moved; the per-scope updates are not individually verified, so
-if a session still loads the old version, check each scope's registration. `--cleanup` additionally removes stale registrations and retired
+if a session still loads the old version, check each scope's registration. `--cleanup` additionally removes stale registrations and stale
 workspace files; without that flag it previews and removes nothing. Plugin-cache versions are never
 removed by the updater, because a running session may still use one.
 
@@ -237,19 +236,16 @@ claude plugin install foundry-infra@agentic-foundry
 `foundry-infra` declares a dependency on `foundry`. The install command adds `foundry` when it is missing.
 Both plugins ship from one commit and carry one version.
 
-**The namespace changed.** These verbs moved from `/foundry:<name>` to `/foundry-infra:<name>`:
+**Namespace.** These verbs live under `/foundry-infra:<name>`:
 `/foundry-infra:apply`, `/foundry-infra:architect`, `/foundry-infra:baseline`, `/foundry-infra:discover`, `/foundry-infra:document`, `/foundry-infra:drift`, `/foundry-infra:impact`, `/foundry-infra:implement`, `/foundry-infra:import`, `/foundry-infra:plan`, `/foundry-infra:promote`, `/foundry-infra:review`, `/foundry-infra:rollback`, `/foundry-infra:simulate`, `/foundry-infra:sync`, `/foundry-infra:test`, `/foundry-infra:validate`, `/foundry-infra:verify`, `/foundry-infra:sandboxed-apply`, `/foundry-infra:data-tier-cutover`, `/foundry-infra:dashboards-as-code`, `/foundry-infra:decommission-gate`.
-The agent `foundry:infra-engineer` is now `foundry-infra:infra-engineer`.
+The agent is `foundry-infra:infra-engineer`.
 
-**Migration for an existing infra adopter.**
+**Set up an infra adopter.**
 
 1. Run `claude plugin install foundry-infra@agentic-foundry`, and enable it in the scopes that run infra work.
-2. Use the `/foundry-infra:` names. The old `/foundry:<name>` verbs no longer exist, and no stub names the new verb. The updater and the doctor report a workspace file that still names one.
-3. Update your own scripts, scheduled jobs and notes that name an old `/foundry:<name>` verb.
-4. Check your permission rules. The scripts `foundry-decommission.py` and `foundry-dashboard-fidelity.py` moved with the plugin. A rule with the old path `~/.claude/plugins/cache/*/foundry/*/scripts/foundry-decommission.py` (or `.../foundry-dashboard-fidelity.py`) is now stale and matches nothing. The updater retires it. Do not add a new allow rule for `cache/*/foundry-infra/*/scripts/foundry-decommission.py`: that script runs shell commands, so it stays on your normal permission mode. The `foundry-infra` hook allows its other scripts.
-5. Run `/foundry:doctor`. When a locked stack profile declares `infra_binding` and `foundry-infra` is not enabled, the doctor prints an advisory `infra-plugin` line with the install command. The line never changes the doctor result.
-
-The old `/foundry:<name>` verbs are removed in v1.22.0.
+2. Use the `/foundry-infra:` names in your scripts, scheduled jobs and notes.
+3. Do not add an allow rule for `cache/*/foundry-infra/*/scripts/foundry-decommission.py`: that script runs shell commands, so it stays on your normal permission mode. The `foundry-infra` hook allows its other scripts.
+4. Run `/foundry:doctor`. When a locked stack profile declares `infra_binding` and `foundry-infra` is not enabled, the doctor prints an advisory `infra-plugin` line with the install command. The line never changes the doctor result.
 
 ## Start here
 
@@ -298,12 +294,10 @@ field the schema advertises for this is read by nothing. Two Stories are specifi
 they ship, read this row as "built and exercised in this repo", not "available on first install".
 
 <sup>†</sup> The Definition of Ready check itself has no skip — it is unconditional
-(no signing step since 1.20.0). Separately, the `spec-link-base` merge gate accepts a **declared light lane**
-for changes that are not spec-driven, applied as the `lane:light` LABEL. It used to be a
-`Lane: light` line in the PR body; that was removed because a PR body is written by its author,
-so a fork could self-declare the light lane and skip the check entirely. A label can only be
-applied by someone with write access — so the declaration is still discretionary, but it is no
-longer self-asserted by an outside contributor.
+Separately, the `spec-link-base` merge gate accepts a **declared light lane**
+for changes that are not spec-driven, applied as the `lane:light` LABEL. A label can only be
+applied by someone with write access, so an outside contributor cannot self-declare the lane.
+The declaration is still discretionary.
 So "nothing merges without a Ready spec" is a property of the factory lane, not of every possible
 PR. The trade and how to remove it: [docs/merge-floor.md → *The two lanes*](docs/merge-floor.md#the-two-lanes-and-the-escape-hatch-you-should-know-about).
 

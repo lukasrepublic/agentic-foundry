@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /foundry:mode-interactive
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The interactive implementation posture (/foundry:mode-interactive) — the default lean direct loop. The operator drives edit→verify→merge in one accountable context; the operator reviews the diff at the merge button (the Regular-mode segregation). Sibling of mode-autonomous; they differ ONLY at the two ends (who paces, who approves the merge).
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The interactive implementation posture (/foundry:mode-interactive) — the default lean direct loop. The operator drives edit→verify→merge in one accountable context; the operator reviews the diff at the merge button (the Regular-mode segregation). Sibling of mode-autonomous; they differ ONLY at the two ends (who paces, who approves the merge).
 
 The default posture. The lean direct loop: ONE accountable context implements
 inline, runs the live-seam walk, and the **operator reviews the merge diff** (Regular

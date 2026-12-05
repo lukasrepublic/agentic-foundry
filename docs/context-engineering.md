@@ -77,8 +77,7 @@ Foundry does not solve every context problem. This is the state after the contex
 - **Instruction bloat is measured and reduced; one part is open.** The skill listing that Claude
   Code loads at session start fell from `55,584` to about `10,835` characters. A CI ceiling of `11,918`
   characters in `tests/test_skill_listing_budget.py` keeps it there. Twelve operator-started
-  verbs carry `disable-model-invocation`, so they are not in the listing. Fifteen stub skills
-  were removed. Still open: `/foundry:help` does not yet mark the core-loop skills apart from the
+  verbs carry `disable-model-invocation`, so they are not in the listing. Still open: `/foundry:help` does not yet mark the core-loop skills apart from the
   optional catalog. That tiering waits for the `foundry-infra` plugin split, in progress in this
   release. The Thoughtworks Radar lists agent instruction bloat as an anti-pattern.
 - **KV-cache stability is followed and guarded by CI.** `SessionStart` hook output is

@@ -85,14 +85,13 @@ before you rely on the gate:
 | Condition | Lane | What it means |
 |---|---|---|
 | `Spec: <workspace spec path>` in the PR body | **factory** | The change is governed by a Ready spec and its contract. This is the lane the product is built around. |
-| A `lane:light` **label** | **light** | The author is asserting the change is charter-governed rather than spec-governed. A `Lane: light` line in the PR body used to work too; that was removed, because a PR body is written by its author, so a fork could self-declare the light lane and skip the check. |
+| A `lane:light` **label** | **light** | The author is asserting the change is charter-governed rather than spec-governed. A `Lane: light` line in the PR body does not count, because a PR body is written by its author. |
 | Every changed file is `.md`/`.txt`/`.png`/`.svg`/`.pdf` | n/a | Docs-only diff; the spec requirement does not apply. |
 
 **The light lane is discretionary, and nothing verifies a charter exists.** A label from anyone
 with write access, and the spec-link requirement is satisfied. The gate's summary says
 *"charter-governed"*, but that phrase describes the applier's claim, not a check the workflow
-performed. It is no longer *self*-asserted by an outside contributor — the body signal was removed
-precisely so a fork could not grant itself the lane — but a maintainer can still grant it freely.
+performed. An outside contributor cannot *self*-assert it, because only the label counts, but a maintainer can grant it freely.
 
 That is a deliberate trade, not an oversight: this gate's job is to make an ungoverned change
 **visible** — in the PR body, in the checks tab, and in the audit trail — rather than
@@ -114,8 +113,8 @@ the light lane from your copy of the workflow — it is four lines of shell.
    heredoc body (`cat > <path>`, `cat >> <path>`, `tee <path>`, `git commit -F -`,
    `gh pr create --body-file -`, `gh issue create --body-file -`, with no other consumer and no
    collision with any other clause's mention of the same path) is admitted rather than blocked —
-   a commit message, doc, spec, or fixture that merely *names* `git push --force` no longer false-
-   blocks. Every clause rule above is unchanged; only what text it scans changed, and the closed
+   a commit message, doc, spec, or fixture that merely *names* `git push --force` is not false-
+   blocked. Only what text a clause rule scans is narrowed; the closed
    sink set convicts on any doubt (an unterminated heredoc, an unbalanced quote, a heredoc fed to
    `bash`/`sh`/`eval`/`source`/`python3 -`, multiple heredocs on one clause, a variable/expansion
    redirect target, CRLF line endings — all still block). When either hook blocks, it now

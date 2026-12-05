@@ -5,13 +5,10 @@ description: 'Foundry health check (/foundry:doctor): plugin manifest, hooks, sk
 
 # /foundry:doctor
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Foundry health check (/foundry:doctor) — a thin, seven-check probe (the v0.25.0 test-suite realignment shrank this from a 2,900-line drop-in-check registry to one file). Checks the plugin manifest loads, hooks.json parses with every referenced hook script present, every skills/*/SKILL.md frontmatter YAML-parses, the stack-profile lock (if any) resolves, the operator registry resolves, and the control-plane preflight (no dangling repos{} path, no ancestor manifest already governing this project dir). Plus five advisory-only lines never counted toward RED — permissions-policy, agent-teams, branches, statusline (which names the first missing piece of the token-bar wiring), and retired-artifacts (what the updater's sweep would remove under --cleanup). Fails CLOSED for an operator-invoked check (exit non-zero on any hard failure); the --session-start cadence is advisory (fail-open, never wedges a session). Trigger when the operator says "/foundry:doctor", "foundry health check", or to diagnose why a session looks unhealthy.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Foundry health check (/foundry:doctor) — a thin, seven-check probe (one file). Checks the plugin manifest loads, hooks.json parses with every referenced hook script present, every skills/*/SKILL.md frontmatter YAML-parses, the stack-profile lock (if any) resolves, the operator registry resolves, and the control-plane preflight (no dangling repos{} path, no ancestor manifest already governing this project dir). Plus five advisory-only lines never counted toward RED — permissions-policy, agent-teams, branches, statusline (which names the first missing piece of the token-bar wiring), and retired-artifacts (what the updater's sweep would remove under --cleanup). Fails CLOSED for an operator-invoked check (exit non-zero on any hard failure); the --session-start cadence is advisory (fail-open, never wedges a session). Trigger when the operator says "/foundry:doctor", "foundry health check", or to diagnose why a session looks unhealthy.
 
-The Foundry self-diagnostic — a **thin, seven-check probe** (the v0.25.0 test-suite realignment;
-`foundry-doctor.py` shrank from a 2,900-line drop-in-check registry, `--selftest` CLIs and all, to
-one file). The
-load-bearing behavioral assertions this file used to re-discover from the retired per-check
-registry now live in the **one pytest suite** (`tests/`), run by CI on every PR —
+The Foundry self-diagnostic — a **thin, seven-check probe** (one file). The
+load-bearing behavioral assertions live in the **one pytest suite** (`tests/`), run by CI on every PR —
 `foundry-doctor.py` is a cheap, fast, every-session-safe probe, not the enforcement floor. The
 **real merge-side enforcement** is the native floor (`.github/workflows/ci.yml` + the `btb-gates`
 lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s deterministic `gh` clause.
@@ -32,7 +29,7 @@ lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s determ
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-doctor.py"
    ```
    The seven checks, every run:
-   0. **`python-deps`** (v1.18.2) — every module the plugin's `requirements.txt` declares (`yaml`,
+   0. **`python-deps`** — every module the plugin's `requirements.txt` declares (`yaml`,
       `jsonschema`) is importable by this interpreter. A missing one names the pinned updater, which
       installs what is missing into the user site. Runs first: the other probes need both.
    1. **`manifest`** — `.claude-plugin/plugin.json` loads as JSON and carries a `version`.
@@ -53,9 +50,7 @@ lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s determ
       `.claude/foundry-project.json` already names or governs this project directory as a hosted
       repo — a mistake-catcher, not a floor.
 
-   The standalone `permission-floor` drift probe (feat-foundry-doctor-permission-floor-check,
-   AC-DPF-1..8) was retired by subtraction-wave (autonomy-continuation R4, AC-SUB-1c). Nothing
-   replaces it, and nothing needs to: since v1.18.0 the floor writes only its deny rows, and the
+   There is no standalone `permission-floor` drift probe. None is needed: the floor writes only its deny rows, and the
    plugin's own scripts run through the `foundry-plugin-scripts-allow.py` PreToolUse hook (Bash
    rules naming a script path never matched a real invocation — measured).
 
@@ -74,7 +69,7 @@ lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s determ
      `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` to `"1"` (`~/.claude/settings.json`, then the
      project's `.claude/settings.json`, then `.claude/settings.local.json`, ascending precedence).
      Never RED: flipping the flag is an adopter opt-in — see `docs/how-to/agent-teams.md`.
-   - **`retired-artifacts`** (hotfix-v1.17.4, ER #236) — `retired-artifacts: none present` or `<n>
+   - **`retired-artifacts`** — `retired-artifacts: none present` or `<n>
      present (<paths>) — run `npx update-agentic-workspace@<v> --cleanup``: files an earlier release wrote
      and no current release reads, from the catalogue the CLI ships (`cli/retired-artifacts.json`).
      Never RED: the updater reports them every run and removes them only under `--cleanup`.
@@ -111,16 +106,12 @@ lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s determ
    0** — it never wedges a session, unlike the operator-invoked form above.
 
 4. **`--heal` — a documented no-op.** `foundry-doctor.py --heal` prints
-   `foundry doctor --heal: no-op (wiring auto-heal retired)` and exits 0. The
-   wiring-hash-pin auto-heal machinery it used to drive (`.foundry/wiring-hash.pin`,
-   `TRUSTED_ADVANCE`/`TAMPER`/`STALE` classification) was retired along with
-   `foundry-wiring-hash.py` and `foundry-merge-gate.py` — there is no wiring-hash check in the
-   seven above and nothing for `--heal` to do. It is kept callable only so a SessionStart hook or a
-   muscle-memory `/foundry:doctor --heal` from an older session does not hard-error.
+   `foundry doctor --heal: no-op (wiring auto-heal retired)` and exits 0. There is no wiring-hash check in the
+   seven above and nothing for `--heal` to do. The flag stays callable so a SessionStart hook or a
+   `/foundry:doctor --heal` call does not hard-error.
 
-5. **`--repo <owner/repo>` — accepted for back-compat, unused.** The branch-protection
-   required-status check this flag used to drive was retired with `foundry-merge-gate.py`; the
-   flag is still accepted (so an existing invocation does not error) but has no effect.
+5. **`--repo <owner/repo>` — accepted, unused.** The
+   flag is accepted (so an invocation does not error) but has no effect.
 
 ## Inputs
 

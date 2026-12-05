@@ -5,7 +5,7 @@ description: 'Derive a per-AC test plan (/foundry:dev-plan-tests): happy, edge, 
 
 # dev-plan-tests — derive a per-AC test plan before implementation (SDLC step 5)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The test-planning craft skill (software-delivery SDLC step 5). Run it AFTER Definition of Ready has frozen an atom's ACs and BEFORE implementation, to derive a per-AC test plan — happy / edge / negative cases plus the change-attributable baseline case for each pre-change checkpoint — mapped to the acceptance-contract checkpoints, and emit a test-plan note keyed to the AC-IDs. ADVISORY craft: it produces a plan, it never gates, approves, or merges; the merge floor (the adopter's branch protection + CI checks — see the plugin's docs/merge-floor.md) is the merge authority.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The test-planning craft skill (software-delivery SDLC step 5). Run it AFTER Definition of Ready has frozen an atom's ACs and BEFORE implementation, to derive a per-AC test plan — happy / edge / negative cases plus the change-attributable baseline case for each pre-change checkpoint — mapped to the acceptance-contract checkpoints, and emit a test-plan note keyed to the AC-IDs. ADVISORY craft: it produces a plan, it never gates, approves, or merges; the merge floor (the adopter's branch protection + CI checks — see the plugin's docs/merge-floor.md) is the merge authority.
 
 The `software-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships)'s **step 5 is test-planning**: the craft step that sits
 **between Definition of Ready** (the ACs are frozen) **and implementation** (code is written).
@@ -19,9 +19,7 @@ parseable output. It is **ADVISORY** — it advises the trusted operator; it is 
 edge/negative/baseline cases were never enumerated); it does not enforce that you follow the plan,
 nor police a hostile operator. **Current reality (named honestly, not silently papered over):** the
 completeness accounting below is presently an **author self-check against the enumerated rules**,
-not a machine-verified predicate — the v0.25.0 test-suite realignment's doctor-thinning (2,900 → 255 lines) retired the
-the drop-in per-check selftest + its `foundry-doctor.py --sd-plan-tests-selftest`
-registration along with the whole drop-in-check registry, and (unlike several other checks) this one
+not a machine-verified predicate — no selftest or doctor check covers it, and this one
 was **not yet ported** to the `tests/` pytest suite. Applying the accounting below is still the
 right procedure; it is a **self-check**, not a gate, until a pytest port lands. The *judgment*
 (are these the RIGHT cases? are the assertions meaningful?) is trusted craft this skill does not
@@ -86,8 +84,7 @@ fix the note before implementation; never a silent omission):
 **Where the AC-IDs and checkpoints come from:** the AC-IDs are the spec's normative-region
 `## AC-<ID>` set; the checkpoints are the sibling `acceptance-contract.yaml`'s `checkpoints:`
 list. A future machine-checked port of this accounting belongs in `tests/` (CONSTITUTION.md §8 —
-"tests live in the test suite, one place"), driven the way the v0.25.0 realignment ported the other
-retired drop-in checks; until then, treat every rule above as a checklist you walk by hand.
+"tests live in the test suite, one place"); until then, treat every rule above as a checklist you walk by hand.
 
 ## The test-plan note — minimal parseable grammar (AC-SDPLAN-2)
 

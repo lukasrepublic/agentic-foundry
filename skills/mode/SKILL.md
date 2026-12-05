@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /foundry:mode — the session posture selector
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Set the session operating posture (/foundry:mode <name>) — set mode <name> — a closed set of exactly {factory, noninteractive, interactive}, default factory (the heavy, spec-first, fully-gated lane); noninteractive and interactive are the light lane. Trigger on "switch to noninteractive mode", "go interactive", "back to factory", "factory mode", "set mode noninteractive", "what mode am I in". Persists for the rest of the session (survives /compact) and is surfaced on the statusline (⚙️ factory / ⚡ noninteractive / ⏸ interactive). Posture-only — does NOT relax any gate, change the Definition of Ready, or enable self-merge. ALSO sets the session's fork policy (/foundry:mode --fork-policy <value>) — set fork policy <value> — a second closed set of exactly {park, two-way-auto}, default park; two-way-auto lets the autonomous driver auto-answer a reversible question fork instead of stopping the loop (security/authorization-adjacent/irreversible forks always park). Trigger on "set fork policy two-way-auto", "set fork policy park", "what is my fork policy". Surfaced on the statusline appended to the mode glyph, e.g. ⚡ noninteractive+auto.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Set the session operating posture (/foundry:mode <name>) — set mode <name> — a closed set of exactly {factory, noninteractive, interactive}, default factory (the heavy, spec-first, fully-gated lane); noninteractive and interactive are the light lane. Trigger on "switch to noninteractive mode", "go interactive", "back to factory", "factory mode", "set mode noninteractive", "what mode am I in". Persists for the rest of the session (survives /compact) and is surfaced on the statusline (⚙️ factory / ⚡ noninteractive / ⏸ interactive). Posture-only — does NOT relax any gate, change the Definition of Ready, or enable self-merge. ALSO sets the session's fork policy (/foundry:mode --fork-policy <value>) — set fork policy <value> — a second closed set of exactly {park, two-way-auto}, default park; two-way-auto lets the autonomous driver auto-answer a reversible question fork instead of stopping the loop (security/authorization-adjacent/irreversible forks always park). Trigger on "set fork policy two-way-auto", "set fork policy park", "what is my fork policy". Surfaced on the statusline appended to the mode glyph, e.g. ⚡ noninteractive+auto.
 
 A first-class **session posture** — exactly three modes,
 **`factory`** (the full lane: Definition of Ready → build → the merge floor → certification),
@@ -74,8 +74,7 @@ This is a **different axis** from `skills/mode-autonomous` / `skills/mode-intera
 
 The posture does NOT drive Claude Code's native permission mode — it cannot: hooks receive
 `permission_mode` as read-only input, and no framework surface can set it (verified against the
-Claude Code docs, 2026-07-27; this retired the planned "posture as thin display over native
-permissionMode" atom as unimplementable). The two are **paired by convention** instead:
+Claude Code docs, 2026-07-27). The two are **paired by convention** instead:
 
 | posture          | recommended native mode   |
 |------------------|---------------------------|

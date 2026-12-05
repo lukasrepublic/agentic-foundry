@@ -25,7 +25,7 @@
           "foundry_authorized_against": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_.-]+@[0-9a-f]{7,40}$",
-            "description": "<repo>@<sha> the atom was authorized against — the commit whose tree carries the frozen authorized: block (precedence by construction; the retired gate used to re-fetch and assert this mechanically, reviewers check it today)."
+            "description": "<repo>@<sha> the atom was authorized against — the commit whose tree carries the frozen authorized: block (precedence by construction; reviewers check it)."
           },
           "spec_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
           "contract_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},

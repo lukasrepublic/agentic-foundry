@@ -20,7 +20,7 @@ it" becomes a platform guarantee instead of a team norm.
       │                            approves + merges
       ▼
  the merged spec on main is the committed, Ready spec
- (git history is the ledger; there is no signing step)
+ (git history is the ledger)
 ```
 
 The load-bearing fact: a spec and its acceptance contract are **tracked files** with no effect

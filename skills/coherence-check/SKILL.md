@@ -5,7 +5,7 @@ description: Advisory citation-coherence sweep of the workspace corpus (/foundry
 
 # /foundry:coherence-check
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Advisory citation-coherence sweep over the direct-edit WORKSPACE corpus (/foundry:coherence-check). Builds the citation graph FRESH every run (no cache trust), then reports broken citations vs out-of-scope citations as deterministic JSON with a tri-state fail-closed exit. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), not a branch-protection required status, never reads a PR-merged diff. Trigger to sweep the workspace corpus for dangling/malformed citations.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Advisory citation-coherence sweep over the direct-edit WORKSPACE corpus (/foundry:coherence-check). Builds the citation graph FRESH every run (no cache trust), then reports broken citations vs out-of-scope citations as deterministic JSON with a tri-state fail-closed exit. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), not a branch-protection required status, never reads a PR-merged diff. Trigger to sweep the workspace corpus for dangling/malformed citations.
 
 An operator/agent **ADVISORY** sweep that walks the **direct-edit WORKSPACE corpus**
 (`docs/`, `foundry/`, `specs/` markdown) and reports citation coherence. It builds the
@@ -52,8 +52,8 @@ exists so a mis-resolved/empty corpus can never masquerade as clean.
 This sweep is **NOT** part of the merge floor:
 
 - It does **NOT** run as part of the current merge floor (`.github/workflows/ci.yml` +
-  `btb-gates`) — the bespoke `foundry-merge-gate.py` this rule originally named was retired; the boundary principle carries over regardless of which script embodies
-  the floor at any given time.
+  `btb-gates`) — the boundary principle holds regardless of which script embodies
+  the floor.
 - It is **NOT** a branch-protection required status.
 - It **never reads a PR-merged diff** — it walks the local working-tree corpus only.
 
@@ -99,26 +99,20 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-coherence-check.py" --governance-
 This mode adds **no merge authority**. It is **not** part of the current merge floor
 (`.github/workflows/ci.yml` + the `btb-gates` lane signal), is **not** a branch-protection
 required status, and **never** reads a PR-merged diff — exactly like the citation sweep's venue
-boundary above (the bespoke `foundry-merge-gate.py` this section originally described was retired; the venue-boundary PRINCIPLE — never load-bearing at merge —
-carries over to whatever the merge floor is at any given time). Its exit mirrors the tri-state
+boundary above (the venue-boundary PRINCIPLE — never load-bearing at merge — holds
+for whatever the merge floor is). Its exit mirrors the tri-state
 fail-closed posture: a **populated or empty worklist is advisory** (exit `0` — a worklist is never
 a failure; there is no exit `1`), while an **operational failure** (missing root, empty walk, or
 `build_graph` raised) is **fail-closed** (exit `2`).
 
-**Anti-dormancy — currently unasserted by machine (named honestly).** The drop-in check that used
-to assert this mode + its boundary (a drop-in per-check selftest,
-`--coherence-governance-propagation-selftest`) and the doctor's `check_coherence_consumer`
-(`--coherence-consumer-selftest` over a throwaway temp corpus) were both removed with the rest of
-the drop-in-check registry (in the v0.25.0 test-suite realignment, the doctor-thinning to a
-5-check probe — see `skills/doctor/SKILL.md`) and were **not** ported to the `tests/` pytest suite.
+**Anti-dormancy — currently unasserted by machine (named honestly).** No check in the doctor or in the `tests/` pytest suite asserts this mode + its boundary.
 `--governance-propagation` still runs (`scripts/foundry-coherence-check.py --governance-propagation`);
 nothing currently proves it keeps running if this mode regresses. A future port belongs in `tests/`
-(CONSTITUTION.md §8), driven the way that realignment ported the other retired drop-in checks that
-stayed live.
+(CONSTITUTION.md §8).
 
 ## Anti-patterns
 
 - **Promoting exit `1` into a required merge status.** It is advisory by contract.
 - **Reading `.foundry/graph.json`.** This sweep always re-walks fresh; it never trusts the cache.
 - **Treating an empty walk as clean.** Zero nodes is exit `2` (error), never `0`.
-- **Running the consumer over the live corpus inside doctor.** (The retired doctor consumer used a temp corpus only — kept as the rule for any future re-wiring.)
+- **Running the consumer over the live corpus inside doctor.** (Any doctor consumer must use a temp corpus only.)

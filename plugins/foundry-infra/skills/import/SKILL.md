@@ -5,7 +5,7 @@ description: 'Infra read-only codification of an existing AWS/Kubernetes environ
 
 # import — read-only live-env → IaC import craft (infra-delivery step 2, ★ entry mode)
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The read-only live-env → IaC import entry mode (infra-delivery step 2) — survey an existing AWS/Kubernetes environment that has NO IaC, codify it into OpenTofu/Kubernetes IaC, and prove fidelity by the acceptance seam `tofu plan == ∅` (the IaC equals reality). A PROCEDURE skill the generic agent runs: the `aws`/`tofu` reads are all read-only. It NEVER applies — import discovers + codifies, proven by the empty diff. ADVISORY craft (produces an IaC skeleton + a `.foundry/`-partitioned import step-report note; does NOT gate, approve, or block — the merge floor, the adopter's branch protection + CI checks, see docs/merge-floor.md, remains the merge authority).
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The read-only live-env → IaC import entry mode (infra-delivery step 2) — survey an existing AWS/Kubernetes environment that has NO IaC, codify it into OpenTofu/Kubernetes IaC, and prove fidelity by the acceptance seam `tofu plan == ∅` (the IaC equals reality). A PROCEDURE skill the generic agent runs: the `aws`/`tofu` reads are all read-only. It NEVER applies — import discovers + codifies, proven by the empty diff. ADVISORY craft (produces an IaC skeleton + a `.foundry/`-partitioned import step-report note; does NOT gate, approve, or block — the merge floor, the adopter's branch protection + CI checks, see docs/merge-floor.md, remains the merge authority).
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an infra change → merge. Step 2 has four **entry modes**, one
 per starting condition. `/foundry-infra:import` is the entry mode for **"infra already exists in the cloud, but
@@ -25,7 +25,7 @@ This skill is **ADVISORY**. It **produces an IaC skeleton + an import step-repor
 **remains the merge authority**, security review, and typed contracts. Running `/foundry-infra:import` makes the
 infra change start from a faithful codification of reality — it is craft guidance **FOR** the trusted
 operator, not a defense **against** them. **Honest disclosure:** earlier design intent had this
-empty-plan seam feed a dedicated infra live-seam / merge-gate consumer — that machinery was retired and does not exist today; the note is advisory input for the operator/reviewer
+empty-plan seam feed a dedicated infra live-seam / merge-gate consumer — that machinery does not exist; the note is advisory input for the operator/reviewer
 at the merge floor.
 
 ## Read-only, never-apply — the safety invariant
@@ -86,7 +86,7 @@ Run these steps **in order**. Every command is **read-only**.
   `.foundry/build-provenance.yaml`) — **NOT** inside the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the
   citation gate's CANONICAL_SCOPE** by construction (advisory per-run runtime output, NOT part of the
   corpus). **Honest disclosure:** the bespoke `emit_infra_walk_evidence` recorder this note was
-  formerly written through does not exist in `scripts/` — retired.
+  written through does not exist in `scripts/`.
 
 The **acceptance seam** is **`tofu plan == ∅` (the empty plan)**: an empty plan ⇒ import complete
 (IaC equals reality); a non-empty plan ⇒ the import is incomplete, reported and never auto-reconciled.

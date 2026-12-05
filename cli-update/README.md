@@ -1,8 +1,7 @@
 # update-agentic-workspace
 
 One command to bring an already-installed [Agentic Foundry](https://github.com/lukasrepublic/agentic-foundry)
-workspace current: refresh the plugin marketplace, migrate a pre-v1.7.0 tag-pinned registration if
-one is found, update the plugin in every scope that enables it, and re-run the workspace and
+workspace current: refresh the plugin marketplace, update the plugin in every scope that enables it, and re-run the workspace and
 permission-floor reconcile.
 
 ```bash
@@ -38,7 +37,7 @@ and want it to stay that way, disable it again after the update, or migrate that
 ## What it does
 
 1. **Marketplace refresh** — `claude plugin marketplace update <marketplace>`, first migrating a
-   registration that is not yet in the tagless steady state (a leftover from before v1.7.0): removed,
+   registration that is not in the tagless steady state: removed,
    re-added tagless, and the plugin re-installed, once per affected scope, with that scope's other
    settings preserved exactly.
 2. **Plugin update** — `claude plugin update <plugin>@<marketplace>` once for every scope whose
@@ -50,7 +49,7 @@ and want it to stay that way, disable it again after the update, or migrate that
    the command and the first line of its error output, shows a `failed` `plugin-update-infra` row in the
    summary and in `.foundry/upgrade-report.json`, runs its remaining phases, and exits `2`.
 3. **Cleanup, opt-in (`--cleanup`)** — remove a stale or duplicate marketplace registration (superseded
-   plugin-cache versions are listed, never removed — since v1.18.2, because a running session may still
+   plugin-cache versions are listed, never removed, because a running session may still
    use one). **This is destructive** and off by default: without
    `--cleanup`, every candidate path and registration is still previewed, but nothing is removed and
    no `claude` invocation runs for this phase at all. Pass `--cleanup` to actually delete what was
@@ -59,15 +58,13 @@ and want it to stay that way, disable it again after the update, or migrate that
    reconcile `create-agentic-workspace --existing` already implements: an operator-edited file is
    reported `[kept]` and left byte-identical, never overwritten (`.claude/settings.json` and `.gitignore` are reported `[reconciled]`: each has its own reconciler below, so they are never whole-file "drifted"). The permission-floor reconcile is
    additive with one narrow exception — a row shaped exactly like the floor's own root-glob rows,
-   whose `(name, sub)` PAIR — not the script name alone — the shipped floor no longer declares, is
-   retired from `allow`/`ask` (printed `[retired] <row>`): retiring one dropped subcommand of a
+   whose `(name, sub)` PAIR — not the script name alone — the shipped floor does not declare, is
+   dropped from `allow`/`ask` (printed `[retired] <row>`): dropping one subcommand of a
    script that still ships others removes only that stale pair, never the whole family, and a
    script deleted outright does not leave a standing grant behind forever. `.gitignore`'s own
-   managed-block reconcile runs here too, so a workspace that predates a
-   later block content change catches up on the next update run rather than staying stuck on
-   whatever it was scaffolded with. The **Amendments backfill** runs here as well: every
+   managed-block reconcile runs here too, so a workspace catches up with the block content on every update run. The **Amendments backfill** runs here as well: every
    `*.md` under `specs/` (any basename — `feat-*`, `spec-*`, …) that has a normative region but no `## Amendments` section after it gets
-   the empty section the retired amend verb required (one row: `[amendments] backfilled N of M specs …`).
+   an empty `## Amendments` section (one row: `[amendments] backfilled N of M specs …`).
    The section sits outside the hashed normative region, so no `spec_sha256` and no authorization
    moves; a spec that already has the section, has no normative region, or is a symlink is never
    written. `.foundry/permissions.yaml` is **seeded** here when absent — an empty, commented
@@ -113,7 +110,7 @@ happens, and ends with a per-phase summary (`changed` / `already current` / `ski
   command; exits `0`/`2` exactly as the real run would.
 - `--cleanup` — also perform the stale-registration removal and the retired-artifacts removal
   previewed above. Off by default; a flagless run removes nothing. Plugin-cache versions are never
-  removed (v1.18.2): a running session keeps the version it started with.
+  removed: a running session keeps the version it started with.
 - `--help` — print usage and exit.
 
 ## Exit codes
@@ -128,10 +125,9 @@ Same convention as the sibling package, and worth reading before you wire this i
 | `2`  | the run completed, but a `claude plugin update` of `foundry-infra` failed (a `failed` `plugin-update-infra` row names the command and the error) |
 | `1`  | the run refused, or an invocation failed |
 
-**`2` is a success, not an error.** Since v1.18.0 a file that already exists is never "drifted" on
+**`2` is a success, not an error.** A file that already exists is never "drifted" on
 the update path: operator-owned files are `[kept]`, and `.claude/settings.json` / `.gitignore` are
-`[reconciled]` by their own reconcilers. Before v1.18.0 every run exited `2`, because
-`settings.json` was compared whole-file against bytes that could never match. Use the printed phase
+`[reconciled]` by their own reconcilers. Use the printed phase
 summary and the report's `written` list, not the exit code, to see what the run actually did.
 
 Only `1` means something went wrong. A `set -e` script or a CI step that treats any non-zero as

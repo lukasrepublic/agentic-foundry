@@ -4,8 +4,7 @@ The vocabulary, in one place. Terms link to the doc that owns them.
 The Agile terms (Story, Epic, Definition of Ready and others) are defined in
 [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms). The agentic-layer terms are listed
 [below](#agentic-layer-terms), one line each. Their primary sources are in
-[TERMINOLOGY.md](TERMINOLOGY.md#72-agentic-layer-terms). Terms that no longer describe current
-behaviour are listed under [Retired terms](#retired-terms).
+[TERMINOLOGY.md](TERMINOLOGY.md#72-agentic-layer-terms).
 
 - **Atom / atomic spec** — a Story in the Agile layer (see
   [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): one spec file with stable
@@ -14,13 +13,12 @@ behaviour are listed under [Retired terms](#retired-terms).
 - **AC-ID** — a stable identifier for one acceptance criterion (`AC-EXPORT-3`). Checkpoints,
   reviews, tests, and journeys key to it; it never renumbers.
 - **Acceptance contract** — the YAML sibling of a spec: scope (`allowed_paths`) +
-  observable checkpoints per AC-ID. A spec is Ready (`ready`) when its ACs are covered by checkpoints (no hash freeze, no signature since 1.20.0) —
+  observable checkpoints per AC-ID. A spec is Ready (`ready`) when its ACs are covered by checkpoints —
   the binding definition of done until release. See [QUICKSTART](QUICKSTART.md).
 - **Definition of Ready (`ready`)** — (see
   [TERMINOLOGY.md](TERMINOLOGY.md#71-agile-layer-terms)): a factory-lane spec is Ready when spec-review is done,
   its testable ACs are covered by checkpoints, `done_when` is well-formed, and its current content is
-  committed (`foundry_authz.is_ready`). Implementation starts only from a Ready spec. The old signing step
-  (`authorize`, `amend`) is retired; after release, code and tests are the source of truth.
+  committed (`foundry_authz.is_ready`). Implementation starts only from a Ready spec. After release, code and tests are the source of truth.
 - **Operator** — the human who accepts and signs off. Registered in
   `.claude/foundry-operators.json`. The tool's terminal authority, by design.
 - **Workspace vs factory** — the workspace repo holds the WHAT (specs, governance, corpus);
@@ -168,15 +166,3 @@ One line each: the standard term, then the Foundry thing it names. Primary sourc
   **Definition of Ready (`ready`)** entry above.
 - **Definition of Done** — the team-wide quality standard that every Increment meets. In Foundry:
   the merge floor, plus each Story's `done_when` evidence.
-
-## Retired terms
-
-These terms do not describe current behaviour. They stay here so that old text can be read.
-
-- **Front-authorization** — **Retired in 1.20.0.** The Definition of Ready replaced it.
-- **Signing / signed spec / frozen hashes** — **Retired in 1.20.0.** There is no signature and no
-  hash freeze. A committed, Ready spec is the gate.
-- **Amendment** — **Retired in 1.20.0.** A shipped spec is a frozen historical record. A later change
-  gets a new spec. The `/foundry:amend` stub was removed in 1.21.0.
-- **Reconcile spec to code** — **Retired in 1.20.0.** After release, code and tests are the source of
-  truth. Specs are not reconciled to code.

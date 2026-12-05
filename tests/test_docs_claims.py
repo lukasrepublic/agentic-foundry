@@ -429,7 +429,7 @@ def test_init_narrative_matches_the_slimmed_skill():
     skill's own tiering section still carries the `no shipped writer` truth those two docs echo,
     so a rewrite of one side without the other is caught."""
     skill_text = _read(INIT_SKILL)
-    tiering = _ins_section_body(skill_text, "What init verifies — and what it no longer does")
+    tiering = _ins_section_body(skill_text, "What init verifies — and what it does not do")
     assert "no shipped writer" in tiering
 
     quickstart_text = _read(QUICKSTART)

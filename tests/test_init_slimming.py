@@ -73,7 +73,7 @@ UNTOUCHED_STEPS = (1, 3, 5, 6, 7, 8, 9, 10, 13)
 # once this atom is in the merge base, comparing against that base is comparing text to itself, so
 # the standing anchor becomes this literal. A legitimate edit to any of the nine steps MUST update
 # it in the SAME reviewed diff — the MERGE_BASE_ENTRIES_DIGEST convention, applied here.
-UNTOUCHED_STEPS_DIGEST = "09ebd9f015c8b60408f5b4472d10043f92baf9c640c4b4b64df9681563ad4957"
+UNTOUCHED_STEPS_DIGEST = "e9bceda593facb63c7c95da1c198526114e8a1e7240de2d5f379a1fa2f6e7ac2"
 
 BYPASS_TOKENS = ["--yes", "--dangerously", "bypassPermissions", "acceptEdits", "auto-approve", "allow rule"]
 HELLO_VERBS_IN_ORDER = ["/foundry:intake", "/foundry:spec-review", "commit the Ready spec", "/foundry:dispatch", "merge"]
@@ -161,7 +161,7 @@ def _step14_slice(text):
 
 
 def _tiering_section(text):
-    return _section_body(text, "What init verifies — and what it no longer does")
+    return _section_body(text, "What init verifies — and what it does not do")
 
 
 def _tiering_rows(section_text):
@@ -201,7 +201,7 @@ def check_tiering_rows_present(text):
     rows = _tiering_rows(section)
     assert set(rows.keys()) == set(TIERING_KEYS), f"tiering rows drifted: {sorted(rows.keys())}"
     for key, body in rows.items():
-        for label in ("verifies:", "no longer does:", "owner:"):
+        for label in ("verifies:", "does not:", "owner:"):
             assert label in body, f"row {key!r} missing label {label!r}"
     return section, rows
 
@@ -225,7 +225,6 @@ def check_hello_loop_stages_in_order_and_cleanup(text):
     assert "Guided first atom (the hello-loop)" in slice_
     positions = [slice_.index(s) for s in HELLO_VERBS_IN_ORDER]
     assert positions == sorted(positions), f"hello-loop stages out of order: {positions}"
-    assert "no signing step" in slice_
     assert "scratch branch" in slice_
     assert "delete it" in slice_
     return slice_

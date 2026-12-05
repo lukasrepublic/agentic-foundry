@@ -31,7 +31,7 @@ the PR body instead of a mid-walk question:
    recognised by their shape), first on the PR branch — so the workspace's `main` matches what its
    sessions run. A local check that trips on those writes is usually a stale copy of a plugin function,
    re-synced in the same PR;
-2. the CHANGELOG sections between the two versions, as an inventory of what was retired and added;
+2. the CHANGELOG sections between the two versions, as an inventory of what the upgrade changed;
 3. standing grants you have already stated — in the session or a committed CLAUDE.md; one found only
    in memory becomes a proposal in the PR body — into `.foundry/permissions.yaml` (none stated means
    the step is done), then compiled, until the doctor reads `policy in-sync`;

@@ -5,7 +5,7 @@ description: 'Cluster session-learning records into handbook, memory or skill ca
 
 # /foundry:retro
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): Cluster session-learning records into HBK/memory/skill candidates (/foundry:retro), on a native-scheduled cadence. The distill consumer (token-overlap clustering, deterministic) is CUSTOM; the CADENCE is a WRAP over native ScheduleWakeup/CronCreate. Trigger on the scheduled tick, when the operator asks for a cluster report, or on "run a retrospective" / "run a retro". Formerly learn-distill.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Cluster session-learning records into HBK/memory/skill candidates (/foundry:retro), on a native-scheduled cadence. The distill consumer (token-overlap clustering, deterministic) is CUSTOM; the CADENCE is a WRAP over native ScheduleWakeup/CronCreate. Trigger on the scheduled tick, when the operator asks for a cluster report, or on "run a retrospective" / "run a retro". Formerly learn-distill.
 
 The self-improvement consumer — a native-scheduling WRAP for the cadence. Two halves:
 
@@ -19,9 +19,8 @@ The self-improvement consumer — a native-scheduling WRAP for the cadence. Two 
   `.foundry/learnings/DISTILL_REPORT-<UTC-date>.md` (an **untracked** runtime artifact — NOT the
   governed `specs/` tree), then prune buffer partitions whose **directory-NAME date** is >90 days old
   (never by mtime). Run it directly: `scripts/foundry-distill.py [--date YYYY-MM-DD] [--dry-run]`;
-  self-test `scripts/foundry-distill.py --selftest`. (The doctor drop-in check this line
-  originally named was retired with the drop-in registry in the v0.25.0 realignment — an open
-  loop is now visible only by running the distiller itself.)
+  self-test `scripts/foundry-distill.py --selftest`. An open
+  loop is visible only by running the distiller itself.
 - **WRAP over native:** the CADENCE. Instead of a bespoke scheduler, the distill tick
   is scheduled via native **`ScheduleWakeup`** (session-local) or **`CronCreate`**
   (persistent) — e.g. a daily tick that runs the consumer. Producers feed the buffer

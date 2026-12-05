@@ -229,29 +229,8 @@ These words are not used for current behaviour. Use the replacement.
 | **spec-as-source** | spec-first | Foundry does not generate code from a spec that humans maintain. See §7.2. |
 | **control plane**, **AgentOps**, **loop engineering** (undefined) | name the thing | Use these words only with a definition at first use. |
 | **self-healing** | verification loop, backpressure | Name the sensor and the correction. |
-| **front-authorization**, **authorize** | Definition of Ready | Retired in 1.20.0. A committed, Ready spec is the gate. |
-| **signing**, **signed spec**, **frozen hashes** | Ready spec | Retired in 1.20.0. There is no signature and no hash freeze. |
-| **amendment** | a new spec | Retired in 1.20.0. A shipped spec is a frozen record. A later change gets a new spec. |
-| **reconcile spec to code** | (none) | Retired in 1.20.0. After release, code and tests are the source of truth. |
 
-## 9. Planned renames (one table)
-
-This is the only table of renames for this release. Each old name stays for one release as a stub skill.
-The stub says "renamed to X" and does nothing else. Later atoms update this table, not the prose.
-
-| Old name | New name |
-|---|---|
-| `sd-discover` | `dev-discover` |
-| `sd-plan-tests` | `dev-plan-tests` |
-| `sd-test` | `dev-test` |
-| `sd-verify` | `dev-verify` |
-| `sd-debug` | `dev-debug` |
-| `sd-review` | `dev-review` |
-| `sd-document` | `dev-document` |
-| `report-citation-graph` | `citation-graph` |
-| `learn-distill` | `retro` |
-| `learn-capture` | `retro-capture` |
-| `index` | `help` |
+## 9. Infra-delivery skill names
 
 The infra-delivery skills ship in the `foundry-infra` plugin. The plugin name is the group. Each skill name is a bare step verb. The `foundry-infra` skills are: `apply`, `architect`, `baseline`, `discover`, `document`, `drift`, `impact`, `implement`, `import`, `plan`, `promote`, `review`, `rollback`, `simulate`, `sync`, `test`, `validate`, `verify`, `sandboxed-apply`. Use them as `/foundry-infra:<leaf>`.
 

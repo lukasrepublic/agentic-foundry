@@ -35,9 +35,7 @@ data** — it never tags, never pushes, never closes issues itself. You execute 
    pin and version, which are all asserted equal to it. **Only `source.sha` defers to R2**, because
    it names R, which does not exist until R is committed.
 
-   This reverses what this guide used to say. The old text deferred the whole catalogue entry to R2
-   on the reasoning that the default branch must never advertise a version its own pinned commit
-   does not carry. That reasoning is sound and the procedure is still unusable: the acceptance gate
+   Do not defer the catalogue entry to R2. The acceptance gate
    (`claude plugin tag --dry-run`) HARD-STOPS on a `marketplace.json` version that disagrees with
    `plugin.json`, so a cut staged that way can never reach `READY`.
 
@@ -83,8 +81,8 @@ data** — it never tags, never pushes, never closes issues itself. You execute 
 
    **Why this order.** An adopter installs by ref, which resolves `marketplace.json` **at the
    tag** and installs the commit its `source.sha` names. Tag first and the tag serves the
-   *previous* release's sha — the install delivers the previous version's code. That shipped on
-   v1.0.0 and v1.0.1 and was hand-corrected both times.
+   *previous* release's sha — the install delivers the previous version's code. Check this pin by hand
+   before you tag.
 
    **`source.sha` names R, the tag's PARENT — and that is correct.** A commit cannot contain its
    own hash, so the pin names the content commit while the tag sits on the re-pin commit. It is

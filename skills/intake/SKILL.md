@@ -5,7 +5,7 @@ description: 'Turn a fuzzy ask (prose, PRD, design export, connector) into an at
 
 # /foundry:intake
 
-> **Scope and triggers** (moved from the frontmatter description in context-diet-r1, so the skill listing stays small): The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + Definition of Ready. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + Definition of Ready. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
 
 Phase 0 — the front of the pipeline. Turns fuzzy inputs into a routed atom: a **charter**
 (the default lane) or a deterministic atomic **spec** (the factory lane, reserved for the
@@ -72,7 +72,7 @@ downstream pipeline.
    → contract-author → commit the Ready spec (Definition of Ready). Intake never reviews or implements;
    it produces the charter or the spec.
 7. **Create the release's integration branch — the LAST step, and ONLY when this intake is
-   opening a brand-new release** (branch-and-worktree-discipline, AC-BWD-4, v1.16.0; a no-op for
+   opening a brand-new release** (branch-and-worktree-discipline, AC-BWD-4; a no-op for
    an atom intake into an already-`planned`/`active` release, which already has one). From `main`:
    `git checkout main && git pull && git checkout -b release/<version> && git push -u origin
    release/<version>`, then record it in `.foundry/releases/<id>/release.yaml` as
@@ -133,8 +133,8 @@ CONSTITUTION.md §III names as the checked standard:
   written to **wave-1 depth** — the depth needed to build wave 1, not the depth needed to
   survive review (CONSTITUTION §12; `.foundry/decisions/2026-09-18-spec-is-a-living-document.md`).
 - **`## Amendments`** — a required non-normative section (the spec is a living document,
-  adjusted during implementation when reality requires it, before release. After release the spec is a frozen record and a later change gets a new spec
-  (the `amend` verb is retired). intake emits it **empty** — header row only.
+  adjusted during implementation when reality requires it, before release. After release the spec is a frozen record and a later change gets a new spec.
+  intake emits it **empty** — header row only.
 
 ## Discovery-interview discipline
 

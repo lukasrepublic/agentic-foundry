@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://foundry.dev/schema/acceptance-contract.schema.json",
   "title": "Foundry acceptance-contract.yaml",
-  "description": "The acceptance contract for one atomic spec: its checkpoints, scope and escalation rules. A spec is Ready after /foundry:spec-review and its merge (Definition of Ready, 1.20.0). There is no signing: the `authorized:` block and the contract_sha256 / re-authorization language in field descriptions below are legacy from releases before 1.20.0. The merge floor (branch protection + CI checks) admits the merge.",
+  "description": "The acceptance contract for one atomic spec: its checkpoints, scope and escalation rules. A spec is Ready after /foundry:spec-review and its merge (Definition of Ready). There is no signing step; the `authorized:` block and the contract_sha256 / re-authorization language in field descriptions below are legacy fields kept so older contracts validate. The merge floor (branch protection + CI checks) admits the merge.",
   "type": "object",
   "additionalProperties": false,
   "required": ["spec_ref", "spec_sha256", "scope", "checkpoints"],
@@ -421,7 +421,7 @@
     "authorized": {
       "type": "object",
       "additionalProperties": true,
-      "description": "DEPRECATED and IGNORED since 1.20.0 (spec authorization/signing was retired). Optional; no tool writes or reads it. Kept only so contracts frozen before 1.20.0 still validate.",
+      "description": "DEPRECATED and IGNORED. Optional; no tool writes or reads it. Kept only so older frozen contracts still validate.",
       "properties": {
         "operator_id": {
           "type": "string",
