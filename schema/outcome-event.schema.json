@@ -1,0 +1,756 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Foundry outcome-ledger event",
+  "description": "One line of .foundry/outcomes.jsonl (feat-foundry-learning-outcome-ledger). Written by scripts/foundry_outcomes.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "ts",
+    "type",
+    "source",
+    "provenance",
+    "data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{32}$"
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "type": {
+      "enum": [
+        "build.result",
+        "deck.tick",
+        "escalation",
+        "merge.result",
+        "quality.snapshot",
+        "ready.result",
+        "release.verify",
+        "review.result",
+        "spec_review.result"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]{1,64}$"
+    },
+    "redacted": {
+      "const": true
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repo": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+          "maxLength": 300
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "pr": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pr_url": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+$",
+          "maxLength": 300
+        },
+        "atom": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "release": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "spec_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "session": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "build.result"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "basis",
+              "seam_verdict",
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "ready",
+                  "failed"
+                ]
+              },
+              "seam_verdict": {
+                "enum": [
+                  "PASS",
+                  "FAIL",
+                  "EVIDENCE-MISSING",
+                  "NOT-APPLICABLE"
+                ]
+              },
+              "basis": {
+                "enum": [
+                  "measured",
+                  "session-reported"
+                ]
+              },
+              "branch": {
+                "type": "string",
+                "maxLength": 300
+              }
+            }
+          },
+          "provenance": {
+            "required": [
+              "atom",
+              "release"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "deck.tick"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "agents_started",
+              "basis",
+              "deck",
+              "items_closed",
+              "longest_calls"
+            ],
+            "properties": {
+              "deck": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "agents_started": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "longest_calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "items_closed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "basis": {
+                "enum": [
+                  "measured",
+                  "session-reported"
+                ]
+              }
+            }
+          },
+          "provenance": {
+            "required": []
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "escalation"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claim",
+              "claim_sha256",
+              "why_operator"
+            ],
+            "properties": {
+              "why_operator": {
+                "enum": [
+                  "external-provisioning",
+                  "credential-step",
+                  "no-consensus-after-research",
+                  "security-widening",
+                  "irreversible-action",
+                  "operator-approval"
+                ]
+              },
+              "claim_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "claim": {
+                "type": "string",
+                "maxLength": 300
+              }
+            }
+          },
+          "provenance": {
+            "required": []
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "merge.result"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "blocked_class",
+              "change_class",
+              "head_ref",
+              "merge_commit",
+              "pr",
+              "repo",
+              "reverts",
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "merged",
+                  "blocked",
+                  "escalate"
+                ]
+              },
+              "blocked_class": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "failing-check",
+                      "nonpass-check",
+                      "merge-state",
+                      "timeout",
+                      "query-failed",
+                      "merge-failed",
+                      "base-refused"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pr": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "repo": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+                "maxLength": 300
+              },
+              "merge_commit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reverts": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "change_class": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "change",
+                      "revert",
+                      "hotfix"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "head_ref": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pr_url": {
+                "type": "string",
+                "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+$",
+                "maxLength": 300
+              },
+              "head": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "base_ref": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "commits": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failing_checks": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              },
+              "fix_rounds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ci_first_pass": {
+                "type": "boolean"
+              }
+            }
+          },
+          "provenance": {
+            "required": [
+              "repo"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "quality.snapshot"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "base_commit",
+              "commit",
+              "recipes_sha256",
+              "scope",
+              "sources",
+              "values"
+            ],
+            "properties": {
+              "commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "scope": {
+                "enum": [
+                  "pr-head",
+                  "pr-base",
+                  "release"
+                ]
+              },
+              "base_commit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "recipes_sha256": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "values": {
+                "type": "object",
+                "maxProperties": 32,
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "const": "unavailable"
+                    }
+                  ]
+                }
+              },
+              "sources": {
+                "type": "object",
+                "maxProperties": 16,
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z-]{0,31}$"
+                }
+              },
+              "profile_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$"
+              },
+              "pr": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "provenance": {
+            "required": [
+              "repo",
+              "commit"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ready.result"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reasons",
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "READY",
+                  "DRAFT"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            }
+          },
+          "provenance": {
+            "required": [
+              "atom",
+              "release",
+              "spec_ref"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "release.verify"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "check",
+              "ok",
+              "version"
+            ],
+            "properties": {
+              "version": {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$"
+              },
+              "check": {
+                "enum": [
+                  "tag-pin",
+                  "published"
+                ]
+              },
+              "ok": {
+                "type": "boolean"
+              }
+            }
+          },
+          "provenance": {
+            "required": [
+              "release"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "review.result"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "basis",
+              "blocks",
+              "nits",
+              "pr",
+              "risks"
+            ],
+            "properties": {
+              "pr": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "blocks": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "risks": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "nits": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "basis": {
+                "enum": [
+                  "measured",
+                  "session-reported"
+                ]
+              }
+            }
+          },
+          "provenance": {
+            "required": [
+              "pr_url",
+              "repo"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "spec_review.result"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "counted_by",
+              "findings_open",
+              "findings_total",
+              "rounds",
+              "verdict"
+            ],
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "converged",
+                  "plateau-clean",
+                  "plateau-security",
+                  "needs-reground",
+                  "needs-operator",
+                  "killed",
+                  "dedupe-skip",
+                  "refused"
+                ]
+              },
+              "rounds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "counted_by": {
+                "enum": [
+                  "review-dir",
+                  "caller"
+                ]
+              },
+              "findings_total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "findings_open": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "findings_deferred": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "blocks_total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "blocks_open": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "blocks_deferred": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "provenance": {
+            "required": [
+              "spec_ref"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

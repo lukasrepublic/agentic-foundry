@@ -1060,6 +1060,24 @@ def check_infra_plugin(plugin_root=None, project_dir=None):
         return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
 
 
+def check_outcome_ledger(project_dir=None):
+    """AC-OLG-21: ADVISORY (never RED) when the outcome ledger holds an unreadable line or the failure
+    log holds a line; ok otherwise. Reads only; the ledger is evidence, not a control."""
+    scripts_dir = os.path.join(PLUGIN_ROOT, "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    try:
+        import foundry_outcomes as fo
+        _events, skipped = fo.read_events(project_dir=project_dir)
+        failed = fo.failure_count(project_dir=project_dir)
+        if skipped > 0 or failed > 0:
+            return ADVISORY, (f"{skipped} unreadable ledger line(s), {failed} failed write(s) recorded "
+                              f"-- run `foundry-outcome.py query` to inspect")
+        return True, "no unreadable lines, no failed writes recorded"
+    except Exception as e:  # noqa: BLE001 -- never RED, never a traceback
+        return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
+
+
 # --------------------------------------------------------------------------------------- #
 # main
 # --------------------------------------------------------------------------------------- #
@@ -1176,6 +1194,11 @@ def main():
     # probe count, never RED.
     ip_ok, ip_detail = check_infra_plugin(project_dir=project_dir)
     _render_row("infra-plugin", ip_ok, ip_detail)
+
+    # `outcome-ledger` (AC-OLG-21) is rendered the SAME way: an advisory line outside the
+    # `_run("...")` probe count, never RED -- it makes unreadable lines and failed writes visible.
+    ol_ok, ol_detail = check_outcome_ledger()
+    _render_row("outcome-ledger", ol_ok, ol_detail)
 
     header = "foundry doctor" + (" (session-start advisory)" if args.session_start else "")
     body = header + "\n" + "\n".join(out_lines)

@@ -12,6 +12,18 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 `create-agentic-workspace` does not change in this release.
 
+### Outcome ledger: one record of factory outcomes
+
+- **New ledger.** `.foundry/outcomes.jsonl` at the workspace root holds one JSON line per outcome event. The
+  schema is `schema/outcome-event.schema.json` (nine event types, closed keys, string and array caps).
+  `scripts/foundry_outcomes.py` writes it: `append_event`, `read_events`, `ledger_root`, `sanitize_string`.
+- **Safe writes.** A write never raises and never blocks the work it observes. A failure prints one stderr line
+  and adds one line to `.foundry/outcomes.failures`. Files open with `O_NOFOLLOW` and mode `0o600`. Secrets
+  and URL user-info are redacted. The active file rotates at 5 MiB and keeps 10 segments.
+- **New verb.** `scripts/foundry-outcome.py query [--type T]... [--since TS] [--json]` prints the events and
+  writes nothing. The permission floor lists it as `allow`.
+- **Doctor.** One advisory `outcome-ledger` row shows unreadable lines and failed writes. It never fails the doctor.
+
 ### Definition of Ready: named prerequisites, design input, clarity lints
 
 The Definition of Ready stays short. This release adds only checks that a script decides.

@@ -84,6 +84,11 @@
       "rationale": "SessionStart injection directive over the native Tasks list; no external writes"
     },
     {
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-outcome.py:*)",
+      "tier": "allow",
+      "rationale": "read-only query of the outcome ledger; prints events and writes nothing"
+    },
+    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-permissions-compile.py --check:*)",
       "tier": "allow",
       "rationale": "read-only drift check over .foundry/permissions.yaml vs .claude/settings.json; never writes"
@@ -336,6 +341,10 @@
     {
       "script": "foundry_audit_log.py",
       "rationale": "library: no argparse/__main__; shared audit-log helper imported by other scripts"
+    },
+    {
+      "script": "foundry_outcomes.py",
+      "rationale": "library: no argparse/__main__; the outcome-ledger writer and reader imported by foundry-outcome.py and the doctor"
     },
     {
       "script": "foundry_yaml_load.py",

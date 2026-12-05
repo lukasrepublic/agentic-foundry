@@ -153,6 +153,7 @@ the table.
 | **run** | One execution of an agent or loop, from start to stop. | session, tick | OpenAI Agents SDK |
 | **budget** | A limit on spend or effort: tokens, tool calls, turns, cost. It replaces the calendar timebox. | call cap, wait cap, review-round cap | Anthropic context engineering |
 | **guardrail** | A check on input, output or tool use that can stop a run (a tripwire). In Foundry, guardrails are deterministic hooks and deny rules. | hooks, deny rules, git guard | OpenAI Agents SDK guardrails |
+| **outcome ledger** | The append-only, schema-validated record of factory outcomes (review, ready, build, merge, release, escalation, deck tick, quality snapshot). It is evidence, not a control. | `.foundry/outcomes.jsonl`, `foundry-outcome.py query` | DORA event tables |
 | **eval** | A repeatable measurement of agent quality (task, trial, grader, transcript, outcome). | `evals/` | Anthropic evals |
 | **agent harness** | Everything around the model that makes it an agent: loop, tools, context, state, permissions, guardrails and verification. "Agent = model + harness". Claude Code is the harness. Foundry is a harness extension. | the foundry plugin | Claude Code glossary; Anthropic effective harnesses |
 | **harness engineering** | The design of guides, sensors and feedback loops around agents. | hooks, skills, reviewer agents, CI jobs | OpenAI harness engineering; Böckeler |
