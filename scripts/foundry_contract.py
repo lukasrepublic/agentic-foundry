@@ -567,7 +567,16 @@ def _preconditions_spec_ref_errors(data: dict) -> list[str]:
             v = item["spec_ref"]
             if not isinstance(v, str) or not v:
                 errors.append(f"preconditions[{i}].spec_ref must be a non-empty string, got {v!r} (AC-DOR-1)")
+        # The Ready check gates only `blocking is True` with an exact gated `kind`; reject a
+        # non-boolean `blocking` or an unknown `kind` so a typo cannot silently un-gate an item.
+        if isinstance(item, dict) and "blocking" in item and not isinstance(item["blocking"], bool):
+            errors.append(f"preconditions[{i}].blocking must be a boolean, got {item['blocking']!r}")
+        if isinstance(item, dict) and "kind" in item and item["kind"] not in _PRECONDITION_KINDS:
+            errors.append(f"preconditions[{i}].kind {item['kind']!r} is not one of {sorted(_PRECONDITION_KINDS)}")
     return errors
+
+
+_PRECONDITION_KINDS = frozenset({"spec-authorized", "dependency-merged", "clean-worktree", "grounding-fresh", "custom"})
 
 
 def _done_when_escalate_when_structural_errors(data: dict) -> list[str]:

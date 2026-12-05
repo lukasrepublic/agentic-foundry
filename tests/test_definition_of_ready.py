@@ -721,3 +721,20 @@ def test_charter_gets_the_same_lints_as_a_spec(tmp_path):
         p = charter("c" + prefix[:4], text)
         r = run_lint(p, tmp_path)
         assert r.returncode == 1 and prefix in r.stderr, (prefix, r.stderr)
+
+
+def test_builtin_check_rejects_non_bool_blocking_and_unknown_kind():
+    """review:366 Risk 1: without jsonschema, a string `blocking` or a misspelled `kind`
+    must not silently un-gate a precondition."""
+    import importlib.util, pathlib
+    path = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "foundry_contract.py"
+    spec = importlib.util.spec_from_file_location("fc_risk1", path)
+    fc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fc)
+    bad = {"preconditions": [{"id": "p", "kind": "dependency-merged", "blocking": "true", "spec_ref": "specs/x.md"},
+                             {"id": "q", "kind": "dependncy-merged", "blocking": True, "spec_ref": "specs/y.md"}]}
+    errs = fc._preconditions_spec_ref_errors(bad)
+    assert any("preconditions[0].blocking must be a boolean" in e for e in errs)
+    assert any("preconditions[1].kind" in e for e in errs)
+    good = {"preconditions": [{"id": "p", "kind": "dependency-merged", "blocking": True, "spec_ref": "specs/x.md"}]}
+    assert fc._preconditions_spec_ref_errors(good) == []
