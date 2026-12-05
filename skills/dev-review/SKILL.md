@@ -72,7 +72,11 @@ Run these directives in order. Determine the change's risk surface first, then d
 5. **Collate and surface the findings — ADVISORY** — collate both lenses' categorized findings and
    present them to the operator. Neither lens nor this skill approves / gates / merges — the merge
    floor is the authority (see the advisory-not-authority section). A `Block` is a strong
-   advisory signal for the operator to act on, not an automated veto.
+   advisory signal for the operator to act on, not an automated veto. Write the collated findings as a
+   findings file (a JSON array of objects with `id`, `severity` of `Block`, `Risk` or `Nit`, and `status`
+   of `open`, `resolved` or `deferred`), then run
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" review --pr-url <pr url> --findings <file>`
+   to record the counts in the outcome ledger.
 
 ## Honesty floor — this skill DECLARES a process; it does not verify a review happened
 

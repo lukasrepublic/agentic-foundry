@@ -272,7 +272,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "650a7cc4b284b653942e519ca21c4f9fa3b055c60ffd3b04e12ea92faa20cd07"  # 65 rules, 27 scripts
+FLOOR_DIGEST_AT_BASE = "7c9ba4bb4ff8ecfcf69a1b27448e0630141f42d34721b8fa53c2aff9de856d8f"  # 65 rules, 28 scripts
 
 
 def _floor_digest(path):
@@ -280,7 +280,7 @@ def _floor_digest(path):
         d = json.load(fh)
     rules = sorted(e["rule"] for e in d["entries"])
     scripts = sorted(e["script"] for e in d["not_invoked"])
-    assert (len(rules), len(scripts)) == (65, 27)
+    assert (len(rules), len(scripts)) == (65, 28)
     return hashlib.sha256(json.dumps([rules, scripts]).encode()).hexdigest()
 
 

@@ -24,6 +24,28 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   writes nothing. The permission floor lists it as `allow`.
 - **Doctor.** One advisory `outcome-ledger` row shows unreadable lines and failed writes. It never fails the doctor.
 
+### Outcome writers: the factory steps record their outcomes
+
+Existing scripts append one event each to the outcome ledger. A script counts every number. A failed write
+never changes what a script prints or its exit code.
+
+- **Five script writers.** `foundry-audit-record.py` writes `spec_review.result`. `foundry_release.py run-state`
+  writes `ready.result` for open atoms when the state or the reasons change. `foundry-merge-when-green.py`
+  writes `merge.result` after it prints its result, also when `gh` is not available. `foundry-cut-release.py`
+  writes `release.verify` after `--verify-tag` and `--verify-published`. `foundry_blocker_check.py` writes one
+  `escalation` per valid blocker, once per release.
+- **Merge event.** The event holds a blocked class, the change class (`change`, `revert`, `hotfix`), the number
+  of commits, the fix rounds and the CI first pass. All `gh` and `git` calls after the result end within 15
+  seconds.
+- **New verbs.** `foundry-outcome.py build`, `review` and `tick` record the dispatch result, the PR review
+  counts and the deck cost line. Their events carry `basis: session-reported`. A refused input exits 2.
+- **`--review-dir` for `foundry-audit-record.py`.** The script reads `round-<n>.json` findings files from
+  `.foundry/spec-reviews/<spec file name without .md>/` and counts the rounds and findings. Without it,
+  `--rounds` is required and the event says `counted_by: caller`.
+- **Skill lines.** The `spec-review`, `dispatch`, `dev-review`, `revert` skills and the command-deck tick
+  template name the new steps. A revert PR title starts with `Revert "`. A hotfix branch starts with `hotfix/`.
+- **Shared module.** `scripts/foundry_outcome_writers.py` holds the repo rule and the findings-file check.
+
 ### Definition of Ready: named prerequisites, design input, clarity lints
 
 The Definition of Ready stays short. This release adds only checks that a script decides.

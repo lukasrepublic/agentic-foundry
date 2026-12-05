@@ -1168,9 +1168,55 @@ def _cli_run_state(release, *, project_dir=None, branch="main", summary=False, s
         sys.stdout.write(render_summary(release, rows))
     else:
         yaml.safe_dump(rows, sys.stdout, sort_keys=False, allow_unicode=True)
+    _record_ready_changes(release, rows, project_dir)
     if strict and any(r["state"] == "UNKNOWN" for r in rows):
         return 1
     return 0
+
+
+def _record_ready_changes(release, rows, project_dir=None):
+    """feat-foundry-learning-outcome-writers (AC-OWR-5): after the run-state output, append a
+    `ready.result` event for each open factory-lane atom whose Ready state or reasons changed since the
+    last event of that (release, atom). Merged and superseded atoms and charter atoms are skipped. The
+    ledger is read once. Fail-open: never raises, never changes the output or the exit code. Called from
+    the CLI branch only, so `derive_run_state` stays read-only."""
+    try:
+        sys.stdout.flush()
+        by_id = {r["id"]: r for r in rows}
+        todo = [a for a in release.atoms
+                if a.spec_ref and a.contract_ref
+                and by_id.get(a.id, {}).get("state") not in ("superseded", "merged")]
+        if not todo:
+            return
+        import foundry_outcome_writers as ow
+        fo = ow.lib()
+        pd = _project_dir(project_dir)
+        events, _skipped = fo.read_events(types=["ready.result"])
+        last = {}
+        for ev in events:
+            prov = ev.get("provenance", {})
+            last[(prov.get("release"), prov.get("atom"))] = ev.get("data", {})
+        import foundry_authz as fa
+        for atom in todo:
+            try:
+                state, reasons = fa.spec_state(os.path.join(pd, atom.spec_ref),
+                                               os.path.join(pd, atom.contract_ref),
+                                               project_dir=pd, release_id=release.id)
+                stored = [fo.sanitize_string(str(r))[0] for r in list(reasons)[:fo.REASONS_CAP]]
+                prev = last.get((release.id, atom.id))
+                if prev is not None and prev.get("state") == state and prev.get("reasons") == stored:
+                    continue
+                event, _reason = ow.record("ready.result", {"state": state, "reasons": list(reasons)},
+                                           {"release": release.id, "atom": atom.id,
+                                            "spec_ref": atom.spec_ref},
+                                           source="foundry-release")
+                if event is not None:
+                    last[(release.id, atom.id)] = event["data"]
+            except Exception as e:  # noqa: BLE001 -- one atom never stops the next
+                sys.stderr.write(f"outcome-ledger: write failed: ready.result for {atom.id}: "
+                                 f"{type(e).__name__}\n")
+    except Exception as e:  # noqa: BLE001
+        sys.stderr.write(f"outcome-ledger: write failed: {type(e).__name__}\n")
 
 
 def atom_flags(atom, project_dir=None):

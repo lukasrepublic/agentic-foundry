@@ -347,6 +347,10 @@
       "rationale": "library: no argparse/__main__; the outcome-ledger writer and reader imported by foundry-outcome.py and the doctor"
     },
     {
+      "script": "foundry_outcome_writers.py",
+      "rationale": "library: no argparse/__main__; the repo rule, the findings-file check and the fail-open record call imported by the outcome writers"
+    },
+    {
       "script": "foundry_yaml_load.py",
       "rationale": "library: no argparse/__main__; shared C-accelerated safe-YAML loader + per-process file memo imported by the doctor, the capability preflight and the release loader"
     },
