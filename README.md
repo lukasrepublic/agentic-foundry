@@ -268,7 +268,7 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That is the whole discipline. The other ~35 skills are an **optional catalog** — release-wave
+That is the whole discipline. The other ~34 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`foundry-infra`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
 citation coherence check, fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
 need them. A small change uses a one-page charter, not the full spec

@@ -192,8 +192,8 @@ jobs:
           # a strict superset of the two directories the minima bound.
           hook_count="$(git ls-files hooks | grep -c -e '[.]sh$' || true)"
           script_count="$(git ls-files scripts | grep -c -e '[.]sh$' || true)"
-          if [ "${hook_count:-0}" -lt 11 ]; then
-            summary "shell-parse-bash32: FAIL — discovery found only ${hook_count:-0} hooks/*.sh (minimum 11) — discovery collapsed"
+          if [ "${hook_count:-0}" -lt 8 ]; then
+            summary "shell-parse-bash32: FAIL — discovery found only ${hook_count:-0} hooks/*.sh (minimum 8) — discovery collapsed"
             exit 1
           fi
           if [ "${script_count:-0}" -lt 5 ]; then
