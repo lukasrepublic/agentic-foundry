@@ -29,15 +29,6 @@ def _norm(root: str, path: str) -> str:
     return os.path.relpath(os.path.abspath(path), os.path.abspath(root))
 
 
-def _resolve(root: str, src_rel: str, target: str) -> str | None:
-    """Resolve a citation target to a node (repo-relative .md path) or None.
-
-    Retained for back-compat; build_graph uses _resolve_target (which distinguishes the
-    failure reasons _resolve collapses into None — AC-GCOH-1)."""
-    resolved, _reason = _resolve_target(root, src_rel, target)
-    return resolved
-
-
 def _resolve_target(root: str, src_rel: str, target: str) -> tuple[str | None, str]:
     """Classify a citation target against the actual resolver branches (AC-GCOH-1).
 
