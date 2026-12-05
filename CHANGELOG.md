@@ -49,6 +49,13 @@ The MCP server also loaded its tool schemas into every session.
 - **Kept:** `scripts/foundry_graph.py` now holds only `build_graph` and `backlinks_of`. The coherence check uses it.
 - **Permission floor:** two rows are removed, one for each deleted script. No row is added.
 
+### Documentation
+
+- **Living docs are timeless.** The README, `docs/`, `context/` and skill prose describe what is true now.
+  History is only in this CHANGELOG.
+- **The packs and the contract schema describe the Definition of Ready.** Their descriptions name the
+  spec-review and merge steps that make a spec Ready.
+
 ### Security review
 
 The change had a security review at its final head. It found no Block. It confirmed that the merge-authority
@@ -56,6 +63,10 @@ rules moved intact (checks green only, never `--admin`), that the fork-policy ca
 permission floor changed only by the one row swap. Recorded Risks: the fork policy is no longer visible on the
 status line (a committed `two-way-auto` is seen only in deck tick reports), and the auto-answer log append
 follows a symlink, as before.
+
+The graph removal had a separate security review. It found no Block. It confirmed that the permission floor
+only loses the two rows for the deleted scripts, that no MCP surface is added, and that the retired-file entry
+lets `--cleanup` remove only `.foundry/graph.json` as a regular file.
 
 ## v1.22.0 — 2026-12-04
 
