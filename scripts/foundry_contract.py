@@ -369,6 +369,7 @@ def validate_contract_bytes(raw: bytes, spec_ac_ids: list[str] | None = None) ->
     # AC-DWE-1 (done_when/escalate_when/requires_capabilities shape). UNCONDITIONAL for the
     # same reason as system_grounding above: the jsonschema floor is opportunistic, this is not.
     errors += _done_when_escalate_when_structural_errors(data)
+    errors += _preconditions_spec_ref_errors(data)
 
     # Minimal hand-rolled structural floor (so the gate works without jsonschema).
     for key in ("spec_ref", "spec_sha256", "scope", "checkpoints"):
@@ -552,6 +553,21 @@ _DWE_ESCALATE_SET = {
     "external-provisioning", "credential-step", "no-consensus-after-research",
     "security-widening", "irreversible-action", "operator-approval",
 }
+
+
+def _preconditions_spec_ref_errors(data: dict) -> list[str]:
+    """AC-DOR-1: a `preconditions[]` item's optional `spec_ref` must be a non-empty string.
+    UNCONDITIONAL, so the rule holds when `jsonschema` is not installed."""
+    errors: list[str] = []
+    pre = data.get("preconditions")
+    if not isinstance(pre, list):
+        return errors
+    for i, item in enumerate(pre):
+        if isinstance(item, dict) and "spec_ref" in item:
+            v = item["spec_ref"]
+            if not isinstance(v, str) or not v:
+                errors.append(f"preconditions[{i}].spec_ref must be a non-empty string, got {v!r} (AC-DOR-1)")
+    return errors
 
 
 def _done_when_escalate_when_structural_errors(data: dict) -> list[str]:

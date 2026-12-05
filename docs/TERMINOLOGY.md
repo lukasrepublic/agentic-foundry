@@ -127,7 +127,7 @@ internal key is the name in files, schema keys and commands. The key does not ch
 | **Epic** | A large body of work that is split into Stories. In foundry: a programme. | `program:` key in `release.yaml` |
 | **Story** | One small change that can finish on its own. In foundry: an atom, with its spec file. | `atom`, `atoms:` in `release.yaml` |
 | **Acceptance Criteria** | The conditions that one Story must meet. Each has a stable AC-ID. In foundry they are also machine-testable. | AC-IDs, contract `checkpoints` |
-| **Definition of Ready** | The check that a Story passes before work starts (an agile practice; not in the Scrum Guide). In foundry: a spec is `ready` (`foundry_authz.is_ready`): spec-review done, testable ACs covered by checkpoints, `done_when` well-formed, content committed. Not a signature. | `ready`, `foundry_authz.is_ready` |
+| **Definition of Ready** | The check that a Story passes before work starts (an agile practice; not in the Scrum Guide). In foundry: a spec is `ready` (`foundry_authz.is_ready`): spec-review done, testable ACs covered by checkpoints, `done_when` well-formed, content committed, and its named prerequisites (`preconditions[].spec_ref`) met. Not a signature. | `ready`, `foundry_authz.is_ready` |
 | **Definition of Done** | The team-wide quality standard that every Increment meets. In foundry: the merge floor. | merge floor (`docs/merge-floor.md`) |
 | **Increment** | A usable, Done result that could be released. In foundry: a shipped version. | release tag |
 | **Release review** | The inspection of the Increment with the Product Owner. In foundry: certify, then operator sign-off. | `certify-local`, `certify-staging`, operator sign-off |

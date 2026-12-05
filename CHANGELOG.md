@@ -8,6 +8,43 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.24.0 — Unreleased
+
+`create-agentic-workspace` does not change in this release.
+
+### Definition of Ready: named prerequisites, design input, clarity lints
+
+The Definition of Ready stays short. This release adds only checks that a script decides.
+
+- **The Ready check reads named prerequisites.** A contract names a prerequisite spec in
+  `preconditions[].spec_ref` (a new optional field in `schema/acceptance-contract.schema.json`). A spec is
+  `DRAFT` while a gated prerequisite is not met. A gated prerequisite is a `dependency-merged` or
+  `spec-authorized` item whose `blocking` is absent or `true`. A `dependency-merged` prerequisite is met when
+  the contract hash of the prerequisite is in the `.foundry/build-provenance.yaml` history of local `main`. A
+  `spec-authorized` prerequisite is met when the prerequisite spec is Ready; the check follows chains and stops
+  on a cycle. A gated item with no valid `spec_ref` is uncheckable and keeps the spec in `DRAFT`. A committed
+  release manifest that orders the two atoms with `depends_on` exempts a same-release prerequisite. Every git
+  call of the check has a timeout of 10 seconds.
+- **The spec lint has five more checks.** `foundry-spec-lint.py` reports `NORMATIVE-REGION:`,
+  `UNTERMINATED-BLOCK:`, `PREREQUISITE-UNCHECKABLE:`, `DESIGN-INPUT-MISSING:` and `UNRESOLVED-CLARIFICATION:`.
+  A charter gets the same checks as an atomic spec, except the two that read a contract.
+  `/foundry:spec-review` Phase 0 and Phase 3 name them.
+- **The templates prompt more.** `context/feat-spec-template.md` and `context/charter-template.md` have a
+  `## Non-functional requirements` section. The spec template has a `## Prerequisites` section. The charter
+  template has a normative region with stable AC-IDs.
+- **`foundry_release.py review-list <id>` lists the specs of a release** with the flags `security`,
+  `irreversible`, `charter` and `unreadable`. `--json` prints an array. The list is information for the
+  operator's release sign-off. It is not a gate. `/foundry:release` names it in the Certification tail.
+- **Dead code is removed.** `scripts/foundry-authorize.py`, `scripts/foundry-amend.py`, their two
+  `not_invoked` rows in the permission floor files, and `foundry_authz.authorize` and `_yaml_trailer`. The
+  updater still reports a workspace note that names the `authorize` and `amend` verbs.
+- **Effect on one workspace spec.** The released-gate-event contract names a `dependency-merged` prerequisite
+  with `blocking: true` and no `spec_ref`. Its Ready check returns `DRAFT` with
+  `prerequisite uncheckable: foundry-debit-merged`. Add a `spec_ref`, or set `blocking: false`, to make it
+  Ready.
+- **Security review:** mandatory. The change touches the Ready check, the contract schema and both
+  permission-floor files.
+
 ## v1.23.0 — 2026-12-05
 
 `create-agentic-workspace` changes in this release: the installer no longer asks for a stage mode.

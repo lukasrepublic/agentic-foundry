@@ -7,7 +7,9 @@ record (git history is the ledger). Its **Scope** section
 names the paths the build may touch. Requirements changed mid-build? Edit the charter and
 commit again — a fresh history entry.
 
-Copy the block below; keep it under a page. Delete guidance comments.
+Copy the block below; keep it under a page. Delete guidance comments, but keep the two
+`normative` fence lines around the acceptance criteria: the spec lint (`foundry-spec-lint.py`)
+requires them, and runs the same checks on a charter as on an atomic spec.
 
 ```markdown
 # Charter: <imperative one-line goal>
@@ -17,11 +19,20 @@ Copy the block below; keep it under a page. Delete guidance comments.
 ## Goal
 <2-4 sentences: what exists when this is done, and why now.>
 
+<!-- normative -->
 ## Acceptance criteria
-<!-- EARS-phrased, singular, testable. 3-7 criteria; more means this is not one atom -->
-- WHEN <trigger>, THE SYSTEM SHALL <measurable behavior>.
-- WHILE <state>, THE SYSTEM SHALL <invariant>.
-- IF <unwanted condition>, THEN THE SYSTEM SHALL <required response>.
+<!-- EARS-phrased, singular, testable. 3-7 criteria; more means this is not one atom.
+     Each criterion starts with a stable ID: - **AC-<TOKEN>-<n>** -->
+- **AC-<TOKEN>-1**: WHEN <trigger>, THE SYSTEM SHALL <measurable behavior>.
+- **AC-<TOKEN>-2**: WHILE <state>, THE SYSTEM SHALL <invariant>.
+- **AC-<TOKEN>-3**: IF <unwanted condition>, THEN THE SYSTEM SHALL <required response>.
+<!-- /normative -->
+
+## Non-functional requirements
+<!-- Name the qualities that matter for this change: performance, security, accessibility and
+     reliability. A requirement that must be verified becomes an acceptance criterion above.
+     The section may say `None.` when no quality applies. -->
+None.
 
 ## Done when
 <!-- >=1 machine-checkable locator: test:<path>[::name] | cli:<command> | file:<path> |

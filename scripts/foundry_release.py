@@ -552,12 +552,13 @@ def _charter_authorized(atom, project_dir):
     return r.returncode == 0 and bool(r.stdout.strip())
 
 
-def _default_authorized(atom, project_dir):
+def _default_authorized(atom, project_dir, release_id=None):
     """Re-derive an atom's readiness (the field/function keep the `authorized` name for
     compatibility; it means READY). A charter-lane atom (AC-RLV-3) routes to `_charter_authorized`
     (charter committed); a factory-lane atom re-derives via `foundry_authz.is_ready` (Definition of
     Ready passes + spec and contract committed; no hash comparison). Resolves spec_ref/contract_ref
-    under the project dir. Fail-safe → False on any error."""
+    under the project dir; `release_id` is the release being evaluated (the same-release
+    prerequisite exemption reads that manifest). Fail-safe → False on any error."""
     if atom.charter_ref:
         return _charter_authorized(atom, project_dir)
     sys.path.insert(0, HERE)
@@ -566,7 +567,7 @@ def _default_authorized(atom, project_dir):
         pd = _project_dir(project_dir)
         spec = os.path.join(pd, atom.spec_ref)
         contract = os.path.join(pd, atom.contract_ref)
-        return bool(fa.is_ready(spec, contract))
+        return bool(fa.is_ready(spec, contract, project_dir=pd, release_id=release_id))
     except Exception:
         return False
 
@@ -649,7 +650,7 @@ def _history_contains(repo, branch, contract_sha256):
     # `status` on a 600-contract workspace). Same per-revision rules; only the early exit is traded.
     try:
         tip = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", branch],
-                             capture_output=True, text=True)
+                             capture_output=True, text=True, timeout=10)
     except Exception:
         return False
     if tip.returncode != 0:
@@ -674,7 +675,7 @@ def _landed_digests(repo, branch):
         r = subprocess.run(
             ["git", "-C", repo, "log", branch, "--first-parent", "--format=%H",
              "--", ".foundry/build-provenance.yaml"],
-            capture_output=True, text=True)
+            capture_output=True, text=True, timeout=10)
     except Exception:
         return None
     if r.returncode != 0:
@@ -684,7 +685,7 @@ def _landed_digests(repo, branch):
         try:
             sh = subprocess.run(
                 ["git", "-C", repo, "show", f"{sha}:.foundry/build-provenance.yaml"],
-                capture_output=True, text=True)
+                capture_output=True, text=True, timeout=10)
         except Exception as e:
             sys.stderr.write(f"_history_contains: git show failed at {sha[:12]}: {e}\n")
             continue
@@ -721,7 +722,7 @@ def derive_closure(release, *, project_dir=None, branch="main",
     (recompute-match) AND MERGED-on-main (contract_sha256 in target-repo history — which subsumes the full
     per-atom floor, incl. the merge gate's CHECK 7 walk). Returns per-atom verdict dicts. The two resolvers
     are injectable FOR TESTS ONLY; the production defaults are fixed."""
-    authorized_fn = authorized_fn or (lambda a: _default_authorized(a, project_dir))
+    authorized_fn = authorized_fn or (lambda a: _default_authorized(a, project_dir, release.id))
     merged_fn = merged_fn or (lambda a: _default_merged(a, project_dir, branch))
     verdicts = []
     for a in release.atoms:
@@ -757,7 +758,7 @@ def _require_specs_and_contracts(release, project_dir):
 
 
 def _require_all_authorized(release, project_dir, authorized_fn=None):
-    authorized_fn = authorized_fn or (lambda a: _default_authorized(a, project_dir))
+    authorized_fn = authorized_fn or (lambda a: _default_authorized(a, project_dir, release.id))
     unauth = [a.id for a in release.atoms if not authorized_fn(a)]
     if unauth:
         raise ReleaseError(f"cannot activate: atom(s) not AUTHORIZED (re-derived): {unauth}")
@@ -908,7 +909,7 @@ def _probe_repo_branch(repo, branch):
     return None
 
 
-def _probe_merged_on_main(atom, project_dir, branch):
+def _probe_merged_on_main(atom, project_dir, branch, release_id=None):
     """AC-RRS-1/-5/-6: (merged_or_None, probe_error_or_None) — REUSES _contract_info/_resolve_repo/
     _history_contains (the existing RD merged-on-main derivation; no new mechanism). None+error iff
     the contract is UNREADABLE/malformed, the target repo is missing/unresolvable, or a git probe
@@ -935,7 +936,7 @@ def _probe_merged_on_main(atom, project_dir, branch):
     if not isinstance(raw, dict):
         return None, f"{atom.id}: contract malformed ({atom.contract_ref}): not a mapping"
     target_repo, csha = _contract_info(atom, project_dir)
-    if not csha or not _default_authorized(atom, project_dir):
+    if not csha or not _default_authorized(atom, project_dir, release_id):
         return False, None   # not yet Ready -- definitively not merged, not unresolvable
     repo = _resolve_repo(target_repo, project_dir)
     err = _probe_repo_branch(repo, branch)
@@ -1023,16 +1024,16 @@ def _probe_dispatched(atom, project_dir):
     return "none"
 
 
-def _derive_run_row(atom, project_dir, branch):
+def _derive_run_row(atom, project_dir, branch, release_id=None):
     """One atom's raw per-field derivation (AC-RRS-1), each read fresh at call time. Returns a dict
     with every FIELDS key EXCEPT state/runnable/blocked_reason, which need the whole-release
     dependency graph (added by the second pass in `derive_run_state`)."""
     probe_errors = []
-    authorized = bool(_default_authorized(atom, project_dir))
+    authorized = bool(_default_authorized(atom, project_dir, release_id))
     superseded, sup_err = _probe_superseded(atom, project_dir)
     if sup_err:
         probe_errors.append(sup_err)
-    merged, merged_err = _probe_merged_on_main(atom, project_dir, branch)
+    merged, merged_err = _probe_merged_on_main(atom, project_dir, branch, release_id)
     if merged_err:
         probe_errors.append(merged_err)
     target_repo, _csha = _contract_info(atom, project_dir)
@@ -1056,7 +1057,7 @@ def derive_run_state(release, *, project_dir=None, branch="main"):
     AC-RRS-3) and the AC-RRS-5 precedence/UNKNOWN-dominance rule. Read-only (AC-RRS-7); never
     writes specs/contracts/authz/provenance/the manifest."""
     pd = _project_dir(project_dir)
-    rows = {a.id: _derive_run_row(a, pd, branch) for a in release.atoms}
+    rows = {a.id: _derive_run_row(a, pd, branch, release.id) for a in release.atoms}
 
     for atom in release.atoms:
         row = rows[atom.id]
@@ -1172,6 +1173,39 @@ def _cli_run_state(release, *, project_dir=None, branch="main", summary=False, s
     return 0
 
 
+def atom_flags(atom, project_dir=None):
+    """Information flags for the release review list (never a gate). `["charter"]` for a charter
+    atom; `["unreadable"]` when the contract file is absent or does not parse; else `security`
+    (a `mandatory_review` item with `review: security`, whatever its `required`) then `irreversible`
+    (`escalate_when` holds `irreversible-action`). The list is empty when neither holds."""
+    if atom.charter_ref:
+        return ["charter"]
+    if not atom.contract_ref:
+        return ["unreadable"]
+    path = os.path.join(_project_dir(project_dir), atom.contract_ref)
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = yaml.safe_load(f)
+    except (OSError, yaml.YAMLError, UnicodeDecodeError):
+        return ["unreadable"]
+    if not isinstance(doc, dict):
+        return ["unreadable"]
+    flags = []
+    mr = doc.get("mandatory_review")
+    if isinstance(mr, list) and any(isinstance(i, dict) and i.get("review") == "security" for i in mr):
+        flags.append("security")
+    ew = doc.get("escalate_when")
+    if isinstance(ew, list) and "irreversible-action" in ew:
+        flags.append("irreversible")
+    return flags
+
+
+def review_list(release, *, project_dir=None):
+    """One row per manifest atom, in manifest order: `{atom, spec_ref, flags}`. Read-only."""
+    return [{"atom": a.id, "spec_ref": a.spec_ref or a.charter_ref,
+             "flags": atom_flags(a, project_dir)} for a in release.atoms]
+
+
 _TEMPLATE = """\
 # Release manifest (RA shaping). Edit the atoms list, then: /foundry:release plan|activate|close <id>.
 id: {id}
@@ -1215,6 +1249,9 @@ def main(argv=None):
                             "next-runnable) instead of the full per-atom object list")
     sp_rs.add_argument("--strict", action="store_true",
                        help="exit non-zero if any atom's re-derived state is UNKNOWN (AC-RRS-5)")
+    sp_rl = sub.add_parser("review-list", help="list the specs of a release with their flags (information only)")
+    sp_rl.add_argument("id")
+    sp_rl.add_argument("--json", action="store_true", help="print a JSON array instead of tab-separated lines")
     sp_acc = sub.add_parser("accept", help="append a PRACTICE acceptance record (never a gate)")
     sp_acc.add_argument("id")
     sp_acc.add_argument("--operator", required=True)
@@ -1228,6 +1265,14 @@ def main(argv=None):
             release = append_acceptance(args.id, args.operator, args.verdict, args.note)
             print(f"release {release.id}: acceptance recorded — {args.verdict} by {args.operator} "
                   f"(practice record only, never a gate).")
+            return 0
+        if args.verb == "review-list":
+            rows = review_list(load_release(args.id))
+            if args.json:
+                print(json.dumps(rows))
+            else:
+                for r in rows:
+                    print("\t".join([r["atom"], str(r["spec_ref"]), ",".join(r["flags"]) or "none"]))
             return 0
         # AC-RRS-1: a <release-id> that resolves to no manifest is a hard error (non-zero, no
         # emission) — load_release() raises BEFORE any run-state output is printed.
