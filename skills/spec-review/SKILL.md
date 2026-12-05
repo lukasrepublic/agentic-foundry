@@ -42,13 +42,15 @@ if one exists). **Any REFUSE stops here** — fix the spec, re-run Phase 0 befor
 budget on Phase 1 (the "cheap, deterministic, zero-token, run first" lesson,
 the deep audit engine's G-2/G-3/G-4 preconditions).
 
-1. **Size ceiling + reference-closure — by COMMAND, not by describing an import.** Run:
+1. **Every deterministic lint — by COMMAND, not by describing an import.** Run:
    ```bash
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-spec-lint.py" <spec> [--project-dir <dir>]
    ```
-   `foundry-spec-lint.py` is a small, dedicated CLI wrapping the two
-   REUSED deterministic checks below — never re-implementing them, and never inlining an ad-hoc
-   Python import into this skill:
+   `foundry-spec-lint.py` is a small, dedicated CLI wrapping the REUSED deterministic checks
+   below — never re-implementing them, and never inlining an ad-hoc Python import into this skill.
+   A charter runs the same Phase 0 and the same tier-selected Phase 1 as an atomic spec. A charter
+   is a file with no sibling `acceptance-contract.yaml`. The lint skips only the contract-reading
+   checks for a charter (`PREREQUISITE-UNCHECKABLE:` and the `ui:` checkpoint trigger).
    - **Size ceiling — CONSTITUTION.md §12, BINDING, NO OVERRIDE.** `spec_size_metrics(spec_text)`
      (`scripts/foundry-audit-prepare.py` — distinct normative AC-IDs + total word count) against a
      ceiling **HARDCODED at 14 ACs / 8,000 words** — deliberately NOT the adopter-tunable
@@ -65,13 +67,27 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
      normative region must resolve to a live, non-superseded corpus atom (Ready if the
      reference is load-bearing) — a dangling reference FAILS, naming it.
 
-   `foundry-spec-lint.py` exits 0 (`OK`, both checks clean) or 1 (prints each finding to stderr,
-   prefixed `OVERSIZE:`/`DANGLING-REFERENCE:`) — treat a non-zero exit as a Phase-0 REFUSE.
-2. **Normative-region presence.** The spec carries a delimited `<!-- normative -->` …
-   `<!-- /normative -->` region with **at least one** stable AC-ID (reuse `_normative_region`/the
-   AC-ID pattern from either preconditions module — not wrapped by `foundry-spec-lint.py`, since an
-   absent normative region is a structural defect the size/reference checks above can't even reach).
-   An absent or empty normative region REFUSES — there is nothing to review.
+   - **Normative region.** `NORMATIVE-REGION:` — the spec carries a balanced
+     `<!-- normative -->` … `<!-- /normative -->` region with at least one stable AC-ID. An absent
+     or empty region REFUSES — there is nothing to review.
+   - **Unterminated block.** `UNTERMINATED-BLOCK:` — an HTML comment or a code fence that never
+     closes. The lint names the line of the opener and skips the design-input and clarification
+     checks.
+   - **Named prerequisites.** `PREREQUISITE-UNCHECKABLE:` — a gated `preconditions[]` item
+     (`dependency-merged` or `spec-authorized`, `blocking` absent or true) with no valid
+     `spec_ref`, or a sibling contract that does not parse.
+   - **Design input.** `DESIGN-INPUT-MISSING:` — a UI trigger (a `ui:` checkpoint surface, or a
+     `## Journeys` section with a `**Journey:` line) with no `[Design-asset: <target>]` citation
+     that points to an `https://` URL or an existing file.
+   - **Open clarification.** `UNRESOLVED-CLARIFICATION:` — a `[NEEDS CLARIFICATION: <question>]`
+     marker that still holds a real question. Resolve it, or record the decision in Clarifications.
+
+   `foundry-spec-lint.py` exits 0 (`OK`, every check clean) or 1 (prints each finding to stderr,
+   prefixed `OVERSIZE:`, `DANGLING-REFERENCE:`, `NORMATIVE-REGION:`, `UNTERMINATED-BLOCK:`,
+   `PREREQUISITE-UNCHECKABLE:`, `DESIGN-INPUT-MISSING:` or `UNRESOLVED-CLARIFICATION:`) — treat a
+   non-zero exit as a Phase-0 REFUSE.
+2. **Corpus-wide checks that the lint does not run.** The Ready check
+   (`foundry_authz.is_ready`) reads each named prerequisite itself. It is not part of the lint.
 3. **Release corpus coherence — only when `<spec>` belongs to a release (charter
    `coherence-and-two-rounds`, AC-CTR-1/-2).** A spec "belongs to a release" when its atom id is
    named in a `.foundry/releases/<release-id>/release.yaml`'s `atoms:` list, or it lives under that
@@ -207,6 +223,9 @@ questions quoting the same defect pay for the same fix twice if you triage them 
   one finding.
 
 ## Phase 3 — record the review evidence, then commit = Ready
+
+**Re-run the lint on the final text.** Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-spec-lint.py" <spec>`
+after the last remediation edit. A non-zero exit means the spec is not ready to record.
 
 **Record the review, content-bound to the spec (before the spec is committed as Ready).** A
 single-pass review is the NORMAL case, not an exception — so it earns its own evidence row,

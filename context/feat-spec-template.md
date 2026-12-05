@@ -34,6 +34,28 @@ ID is the delta/trace anchor, per INCOSE A15). -->
 - **AC-<TOKEN>-2** (Invariant): The <system> SHALL <property that always holds>.
 <!-- /normative -->
 
+## Non-functional requirements
+
+<!-- Name the qualities that matter for this atom: performance, security, accessibility and
+reliability. A requirement that must be verified becomes an acceptance criterion in the normative
+region above. The section may say `None.` when no quality applies. -->
+
+None.
+
+## Prerequisites
+
+<!-- Name each prerequisite spec in the sibling acceptance-contract.yaml, not in this text. Add one
+item per prerequisite in `preconditions[]` and set `preconditions[].spec_ref` to
+`specs/<path>/feat-<…>.md`:
+  - kind `dependency-merged`: the prerequisite code is merged on `main` (the Ready check reads the
+    contract hash of the prerequisite in `.foundry/build-provenance.yaml`).
+  - kind `spec-authorized`: the prerequisite spec is Ready (committed, Definition of Ready passes).
+The Ready check refuses this spec while a prerequisite is not met, unless the release manifest
+orders the two atoms with `depends_on`. Set `blocking: false` for a prerequisite that is only
+informational. Write `None.` when the atom has no prerequisite. -->
+
+None.
+
 ## Scenarios (optional — for disputed / edge-case criteria only)
 
 <!-- Concrete Given-When-Then examples build shared understanding for rules with contested or

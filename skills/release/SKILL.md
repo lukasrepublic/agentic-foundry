@@ -142,7 +142,7 @@ view REGENERATED from it**, never a second source of truth. Drive it in three st
 ## Certification tail — certify-local → operator acceptance → certify-staging
 
 Once every atom in the release is merged (`close` re-derives CLOSED), drive the certification tail
-CONSTITUTION.md §V names: **certify locally → operator acceptance → staging.** Three steps, thin procedure + templates over native primitives — no verdict engine,
+CONSTITUTION.md §V names: **certify locally → operator acceptance → staging.** Four steps, thin procedure + templates over native primitives — no verdict engine,
 no evidence ledger this section re-invents:
 
 1. **`/foundry:certify-local <id>`** (`skills/certify-local/SKILL.md`) — deploy the release ONCE
@@ -150,13 +150,17 @@ no evidence ledger this section re-invents:
    `npx playwright test --grep` over every atom's `journeys[]`) against that one instance, get
    per-atom pass/fail with the runner's own output as evidence. Refuses (never a vacuous pass)
    naming the missing prerequisite when there is no journey suite or no boot recipe.
-2. **`/foundry:release accept <id> --operator <op> --verdict accepted --note "…"`** — once the
+2. **List the specs of the release** with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_release.py"
+   review-list <id>` (add `--json` for a JSON array). One line per atom: the atom id, the spec path
+   and the flags `security`, `irreversible`, `charter` or `unreadable`, or `none`. Read the list before
+   your own test pass. It is information for you. It is not a gate and it writes no file.
+3. **`/foundry:release accept <id> --operator <op> --verdict accepted --note "…"`** — once the
    operator has run their OWN test pass (the constitution's "operator sign-off is the terminal gate" principle — context/constitution-template.md §I.5, "Delivery sign-off — operator-held, the
    terminal step" — the certify-local evidence feeds this judgement, it does not substitute for
    it) and is satisfied, record it: a one-line PRACTICE acceptance note appended to the manifest
    (see the `accept` verb above). Never a gate — nothing above re-checks it, nothing downstream
    requires it to exist.
-3. **`/foundry:certify-staging <id>`** (`skills/certify-staging/SKILL.md`) — emit the staging
+4. **`/foundry:certify-staging <id>`** (`skills/certify-staging/SKILL.md`) — emit the staging
    certification checklist (`context/staging-checklist-template.md`), observe deploy state via
    the kept `/foundry:deploy-status` surface, and STOP. Promotion beyond staging stays CD-owned
    and operator-gated — this tail never triggers it.

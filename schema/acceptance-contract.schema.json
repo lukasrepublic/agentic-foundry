@@ -276,6 +276,11 @@
             "type": "boolean",
             "description": "OPTIONAL: whether this precondition blocks the build when unmet."
           },
+          "spec_ref": {
+            "type": "string",
+            "minLength": 1,
+            "description": "OPTIONAL: the workspace-relative path (under `specs/`, ending in `.md`) of the prerequisite spec. The Definition of Ready check reads it for the kinds `dependency-merged` and `spec-authorized`."
+          },
           "note": {
             "type": "string",
             "minLength": 1,

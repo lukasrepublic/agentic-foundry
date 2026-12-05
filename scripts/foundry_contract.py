@@ -369,6 +369,7 @@ def validate_contract_bytes(raw: bytes, spec_ac_ids: list[str] | None = None) ->
     # AC-DWE-1 (done_when/escalate_when/requires_capabilities shape). UNCONDITIONAL for the
     # same reason as system_grounding above: the jsonschema floor is opportunistic, this is not.
     errors += _done_when_escalate_when_structural_errors(data)
+    errors += _preconditions_spec_ref_errors(data)
 
     # Minimal hand-rolled structural floor (so the gate works without jsonschema).
     for key in ("spec_ref", "spec_sha256", "scope", "checkpoints"):
@@ -552,6 +553,30 @@ _DWE_ESCALATE_SET = {
     "external-provisioning", "credential-step", "no-consensus-after-research",
     "security-widening", "irreversible-action", "operator-approval",
 }
+
+
+def _preconditions_spec_ref_errors(data: dict) -> list[str]:
+    """AC-DOR-1: a `preconditions[]` item's optional `spec_ref` must be a non-empty string.
+    UNCONDITIONAL, so the rule holds when `jsonschema` is not installed."""
+    errors: list[str] = []
+    pre = data.get("preconditions")
+    if not isinstance(pre, list):
+        return errors
+    for i, item in enumerate(pre):
+        if isinstance(item, dict) and "spec_ref" in item:
+            v = item["spec_ref"]
+            if not isinstance(v, str) or not v:
+                errors.append(f"preconditions[{i}].spec_ref must be a non-empty string, got {v!r} (AC-DOR-1)")
+        # The Ready check gates only `blocking is True` with an exact gated `kind`; reject a
+        # non-boolean `blocking` or an unknown `kind` so a typo cannot silently un-gate an item.
+        if isinstance(item, dict) and "blocking" in item and not isinstance(item["blocking"], bool):
+            errors.append(f"preconditions[{i}].blocking must be a boolean, got {item['blocking']!r}")
+        if isinstance(item, dict) and "kind" in item and item["kind"] not in _PRECONDITION_KINDS:
+            errors.append(f"preconditions[{i}].kind {item['kind']!r} is not one of {sorted(_PRECONDITION_KINDS)}")
+    return errors
+
+
+_PRECONDITION_KINDS = frozenset({"spec-authorized", "dependency-merged", "clean-worktree", "grounding-fresh", "custom"})
 
 
 def _done_when_escalate_when_structural_errors(data: dict) -> list[str]:

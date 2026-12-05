@@ -14,9 +14,12 @@ operator_id is resolved against .claude/foundry-operators.json (the §19.5 item-
 operator-identity substrate). Resolution FAILS CLOSED when the registry is absent or the id
 is unregistered.
 
+A contract may name prerequisite specs in `preconditions[].spec_ref` (kinds `dependency-merged`
+and `spec-authorized`). A spec is DRAFT while a gated prerequisite is not met, unless the release
+manifest orders the two atoms (`depends_on`).
+
 Public surface: `is_ready(...)` / `spec_state(...)` (the readiness read; `is_authorized` is a
-thin compatibility alias of `is_ready`), `resolve_operator(...)` / `load_operators(...)`, and
-the DEPRECATED `authorize(...)` freeze-write (kept only because retiring scripts import it).
+thin compatibility alias of `is_ready`) and `resolve_operator(...)` / `load_operators(...)`.
 """
 from __future__ import annotations
 
@@ -114,9 +117,178 @@ def _is_committed(path: str) -> bool:
     return d.returncode == 0
 
 
-def spec_state(spec_path: str, contract_path: str) -> tuple[str, list[str]]:
+# --------------------------------------------------------------------------- #
+# Named prerequisites (preconditions[].spec_ref)
+# --------------------------------------------------------------------------- #
+_GATED_KINDS = ("dependency-merged", "spec-authorized")
+
+
+def gated_preconditions(data) -> list[dict]:
+    """The contract `preconditions[]` items of kind `dependency-merged` or `spec-authorized` whose
+    `blocking` is absent or true."""
+    if not isinstance(data, dict):
+        return []
+    pre = data.get("preconditions")
+    if not isinstance(pre, list):
+        return []
+    return [p for p in pre
+            if isinstance(p, dict) and p.get("kind") in _GATED_KINDS and p.get("blocking", True) is True]
+
+
+def sibling_contract(spec_path: str) -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(spec_path)), "acceptance-contract.yaml")
+
+
+def resolve_project_dir(spec_path: str, project_dir: str | None = None) -> str | None:
+    """`project_dir`, else CLAUDE_PROJECT_DIR, else the git top level of the spec directory."""
+    pd = project_dir or os.environ.get("CLAUDE_PROJECT_DIR")
+    if pd:
+        return pd
+    try:
+        r = subprocess.run(["git", "-C", os.path.dirname(os.path.abspath(spec_path)) or ".",
+                            "rev-parse", "--show-toplevel"],
+                           capture_output=True, text=True, timeout=10)
+    except Exception:
+        return None
+    out = r.stdout.strip()
+    return out if r.returncode == 0 and out else None
+
+
+def valid_prerequisite_path(spec_ref, project_dir: str | None) -> bool:
+    """A relative `specs/...md` string whose realpath is an existing file inside the realpath of
+    `<project dir>/specs`. Absolute paths, `..` escapes and escaping symlinks are not valid."""
+    if not project_dir or not isinstance(spec_ref, str) or not spec_ref:
+        return False
+    if os.path.isabs(spec_ref) or not spec_ref.startswith("specs/") or not spec_ref.endswith(".md"):
+        return False
+    base = os.path.realpath(os.path.join(project_dir, "specs"))
+    real = os.path.realpath(os.path.join(project_dir, spec_ref))
+    if not os.path.isfile(real):
+        return False
+    try:
+        return os.path.commonpath([base, real]) == base
+    except ValueError:
+        return False
+
+
+def prerequisite_repo(contract_path: str, project_dir: str) -> str | None:
+    """The repo that holds a prerequisite's code: the project dir when the contract's `target_repo`
+    is absent or `workspace`; else the `path` of that `repos` entry in
+    `<project dir>/.claude/foundry-project.json` (relative paths anchored to the project dir)."""
+    try:
+        data = fc.load_contract(contract_path)
+    except Exception:
+        return None
+    target = data.get("target_repo")
+    if target is None or target == "workspace":
+        return project_dir
+    if not isinstance(target, str):
+        return None
+    try:
+        with open(os.path.join(project_dir, ".claude", "foundry-project.json"), encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        ent = (cfg.get("repos") or {}).get(target)
+    except Exception:
+        return None
+    path = ent.get("path") if isinstance(ent, dict) else None
+    if not isinstance(path, str) or not path:
+        return None
+    return path if os.path.isabs(path) else os.path.join(project_dir, path)
+
+
+def _manifest_exempts(spec_path: str, spec_ref: str, project_dir: str, release_id: str | None) -> bool:
+    """AC-DOR-5: a committed release manifest holds an atom A for this spec and an atom B for the
+    prerequisite, and A lists B in `depends_on`. With `release_id` only that manifest counts; without
+    one, each manifest whose state is `active` counts. Fail-closed: any error means "no exemption"."""
+    try:
+        import foundry_release as fr
+        rel_dir = os.path.join(project_dir, ".foundry", "releases")
+        if release_id:
+            ids = [release_id]
+        elif os.path.isdir(rel_dir):
+            ids = sorted(os.listdir(rel_dir))
+        else:
+            return False
+        me = os.path.relpath(os.path.realpath(spec_path), os.path.realpath(project_dir)).replace(os.sep, "/")
+        for rid in ids:
+            try:
+                rel = fr.load_release(rid, project_dir=project_dir)
+            except Exception:
+                continue
+            if not release_id and rel.state != "active":
+                continue
+            if not _is_committed(fr.release_path(rid, project_dir)):
+                continue
+            for a in rel.atoms:
+                if a.spec_ref != me:
+                    continue
+                for dep in a.depends_on:
+                    b = rel.by_id.get(dep)
+                    if b is not None and spec_ref in (b.spec_ref, b.charter_ref):
+                        return True
+    except Exception:
+        return False
+    return False
+
+
+def _prerequisite_merged(p_path: str, project_dir: str) -> bool:
+    import foundry_release as fr
+    c_path = sibling_contract(p_path)
+    if not os.path.isfile(c_path) or not _is_committed(c_path):
+        return False
+    repo = prerequisite_repo(c_path, project_dir)
+    if repo is None:
+        return False
+    return bool(fr._history_contains(repo, "main", fc.contract_sha256(c_path)))
+
+
+def _prerequisite_reasons(spec_path: str, data: dict, project_dir: str | None,
+                          release_id: str | None, visited: frozenset) -> list[str]:
+    reasons: list[str] = []
+    for pre in gated_preconditions(data):
+        pid = pre.get("id")
+        spec_ref = pre.get("spec_ref")
+        if project_dir is None:
+            reasons.append(f"prerequisite not met: {spec_ref if isinstance(spec_ref, str) else pid} "
+                           f"(no project dir)")
+            continue
+        if not valid_prerequisite_path(spec_ref, project_dir):
+            reasons.append(f"prerequisite uncheckable: {pid} (spec_ref is absent or not a valid "
+                           f"specs/ path: {spec_ref!r})")
+            continue
+        if _manifest_exempts(spec_path, spec_ref, project_dir, release_id):
+            continue
+        p_path = os.path.join(project_dir, spec_ref)
+        try:
+            if pre["kind"] == "dependency-merged":
+                met = _prerequisite_merged(p_path, project_dir)
+            else:
+                real_p = os.path.realpath(p_path)
+                if real_p in visited:
+                    reasons.append(f"prerequisite cycle: {spec_ref}")
+                    continue
+                c_path = sibling_contract(p_path)
+                if os.path.isfile(c_path):
+                    state, inner = spec_state(p_path, c_path, project_dir=project_dir,
+                                              release_id=release_id, _visited=visited | {real_p})
+                    met = state == READY
+                    if not met:
+                        reasons.extend(r for r in inner if r.startswith("prerequisite cycle:"))
+                else:
+                    met = _is_committed(p_path)
+        except Exception:
+            met = False
+        if not met:
+            reasons.append(f"prerequisite not met: {spec_ref}")
+    return reasons
+
+
+def spec_state(spec_path: str, contract_path: str, project_dir: str | None = None,
+               release_id: str | None = None, _visited: frozenset | None = None
+               ) -> tuple[str, list[str]]:
     """Return (READY | DRAFT, reasons). READY needs both files, a passing Definition of
-    Ready (`validate_spec_contract`) and both committed. No hash comparison."""
+    Ready (`validate_spec_contract`), both committed and every gated prerequisite met
+    (`preconditions[].spec_ref`). No hash comparison."""
     reasons: list[str] = []
     if not os.path.exists(spec_path):
         reasons.append("spec file does not exist")
@@ -134,19 +306,30 @@ def spec_state(spec_path: str, contract_path: str) -> tuple[str, list[str]]:
         reasons.append("spec is not committed")
     if not _is_committed(contract_path):
         reasons.append("contract is not committed")
+    try:
+        data = fc.load_contract(contract_path)
+    except Exception:
+        data = None
+    if data is not None and gated_preconditions(data):
+        visited = _visited if _visited is not None else frozenset()
+        visited = visited | {os.path.realpath(spec_path)}
+        pd = resolve_project_dir(spec_path, project_dir)
+        reasons.extend(_prerequisite_reasons(spec_path, data, pd, release_id, visited))
     if reasons:
         return DRAFT, reasons
     return READY, ["ready; Definition of Ready passes and both files are committed"]
 
 
-def is_ready(spec_path: str, contract_path: str) -> bool:
-    state, _ = spec_state(spec_path, contract_path)
+def is_ready(spec_path: str, contract_path: str, project_dir: str | None = None,
+             release_id: str | None = None) -> bool:
+    state, _ = spec_state(spec_path, contract_path, project_dir=project_dir, release_id=release_id)
     return state == READY
 
 
-def is_authorized(spec_path: str, contract_path: str) -> bool:
+def is_authorized(spec_path: str, contract_path: str, project_dir: str | None = None,
+                  release_id: str | None = None) -> bool:
     """Compatibility alias of `is_ready` (spec-first-r1)."""
-    return is_ready(spec_path, contract_path)
+    return is_ready(spec_path, contract_path, project_dir=project_dir, release_id=release_id)
 
 
 # --------------------------------------------------------------------------- #
@@ -307,92 +490,3 @@ def validate_spec_contract(spec_path: str, contract_path: str) -> tuple[bool, li
                     f"checkpoint an AC the spec actually DEFINES, or add the definition"
                 )
     return ok, errors, warnings
-
-
-# --------------------------------------------------------------------------- #
-# Authorize (the freeze-write)
-# --------------------------------------------------------------------------- #
-def _yaml_trailer(block: dict) -> str:
-    """Deterministic, hand-emitted YAML for the authorized block (fixed key order;
-    no third-party emitter so the bytes are reproducible)."""
-    order = ["operator_id", "authorized_at", "auth_seq", "supersedes",
-             "spec_sha256", "contract_sha256", "merge_autonomy_mode", "reauth_after_impl"]
-    lines = ["authorized:"]
-    for k in order:
-        if k not in block:
-            continue
-        v = block[k]
-        if v is None:
-            rv = "null"
-        elif isinstance(v, bool):
-            rv = "true" if v else "false"
-        elif isinstance(v, int):
-            rv = str(v)
-        else:
-            rv = str(v)
-        lines.append(f"  {k}: {rv}")
-    return "\n".join(lines) + "\n"
-
-
-def authorize(spec_path: str, contract_path: str, operator_id: str,
-              merge_autonomy_mode: str, authorized_at: str,
-              reauth_after_impl: bool = False) -> dict:
-    """DEPRECATED (spec-first-r1): authorization/signing is retired; readiness is
-    `is_ready`. Retained only for scripts being retired. Freeze the authorization onto acceptance-contract.yaml. Computes the
-    monotonic auth_seq + supersedes from any prior block, writes the trailer below
-    the sentinel. Returns the authorized block (for logging). The CALLER is
-    responsible for operator confirmation + §22.5a logging (the skill)."""
-    if merge_autonomy_mode not in ("regular", "lean"):
-        raise AuthzError(f"merge_autonomy_mode must be regular|lean, got {merge_autonomy_mode!r}")
-
-    with open(contract_path, "rb") as fh:
-        raw = fh.read()
-
-    # The hashes the operator signs (over the contract-proper region + spec normative).
-    contract_hash = fc.contract_sha256_bytes(raw)
-    spec_hash = fc.spec_sha256(spec_path) if os.path.exists(spec_path) else None
-
-    prior = _authorized_block(contract_path)
-    if prior is not None and isinstance(prior.get("auth_seq"), int):
-        auth_seq = prior["auth_seq"] + 1
-        supersedes = prior.get("contract_sha256")
-    else:
-        auth_seq = 1
-        supersedes = None
-
-    block = {
-        "operator_id": operator_id,
-        "authorized_at": authorized_at,
-        "auth_seq": auth_seq,
-        "supersedes": supersedes,
-        "spec_sha256": spec_hash,
-        "contract_sha256": contract_hash,
-        "merge_autonomy_mode": merge_autonomy_mode,
-    }
-    if reauth_after_impl:
-        block["reauth_after_impl"] = True
-
-    frozen = fc.freeze_proper_and_trailer(raw, _yaml_trailer(block))
-
-    # The signed hash must cover exactly the bytes that get written. Since both the hasher and the
-    # writer canonicalize, `contract_sha256_bytes(frozen) == contract_hash` holds by construction —
-    # asserting it would be a tautology that cannot fail, and, worse, would still pass if the WRITER
-    # stopped canonicalizing (the hasher would re-canonicalize on the way back in and agree with
-    # itself). It read as coverage while checking nothing that could break.
-    #
-    # Assert the byte-level property instead: the frozen file must literally BEGIN with the
-    # canonical contract-proper followed by the sentinel. That convicts a writer-side regression —
-    # the exact defect the old message named and could not detect.
-    _expected_prefix = fc.canonicalize_proper(fc.split_contract_bytes(raw)[0]) + fc._SENTINEL_B
-    if not frozen.startswith(_expected_prefix):
-        raise AuthzError(
-            "internal: the frozen bytes do not begin with the canonical contract-proper + sentinel, "
-            "so the recorded contract_sha256 would not cover what was written "
-            "(freeze_proper_and_trailer regression)"
-        )
-
-    tmp = contract_path + ".tmp"
-    with open(tmp, "wb") as fh:
-        fh.write(frozen)
-    os.replace(tmp, contract_path)
-    return block

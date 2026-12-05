@@ -326,14 +326,6 @@
   ],
   "not_invoked": [
     {
-      "script": "foundry-authorize.py",
-      "rationale": "retired in 1.20.0: prints the retirement message and exits 0; writes nothing, so it needs no tier"
-    },
-    {
-      "script": "foundry-amend.py",
-      "rationale": "retired in 1.20.0: prints the retirement message and exits 0; writes nothing, so it needs no tier"
-    },
-    {
       "script": "foundry_shell_scan.py",
       "rationale": "library: no argparse/__main__; the stdlib shell tokenizer imported by the two PreToolUse(Bash) guards (guard-structured-observations)"
     },

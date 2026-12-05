@@ -238,7 +238,7 @@ def is_atom_authorized(atom, project_dir: str) -> bool:
         )
     spec_path = os.path.join(project_dir, spec_ref)
     contract_path = os.path.join(project_dir, contract_ref)
-    return bool(fa.is_ready(spec_path, contract_path))
+    return bool(fa.is_ready(spec_path, contract_path, project_dir=project_dir))
 
 
 # --------------------------------------------------------------------------------------------- #
