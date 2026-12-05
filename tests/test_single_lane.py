@@ -658,7 +658,7 @@ PINNED = {
     "infra": "1.23.0",
     "cli": "0.23.0",
     "ref": "v1.23.0",
-    "sha": "2db85ade0bb1db9167d766714b001dfd9652f917",
+    "sha": "00cf3da5c206c17ed6da19c1b5ea7a3dba16b4c5",
 }
 MANIFESTS = (".claude-plugin/plugin.json", "plugins/foundry-infra/.claude-plugin/plugin.json",
              "cli/package.json", ".claude-plugin/marketplace.json")
