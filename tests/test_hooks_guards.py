@@ -12,8 +12,7 @@ compact-reinject removal smoke (AC-SCW-14). These drive the real shipped hooks:
   fail-closed when the query cannot complete or the internal evaluator itself misbehaves).
 - hooks/foundry-compact-reinject.sh via real `source: compact` hook-JSON stdin, post the
   AC-SCW-8 dead-spawn removal, proving the surviving (a)/(b) sections still assemble.
-- The three previously-uncovered hook selftests (env-reap / worktree-remove /
-  harvest-learnings) as sentinel wrappers.
+- The previously-uncovered hook selftests (env-reap / worktree-remove) as sentinel wrappers.
 """
 import json
 import os
@@ -690,11 +689,6 @@ def test_env_reap_selftest_green():
 
 def test_worktree_remove_selftest_green():
     p = _run_hook("foundry-worktree-remove.sh", args=("--selftest",))
-    assert p.returncode == 0, p.stdout + p.stderr
-
-
-def test_harvest_learnings_selftest_green():
-    p = _run_hook("foundry-harvest-learnings.sh", args=("--selftest",))
     assert p.returncode == 0, p.stdout + p.stderr
 
 

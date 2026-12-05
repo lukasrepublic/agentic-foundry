@@ -49,11 +49,6 @@
       "rationale": "observe-only deployed-artifact-identity cross-check against ArgoCD sync + build provenance"
     },
     {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-distill.py:*)",
-      "tier": "allow",
-      "rationale": "reads dated learning-capture files and distills them; run directly by the operator per learn-distill"
-    },
-    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-doctor.py)",
       "tier": "allow",
       "rationale": "bare invocation runs the thin 5-check health probe; read-only, fail-open; exact rule deliberately — flag-qualified forms fall through to a prompt so no allow-prefix can reach the --heal ceremony (security review 2026-08-02)."

@@ -39,7 +39,7 @@ import tempfile
 import yaml
 
 # ------------------------------------------------------------------------------------------------- #
-# Root resolution — mirrors the repo's existing producer convention (foundry-distill._resolve_root):
+# Root resolution — mirrors the repo's existing producer convention:
 # --root override -> CLAUDE_PROJECT_DIR -> `git --git-common-dir` parent -> cwd.
 # ------------------------------------------------------------------------------------------------- #
 

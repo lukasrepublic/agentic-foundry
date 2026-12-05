@@ -12,7 +12,7 @@
 # broken/absent resolver never blocks or delays a session; this hook ALWAYS exits 0, and prints
 # NOTHING unless a component genuinely resolves (ANY unhandled error => print nothing).
 #
-# Sibling shape to hooks/foundry-session-learnings.sh: a thin bash dispatcher around an inline
+# A thin bash dispatcher around an inline
 # python body (portable; no new plugin-shipped python module — the logic lives HERE, in the one
 # allowed_paths file).
 #

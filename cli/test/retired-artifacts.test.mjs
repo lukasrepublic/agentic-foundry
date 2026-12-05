@@ -200,3 +200,41 @@ test('context-diet-r1 D4: a workspace file naming a removed verb is reported, ne
   assert.ok(rows.some((l) => l.startsWith('  [retired verb] /foundry:sd-debug') && l.includes('/foundry:dev-debug') && l.endsWith('CLAUDE.md')));
   assert.equal(fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf-8'), body);
 });
+
+test('the learning dirs are stale, refused when linked, and removed only under cleanup', () => {
+  const cat = loadRetiredCatalogue(CLI_DIR);
+  const mk = () => {
+    const root = scratch();
+    for (const d of ['session-learnings', 'session-markers']) {
+      fs.mkdirSync(path.join(root, '.foundry', d), { recursive: true });
+      fs.writeFileSync(path.join(root, '.foundry', d, 'record.jsonl'), '{}\n');
+    }
+    return root;
+  };
+  const state = (plan, rel) => plan.rows.find((r) => r.relPath === rel).state;
+  const root = mk();
+  const plan = planRetiredArtifacts({ physicalRoot: root, catalogue: cat });
+  assert.equal(state(plan, '.foundry/session-learnings'), 'stale');
+  assert.equal(state(plan, '.foundry/session-markers'), 'stale');
+  // without cleanup the caller never applies the plan: both dirs stay
+  assert.equal(fs.existsSync(path.join(root, '.foundry/session-learnings')), true);
+  assert.equal(fs.existsSync(path.join(root, '.foundry/session-markers')), true);
+  // with cleanup each stale dir is removed
+  assert.equal(applyRetiredArtifacts(plan, root), 2);
+  assert.equal(fs.existsSync(path.join(root, '.foundry/session-learnings')), false);
+  assert.equal(fs.existsSync(path.join(root, '.foundry/session-markers')), false);
+  // a symlinked session-learnings is refused and kept with its target
+  const root2 = scratch();
+  const target = path.join(root2, 'elsewhere');
+  fs.mkdirSync(target);
+  fs.writeFileSync(path.join(target, 'keep.txt'), 'keep');
+  fs.mkdirSync(path.join(root2, '.foundry/session-markers'), { recursive: true });
+  fs.symlinkSync(target, path.join(root2, '.foundry/session-learnings'));
+  const plan2 = planRetiredArtifacts({ physicalRoot: root2, catalogue: cat });
+  assert.equal(state(plan2, '.foundry/session-learnings'), 'refused');
+  assert.equal(state(plan2, '.foundry/session-markers'), 'stale');
+  assert.equal(applyRetiredArtifacts(plan2, root2), 1);
+  assert.equal(fs.lstatSync(path.join(root2, '.foundry/session-learnings')).isSymbolicLink(), true);
+  assert.equal(fs.readFileSync(path.join(target, 'keep.txt'), 'utf-8'), 'keep');
+  assert.equal(fs.existsSync(path.join(root2, '.foundry/session-markers')), false);
+});

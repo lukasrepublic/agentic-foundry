@@ -38,10 +38,6 @@ const IMPL_SCHEMA = {
     files_touched: { type: 'array', items: { type: 'string' } },
     summary: { type: 'string' },
     status: { type: 'string', enum: ['ready', 'failed'] },
-    // Durable worker-learnings emission: the worker returns its learning records here so
-    // they survive the worktree auto-clean. The PostToolUse(Agent|Workflow) hook captures them from
-    // the returned wave result into .foundry/session-learnings/ — no skill step, no teardown race.
-    learnings: { type: 'array', items: { type: 'object' } },
   },
 }
 
@@ -390,8 +386,7 @@ const implFn = (atom) => agent(
     `Implement the READY atom ${atom} against its acceptance-contract.yaml. ` +
     `Do NOT weaken its checkpoints. Run the live-seam walk against each frozen checkpoint locator, ` +
     `then cut the PR via 'gh pr create'. ` +
-    `Return the structured result, INCLUDING your learning records in 'learnings[]' (the durable ` +
-    `worker-emission channel; do NOT leave learnings only in the worktree, which is auto-cleaned).`,
+    `Return the structured result.`,
     { label: `impl:${atom}`, phase: 'Implement', model: 'sonnet', isolation: 'worktree', schema: IMPL_SCHEMA },
   )
 

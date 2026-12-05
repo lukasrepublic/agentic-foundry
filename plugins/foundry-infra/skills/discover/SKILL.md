@@ -93,8 +93,7 @@ Run these steps **in order**. Every command is **read-only**.
   `infra_binding.plan` inventory + the scoped change surface) to
   **`.foundry/infra-walk/<env>-discover-evidence.json`** in the *code* repo as a plain step-report
   note. This is a `.foundry/` runtime/work partition — a sibling of the other
-  `.foundry/` runtime partitions (e.g. `.foundry/discovery/`, `.foundry/session-learnings/`,
-  `.foundry/build-provenance.yaml`) — **NOT** inside the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the
+  `.foundry/` runtime partitions (e.g. `.foundry/discovery/`, `.foundry/build-provenance.yaml`) — **NOT** inside the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the
   citation gate's CANONICAL_SCOPE** by construction (advisory per-run runtime output, NOT part of the
   corpus). It feeds the operator + the downstream spine, not an automated PASS. **Honest disclosure:**
   the bespoke `emit_infra_walk_evidence` recorder this note would be written through does not exist

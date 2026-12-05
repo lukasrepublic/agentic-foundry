@@ -43,8 +43,7 @@ squash merge leaves the remote branch behind even when it is.
    `origin/<target>` (the release branch, for an atom PR; `main`, for the release PR) contains the
    commit, the worktree and BOTH the local and remote branch are deleted. **Never before** — a
    premature delete closes the PR instead of merging it (memory: #149 → #151). `git worktree
-   remove` first (it may still hold the harvested worker-learnings sidecar,
-   `skills/work-isolation/SKILL.md`), then `git branch -d`, then `git push origin --delete
+   remove` first, then `git branch -d`, then `git push origin --delete
    <branch>`.
 6. **The release branch itself is deleted too** — after ITS PR to `main` merges and the release's
    tag exists (`skills/cut-release/SKILL.md`), the same way: `origin/main` contains the merge

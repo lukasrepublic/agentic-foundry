@@ -87,7 +87,6 @@ and [Böckeler: harness engineering](https://martinfowler.com/articles/harness-e
 | Risk-tiered human oversight | Required checks, security label, sign-off | Tier A/B required checks; a head-pinned security-review label on security paths; operator sign-off last |
 | Acceptance testing / evals | `/foundry:certify-local`, `/foundry:certify-staging`, `evals/` | Playwright journeys against one deploy; a staging checklist; behaviour evals of the plugin itself |
 | Handoff + escalation | The blocker schema | `schema/blocker.schema.json` and `scripts/foundry_blocker_check.py`: `claim`, `evidence[]`, `attempted[]`, a closed `why_operator` set; message kinds in `scripts/foundry_message_kind.py` |
-| Feedback flywheel | `/foundry:retro-capture` → `/foundry:retro` → `/foundry:upstream-submit` | Fed by the `Stop` and `PreCompact` hooks (`hooks/foundry-session-learnings.sh`) |
 | Harness health check | `/foundry:doctor` | `scripts/foundry-doctor.py`: manifest, hooks, skills, profile lock, operator registry, control plane |
 
 For how Foundry manages what the model sees at each step, read

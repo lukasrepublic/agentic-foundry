@@ -105,7 +105,6 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 |---|---|
 | `/foundry:fleet` | Renders `/list-agents` annotated with each session's foundry programme |
 | `/foundry:repos` | Fleet verbs over the repos{} registry — sync (clone/fetch), status, foreach, validate |
-| `/foundry:retro-capture` | Records a learning surfaced during a session for later distillation |
 | `/foundry:retro` | Runs the event retro (one learning item per failure event) and the release retro (metrics with XmR signals, curation, improvement PRs) |
 
 Live catalog, always current: run `/foundry:help` in any wired session.

@@ -16,7 +16,8 @@
     "names": [
     { "name": "index", "removed_in": "1.21.0", "use": "/foundry:help" },
     { "name": "report-citation-graph", "removed_in": "1.21.0", "use": "/foundry:coherence-check" },
-    { "name": "learn-capture", "removed_in": "1.21.0", "use": "/foundry:retro-capture" },
+    { "name": "learn-capture", "removed_in": "1.21.0", "use": "/foundry:retro" },
+    { "name": "retro-capture", "removed_in": "1.24.0", "use": "/foundry:retro" },
     { "name": "learn-distill", "removed_in": "1.21.0", "use": "/foundry:retro" },
     { "name": "sd-debug", "removed_in": "1.21.0", "use": "/foundry:dev-debug" },
     { "name": "sd-discover", "removed_in": "1.21.0", "use": "/foundry:dev-discover" },
@@ -72,10 +73,12 @@
     { "path": ".claude/context-state", "kind": "dir", "retired_in": "0.25.0", "reason": "the bespoke context-state store; native session state replaced it" },
     { "path": ".claude/resume", "kind": "dir", "retired_in": "0.25.0", "reason": "the bespoke resume store; native --resume replaced it" },
     { "path": ".claude/logs", "kind": "dir", "retired_in": "1.10.0", "reason": "the retired dispatcher's logs" },
-    { "path": ".claude/session-learnings", "kind": "dir", "retired_in": "1.0.0", "reason": "the old learnings location; the partition is .foundry/session-learnings" },
+    { "path": ".claude/session-learnings", "kind": "dir", "retired_in": "1.0.0", "reason": "the old learnings location; an earlier release moved the partition under .foundry" },
     { "path": ".claude/hooks/*-exec-guard.sh", "kind": "file", "exclude_prefix": "foundry-", "retired_in": "1.8.0", "reason": "the retired session-context framework's cloud-cli exec guard; a hook still named by a command in .claude/settings*.json is refused, never removed" },
     { "path": ".foundry/admission-ledger.jsonl", "kind": "file", "retired_in": "0.24.0", "reason": "the retired ADL admission gate's ledger; nothing reads it" },
     { "path": ".claude/hooks/foundry-subagent-statusline.sh", "kind": "file", "retired_in": "1.18.2", "reason": "the subagent status line is retired (the status line runs for the root session only); removed only once no settings file names it" },
-    { "path": ".foundry/graph.json", "kind": "file", "retired_in": "1.23.0", "reason": "the citation-graph cache; no release builds or reads it" }
+    { "path": ".foundry/graph.json", "kind": "file", "retired_in": "1.23.0", "reason": "the citation-graph cache; no release builds or reads it" },
+    { "path": ".foundry/session-learnings", "kind": "dir", "retired_in": "1.24.0", "reason": "the session learning records of the removed session-learnings hooks; /foundry:retro reads the outcome ledger instead" },
+    { "path": ".foundry/session-markers", "kind": "dir", "retired_in": "1.24.0", "reason": "the per-session marker files of the removed session-learnings hooks; no current script reads them" }
   ]
 }

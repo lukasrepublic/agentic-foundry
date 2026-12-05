@@ -113,7 +113,7 @@ no plan and issues no mutating verb.
   plan and has no `plan_results`; the `emit_infra_walk_evidence` recorder it is sometimes contrasted
   against does not exist in `scripts/`). It is a `.foundry/`
   runtime partition — a sibling of the other `.foundry/` runtime partitions (e.g.
-  `.foundry/session-learnings/`, `.foundry/build-provenance.yaml`), **outside** the citation gate's
+  `.foundry/build-provenance.yaml`), **outside** the citation gate's
   CANONICAL_SCOPE by construction.
 
 ## Anti-patterns

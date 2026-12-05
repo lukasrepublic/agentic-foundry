@@ -97,7 +97,7 @@ Run these steps **in order**. Every command is **read-only**.
   `infra_binding.plan` result) to **`.foundry/infra-walk/<env>-baseline-evidence.json`** in the
   *code* repo as a plain step-report note. This is a `.foundry/` runtime/work partition — a
   sibling of the other `.foundry/` runtime partitions (e.g. `.foundry/discovery/`,
-  `.foundry/session-learnings/`, `.foundry/build-provenance.yaml`) — **NOT** under
+  `.foundry/build-provenance.yaml`) — **NOT** under
   the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the citation gate's CANONICAL_SCOPE** by construction
   (advisory per-run runtime output, NOT part of the corpus). It feeds the operator +
   `/foundry-infra:drift`/`/foundry-infra:rollback`, not an automated PASS. **Honest disclosure:** the bespoke

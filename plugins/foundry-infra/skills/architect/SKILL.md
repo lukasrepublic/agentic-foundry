@@ -106,7 +106,7 @@ owned by `/foundry:audit`, not re-implemented here).
   plain advisory **`.foundry/id-architect-report`** design-audit STEP-REPORT NOTE (the audited
   topology design + the per-pass convergence trend + the design-audit terminus). It lives in the
   `.foundry/` runtime/work partition — a sibling of the other `.foundry/` runtime partitions (e.g.
-  `.foundry/discovery/`, `.foundry/session-learnings/`, `.foundry/build-provenance.yaml`) — **NOT**
+  `.foundry/discovery/`, `.foundry/build-provenance.yaml`) — **NOT**
   inside the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the citation gate's CANONICAL_SCOPE** by
   construction (advisory per-run runtime output, NOT part of the corpus). It feeds the operator +
   `/foundry-infra:implement`. It is **NOT walk-evidence, NOT a verdict input, and carries no machine-adjudicated
