@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+<testcase name="bare pass" time="0.1" classname="test"/>
+<testcase name="bare skip" time="0.0" classname="test"><skipped type="skipped" message="reason"/></testcase>
+<testcase name="bare todo" time="0.0" classname="test"><skipped type="todo" message="later"/></testcase>
+<testcase name="bare fail" time="0.1" classname="test" failure="boom"><failure type="testCodeFailure" message="boom">stack</failure></testcase>
+</testsuites>
+<!-- tests 4 -->
+<!-- pass 1 -->
+<!-- fail 1 -->
+<!-- skipped 1 -->
+<!-- todo 1 -->

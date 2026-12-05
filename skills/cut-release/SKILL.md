@@ -194,7 +194,11 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    5. `git tag -a vX.Y.Z` — on **R2**, the commit that CARRIES the pin.
    6. `python3 scripts/foundry-cut-release.py --tree <repo> --version X.Y.Z --verify-tag` — the
       machine re-check. **Must print `TAG-PIN-COHERENT`.** Do not push until it does.
-   7. `push origin main` + `push origin vX.Y.Z`, **never force-push** (if a parallel push rejects,
+   7. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" capture --scope release --commit vX.Y.Z --version X.Y.Z`
+      — record the release quality snapshot in the outcome ledger. It runs the repo's test and lint
+      recipes, so it takes minutes. A failure here never blocks the push; the snapshot shows
+      `unavailable` values instead.
+   8. `push origin main` + `push origin vX.Y.Z`, **never force-push** (if a parallel push rejects,
       reconcile by MERGE).
 
       **On a protected `main`, `push origin main` is REJECTED — even for the operator.** This

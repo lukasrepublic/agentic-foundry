@@ -3,7 +3,7 @@
 # Reverse-engineered from a real production-style stack — faithful commands, not invented.
 # Operator-curated content; validates against schema/stack-profile.schema.json via the shipped loader.
 id: node-web
-version: 0.3.1
+version: 0.4.0
 requires_core: ">=0.1"
 
 matches:
@@ -82,3 +82,20 @@ app_exercise_binding:
       exercise: "GET the Next.js home page at http://localhost:3000/ and assert a 200 with the rendered app shell."
     - kind: api
       exercise: "GET the Fastify health endpoint at http://localhost:3001/healthz and assert a 200 JSON {status:ok}."
+
+# Quality-report recipes (feat-foundry-learning-quality-metrics): one shared command; the tools come from
+# the adopter's lockfile. No coverage recipe: Vitest coverage needs a provider package this profile does not pin.
+quality_reports:
+  tests:
+    - command: 'npm ci --no-audit --no-fund && { node_modules/.bin/vitest run --reporter=junit --outputFile=.foundry/quality/junit.xml; node_modules/.bin/eslint . -f json -o .foundry/quality/eslint.json; node_modules/.bin/eslint . --rule "complexity: [warn, 10]" -f json -o .foundry/quality/eslint-complexity.json; }'
+      report: ".foundry/quality/junit.xml"
+      format: junit-xml
+  static:
+    - command: 'npm ci --no-audit --no-fund && { node_modules/.bin/vitest run --reporter=junit --outputFile=.foundry/quality/junit.xml; node_modules/.bin/eslint . -f json -o .foundry/quality/eslint.json; node_modules/.bin/eslint . --rule "complexity: [warn, 10]" -f json -o .foundry/quality/eslint-complexity.json; }'
+      report: ".foundry/quality/eslint.json"
+      format: eslint-json
+  complexity:
+    - command: 'npm ci --no-audit --no-fund && { node_modules/.bin/vitest run --reporter=junit --outputFile=.foundry/quality/junit.xml; node_modules/.bin/eslint . -f json -o .foundry/quality/eslint.json; node_modules/.bin/eslint . --rule "complexity: [warn, 10]" -f json -o .foundry/quality/eslint-complexity.json; }'
+      report: ".foundry/quality/eslint-complexity.json"
+      format: eslint-json
+      rule: complexity

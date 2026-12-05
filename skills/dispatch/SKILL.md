@@ -82,7 +82,9 @@ multi-atom fan-out).
      > MCP / real seam) against each committed checkpoint's locator. Follow
      > `context/branch-discipline.md` — build on `atom/<id>` cut from the release's integration
      > branch, one push only after your local suite (and doctor) is green, and target the PR at
-     > `release/<version>` (never `main`) whenever the release manifest names one. Cut the PR via
+     > `release/<version>` (never `main`) whenever the release manifest names one. After your local
+     > suite is green, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" capture --scope pr --commit HEAD
+     > --base <PR target branch>` to record the quality snapshot (a failure of this step never blocks the PR). Then cut the PR via
      > `gh pr create`; the merge floor (branch protection / required CI checks, plus
      > `hooks/foundry-git-discipline.sh` within sessions) decides the merge. Return the structured result per the
      > worker return contract below (pointers only), INCLUDING your learning records
