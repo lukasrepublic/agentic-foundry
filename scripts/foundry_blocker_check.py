@@ -284,6 +284,41 @@ def _load_input(path: str) -> list:
     return data
 
 
+def record_escalations(blockers: list) -> None:
+    """feat-foundry-learning-outcome-writers (AC-OWR-12): one `escalation` event per valid blocker,
+    unless the same claim hash is already in the ledger after the last successful `tag-pin`
+    `release.verify` event (anywhere when there is none). The ledger is read once. Fail-open:
+    never raises, never changes the output or the exit code."""
+    try:
+        import hashlib
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import foundry_outcome_writers as ow
+        fo = ow.lib()
+        events, _skipped = fo.read_events(types=["escalation", "release.verify"])
+        boundary = -1
+        for i, ev in enumerate(events):
+            d = ev.get("data", {})
+            if ev.get("type") == "release.verify" and d.get("check") == "tag-pin" and d.get("ok") is True:
+                boundary = i
+        seen = {ev["data"].get("claim_sha256") for ev in events[boundary + 1:]
+                if ev.get("type") == "escalation"}
+        for b in blockers:
+            claim, _red = fo.sanitize_string(b["claim"])
+            digest = hashlib.sha256(claim.encode("utf-8")).hexdigest()
+            if digest in seen:
+                continue
+            event, _reason = ow.record(
+                "escalation",
+                {"why_operator": b["why_operator"], "claim": claim, "claim_sha256": digest},
+                {}, source="foundry-blocker-check")
+            if event is not None:
+                seen.add(digest)
+    except Exception as e:  # noqa: BLE001
+        sys.stderr.write(f"outcome-ledger: write failed: {type(e).__name__}\n")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="partition candidate blockers into blockers/next_tasks")
     ap.add_argument("--in", dest="in_path", required=True,
@@ -298,6 +333,8 @@ def main(argv=None) -> int:
 
     verdict = partition(candidates)
     print(json.dumps(verdict, indent=2))
+    sys.stdout.flush()
+    record_escalations(verdict["blockers"])
     return 0
 
 

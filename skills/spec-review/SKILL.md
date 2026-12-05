@@ -179,6 +179,14 @@ Consolidate every finding from Phase 1 (dedupe overlapping Block/Risk findings a
 questions) and revise the spec, addressing each — or explicitly deferring a non-blocking one,
 naming it in the spec's `## Clarifications` or `## Residuals` section (CONSTITUTION.md §15).
 
+**Write the round files (outcome ledger).** Before round 1, clear
+`.foundry/spec-reviews/<spec file name without .md>/` (remove the dir if it exists, then create it).
+After each round n, write the consolidated findings of that round as a findings file
+`.foundry/spec-reviews/<spec file name without .md>/round-<n>.json`: a JSON array of objects with `id`
+(a non-empty string, unique in the file), `severity` (`Block`, `Risk` or `Nit`) and `status` (`open`,
+`resolved` or `deferred`). Phase 3 passes this dir to the recorder, and the script counts the rounds
+and the findings from the files.
+
 **Round budget (charter `coherence-and-two-rounds`, AC-CTR-3).** Phase 2's first pass is **round
 1**. If findings remain unresolved after round 1, **exactly one further remediation round (round
 2)** is allowed — dispatch it the same way, addressing what round 1 left open. **There is no
@@ -234,8 +242,12 @@ skip token every time. Run:
 
 ```bash
 CLAUDE_PROJECT_DIR=<workspace> python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-audit-record.py" \
-  --spec <spec> --rounds 1 --operator <op_id> --tier single-pass-review --verdict plateau-clean
+  --spec <spec> --review-dir .foundry/spec-reviews/<spec file name without .md> \
+  --operator <op_id> --tier single-pass-review --verdict plateau-clean
 ```
+
+The script reads `round-1.json` to `round-<k>.json` in the review dir and counts `rounds` and the
+findings itself. It also appends one `spec_review.result` event to the outcome ledger.
 
 This writes a row to `.foundry/audit-ledger.jsonl` bound to the spec's CURRENT `spec_sha256` (the
 same evidence file the deep audit engine writes to — `scripts/foundry_audit_ledger.py`).

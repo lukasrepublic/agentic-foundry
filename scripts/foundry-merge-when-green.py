@@ -71,6 +71,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -100,19 +101,31 @@ _REBASE_STATES = frozenset({"BEHIND", "BLOCKED"})
 _TERMINAL_NONPASS_STATES = frozenset({"skipped", "neutral", "cancelled"})
 
 
+# Outcome ledger (feat-foundry-learning-outcome-writers, AC-OWR-8/-9): the `blocked_class` of the last
+# terminal result `run` returned. A side channel, so the printed JSON keeps its exact shape.
+_last_blocked_class: list = [None]
+_LEDGER_BUDGET_SEC = 15           # all gh/git calls after the terminal result end within this total
+_mono = time.monotonic            # the budget clock (a test replaces it)
+_SHA_RE = re.compile(r"^[0-9a-f]{40}\Z")
+_REVERTS_RE = re.compile(r"This reverts commit ([0-9a-fA-F]{40})(?![0-9a-fA-F])")
+_PASS_CONCLUSIONS = frozenset({"success", "skipped", "neutral"})
+_MAX_CHECK_RUN_QUERIES = 10
+
+
 class GhUnavailable(Exception):
     """`gh` could not be run at all (not on PATH, or the query itself errored/timed out)."""
 
 
-def _run_gh(args: list[str]) -> subprocess.CompletedProcess:
+def _run_gh(args: list[str], timeout: float | None = None) -> subprocess.CompletedProcess:
+    cap = _GH_TIMEOUT_SEC if timeout is None else timeout
     try:
         return subprocess.run(
-            ["gh", *args], capture_output=True, text=True, timeout=_GH_TIMEOUT_SEC,
+            ["gh", *args], capture_output=True, text=True, timeout=cap,
         )
     except FileNotFoundError as e:
         raise GhUnavailable(f"`gh` is not on PATH: {e}") from e
     except subprocess.TimeoutExpired as e:
-        raise GhUnavailable(f"gh {' '.join(args)} timed out after {_GH_TIMEOUT_SEC}s") from e
+        raise GhUnavailable(f"gh {' '.join(args)} timed out after {cap}s") from e
 
 
 def _poll_floor_sec() -> float:
@@ -295,12 +308,19 @@ def _emit(doc: dict) -> None:
     print(json.dumps(doc), flush=True)
 
 
+def _blocked(cls: str, doc: dict) -> tuple[dict, int]:
+    """A `blocked` return that also notes its outcome-ledger class (AC-OWR-8 table)."""
+    _last_blocked_class[0] = cls
+    return doc, 3
+
+
 def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grace_min: float,
         watch: bool, sleep=time.sleep, clock=_now) -> tuple[dict, int]:
     """The poll loop. Factored as a function of injectable `sleep`/`clock` so the test suite
     drives many iterations with no real wall-clock wait. Returns (result_doc, exit_code); the
     caller is responsible for printing intermediate `--watch` lines this function already
     yields via `_emit` and for printing the final line."""
+    _last_blocked_class[0] = None
     poll_interval = max(poll_interval_sec, _poll_floor_sec())
     start = clock()
     deadline = start.timestamp() + timeout_min * 60
@@ -314,7 +334,7 @@ def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grac
         except GhUnavailable as e:
             doc = _result("blocked", pr, [], reason=f"gh pr checks could not run: {e}",
                           remediation="Fix gh's availability on PATH, then retry.")
-            return doc, 3
+            return _blocked("query-failed", doc)
         # `gh pr checks` exits 0 only when EVERY check passed, 8 while any check is still pending
         # and 1 when any check failed (gh's documented exit codes) -- all three are verdicts the
         # rows already carry, not a failed query. Only another code, or a non-zero code with no
@@ -324,7 +344,7 @@ def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grac
             doc = _result("blocked", pr, rows,
                           reason=f"gh pr checks exited {rc} (checks query failed): {raw.strip()}",
                           remediation="Retry once the checks query itself succeeds.")
-            return doc, 3
+            return _blocked("query-failed", doc)
 
         failing = [r for r in rows if r["state"] == "fail"]
         if failing:
@@ -332,7 +352,7 @@ def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grac
             doc = _result("blocked", pr, rows, reason=f"failing check(s): {names}",
                           remediation=f"Fix {names} and push a new commit; re-run "
                                       f"foundry-merge-when-green.py {pr} once it is green.")
-            return doc, 3
+            return _blocked("failing-check", doc)
 
         # A `skipped`/`neutral`/`cancelled` conclusion is TERMINAL, never "still waiting": none of
         # the three will ever become `pass` on their own (coordinator review, PR #180 round 2) --
@@ -345,7 +365,7 @@ def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grac
             doc = _result("blocked", pr, rows,
                           reason=f"check(s) concluded without passing: {names}",
                           remediation="re-run the workflow or make it a required context")
-            return doc, 3
+            return _blocked("nonpass-check", doc)
 
         if rows:
             # Checks are reporting at all -- the AC-MWG-2 grace clock is about a query that comes
@@ -363,7 +383,7 @@ def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grac
                                   reason=f"gh pr merge exited {merge_proc.returncode}: "
                                         f"{(merge_proc.stderr or merge_proc.stdout or '').strip()}",
                                   remediation="Inspect the merge failure and retry.")
-                    return doc, 3
+                    return _blocked("merge-failed", doc)
                 commit_view = gh_pr_view(pr, "mergeCommit")
                 merge_commit = (commit_view.get("mergeCommit") or {}).get("oid")
                 doc = _result("merged", pr, rows, merge_commit=merge_commit)
@@ -372,12 +392,12 @@ def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grac
                 doc = _result("blocked", pr, rows,
                               reason=f"mergeStateStatus is {merge_state!r} (behind the base branch)",
                               remediation="git rebase origin/main")
-                return doc, 3
+                return _blocked("merge-state", doc)
             if merge_state and merge_state != "CLEAN":
                 doc = _result("blocked", pr, rows,
                               reason=f"mergeStateStatus is {merge_state!r}, not CLEAN",
                               remediation="Resolve the PR's mergeability directly, then retry.")
-                return doc, 3
+                return _blocked("merge-state", doc)
             # merge_state unknown/unreadable -- keep polling rather than guessing.
             watch_line = _result("waiting", pr, rows, reason="checks green; waiting on mergeStateStatus")
         elif not rows:
@@ -415,9 +435,170 @@ def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grac
                           reason=f"timed out after {timeout_min} minute(s) waiting for checks",
                           remediation=f"Re-run foundry-merge-when-green.py {pr}, or raise "
                                       "--timeout-min.")
-            return doc, 3
+            return _blocked("timeout", doc)
 
         sleep(poll_interval)
+
+
+# --- outcome ledger (feat-foundry-learning-outcome-writers, AC-OWR-8/-9) ---------------------------------
+class _Budget:
+    """The total time left for gh and git calls after the terminal result is printed."""
+
+    def __init__(self, seconds: float):
+        self._end = _mono() + seconds
+
+    def left(self) -> float:
+        return self._end - _mono()
+
+    def timeout(self) -> float | None:
+        """The smaller of the per-call cap and the time left; None when the time is spent."""
+        left = self.left()
+        return None if left <= 0 else min(float(_GH_TIMEOUT_SEC), left)
+
+
+def _gh_json(args: list[str], budget: _Budget):
+    """One gh call inside the budget. Returns the parsed JSON, or None on any failure."""
+    t = budget.timeout()
+    if t is None:
+        return None
+    try:
+        proc = _run_gh(args, timeout=t)
+    except GhUnavailable:
+        return None
+    except Exception:  # noqa: BLE001
+        return None
+    if proc.returncode != 0 or not (proc.stdout or "").strip():
+        return None
+    try:
+        return json.loads(proc.stdout)
+    except ValueError:
+        return None
+
+
+def _change_class(view: dict) -> tuple[str | None, str | None]:
+    title = view.get("title")
+    if not isinstance(title, str):
+        return None, None
+    body = view.get("body") if isinstance(view.get("body"), str) else ""
+    head_ref = view.get("headRefName") if isinstance(view.get("headRefName"), str) else ""
+    m = _REVERTS_RE.search(body)
+    if title.startswith('Revert "') or m:
+        return "revert", (m.group(1).lower() if m else None)
+    if head_ref.startswith("hotfix/"):
+        return "hotfix", None
+    return "change", None
+
+
+def _ci_enrichment(repo: str, pr: int, budget: _Budget) -> dict:
+    """AC-OWR-9: commits, fix_rounds and ci_first_pass from the PR commit list and check runs. A key
+    that cannot be derived is omitted."""
+    out: dict = {}
+    commits = _gh_json(["api", f"repos/{repo}/pulls/{pr}/commits?per_page=100"], budget)
+    if not isinstance(commits, list) or len(commits) >= 100:
+        return out
+    out["commits"] = len(commits)
+    non_merge = []
+    for c in commits:
+        if not isinstance(c, dict):
+            continue
+        parents = c.get("parents")
+        if isinstance(parents, list) and len(parents) >= 2:
+            continue
+        sha = c.get("sha")
+        if isinstance(sha, str) and _SHA_RE.match(sha):
+            non_merge.append(sha)
+    for i, sha in enumerate(non_merge[:_MAX_CHECK_RUN_QUERIES]):
+        doc = _gh_json(["api", f"repos/{repo}/commits/{sha}/check-runs?per_page=100"], budget)
+        if not isinstance(doc, dict):
+            return out
+        total = doc.get("total_count")
+        if isinstance(total, bool) or not isinstance(total, int):
+            return out
+        if total < 1:
+            continue
+        runs = doc.get("check_runs") if isinstance(doc.get("check_runs"), list) else []
+        out["fix_rounds"] = len(non_merge) - 1 - i
+        conclusions = [r.get("conclusion") for r in runs if isinstance(r, dict)]
+        if any(c is not None and c not in _PASS_CONCLUSIONS for c in conclusions):
+            out["ci_first_pass"] = False
+        elif total <= len(runs) and all(c is not None for c in conclusions):
+            out["ci_first_pass"] = True
+        return out
+    return out
+
+
+def _build_merge_event(pr: int, doc: dict, blocked_class, release_id, budget: _Budget):
+    """(data, provenance) of the merge.result event, or None when no event is written."""
+    import foundry_outcome_writers as ow
+    status = doc.get("status")
+    view = {}
+    t = budget.timeout()
+    if t is not None:
+        try:
+            proc = _run_gh(["pr", "view", str(pr), "--json",
+                            "url,state,title,body,baseRefName,headRefName,headRefOid"], timeout=t)
+            if proc.returncode == 0 and (proc.stdout or "").strip():
+                parsed = json.loads(proc.stdout)
+                view = parsed if isinstance(parsed, dict) else {}
+        except Exception:  # noqa: BLE001 -- gh failed or is absent: the event holds fewer keys
+            view = {}
+    if view.get("state") == "MERGED" and status != "merged":
+        return None
+    url = view.get("url") if ow.pr_url_parts(view.get("url")) else None
+    repo = ow.repo_rule(url) if url else None
+    if repo is None:
+        t = budget.timeout()
+        if t is not None:
+            repo = ow.repo_from_remote(os.getcwd(), t)
+    if repo is None:
+        raise RuntimeError("no repo slug")
+    merge_commit = doc.get("merge_commit")
+    merge_commit = merge_commit if isinstance(merge_commit, str) and _SHA_RE.match(merge_commit) else None
+    head_ref = view.get("headRefName") if isinstance(view.get("headRefName"), str) else None
+    change_class, reverts = _change_class(view) if status == "merged" else (None, None)
+    data = {"status": status, "pr": pr, "repo": repo, "blocked_class": blocked_class,
+            "merge_commit": merge_commit, "head_ref": head_ref,
+            "change_class": change_class, "reverts": reverts}
+    if url:
+        data["pr_url"] = url
+    if isinstance(view.get("headRefOid"), str) and _SHA_RE.match(view["headRefOid"]):
+        data["head"] = view["headRefOid"]
+    if isinstance(view.get("baseRefName"), str):
+        data["base_ref"] = view["baseRefName"]
+    if blocked_class in ("failing-check", "nonpass-check"):
+        want = ("fail",) if blocked_class == "failing-check" else tuple(_TERMINAL_NONPASS_STATES)
+        data["failing_checks"] = [r["name"] for r in doc.get("checks", []) if r.get("state") in want]
+    if status == "merged":
+        data.update(_ci_enrichment(repo, pr, budget))
+    prov = {"repo": repo}
+    if url:
+        prov["pr_url"] = url
+    if merge_commit:
+        prov["commit"] = merge_commit
+    if head_ref and head_ref.startswith("atom/") and len(head_ref) > 5:
+        prov["atom"] = head_ref[5:]
+    if release_id:
+        prov["release"] = release_id
+    return data, prov
+
+
+def _record_merge(pr: int, doc: dict, release_id, blocked_class=None) -> None:
+    """Fail-open (AC-OWR-1): never raises, prints nothing on stdout, never changes the exit code."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        if doc.get("status") not in ("merged", "blocked", "escalate"):
+            return
+        budget = _Budget(_LEDGER_BUDGET_SEC)
+        built = _build_merge_event(pr, doc, blocked_class if doc["status"] == "blocked" else None,
+                                   release_id, budget)
+        if built is None:
+            return
+        import foundry_outcome_writers as ow
+        ow.record("merge.result", built[0], built[1], source="foundry-merge-when-green")
+    except Exception as e:  # noqa: BLE001
+        sys.stderr.write(f"outcome-ledger: write failed: {type(e).__name__}\n")
 
 
 def main(argv=None) -> int:
@@ -458,6 +639,7 @@ def main(argv=None) -> int:
         refusal = integration_branch_base_refusal(args.pr, release_id)
         if refusal is not None:
             _emit(refusal)
+            _record_merge(args.pr, refusal, release_id, "base-refused")
             return 3
 
     doc, exit_code = run(
@@ -465,6 +647,7 @@ def main(argv=None) -> int:
         no_checks_grace_min=args.no_checks_grace_min, watch=args.watch,
     )
     _emit(doc)
+    _record_merge(args.pr, doc, release_id, _last_blocked_class[0])
     return exit_code
 
 

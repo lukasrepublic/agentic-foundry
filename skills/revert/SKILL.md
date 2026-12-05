@@ -33,7 +33,8 @@ already Ready + that was proven at its own release), and still clears the merge 
        'reason':'<incident reason>'})"
    ```
 3. **Cut the revert PR** (`git revert <bad-sha>` or restore `<good-sha>`'s tree) →
-   `gh pr create`. The committed `.foundry/build-provenance.yaml` marker of the restored
+   `gh pr create`. Title a revert PR `Revert "<original title>"`, and name a hotfix branch with the prefix
+   `hotfix/`; the merge script reads both to classify the change. The committed `.foundry/build-provenance.yaml` marker of the restored
    state records the prior pinned spec and contract for traceability; the merge floor (branch
    protection / required CI checks, plus `hooks/foundry-git-discipline.sh` within sessions —
    see `docs/merge-floor.md`) governs admission the same as any PR.

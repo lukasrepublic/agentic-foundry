@@ -101,9 +101,16 @@ def project_dir(tmp_path, monkeypatch):
     return tmp_path
 
 
+# Every test gets a throwaway outcome-ledger root by default, so no test can write the real workspace
+# ledger. A module listed here relies on the cwd fallback of CLAUDE_PROJECT_DIR and runs no writer.
+_NO_LEDGER_SANDBOX_MODULES = frozenset({"test_dashboards_decommission"})
+
+
 @pytest.fixture(autouse=True)
-def _clean_env(monkeypatch):
+def _clean_env(request, monkeypatch, tmp_path_factory):
     """Never let a real operator's ambient CLAUDE_PLUGIN_ROOT/CLAUDE_PROJECT_DIR leak
     into a test that doesn't explicitly request one via the fixtures above."""
     monkeypatch.delenv("CLAUDE_PLUGIN_ROOT", raising=False)
     monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    if request.module.__name__.rsplit(".", 1)[-1] not in _NO_LEDGER_SANDBOX_MODULES:
+        monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path_factory.mktemp("ledger-sandbox")))

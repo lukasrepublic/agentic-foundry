@@ -75,7 +75,9 @@ share, collapse detail into the `ids:` line and keep the bullet to one clause.
   and name the value and its source (`.claude/foundry-project.json`, or the `park` default), then one line for
   each auto-answer this tick recorded. The procedure is in `skills/command-deck/SKILL.md` "Fork policy".
 - Cost line, one per report: `throughput <K> (items closed) | WIP <N> (agents started) | budget <C> (longest agent calls)`.
-  The numbers are the same as before; only the labels are new.
+  The numbers are the same as before; only the labels are new. Then record the line with
+  `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" tick --deck <deck id> --agents-started <N>
+  --longest-calls <C> --items-closed <K>` (`<N>` is WIP, `<C>` is budget, `<K>` is throughput).
 
 §3 ACT — this is the point of the tick.
 Dispatch the ready atoms, respecting the declared order in {{MANIFEST_PATH}}. READ that manifest's

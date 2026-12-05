@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""foundry_outcome_writers -- shared helpers of the outcome writers (feat-foundry-learning-outcome-writers).
+
+A library, not a CLI. It holds the repo rule, the PR-URL check, the findings-file check and a fail-open
+`record` call. The ledger library (`foundry_outcomes`) is imported INSIDE `record`, never at module level,
+so a missing library is a write failure and never an import error of a writer.
+
+  PR_URL_RE, SLUG_RE
+  pr_url_parts(url)               -> (owner, repo, number) | None
+  repo_from_remote(dir, timeout)  -> "owner/repo" | None      (never stores URL user-info)
+  repo_rule(pr_url, dir, timeout) -> "owner/repo" | None
+  load_findings(path)             -> list[dict]               (raises FindingsError)
+  record(type, data, prov, source) -> (event, reason)         (never raises)
+  write_report(reason)            -> None                     (one stderr line)
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+PR_URL_RE = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/pull/([0-9]+)\Z")
+SLUG_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*\Z")
+_OWNER_REPO = r"([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?"
+_REMOTE_RES = (
+    re.compile(r"^https://(?:[^/@\s]*@)?[^/@\s:]+/" + _OWNER_REPO + r"\Z"),
+    re.compile(r"^ssh://(?:[^/@\s]*@)?[^/@\s:]+(?::[0-9]+)?/" + _OWNER_REPO + r"\Z"),
+    re.compile(r"^[^/@\s:]+@[^/@\s:]+:" + _OWNER_REPO + r"\Z"),
+)
+GIT_TIMEOUT_SECONDS = 5
+SEVERITIES = ("Block", "Risk", "Nit")
+STATUSES = ("open", "resolved", "deferred")
+
+
+class FindingsError(Exception):
+    """The input is not a findings file."""
+
+
+def _safe_segment(seg):
+    """An owner or repo name that cannot steer an API path: not `.`/`..`, no leading dot."""
+    return bool(seg) and not seg.startswith(".")
+
+
+def pr_url_parts(url):
+    """(owner, repo, number) of a PR URL, else None."""
+    if not isinstance(url, str) or len(url) > 300:
+        return None
+    m = PR_URL_RE.match(url)
+    if not m or not (_safe_segment(m.group(1)) and _safe_segment(m.group(2))):
+        return None
+    return m.group(1), m.group(2), int(m.group(3))
+
+
+def repo_from_remote(directory, timeout=GIT_TIMEOUT_SECONDS):
+    """The repo slug of `git -C <dir> remote get-url origin`, else None. Never raises."""
+    try:
+        t = max(0.1, min(GIT_TIMEOUT_SECONDS, timeout))
+        r = subprocess.run(["git", "-C", directory, "remote", "get-url", "origin"],
+                           capture_output=True, text=True, timeout=t)
+    except Exception:  # noqa: BLE001 -- no git, a timeout or a bad dir: no slug
+        return None
+    if r.returncode != 0:
+        return None
+    url = r.stdout.strip()
+    for rx in _REMOTE_RES:
+        m = rx.match(url)
+        if m:
+            if not (_safe_segment(m.group(1)) and _safe_segment(m.group(2))):
+                return None
+            return f"{m.group(1)}/{m.group(2)}"
+    return None
+
+
+def repo_rule(pr_url=None, directory=None, timeout=GIT_TIMEOUT_SECONDS):
+    """The repo rule: the PR URL's owner and repo, else the origin remote of `directory`."""
+    parts = pr_url_parts(pr_url)
+    if parts:
+        return f"{parts[0]}/{parts[1]}"
+    if directory is not None:
+        return repo_from_remote(directory, timeout)
+    return None
+
+
+def findings_from_obj(obj):
+    """Validate a parsed findings file; return the list, or raise FindingsError."""
+    if not isinstance(obj, list):
+        raise FindingsError("not a JSON array")
+    seen = set()
+    for i, item in enumerate(obj):
+        if not isinstance(item, dict):
+            raise FindingsError(f"entry {i} is not an object")
+        fid = item.get("id")
+        if not isinstance(fid, str) or not fid:
+            raise FindingsError(f"entry {i} has no id")
+        if item.get("severity") not in SEVERITIES:
+            raise FindingsError(f"entry {i} has a bad severity")
+        if item.get("status") not in STATUSES:
+            raise FindingsError(f"entry {i} has a bad status")
+        if fid in seen:
+            raise FindingsError(f"entry {i} repeats an id")
+        seen.add(fid)
+    return obj
+
+
+def load_findings(path):
+    """Read a findings file from a path or from stdin ('-')."""
+    try:
+        if path == "-":
+            raw = sys.stdin.read()
+        else:
+            with open(path, encoding="utf-8") as fh:
+                raw = fh.read()
+        obj = json.loads(raw)
+    except (OSError, ValueError, UnicodeDecodeError) as e:
+        raise FindingsError(f"unreadable: {type(e).__name__}") from e
+    return findings_from_obj(obj)
+
+
+def write_report(reason):
+    try:
+        sys.stderr.write(f"outcome-ledger: write failed: {reason}\n")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def lib():
+    """Import the ledger library (script dir first, so PYTHONSAFEPATH does not hide it)."""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import importlib
+    return importlib.import_module("foundry_outcomes")
+
+
+def record(event_type, data, provenance=None, *, source):
+    """Append one event. Never raises. Returns (event, None) or (None, reason); a failure also
+    prints a write report (an import, call or returned failure is reported here)."""
+    try:
+        fo = lib()
+    except Exception as e:  # noqa: BLE001 -- a missing library is a write failure
+        reason = f"import: {type(e).__name__}"
+        write_report(reason)
+        return None, reason
+    try:
+        event, reason = fo.append_event(event_type, data, provenance, source=source)
+    except Exception as e:  # noqa: BLE001
+        reason = f"other: {type(e).__name__}"
+        write_report(reason)
+        return None, reason
+    if event is None:
+        # The library prints its own report; a second line keeps a stubbed or partial failure visible.
+        write_report(reason or "unknown")
+        return None, reason
+    return event, None

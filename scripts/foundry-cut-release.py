@@ -1101,6 +1101,32 @@ def _selftest():
     return 0 if ok else 1
 
 
+def _record_verify(tree, version, check, ok):
+    """feat-foundry-learning-outcome-writers (AC-OWR-11): one `release.verify` event after the verify
+    line is printed. Fail-open: never raises, never changes the output or the exit code."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import foundry_outcome_writers as ow
+        prov = {"release": f"v{version}"}
+        try:
+            r = subprocess.run(["git", "-C", tree, "rev-parse", f"v{version}^{{commit}}"],
+                               capture_output=True, text=True, timeout=10)
+            sha = r.stdout.strip() if r.returncode == 0 else ""
+            if re.fullmatch(r"[0-9a-f]{40}", sha):
+                prov["commit"] = sha
+        except Exception:  # noqa: BLE001 -- no git or a timeout: no commit key
+            pass
+        repo = ow.repo_rule(None, tree)
+        if repo:
+            prov["repo"] = repo
+        ow.record("release.verify", {"version": version, "check": check, "ok": bool(ok)}, prov,
+                  source="foundry-cut-release")
+    except Exception as e:  # noqa: BLE001
+        sys.stderr.write(f"outcome-ledger: write failed: {type(e).__name__}\n")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="cut-release micro-workflow — verify the ordered preconditions, "
                                              "gate on the existing acceptance verdict, emit the publish plan "
@@ -1133,6 +1159,7 @@ def main(argv=None):
         # strictly worse than not having the check, because it would carry a green.
         ok, detail = published_tag_coherence(os.path.abspath(args.tree), args.version)
         print(f"{'PUBLISHED-TAG-COHERENT' if ok else 'PUBLISHED-TAG-INCOHERENT'}: {detail}")
+        _record_verify(os.path.abspath(args.tree), args.version, "published", ok)
         return 0 if ok else 2
     if args.verify_tag:
         # A dedicated, callable post-tag verifier. Without it AC-TPC-2 has no caller on the cut that
@@ -1140,6 +1167,7 @@ def main(argv=None):
         # plan's order by hand — which is exactly the procedural failure this atom exists to end.
         ok, detail = tag_pin_coherence(os.path.abspath(args.tree), args.version)
         print(f"{'TAG-PIN-COHERENT' if ok else 'TAG-PIN-INCOHERENT'}: {detail}")
+        _record_verify(os.path.abspath(args.tree), args.version, "tag-pin", ok)
         return 0 if ok else 2
     try:
         # NO suite_runner here, EVER. The CLI must use the real subprocess runner; injecting a stub on this
