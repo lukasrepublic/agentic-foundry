@@ -7,8 +7,7 @@ interpreter management; **`ruff`** for format + lint; **`mypy`** for typecheck; 
 sibling — a library needs the identical static-validation + test discipline, it simply has nothing
 to boot.
 
-> **Threat model — TRUSTED OPERATOR.** This profile is operator-curated machinery, authorized at
-> the normal `/foundry:authorize` gate. These conventions are an **advisory mistake-catcher FOR the
+> **Threat model — TRUSTED OPERATOR.** This profile is operator-curated machinery, made Ready at the normal Definition of Ready step (`/foundry:spec-review`). These conventions are an **advisory mistake-catcher FOR the
 > trusted operator**, not a defense AGAINST them.
 
 ## Project shape
