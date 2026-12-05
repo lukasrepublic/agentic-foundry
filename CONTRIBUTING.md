@@ -16,8 +16,6 @@ merged without a design change that justifies it:
    pip install -r requirements-dev.txt
    python3 -m pytest tests/ -q
    python3 scripts/foundry-acceptance-contract-validate.py --selftest
-   python3 scripts/foundry-build-citation-graph.py --selftest
-   python3 scripts/foundry-graph-mcp.py --selftest
    python3 scripts/foundry-doctor.py            # DOCTOR-GREEN
    node --check workflows/*.js
    ```

@@ -127,7 +127,7 @@ _SDLC_MAP = {
     "release": "release", "cut-release": "release", "upgrade": "release", "post-upgrade": "release",
     "relock": "release", "upstream-submit": "release", "data-tier-cutover": "release",
     "deploy-status": "operate", "decommission-gate": "operate", "env-hygiene": "operate",
-    "dashboards-as-code": "operate", "citation-graph": "operate",
+    "dashboards-as-code": "operate",
     "retro-capture": "learn", "retro": "learn",
     "init": "setup", "doctor": "setup",
     "skill-authoring": "setup", "help": "setup",
