@@ -644,3 +644,33 @@ def test_identifier_keys_keep_long_paths_but_secrets_still_redacted(proj, monkey
     assert s(b64, "spec_ref") == ("[redacted]", True)
     ghp = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
     assert s(ghp, "head_ref") == ("[redacted]", True)
+
+
+def test_identifier_keys_redact_token_shaped_segments(proj, monkeypatch):
+    """review:367 Risk 1: tokens the ruleset does not know are still redacted in identifier keys."""
+    s = fo.sanitize_string
+    for tok in ("github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyzABCDEF0123",
+                "sk_live_51HxYzAbCdEf0123456789",
+                "sk-proj-Ab3dEf6hIj9kLm2nOp5qRs8t"):
+        assert s(tok, "head_ref") == ("[redacted]", True), tok
+    for ok in ("retro/outcome-ledger", "release/1.24.0", "1.24.0", "retro-r1",
+               "specs/features/foundry/learning/outcome-ledger/feat-foundry-learning-outcome-ledger.md"):
+        assert s(ok, "spec_ref") == (ok, False), ok
+
+
+def test_fifo_at_ledger_path_is_refused_not_hung(proj, monkeypatch, tmp_path):
+    """review:367 Risk 3: a FIFO at the active ledger path fails fast as unsafe-path."""
+    import signal
+    d = os.path.join(str(proj), ".foundry")
+    os.makedirs(d, exist_ok=True)
+    os.mkfifo(os.path.join(d, "outcomes.jsonl"))
+    signal.alarm(10)
+    try:
+        ev, reason = fo.append_event("deck.tick", {"deck": "x", "agents_started": 0, "longest_calls": 0,
+                                                   "items_closed": 0, "basis": "session-reported"},
+                                     {}, source="test", project_dir=str(proj))
+        events, skipped = fo.read_events(project_dir=str(proj))
+    finally:
+        signal.alarm(0)
+    assert ev is None and reason.startswith("unsafe-path")
+    assert events == [] and skipped == 1

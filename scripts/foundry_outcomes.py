@@ -217,10 +217,18 @@ def sanitize_string(s, key=None):
     sr = _sibling("foundry_security_review")
     text = _USERINFO_RE.sub("://", s)
     if key in IDENTIFIER_KEYS and _IDENTIFIER_RE.match(text):
-        # Known token formats only (the pinned ruleset); no entropy pass for a plain identifier.
+        # Known token formats (the pinned ruleset) plus a per-segment check; no whole-value entropy
+        # pass for a plain identifier. A segment (split on / . _ -) of >= 16 chars that holds an
+        # upper-case letter and a digit, or of >= 24 chars at or above the entropy threshold, is
+        # token-shaped: paths, branch, atom, release and deck names are lower-case words.
         try:
             if any(rx.search(text) for _typ, rx in sr._RULES):
                 return "[redacted]", True
+            for seg in re.split(r"[/._-]", text):
+                if len(seg) >= 16 and re.search(r"[A-Z]", seg) and re.search(r"[0-9]", seg):
+                    return "[redacted]", True
+                if len(seg) >= 24 and sr._shannon_entropy(seg) >= sr._ENTROPY_THRESHOLD:
+                    return "[redacted]", True
         except Exception:  # noqa: BLE001 -- a scan failure is never a silent clean
             return "[redacted]", True
         return text[:STRING_CAP], False
@@ -346,13 +354,30 @@ def _build_event(event_type, data, provenance, source):
     return event
 
 
+def _require_regular(fd):
+    """Refuse a FIFO, device or other non-regular file at a ledger path (it could block forever)."""
+    import stat as _stat
+    if not _stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise _Failure("unsafe-path", "a ledger file is not a regular file")
+    return fd
+
+
 def _open_nofollow(path, flags, mode=0o600):
+    nb = getattr(os, "O_NONBLOCK", 0)
     try:
-        return os.open(path, flags | os.O_NOFOLLOW | os.O_CREAT | getattr(os, "O_CLOEXEC", 0), mode)
+        fd = os.open(path, flags | os.O_NOFOLLOW | os.O_CREAT | nb | getattr(os, "O_CLOEXEC", 0), mode)
     except OSError as e:
         if e.errno in (errno.ELOOP, errno.EMLINK):
             raise _Failure("unsafe-path", "a ledger file is a symlink") from e
+        if e.errno == getattr(errno, "ENXIO", -1):
+            raise _Failure("unsafe-path", "a ledger file is not a regular file") from e
         raise
+    _require_regular(fd)
+    if nb:
+        import fcntl as _fcntl
+        _fcntl.fcntl(fd, _fcntl.F_SETFL, _fcntl.fcntl(fd, _fcntl.F_GETFL) & ~nb)
+    return fd
 
 
 def _ensure_dir(root):
@@ -362,12 +387,15 @@ def _ensure_dir(root):
         st = os.lstat(path)
     except FileNotFoundError:
         os.makedirs(root, exist_ok=True)
+        created = False
         try:
             os.mkdir(path, 0o700)
+            created = True
         except FileExistsError:
             pass
-        os.chmod(path, 0o700)
         st = os.lstat(path)
+        if created and not os.path.islink(path):
+            os.chmod(path, 0o700, follow_symlinks=False) if os.chmod in os.supports_follow_symlinks else os.chmod(path, 0o700)
     import stat as _stat
     if _stat.S_ISLNK(st.st_mode) or not _stat.S_ISDIR(st.st_mode):
         raise _Failure("unsafe-path", "the ledger dir is a symlink or not a directory")
@@ -483,7 +511,8 @@ def append_event(event_type, data, provenance=None, *, source, project_dir=None)
 # reader
 # --------------------------------------------------------------------------------------- #
 def _read_file(path):
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0))
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0))
+    _require_regular(fd)
     try:
         chunks = []
         while True:
@@ -515,7 +544,7 @@ def read_events(project_dir=None, types=None):
     for name in names:
         try:
             raw = _read_file(os.path.join(directory, name))
-        except OSError:
+        except (OSError, _Failure):
             skipped += 1
             continue
         for chunk in raw.split(b"\n"):
@@ -538,5 +567,5 @@ def failure_count(project_dir=None):
     path = os.path.join(ledger_root(project_dir), LEDGER_DIRNAME, FAILURE_LOG_NAME)
     try:
         return _read_file(path).count(b"\n")
-    except OSError:
+    except (OSError, _Failure):
         return 0
