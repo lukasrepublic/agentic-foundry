@@ -214,12 +214,39 @@ self-gate is still caught there.
 
 Live-seam: `python3 -m pytest tests/ -q` green in the worktree (the converted suite carries the self-gate's assertions).
 
+## Implement in the main session
+
+For one atom or a small change, the operator paces the loop and one accountable context implements the
+atom inline. No worker is dispatched and no queue is written. This is a normal session, not a separate
+process: Definition of Ready, build, merge floor, certify and operator sign-off all still apply.
+
+1. Confirm the atom is Ready (`foundry_authz.is_ready`). If it is not, finish `/foundry:spec-review` and
+   commit the spec first.
+2. Set the native `/goal` to the atom's `done_when` (the contract's `done_when` list, or the charter's
+   `## Done when` section) at the start. The harness's own stop-tracking then reads the same criterion as
+   this skill.
+3. Implement inline against the committed `acceptance-contract.yaml`. Do not weaken a checkpoint.
+4. Run the live-seam walk (a real boot plus a browser or the real seam) against each checkpoint locator.
+   - **Fast lane for breadth (page-context fetch plus SSE tail).** For many cases against one seam, drive
+     the app's API from the browser page context (real cookies and session, the real model and database
+     seam, not a mocked client) and parse the streamed response.
+   - **Conversation independence.** Independent single-shot page-context calls behave differently from
+     multi-turn, stateful flows. Verify conversation-state independence. Do not assume it.
+   - **The UI walk stays authoritative.** The fast lane is for breadth only. Do not substitute it for the
+     UI walk on stateful or multi-turn paths.
+5. Cut the PR (`gh pr create`). The merge floor decides. Who merges is the *Merge authority* section of
+   `skills/command-deck/SKILL.md`: the operator reviews the diff and the check results at the merge button.
+
+Anti-patterns: skipping the live-seam walk because "it compiled" or "unit tests pass" (status is not
+function); self-merging while the operator reviews the diff (see the *Merge authority* section of
+`skills/command-deck/SKILL.md`).
+
 ## Multi-repo dispatch
 
 When the atom's Ready contract carries a **`target_repo`** that is a product-repo KEY
 (not `workspace`), dispatch is **main-loop only** and adds a minimal hand-off (the
 `Workflow` sandbox cannot write files, so `release-wave.js` cannot drive multi-repo —
-dispatch per-atom from `/foundry:dispatch` under `/foundry:mode-autonomous`'s `/loop`):
+dispatch per-atom from `/foundry:dispatch` on the command-deck tick):
 
 1. **Write the manifest** to `<workspace>/.foundry/dispatch-queue/<task>.json` *before* the
    `Agent` spawn: `{target_repo, task, agent, dispatcher_session_id, contract_ref}`

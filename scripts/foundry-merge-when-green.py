@@ -22,7 +22,7 @@ the-release-branch rule (`context/branch-discipline.md`, rule 3). `remediation` 
 nor is a release with no `integration_branch` at all.
 
 **`--release` is derived automatically when omitted** (round-2 PR-#205 review finding 4: the
-autonomous callers -- `skills/mode-autonomous/SKILL.md`, `skills/command-deck/tick-prompt.template.
+autonomous callers -- `skills/command-deck/SKILL.md`, `skills/command-deck/tick-prompt.template.
 md` -- invoke this CLI with no `--release` at all, which would otherwise make AC-BWD-5 dead code
 for exactly the drivers it exists to cover): `derive_active_release_id` finds the SINGLE
 `.foundry/releases/*/release.yaml` manifest whose `state == "active"` AND whose
@@ -223,7 +223,7 @@ def _import_foundry_release():
 
 def derive_active_release_id(project_dir=None) -> tuple[str | None, str | None]:
     """Round-2 review finding 4: `--release` never fires from the autonomous callers (the
-    mode-autonomous/tick-prompt LANDING guidance call this CLI with no `--release` at all), so the
+    command-deck/tick-prompt LANDING guidance call this CLI with no `--release` at all), so the
     base-branch refusal (AC-BWD-5) silently never runs for them. Derives the release id ITSELF
     when `--release` is omitted: the SINGLE `.foundry/releases/*/release.yaml` manifest whose
     `state == "active"` AND whose `integration_branch` is set. Returns `(release_id, None)` on

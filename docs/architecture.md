@@ -74,9 +74,9 @@ and [Böckeler: harness engineering](https://martinfowler.com/articles/harness-e
 | Agent harness (extension) | The `foundry` plugin | Eight subagents in `agents/`, about eighty skills in `skills/`, hook handlers in `hooks/`, two workflow scripts in `workflows/`, one MCP server, a statusline (`scripts/foundry-statusline.sh`) |
 | System of record (control plane) | The workspace repo | Specs, the operator registry, the repo manifest; hosted code repos are gitignored siblings |
 | Orchestrator-workers (long-running) | `/foundry:command-deck` | The session is the orchestrator. A scheduled task (cron) wakes it. Each tick re-reads state from disk, dispatches workers and lands their results |
-| Plan-and-execute | `/foundry:mode-autonomous` | Drives one release wave by wave from a dependency graph (`scripts/foundry-wave-plan.py`) |
+| Plan-and-execute | `/foundry:command-deck` | Drives one release wave by wave from a dependency graph (`scripts/foundry-wave-plan.py`) |
 | Parallelization (sectioning) + worktree isolation | `workflows/release-wave.js`, `/foundry:dispatch` | A dynamic workflow fans out one worker per Story; each worker gets its own git worktree (`hooks/foundry-worktree-create.sh`) |
-| Routing / planner | `/foundry:intake` | Routes a fuzzy ask to the `spec-author` subagent; selects the lane and the implementer persona |
+| Routing / planner | `/foundry:intake` | Routes a fuzzy ask to the `spec-author` subagent; selects the spec size and the implementer persona |
 | Specialised workers | `app-engineer`, `framework-engineer`, `infra-engineer`, `qa-engineer` | Subagents with confined tools and paths |
 | Evaluators (LLM-as-judge, separate context) | `spec-reviewer`, `pr-reviewer`, `security-reviewer` | Read-only subagents that return Block / Risk / Nit findings. They advise. They never approve or merge |
 | Evaluator-optimizer | `/foundry:spec-review`; build → review → fix | Three reviewer lenses, at most two remediation rounds; `workflows/spec-audit.js` is an optional multi-pass audit |

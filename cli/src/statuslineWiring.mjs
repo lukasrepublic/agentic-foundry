@@ -1,6 +1,6 @@
 // statuslineWiring.mjs — statusline-wiring (v1.17.0, AC-SLW-1/-2).
 //
-// The token-budget status line (`⌂ <repo>:<branch> · tok ██████░░░░ 69% · ⚙️ factory`) is rendered
+// The token-budget status line (`⌂ <repo>:<branch> · tok ██████░░░░ 69%`) is rendered
 // by the plugin's shipped `scripts/foundry-statusline.sh`, reached through a thin wrapper at
 // `.claude/hooks/foundry-statusline.sh` and a `statusLine` key in `.claude/settings.json`. Until
 // v1.17.0 nothing shipped that wiring: /foundry:init only verified it, and the wrapper printed

@@ -27,7 +27,7 @@ What this probe checks, every run, cheaply:
      printing `preflight ok (<n> atoms)` or `preflight: <n> missing rule(s)`, followed by
      `; policy absent|in-sync|drift (<k>)` -- the SAME derivation `scripts/foundry-permissions-
      compile.py --check` runs. NEVER RED, by design (AC-CPD-4, unchanged from AC-SGP-6): a stale-
-     permission workspace must never wedge a session; `/foundry:mode-autonomous`'s own preflight-
+     permission workspace must never wedge a session; the command deck's own preflight-
      before-dispatch (AC-CPD-3) and the operator's own settings review are the real enforcement
      surface.
   8. `agent-teams` (feat-agent-teams-enablement, AC-ATE-4): one advisory line, `agent-teams: on

@@ -44,7 +44,7 @@ intake ─▶ spec-review ─▶ READY ─▶ build ─▶ review ─▶ done �
 | intake | `/foundry:intake` | Routing to a planner (`spec-author` subagent) | Guide (feedforward) |
 | spec-review | `/foundry:spec-review` | Evaluator-optimizer; LLM-as-judge in separate contexts | Inferential — advises |
 | Ready | commit the reviewed spec + contract | Approval gate (Definition of Ready) | Deterministic — `WorktreeCreate` and `TaskCreated` hooks refuse a Story that is not Ready |
-| build | `/foundry:dispatch`, `/foundry:mode-autonomous` | Orchestrator-workers; worktree isolation | Deterministic guardrails — `PreToolUse` hooks |
+| build | `/foundry:dispatch`, `/foundry:command-deck` | Orchestrator-workers; worktree isolation | Deterministic guardrails — `PreToolUse` hooks |
 | review | `pr-reviewer`, `security-reviewer` subagents | Evaluator (LLM-as-judge, separate context) | Inferential — advises |
 | done | `TaskCompleted` hook, `/foundry:verify` | Verification loop | Deterministic sensor — `done_when` evidence |
 | merge | `/foundry:merge-when-green` | Approval gate | Deterministic — required checks + branch protection |
@@ -107,7 +107,7 @@ Foundry maps each part of the harness to a standard agentic pattern:
 | Agent harness (extension) | The `foundry` plugin: subagents, skills, hooks, workflow scripts, an MCP server, a statusline |
 | System of record | The workspace repo: specs, operator registry, repo manifest |
 | Orchestrator-workers (long-running) | `/foundry:command-deck`: a scheduled task wakes the session; each tick re-reads state from disk and dispatches workers |
-| Plan-and-execute | `/foundry:mode-autonomous` drives one release wave by wave |
+| Plan-and-execute | `/foundry:command-deck` drives one release wave by wave |
 | Parallelization + worktree isolation | `workflows/release-wave.js`; `/foundry:dispatch` (one git worktree per worker) |
 | Evaluators (LLM-as-judge) | `spec-reviewer`, `pr-reviewer`, `security-reviewer` subagents |
 | Approval gate | The Definition of Ready, enforced by hooks |
@@ -268,11 +268,11 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That is the whole discipline. The other ~39 skills are an **optional catalog** — release-wave
+That is the whole discipline. The other ~36 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`foundry-infra`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
-citation-graph MCP, fleet/status tooling. Use six verbs, ignore the rest, and add lanes when you
-need them. Want zero ceremony for a small change? `/foundry:mode-interactive` is the
-documented escape hatch — pure native Claude Code, no pipeline.
+citation-graph MCP, fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
+need them. A small change uses a one-page charter, not the full spec
+(`skills/intake/SKILL.md`, "Spec size"); the process is the same.
 
 ## How it compares
 
@@ -280,7 +280,7 @@ documented escape hatch — pure native Claude Code, no pipeline.
 |---|---|---|---|---|
 | Spec artifacts | ✅ generate them | — | plans, ephemeral | ✅ + contracts with observable checkpoints |
 | Spec lifecycle | varies | — | — | ✅ spec-first; the spec is not updated after release; the code is the truth |
-| Definition of Ready before build | IDE/UX approvals at best | — | — | ✅ reviewed, committed, checkable spec; the factory lane has no skip<sup>†</sup> |
+| Definition of Ready before build | IDE/UX approvals at best | — | — | ✅ reviewed, committed, checkable spec; the full spec has no skip<sup>†</sup> |
 | Merge enforcement | prompt packs | advisory comments | — | ✅ tiered floor, honestly labeled |
 | Acceptance testing vs the running app | — | — | — | ✅ deploy-once + real journey suite<sup>‡</sup> |
 | Human authority | varies | — | sandbox-level | ✅ operator sign-off is terminal, by design |
@@ -298,11 +298,10 @@ Separately, the `spec-link-base` merge gate accepts a **declared light lane**
 for changes that are not spec-driven, applied as the `lane:light` LABEL. A label can only be
 applied by someone with write access, so an outside contributor cannot self-declare the lane.
 The declaration is still discretionary.
-So "nothing merges without a Ready spec" is a property of the factory lane, not of every possible
+So "nothing merges without a Ready spec" is a property of the spec-governed PR, not of every possible
 PR. The trade and how to remove it: [docs/merge-floor.md → *The two lanes*](docs/merge-floor.md#the-two-lanes-and-the-escape-hatch-you-should-know-about).
 
-**When NOT to use Foundry:** exploratory prototyping (use plain Claude Code — our
-interactive mode *is* that), teams not on Claude Code, GitLab (not yet supported), or if
+**When NOT to use Foundry:** exploratory prototyping (use plain Claude Code), teams not on Claude Code, GitLab (not yet supported), or if
 you want an autonomous tool that merges without you — we built the opposite on purpose.
 Honest full comparison: **[docs/comparison.md](docs/comparison.md)**.
 

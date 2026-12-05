@@ -629,10 +629,9 @@ def test_yes_mode_refuses_naming_the_missing_flag(tmp_path):
     assert "--dir" in proc.stdout
 
     target = tmp_path / "ws2"
-    proc2 = run_cli(["--dir", str(target), "--yes", "--stage-mode", "bogus"], home=home)
+    proc2 = run_cli(["--dir", str(target), "--yes", "--no-such-flag", "bogus"], home=home)
     assert proc2.returncode == 1
-    assert "--stage-mode" in proc2.stdout
-    assert "lean" in proc2.stdout and "scale" in proc2.stdout
+    assert "--no-such-flag" in proc2.stdout
     assert not target.exists()
 
 
@@ -1206,12 +1205,11 @@ def test_the_seeded_manifest_validates_against_the_shipped_schema(tmp_path):
     assert manifest["repos"]["workspace"]["role"] == "workspace"
 
 
-def test_claude_md_carries_one_stage_mode_line(tmp_path):
-    proc, home, target = _scaffold(tmp_path, extra_args=["--stage-mode", "scale"])
+def test_claude_md_carries_no_process_setting_line(tmp_path):
+    proc, home, target = _scaffold(tmp_path)
     assert proc.returncode == 0
     text = (target / "CLAUDE.md").read_text()
-    matches = re.findall(r"^Stage mode: (lean|scale)$", text, re.M)
-    assert matches == ["scale"]
+    assert re.findall(r"^Stage mode:", text, re.M) == []
 
 
 def test_claude_md_carries_the_atomic_spec_convention_line(tmp_path):
@@ -1491,7 +1489,7 @@ const dir = %s;
 const bad = [...TEMPLATE_ENTRIES, { template: 'CLAUDE.md.tmpl', target: '../escape.md' }];
 let refused = false, message = '';
 try {
-  buildManagedFiles({ templatesDir: path.join(process.cwd(), 'templates'), physicalRoot: dir, projectName: 'x', stageMode: 'lean', settingsBytes: Buffer.from('{}'), entries: bad });
+  buildManagedFiles({ templatesDir: path.join(process.cwd(), 'templates'), physicalRoot: dir, projectName: 'x', settingsBytes: Buffer.from('{}'), entries: bad });
 } catch (e) {
   refused = e.name === 'RefusalError';
   message = e.message;
@@ -1617,7 +1615,7 @@ import path from 'node:path';
 const bad = [...TEMPLATE_ENTRIES, { template: 'CLAUDE.md.tmpl', target: 'a/../../escape.md' }];
 let refused = false;
 try {
-  buildManagedFiles({ templatesDir: path.join(process.cwd(), 'templates'), physicalRoot: process.cwd(), projectName: 'x', stageMode: 'lean', settingsBytes: Buffer.from('{}'), entries: bad });
+  buildManagedFiles({ templatesDir: path.join(process.cwd(), 'templates'), physicalRoot: process.cwd(), projectName: 'x', settingsBytes: Buffer.from('{}'), entries: bad });
 } catch (e) { refused = e.name === 'RefusalError'; }
 console.log(JSON.stringify({refused}));
 """

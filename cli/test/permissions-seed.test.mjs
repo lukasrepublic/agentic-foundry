@@ -23,7 +23,7 @@ function scratch() {
 
 function managed(root) {
   return buildManagedFiles({
-    templatesDir: TEMPLATES_DIR, physicalRoot: root, projectName: 'demo', stageMode: 'lean',
+    templatesDir: TEMPLATES_DIR, physicalRoot: root, projectName: 'demo',
     settingsBytes: Buffer.from('{}\n'),
   });
 }

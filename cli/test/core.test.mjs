@@ -39,15 +39,21 @@ test('AC-BCL-2: the argv parser accepts exactly the table flags, and --help rend
     assert.ok(help.includes(`--${f}`), `--help is missing --${f}`);
   }
   // every table flag parses without throwing
-  const { provided } = parseArgv(['--dir', 'x', '--yes', '--stage-mode', 'scale'], QUESTION_TABLE);
-  assert.ok(provided.has('dir') && provided.has('yes') && provided.has('stageMode'));
+  const { provided } = parseArgv(['--dir', 'x', '--yes', '--gh-account', 'someone'], QUESTION_TABLE);
+  assert.ok(provided.has('dir') && provided.has('yes') && provided.has('ghAccount'));
   assert.throws(() => parseArgv(['--bogus'], QUESTION_TABLE), RefusalError);
 });
 
 test('AC-BCL-2: an out-of-choices value refuses, naming the record and its permitted values', () => {
+  const table = [...QUESTION_TABLE, { id: 'shape', flag: 'shape', type: 'string', prompt: 'Shape',
+    description: 'probe', default: 'round', choices: ['round', 'square'], interactive: true }];
   assert.throws(
-    () => parseArgv(['--stage-mode', 'nope'], QUESTION_TABLE),
-    (err) => err instanceof RefusalError && /stage-mode/.test(err.message) && /lean/.test(err.message),
+    () => parseArgv(['--shape', 'nope'], table),
+    (err) => err instanceof RefusalError && /shape/.test(err.message) && /round/.test(err.message),
+  );
+  assert.throws(
+    () => parseArgv(['--stage-mode', 'lean'], QUESTION_TABLE),
+    (err) => err instanceof RefusalError,
   );
 });
 
@@ -179,7 +185,6 @@ test('AC-BCL-6: the greenfield scaffold declares exactly the closed path set (ei
     templatesDir: path.join(CLI_DIR, 'templates'),
     physicalRoot: dir,
     projectName: 'demo',
-    stageMode: 'lean',
     settingsBytes,
   });
   assert.deepEqual(files.map((f) => f.relPath).sort(), [...DECLARED_PATH_SET].sort());
@@ -194,7 +199,6 @@ test('AC-BCL-9: a traversing template entry is refused, naming the entry', () =>
         templatesDir: path.join(CLI_DIR, 'templates'),
         physicalRoot: dir,
         projectName: 'demo',
-        stageMode: 'lean',
         settingsBytes: Buffer.from('{}'),
         entries: badEntries,
       }),

@@ -32,7 +32,7 @@ for its precise referent (named here) · **RESERVED/RENAMED**: usage corrected t
 | **MCP** | Open protocol exposing server **primitives** — tools (executable), resources (read-only data), prompts (templates). | An MCP **resource** ≠ a **tool**: resource = read, no side effects; tool = action. | ADOPT |
 | **primitive** | A first-class platform building block (MCP: tools/resources/prompts; Claude Code: skills/subagents/commands/hooks). | A **primitive** is a *capability type*; an **atom** is a *unit of work built from them*. | ADOPT |
 | **gate** | A **quality gate**: a checkpoint enforcing a codified threshold before progression ("standards made automatic"). | A **gate** *blocks progression on a check* (a required status check on `main`); a **floor** is *which invariants it enforces*. | ADOPT |
-| **floor** | An **always-on, non-relaxable invariant/control** (Definition of Ready in the factory lane, the merge floor, security review, typed contracts). Industry referent: **guardrail / baseline control**. | A **floor** is the *standing invariant*; a **gate** is the *enforcement point* where a floor is re-derived. | GLOSS — "always-on guardrail" |
+| **floor** | An **always-on, non-relaxable invariant/control** (Definition of Ready, the merge floor, security review, typed contracts). Industry referent: **guardrail / baseline control**. | A **floor** is the *standing invariant*; a **gate** is the *enforcement point* where a floor is re-derived. | GLOSS — "always-on guardrail" |
 | **exit-gate** | The **loop-termination condition (exit criteria / stop condition)** of a playbook. | An **exit-gate** *ends a loop*; the **merge floor** *blocks a merge*. | GLOSS — "exit criteria / stop condition" |
 | **engine** | A **pure, total, fail-closed decision function** (`decide_apply`, `classify_gitops`). Industry referent: **decision / policy engine** (cf. OPA). | An **engine** is *deterministic computation over inputs*; a **gate** *uses* its verdict to block. | GLOSS — "decision/policy engine" |
 | **atom** | The **atomic unit of delivered change** — one Ready spec, built to merge in one PR. Industry referents: **work item / change unit / increment**. | An **atom** is a *unit of change*; a **primitive** is a *capability type*; a **floor** is an *invariant over atoms*. | GLOSS — "atomic work-item" |
@@ -136,7 +136,7 @@ internal key is the name in files, schema keys and commands. The key does not ch
 | **WIP limit** | A cap on how many items are in progress at one time. In foundry: the deck slots and one build agent per atom. | deck slots |
 | **Spike** | A short research task that reduces uncertainty before building. | `research-first`, `research-capture` |
 | **Impediment** | Something that blocks progress. | blocker (`schema/blocker.schema.json`) |
-| **Class of service** | A policy for how one type of work flows. | atom `lane` in `release.yaml` (`factory`, `charter`); the PR label `lane:light` marks a charter-lane PR |
+| **Class of service** | A policy for how one type of work flows. | the atom `lane` field in `release.yaml` (`factory`, `charter`) names the spec size; the PR label `lane:light` marks a charter PR |
 | **Throughput** | The number of items finished per unit of time. | the `throughput` field of the command-deck tick cost line (`skills/command-deck/tick-prompt.template.md`) |
 
 ### 7.2 Agentic layer terms
@@ -163,7 +163,7 @@ the table.
 | **agentic loop** | Gather context, act, verify, repeat. | the session | Claude Code glossary |
 | **routing** | Classify an input and send it to the correct handler. | `intake` lane and persona choice | Anthropic building effective agents |
 | **parallelization** | Run independent parts at the same time (sectioning), or run one task more than once and compare (voting). | `workflows/release-wave.js`, `dispatch` worktrees | Anthropic building effective agents |
-| **orchestrator-workers** | One agent splits the work and sends the parts to worker agents. | `command-deck`, `mode-autonomous` | Anthropic building effective agents |
+| **orchestrator-workers** | One agent splits the work and sends the parts to worker agents. | `command-deck`, `dispatch` | Anthropic building effective agents |
 | **evaluator-optimizer** | One agent produces, a second agent evaluates, the first one improves, in a loop. | spec-review rounds; build, review, fix | Anthropic building effective agents |
 | **handoff** | One agent passes control and state to another agent. | `context` snapshot/resume, wave `state.yaml` `next_action`, blocker handoff | OpenAI Agents SDK handoffs |
 | **verification loop** | The machine checks that run on every change (tests, CI, guardrails) before human review. | `verify`, `merge-when-green`, merge floor | Claude Code glossary |

@@ -5,12 +5,12 @@ description: 'Release lifecycle (/foundry:release): shape release.yaml, advance 
 
 # /foundry:release
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/mode-autonomous (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/command-deck (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
 
 The release shaping (RA) + closure (RD) surface over `scripts/foundry_release.py`. A **release is foundry's
 default operating unit** (atoms are driven as a release; a single feature is a release of N=1). Foundry ships
 the middle — **RB** the Ready check on every atom + **RC** the wave (`release-wave` /
-`/foundry:mode-autonomous`); `release-manager` adds the **ends**: shaping + an evidence-derived closure gate.
+`/foundry:command-deck`); `release-manager` adds the **ends**: shaping + an evidence-derived closure gate.
 This skill never re-implements the schema/loader/state-machine/closure — it drives `foundry_release.py`.
 
 **Closure is re-derived, never asserted.** `active → completed` is **refused on operator assertion / no
@@ -32,8 +32,8 @@ The manifest lives at `$CLAUDE_PROJECT_DIR/.foundry/releases/<id>/release.yaml` 
 optional free-text programme fields `program`, `version`, `target_repo`, `target_version`,
 `depends_on_release`, `value`, `subtraction`, `lane`, `gate_before_authorize`, `supersedes_atoms`,
 `exit` are accepted and never read by the state machine — an unknown top-level field outside this set
-is still refused by name. Each atom is EITHER **factory-lane** (`spec_ref` + `contract_ref`, the
-frozen spec+contract pair) OR **charter-lane** (`charter_ref` — a committed charter file, no frozen
+is still refused by name. Each atom is EITHER a **full spec** (`spec_ref` + `contract_ref`, the
+frozen spec+contract pair) OR a **charter** (`charter_ref` — a committed charter file, no frozen
 contract; Ready iff the file exists under the project dir AND is committed, `git log -1 --
 <charter_ref>` non-empty); an atom carrying neither shape is refused by name. Optional atom fields
 `kind` (free text), `lane` (`charter`|`factory`), `security` (bool), `paths`, `journeys` are accepted
@@ -53,7 +53,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_release.py" ...   # (driven via t
 - **`plan <id>`** — `backlog → planned`: re-derives that the graph is acyclic + every atom's spec + contract
   exist.
 - **`activate <id>`** — `planned → active`: re-derives that **every atom is READY** (`foundry_authz.is_ready`: Definition of Ready met and committed), fail-closed otherwise. The JSON field `authorized` keeps its name and means Ready.
-  Hand off to `/foundry:mode-autonomous` (wave) for the atoms.
+  Hand off to `/foundry:command-deck` (wave) for the atoms.
 - **`close <id>`** — `active → completed`: the **evidence-derived closure gate** (above). No assertion path.
 - **`run-state <id> [--summary] [--strict]`** — a per-atom, **machine-derived run ledger** (advisory;
   replaces hand-carried run-notes). Emits one YAML object per manifest atom —
@@ -141,9 +141,8 @@ view REGENERATED from it**, never a second source of truth. Drive it in three st
 
 ## Certification tail — certify-local → operator acceptance → certify-staging
 
-Once every atom in the release is merged (`close` re-derives CLOSED), drive the factory-mode tail
-CONSTITUTION.md §V names in full: **"…build → integrate → certify locally → operator acceptance
-→ staging."** Three steps, thin procedure + templates over native primitives — no verdict engine,
+Once every atom in the release is merged (`close` re-derives CLOSED), drive the certification tail
+CONSTITUTION.md §V names: **certify locally → operator acceptance → staging.** Three steps, thin procedure + templates over native primitives — no verdict engine,
 no evidence ledger this section re-invents:
 
 1. **`/foundry:certify-local <id>`** (`skills/certify-local/SKILL.md`) — deploy the release ONCE

@@ -2,7 +2,7 @@
 """foundry_release — release shaping (RA) + evidence-derived closure (RD)  (Phase 2a, release-manager).
 
 A release is foundry's default operating unit. Foundry ships the middle of the lifecycle (RB gate-in
-`authorize-release` + RC wave `release-wave`/`mode-autonomous`); this module adds the ends:
+`authorize-release` + RC wave `release-wave`/`command-deck`); this module adds the ends:
   * RA shaping — a declarative `release.yaml` manifest (atom set + dependency DAG) + a
     `backlog → planned → active → completed` state machine whose forward transitions have RE-DERIVED
     preconditions (never taken on assertion).
@@ -464,7 +464,7 @@ def save_release(release, *, project_dir=None):
 # `append_acceptance` writes a one-line signed record {date, operator, verdict, note} to the release
 # manifest's OPTIONAL `acceptance:` list, once the operator has run `/foundry:certify-local` and
 # decided the release is (or is not) fit to ship. This is deliberately NOT wired into
-# `transition`/`derive_closure`/`close` above, and it never will be: CONSTITUTION.md's factory-mode
+# `transition`/`derive_closure`/`close` above, and it never will be: CONSTITUTION.md's certification
 # tail is "certify locally -> operator acceptance -> staging", and the umbrella workspace's own
 # CLAUDE.md ("Delivery sign-off — operator-held, the terminal step") states plainly that the
 # operator's own test pass is a human practice, "deliberately not machine-enforced — no gate,

@@ -226,6 +226,23 @@ def test_the_home_expanded_case_is_genuinely_covered():
                for r in case["effective"]["allow"]), "the case is not actually home-expanded"
 
 
+def test_a_retired_floor_row_is_no_floor_entry_and_raises_no_actionable_class():
+    # A settings file may still carry the allow row of a script the floor no longer ships. That row
+    # matches no current floor entry, so it must be absent from the floor map, must raise none of the
+    # actionable classes, and must not be named by any rule-naming class.
+    retired = "foundry_session_mode.py"
+    with open(MAP_PATH, encoding="utf-8") as fh:
+        assert retired not in fh.read(), "the retired script has a floor row"
+    corpus = _corpus()
+    case = next(c for c in corpus["cases"] if c["name"] == "retired-floor-row")
+    assert any(retired in r["rule"] for r in case["effective"]["allow"])
+    py = _python_rules(case, corpus["home"])
+    for cls in sorted(pf._ACTIONABLE_RANKS - ENVIRONMENT_CLASSES):
+        assert not py.get(cls), f"{cls} fired on a retired floor row: {py.get(cls)}"
+    named = [r for rules in py.values() for r in rules]
+    assert not any(retired in r for r in named), named
+
+
 # ============================================================================================== #
 # AC-FDC-8 — read-only, asserted at the OUTCOME level
 # ============================================================================================== #

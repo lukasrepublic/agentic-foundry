@@ -198,7 +198,6 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       templatesDir: path.join(pkgDir, 'templates'),
       physicalRoot,
       projectName: path.basename(physicalRoot),
-      stageMode: 'lean',
       settingsBytes,
     });
     const filePlan = planManagedFiles(managedFiles);

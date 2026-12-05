@@ -129,7 +129,7 @@ _SDLC_MAP = {
     "deploy-status": "operate", "decommission-gate": "operate", "env-hygiene": "operate",
     "dashboards-as-code": "operate", "citation-graph": "operate",
     "retro-capture": "learn", "retro": "learn",
-    "init": "setup", "doctor": "setup", "mode": "setup", "mode-autonomous": "setup", "mode-interactive": "setup",
+    "init": "setup", "doctor": "setup",
     "skill-authoring": "setup", "help": "setup",
 }
 # Infrastructure delivery skills share one prefix; they are the "build" step of infra work.
