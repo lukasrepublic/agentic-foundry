@@ -539,6 +539,10 @@ def parse_added_lines(diff_text):
 # running recipes
 # --------------------------------------------------------------------------------------- #
 def recipe_env(checkout):
+    """The recipe environment: the GitHub token variables and GH_CONFIG_DIR removed, CLAUDE_PROJECT_DIR
+    set to the checkout. This is not a sandbox: recipes run the measured commit's code as the user, so
+    other credentials of the user (a default gh config, git credential helpers, SSH agent, ~/.npmrc,
+    cloud profiles) stay reachable."""
     env = {k: v for k, v in os.environ.items() if k not in SECRET_ENV}
     env["CLAUDE_PROJECT_DIR"] = checkout
     return env
@@ -553,10 +557,13 @@ def _run_command(command, cwd, env, timeout):
                                 start_new_session=True)
     except OSError:
         return "ran"
+    result = "ran"
     try:
         proc.wait(timeout=timeout)
-        return "ran"
     except subprocess.TimeoutExpired:
+        result = "timeout"
+    finally:
+        # Always end the whole group: background children of a recipe must not outlive the checkout.
         try:
             os.killpg(proc.pid, signal.SIGKILL)
         except OSError:
@@ -565,7 +572,7 @@ def _run_command(command, cwd, env, timeout):
             proc.wait(timeout=30)
         except Exception:  # noqa: BLE001
             pass
-        return "timeout"
+    return result
 
 
 def _distinct_commands(recipe_set):
@@ -672,7 +679,7 @@ def _new_code_values(checkout, checkout_real, tracked_set, recipe_set, parsed, s
     """The four new-code values of a pr-head snapshot."""
     out = {k: UNAVAILABLE for k in ("new_lines_coverable", "new_lines_covered", "new_code_coverage_pct",
                                     "new_static_findings")}
-    rc, diff = _git(checkout, "diff", "-U0", "-M", "--no-color", "--no-ext-diff", base_commit, head, timeout=120)
+    rc, diff = _git(checkout, "diff", "-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv", base_commit, head, timeout=120)
     if rc != 0:
         return out
     added = parse_added_lines(diff.decode("utf-8", "surrogateescape"))
