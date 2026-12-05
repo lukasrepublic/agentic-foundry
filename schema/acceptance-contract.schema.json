@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://foundry.dev/schema/acceptance-contract.schema.json",
   "title": "Foundry acceptance-contract.yaml",
-  "description": "The operator-authorized, content-hashed work order for one atomic spec. Frozen at /foundry:authorize; drives the live-seam walk (§22.4b) and the merge gate (§22.6). The contract-proper region (everything above the FOUNDRY-AUTHORIZED-TRAILER sentinel) is hashed into contract_sha256; the `authorized` block is the operator attestation and is EXCLUDED from that hash (resolves the self-reference in design §22.4b/§22.6).",
+  "description": "The acceptance contract for one atomic spec: its checkpoints, scope and escalation rules. A spec is Ready after /foundry:spec-review and its merge (Definition of Ready, 1.20.0). There is no signing: the `authorized:` block and the contract_sha256 / re-authorization language in field descriptions below are legacy from releases before 1.20.0. The merge floor (branch protection + CI checks) admits the merge.",
   "type": "object",
   "additionalProperties": false,
   "required": ["spec_ref", "spec_sha256", "scope", "checkpoints"],
@@ -20,7 +20,7 @@
     "target_repo": {
       "type": "string",
       "minLength": 1,
-      "description": "OPTIONAL repo KEY into the adopter's .claude/foundry-project.json repos{} (or the literal 'workspace' for a workspace-targeted atom). Names WHERE this atom's authorized code lands in a multi-repo adopter (UL-0022 / feat-foundry-work-isolation-multi-repo-dispatch). Lives in the contract-proper region → hashed into contract_sha256 (mutating it requires re-authorization) and displayed at /foundry:authorize. Omitted ⇒ workspace-targeted (single-repo default). The dispatch manifest's target_repo MUST equal this value (deterministic bind-check)."
+      "description": "OPTIONAL repo KEY into the adopter's .claude/foundry-project.json repos{} (or the literal 'workspace' for a workspace-targeted atom). Names WHERE this atom's authorized code lands in a multi-repo adopter (UL-0022 / feat-foundry-work-isolation-multi-repo-dispatch). Lives in the contract-proper region → hashed into contract_sha256 (mutating it requires re-authorization) and displayed at spec review. Omitted ⇒ workspace-targeted (single-repo default). The dispatch manifest's target_repo MUST equal this value (deterministic bind-check)."
     },
     "scope": {
       "type": "object",
@@ -69,7 +69,7 @@
           },
           "intended": {
             "type": "array",
-            "description": "OPTIONAL operator-frozen intended-change manifest for a `tofu-plan` checkpoint (feat-foundry-acceptance-contract-intended / change-delivery-verdict-design-v2 D1): the specific resource changes the operator authorizes at /foundry:authorize. Lives in the contract-proper region → hashed into contract_sha256 (widening it is a re-authorization, exactly like widening allowed_paths). The verdict atom (feat-foundry-infra-change-verdict) interprets `plan ≡ intended`; this schema only fixes the SHAPE the operator freezes. Omitted ⇒ no intended-change manifest (back-compat, unchanged).",
+            "description": "OPTIONAL operator-frozen intended-change manifest for a `tofu-plan` checkpoint (feat-foundry-acceptance-contract-intended / change-delivery-verdict-design-v2 D1): the specific resource changes the operator approves at spec review. Lives in the contract-proper region → hashed into contract_sha256 (widening it is a re-authorization, exactly like widening allowed_paths). The verdict atom (feat-foundry-infra-change-verdict) interprets `plan ≡ intended`; this schema only fixes the SHAPE the operator freezes. Omitted ⇒ no intended-change manifest (back-compat, unchanged).",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -95,7 +95,7 @@
           },
           "ack": {
             "type": "array",
-            "description": "OPTIONAL operator-frozen policy:high-blast-ack acknowledgement list (feat-foundry-acceptance-contract-intended v2 / change-delivery-verdict-design-v2 §14.3.1 Correction B + [[2026-06-20-v2a-policy-as-code-shapes]] C2): the HIGH policy findings the operator acknowledges at /foundry:authorize, each bound by {rule, resource}. Lives in the contract-proper region → hashed into contract_sha256 (widening it is a re-authorization, exactly like widening allowed_paths/intended). The verdict atom (feat-foundry-infra-change-verdict v2) requires every HIGH policy finding {rule, resource, severity:high} to have a matching frozen ack (resource matched by the shipped _resource_matches); this schema only fixes the SHAPE the operator freezes. Omitted ⇒ no acknowledgements (back-compat, unchanged). Mirrors `intended` EXACTLY — additive / optional / draft-07-safe / additionalProperties:false per item / hash-covered / fail-closed.",
+            "description": "OPTIONAL operator-frozen policy:high-blast-ack acknowledgement list (feat-foundry-acceptance-contract-intended v2 / change-delivery-verdict-design-v2 §14.3.1 Correction B + [[2026-06-20-v2a-policy-as-code-shapes]] C2): the HIGH policy findings the operator acknowledges at spec review, each bound by {rule, resource}. Lives in the contract-proper region → hashed into contract_sha256 (widening it is a re-authorization, exactly like widening allowed_paths/intended). The verdict atom (feat-foundry-infra-change-verdict v2) requires every HIGH policy finding {rule, resource, severity:high} to have a matching frozen ack (resource matched by the shipped _resource_matches); this schema only fixes the SHAPE the operator freezes. Omitted ⇒ no acknowledgements (back-compat, unchanged). Mirrors `intended` EXACTLY — additive / optional / draft-07-safe / additionalProperties:false per item / hash-covered / fail-closed.",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -141,7 +141,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["artifacts"],
-      "description": "OPTIONAL declared side of the reality-grounding gate (Atom C / #121, feat-foundry-system-grounding-contract-block, AC-SGC-1). Lives in the contract-proper region -> hash-covered into contract_sha256 (AC-SGC-2). Validated against Atom A's live system-state snapshot at /foundry:authorize freeze time (foundry_contract.system_grounding_errors) — NOT re-derived at the merge gate. The `::`-arity, duplicate-(kind,identifier), and value-enum checks beyond what JSON-Schema expresses are enforced by the hand-rolled `_system_grounding_structural_errors` floor.",
+      "description": "OPTIONAL declared side of the reality-grounding gate (Atom C / #121, feat-foundry-system-grounding-contract-block, AC-SGC-1). Lives in the contract-proper region -> hash-covered into contract_sha256 (AC-SGC-2). Validated against Atom A's live system-state snapshot at spec review (foundry_contract.system_grounding_errors) — NOT re-derived at the merge gate. The `::`-arity, duplicate-(kind,identifier), and value-enum checks beyond what JSON-Schema expresses are enforced by the hand-rolled `_system_grounding_structural_errors` floor.",
       "properties": {
         "artifacts": {
           "type": "array",
@@ -180,7 +180,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["displaced_condition", "evidence", "durable_artifact"],
-      "description": "The atom admission contract (feat-foundry-governance-atom-admission-contract, AC-ADM-1..9): what condition this atom displaces, the evidence artifact a future instrument reads to prove it was implemented, and exactly one admit basis. Lives in the contract-proper region -> hash-covered into contract_sha256 and re-derived by the existing merge-gate contract-hash verification (AC-ADM-8) — no new hash mechanism. `/foundry:authorize` fail-closes on an absent/malformed block (`scripts/foundry_admission.py`, driven as a precondition from `foundry-authorize.py`) and emits a deterministic ADMIT/EXPERIMENT/REJECT disposition as a pure function of these fields (AC-ADM-3). Declared here (additive) so a contract carrying the block validates under this schema's root `additionalProperties: false`. Omitted ⇒ no admission gate applies to this contract (pre-existing/legacy atoms; the gate applies going forward per the spec's Out-of-scope note).",
+      "description": "The atom admission contract (feat-foundry-governance-atom-admission-contract, AC-ADM-1..9): what condition this atom displaces, the evidence artifact a future instrument reads to prove it was implemented, and exactly one admit basis. Lives in the contract-proper region -> hash-covered into contract_sha256 and re-derived by the existing merge-gate contract-hash verification (AC-ADM-8) — no new hash mechanism. The retired `/foundry:authorize` (before 1.20.0) fail-closed on an absent/malformed block (`scripts/foundry_admission.py`, driven as a precondition from `foundry-authorize.py`) and emits a deterministic ADMIT/EXPERIMENT/REJECT disposition as a pure function of these fields (AC-ADM-3). Declared here (additive) so a contract carrying the block validates under this schema's root `additionalProperties: false`. Omitted ⇒ no admission gate applies to this contract (pre-existing/legacy atoms; the gate applies going forward per the spec's Out-of-scope note).",
       "properties": {
         "displaced_condition": {
           "type": "string",

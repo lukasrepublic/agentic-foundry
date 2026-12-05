@@ -8,7 +8,7 @@ front-end, **TypeScript** end to end, **npm**/**pnpm** for dependency management
 generated.
 
 > **Threat model — TRUSTED OPERATOR.** This profile is operator-curated machinery,
-> authorized at the normal `/foundry:authorize` gate. These conventions are an **advisory
+> made Ready at the normal Definition of Ready step (`/foundry:spec-review`). These conventions are an **advisory
 > mistake-catcher FOR the trusted operator**, not a defense AGAINST them. They encode the
 > house style so the generic factory's SDLC steps 4 (architecture/conventions), 6 (static
 > validation), 7 (test recipe), and 8 (the app-exercise live seam) are stack-faithful.

@@ -7,7 +7,7 @@ in-cluster manifests. These are the *genuine* commands and shapes such a stack u
 2024-25 — loaded into the generic worker, never generated.
 
 > **Threat model — TRUSTED OPERATOR.** This profile is operator-curated machinery,
-> authorized at the normal `/foundry:authorize` gate. These conventions are an **advisory
+> made Ready at the normal Definition of Ready step (`/foundry:spec-review`). These conventions are an **advisory
 > mistake-catcher FOR the trusted operator**, not a defense AGAINST them. The `infra_binding`
 > command strings are **data** — they are read by the `/foundry-infra:plan` / `/foundry-infra:impact` / `/foundry-infra:verify` /
 > `/foundry-infra:apply` consumers and executed later against the **AWS context the operator has already
