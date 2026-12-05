@@ -654,10 +654,10 @@ def test_meta_intake_and_constitution_checks_fail_when_a_section_is_removed():
 # ------------------------------------------------------------------------------ AC-SLN-14
 # Pinned literals. The operator's version-bump commit updates or deletes this test in the same commit.
 PINNED = {
-    "plugin": "1.22.0",
-    "infra": "1.22.0",
-    "cli": "0.22.0",
-    "ref": "v1.22.0",
+    "plugin": "1.23.0",
+    "infra": "1.23.0",
+    "cli": "0.23.0",
+    "ref": "v1.23.0",
     "sha": "2db85ade0bb1db9167d766714b001dfd9652f917",
 }
 MANIFESTS = (".claude-plugin/plugin.json", "plugins/foundry-infra/.claude-plugin/plugin.json",
@@ -708,15 +708,15 @@ def test_meta_version_guard_fails_on_a_perturbed_copy(tmp_path, mutation):
         p.write_text(json.dumps(doc), encoding="utf-8")
 
     if mutation == "plugin":
-        patch(MANIFESTS[0], lambda d: d.update(version="1.23.0"))
+        patch(MANIFESTS[0], lambda d: d.update(version="9.9.9"))
     elif mutation == "infra":
-        patch(MANIFESTS[1], lambda d: d.update(version="1.23.0"))
+        patch(MANIFESTS[1], lambda d: d.update(version="9.9.9"))
     elif mutation == "cli":
-        patch(MANIFESTS[2], lambda d: d.update(version="0.23.0"))
+        patch(MANIFESTS[2], lambda d: d.update(version="9.9.9"))
     elif mutation == "market-version":
-        patch(MANIFESTS[3], lambda d: d["plugins"][0].update(version="1.23.0"))
+        patch(MANIFESTS[3], lambda d: d["plugins"][0].update(version="9.9.9"))
     elif mutation == "market-ref":
-        patch(MANIFESTS[3], lambda d: d["plugins"][1]["source"].update(ref="v1.23.0"))
+        patch(MANIFESTS[3], lambda d: d["plugins"][1]["source"].update(ref="v9.9.9"))
     else:
         patch(MANIFESTS[3], lambda d: d["plugins"][0]["source"].update(sha="0" * 40))
     assert version_violations(str(tmp_path)) != [], f"the guard did not catch '{mutation}'"

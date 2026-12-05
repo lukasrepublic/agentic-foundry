@@ -8,7 +8,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## v1.23.0 — Unreleased
+## v1.23.0 — 2026-12-05
 
 `create-agentic-workspace` changes in this release: the installer no longer asks for a stage mode.
 
