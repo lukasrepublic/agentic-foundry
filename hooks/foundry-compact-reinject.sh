@@ -81,8 +81,8 @@ def _assemble(release_line, digest_text, contract_line):
     """AC-CRI-2 deterministic priority truncation (lowest-value shed first), re-checked after
     EVERY shedding step so the smallest amount of content is ever dropped: (1) the run-state
     digest body is truncated on a whole-character boundary, trailing MARK appended, kept as long
-    as possible; (2) once the digest is fully exhausted (or never existed) and it STILL doesn't
-    fit, the active-atom contract path (c) is dropped entirely; (3) if it STILL doesn't fit, the
+    as possible; (2) once the digest is fully exhausted (or never existed) and it STILL does not
+    fit, the active-atom contract path (c) is dropped entirely; (3) if it STILL does not fit, the
     run-state section is dropped ENTIRELY (not just truncated). The release id line is NEVER
     dropped at any step."""
     text = _render(release_line, digest_text, contract_line)
@@ -118,12 +118,12 @@ PROGRAMME_STATE_LINE_CEILING = 12
 
 
 def _programme_state_summary(project_dir, scripts_dir):
-    """A <=12-PHYSICAL-line summary of every ACTIVE-or-PLANNED release's `state.yaml`,
+    """A <=12-PHYSICAL-line summary of every ACTIVE-or-PLANNED release `state.yaml`,
     next_action first per release (feat programme-state-minimal, AC-PSM-3). Returns None when
     there is nothing to say — no active/planned release, none of them carries a `state.yaml`, the
     releases dir is missing/unreadable, or a release manifest is malformed — so the caller can
     tell "absent" from "empty string" and print nothing rather than a bare header. Never raises:
-    every filesystem/YAML/import step below is inside this function's own try/except, so one
+    every filesystem/YAML/import step below is inside this function own try/except, so one
     broken release (or the whole `.foundry/releases` dir being unreadable) degrades to "nothing
     from this summary", never a crash and never a non-zero exit (PR #184 review round 1,
     finding 2).
@@ -251,7 +251,7 @@ def main():
         release_line = None
         digest_text = None
 
-    # ── (c) the active atom's contract path, from the dispatch/work marker the WorktreeCreate
+    # ── (c) the active atom contract path, from the dispatch/work marker the WorktreeCreate
     # redirect leaves at `<worktree>/.agent/assignment.json` — independent + non-fatal.
     contract_line = None
     try:
