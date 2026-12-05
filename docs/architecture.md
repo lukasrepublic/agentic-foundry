@@ -44,7 +44,7 @@ It is not spec-anchored and not spec-as-source. After release, **the code is the
 spec stays as the record of intent. Foundry does not update it to match the code.
 
 The workspace also holds what accumulates around the specs: the governance posture, the
-spec and release taxonomy, the **citation-graph corpus**, cross-repo coordination
+spec and release taxonomy, the **citation corpus**, cross-repo coordination
 (workspace ↔ code repo), the release state files, decision records and learnings.
 
 ## 2. The plugin determines the HOW
@@ -71,7 +71,7 @@ and [Böckeler: harness engineering](https://martinfowler.com/articles/harness-e
 
 | Pattern | Foundry component | Mechanism |
 |---|---|---|
-| Agent harness (extension) | The `foundry` plugin | Eight subagents in `agents/`, about eighty skills in `skills/`, hook handlers in `hooks/`, two workflow scripts in `workflows/`, one MCP server, a statusline (`scripts/foundry-statusline.sh`) |
+| Agent harness (extension) | The `foundry` plugin | Eight subagents in `agents/`, about eighty skills in `skills/`, hook handlers in `hooks/`, two workflow scripts in `workflows/`, a statusline (`scripts/foundry-statusline.sh`) |
 | System of record (control plane) | The workspace repo | Specs, the operator registry, the repo manifest; hosted code repos are gitignored siblings |
 | Orchestrator-workers (long-running) | `/foundry:command-deck` | The session is the orchestrator. A scheduled task (cron) wakes it. Each tick re-reads state from disk, dispatches workers and lands their results |
 | Plan-and-execute | `/foundry:command-deck` | Drives one release wave by wave from a dependency graph (`scripts/foundry-wave-plan.py`) |
@@ -99,9 +99,8 @@ The plugin is **wired into** the workspace through native Claude Code mechanisms
 
 | Seam | Wiring |
 |---|---|
-| **Plugin load** | The workspace loads the plugin (`--plugin-dir` / marketplace / `enabledPlugins`). The `/foundry:*` skills, the subagents and the MCP server become available in the workspace's sessions. |
+| **Plugin load** | The workspace loads the plugin (`--plugin-dir` / marketplace / `enabledPlugins`). The `/foundry:*` skills, and the subagents become available in the workspace's sessions. |
 | **Hooks** | The plugin's `hooks/hooks.json` composes into `PreToolUse`, `SessionStart` and the other events (additive; deduped). A gate fires because the plugin's hooks are wired into the workspace's tool events. |
-| **MCP** | The plugin's `.mcp.json` merges into the workspace's MCP config (the `foundry-graph` retrieval source). |
 | **Data flow** | **`${CLAUDE_PLUGIN_ROOT}`** = the factory's own files (scripts, schemas, templates); **`CLAUDE_PROJECT_DIR`** = the workspace (specs, the operator registry, the graph corpus). The factory's scripts read the workspace's artifacts. |
 
 The last row is the core of the contract: **`${CLAUDE_PLUGIN_ROOT}` (the wired-in factory) ↔
@@ -130,7 +129,7 @@ GREENFIELD:  "Use this template" (agentic-handbook)  →  author specs  →  bui
               (the WHAT structure, pre-wired to the plugin)   (fill the WHAT)    (the HOW)
 
 EXISTING REPO:  /foundry:init wires the plugin in  →  author specs  →  build via the factory
-                 (load + hooks + MCP + corpus paths)
+                 (load + hooks + corpus paths)
 ```
 
 `/foundry:init` does the **wiring** into a template or an existing repo. The **template repo**
@@ -143,5 +142,5 @@ The **reference workspace** the template is distilled from is adopter #0: a full
 
 **Workspace = the WHAT (the specs, contracts and records: the system of record). Plugin = the
 HOW (the harness extension: commands, subagents, hooks and controls). The wiring
-(`${CLAUDE_PLUGIN_ROOT}` ↔ `CLAUDE_PROJECT_DIR`, hook composition, MCP merge) plugs the
+(`${CLAUDE_PLUGIN_ROOT}` ↔ `CLAUDE_PROJECT_DIR`, hook composition) plugs the
 factory into the workspace.**

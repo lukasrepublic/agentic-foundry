@@ -1,8 +1,8 @@
 # Citation grammar
 
 Generic, keyword-prefixed references — resolved + graphed by the factory
-(`/foundry:citation-graph` + the `foundry-graph` MCP). Plain-text files are the
-source of truth; the graph is a derived cache.
+(`/foundry:coherence-check`). Plain-text files are the source of truth; the
+graph is built in memory on each run.
 
 | Form | Means |
 |---|---|

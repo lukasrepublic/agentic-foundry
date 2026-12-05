@@ -135,13 +135,12 @@ One line each: the standard term, then the Foundry thing it names. Primary sourc
   Foundry: Tier A/B required checks on every PR, a head-pinned security review on security paths,
   operator sign-off last on each release.
 - **Context engineering** — select the smallest set of high-signal tokens for each step. In Foundry:
-  layered CLAUDE.md files, skills, the citation graph, the compaction hook.
+  layered CLAUDE.md files, skills, the citation coherence check, the compaction hook.
 - **Progressive disclosure** — load a short description first and the full content only when it is
   necessary. In Foundry: each skill's `description` is always loaded and its body loads on use; `help`
   is the catalogue.
 - **Just-in-time retrieval** — keep references (paths, IDs) in context and load the content when it is
-  necessary. In Foundry: the `foundry-graph` MCP server (`graph_node`, `graph_neighbors`,
-  `graph_backlinks`); specs cite paths and AC-IDs.
+  necessary. In Foundry: specs cite paths and AC-IDs, and the coherence check reads the backlink index.
 - **Compaction** — summarize a long context and continue from the summary. In Foundry: native
   `/compact`, then `hooks/foundry-compact-reinject.sh` restores the pinned context.
 - **Agentic memory (structured note-taking)** — the agent writes notes outside the context window and

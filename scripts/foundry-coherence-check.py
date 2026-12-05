@@ -3,8 +3,7 @@
 WORKSPACE corpus (UL-0021, AC-COH-1..4).
 
 This is an operator/agent advisory sweep, NOT a merge gate. It builds the citation graph
-FRESH in-memory on every run (no cache trust — it never reads the committed
-.foundry/graph.json), classifies broken citations vs out-of-scope citations, and emits a
+FRESH in-memory on every run, classifies broken citations vs out-of-scope citations, and emits a
 single deterministic JSON document.
 
 Exit is tri-state + fail-closed (AC-COH-2):
@@ -148,7 +147,7 @@ def run_coherence_check(root: str, scope: list[str]) -> tuple[dict, int]:
 # art): when one of the declared GOVERNANCE_SOURCE_DOCS changes, the corpus nodes that CITE it
 # are now candidates for drift. This mode reuses the EXISTING citation graph
 # (foundry_graph.build_graph — NO hand-rolled parser) and its MATERIALIZED reverse/backlink
-# index (the same index that backs the graph_backlinks MCP tool) to emit a deterministic,
+# index to emit a deterministic,
 # stable-ordered, ADVISORY re-validation worklist mapping each present governance doc → its
 # dependent (citing) nodes.
 #

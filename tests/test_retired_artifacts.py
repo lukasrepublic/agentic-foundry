@@ -20,7 +20,7 @@ _IVR_NAMES = (
     {"id-" + x for x in "apply architect baseline discover document drift impact implement import plan promote review"
                        " rollback simulate sync test validate verify".split()}
     | {"infra-sandboxed-apply", "data-tier-cutover", "dashboards-as-code", "decommission-gate"}
-    | {"mode", "mode-autonomous", "mode-interactive"}
+    | {"mode", "mode-autonomous", "mode-interactive", "citation-graph"}
 )
 
 

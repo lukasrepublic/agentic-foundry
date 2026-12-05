@@ -172,9 +172,9 @@ the table.
 | **risk-tiered oversight** | Human approval effort increases with the risk of the change. Name the decision; do not say "human-in-the-loop" alone. | Tier A/B checks, head-pinned security label, operator sign-off | Thoughtworks Radar |
 | **reviewer agent** | A separate agent in a fresh context that reviews work. Its findings advise. It does not approve or merge. | `pr-reviewer`, `security-reviewer` | Anthropic building effective agents |
 | **context** | The information in the model window. It is a limited resource (an attention budget) that must be managed. | `skill:context`, compact hooks | Anthropic context engineering |
-| **context engineering** | Select the smallest set of high-signal tokens for each step. | CLAUDE.md layers, skills, citation graph | Anthropic context engineering |
+| **context engineering** | Select the smallest set of high-signal tokens for each step. | CLAUDE.md layers, skills, citation coherence check | Anthropic context engineering |
 | **progressive disclosure** | Load a short description first and the full content only when it is necessary. | skill `description` vs body, `help` | Anthropic Agent Skills; Thoughtworks Radar |
-| **just-in-time retrieval** | Keep references (paths, IDs) in context and load the content when it is necessary. | `foundry-graph` MCP server | Anthropic context engineering |
+| **just-in-time retrieval** | Keep references (paths, IDs) in context and load the content when it is necessary. | `scripts/foundry-coherence-check.py` backlink index | Anthropic context engineering |
 | **compaction** | Summarize a long context and continue from the summary. | `/compact`, `hooks/foundry-compact-reinject.sh` | Anthropic context engineering |
 | **agentic memory** | Structured notes that the agent writes outside the context window and reads later. | auto memory, wave `state.yaml` | Anthropic context engineering |
 | **sub-agent isolation** | A delegate agent works in its own context window and returns only a summary. | fresh-context reviewers, builder personas | Anthropic context engineering |
