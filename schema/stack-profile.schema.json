@@ -37,6 +37,137 @@
     }
   ],
   "properties": {
+    "quality_reports": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL quality-report recipes (feat-foundry-learning-quality-metrics). Each recipe runs one command at a measured commit and names one report file under .foundry/quality/ in a standard format. The commands are plugin content (the pack hash covers this file); foundry-quality.py runs them in a temporary checkout. Never a gate.",
+      "properties": {
+        "tests": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "command",
+              "report",
+              "format"
+            ],
+            "properties": {
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "report": {
+                "type": "string",
+                "pattern": "^\\.foundry/quality/[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "format": {
+                "enum": [
+                  "junit-xml"
+                ]
+              }
+            }
+          }
+        },
+        "coverage": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "command",
+              "report",
+              "format"
+            ],
+            "properties": {
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "report": {
+                "type": "string",
+                "pattern": "^\\.foundry/quality/[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "format": {
+                "enum": [
+                  "cobertura-xml",
+                  "lcov"
+                ]
+              }
+            }
+          }
+        },
+        "static": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "command",
+              "report",
+              "format"
+            ],
+            "properties": {
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "report": {
+                "type": "string",
+                "pattern": "^\\.foundry/quality/[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "format": {
+                "enum": [
+                  "sarif",
+                  "eslint-json"
+                ]
+              }
+            }
+          }
+        },
+        "complexity": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "command",
+              "report",
+              "format",
+              "rule"
+            ],
+            "properties": {
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "report": {
+                "type": "string",
+                "pattern": "^\\.foundry/quality/[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "format": {
+                "enum": [
+                  "sarif",
+                  "eslint-json"
+                ]
+              },
+              "rule": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
     "profile_kind": {
       "type": "string",
       "enum": ["app", "infra", "library"],

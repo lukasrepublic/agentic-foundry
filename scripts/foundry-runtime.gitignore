@@ -8,3 +8,5 @@
 !/.foundry/releases/
 !/.foundry/decisions/
 !/.foundry/permissions.yaml
+# The repo-local quality-report recipes (read from the default branch by foundry-quality.py).
+!/.foundry/quality-reports.yaml

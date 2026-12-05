@@ -591,7 +591,7 @@ def test_doctor_green_regression(tmp_path):
 # v1.21.0 (AC-FIS-4): re-pinned for the three rows (dashboard-fidelity, decommission gate-check, record)
 # that now name the foundry-infra cache path.
 # the session-mode script row is replaced by the fork-policy script row (feat-foundry-process-single-lane)
-MERGE_BASE_ENTRIES_DIGEST = "fe2b7b5ea09f32a00a909a3a72b76f0bf6ea28c99a6e749fdcfb8fca5de97972"
+MERGE_BASE_ENTRIES_DIGEST = "ef4fcfa56821c8c2a54ec1ca6e2c34c16b197d56b7df1800943fcbb30f23a308"
 
 
 def _entries_digest(entries):

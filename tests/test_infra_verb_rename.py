@@ -216,7 +216,7 @@ def test_no_old_name_reference_outside_exempt_set():
 
 # ------------------------------------------------------------------------------------------ AC-IVR-7
 
-LEDGER_SHA256_AT_BASE = "07aacbf87034207b712c4b98f511f2f3da5e0652c88d9a0b9054f667af501b29"
+LEDGER_SHA256_AT_BASE = "f6239f4f4d65300c34e0489dd005caa5bf851822da5ab72832aed11f51e3c0d4"
 
 
 def _load_profile_module():
@@ -272,7 +272,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "7c9ba4bb4ff8ecfcf69a1b27448e0630141f42d34721b8fa53c2aff9de856d8f"  # 65 rules, 28 scripts
+FLOOR_DIGEST_AT_BASE = "4b3ed6af394d35acc62dc8742286c2b0fb361d57900fa10bd64e7418ab112d8c"  # 66 rules, 29 scripts
 
 
 def _floor_digest(path):
@@ -280,7 +280,7 @@ def _floor_digest(path):
         d = json.load(fh)
     rules = sorted(e["rule"] for e in d["entries"])
     scripts = sorted(e["script"] for e in d["not_invoked"])
-    assert (len(rules), len(scripts)) == (65, 28)
+    assert (len(rules), len(scripts)) == (66, 29)
     return hashlib.sha256(json.dumps([rules, scripts]).encode()).hexdigest()
 
 

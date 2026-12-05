@@ -46,6 +46,29 @@ never changes what a script prints or its exit code.
   template name the new steps. A revert PR title starts with `Revert "`. A hotfix branch starts with `hotfix/`.
 - **Shared module.** `scripts/foundry_outcome_writers.py` holds the repo rule and the findings-file check.
 
+### Quality metrics: deterministic code-quality snapshots
+
+- **New recipe slot.** `schema/stack-profile.schema.json` has an optional `quality_reports` property: up to
+  five recipes for each of `tests`, `coverage`, `static` and `complexity`. A recipe names one command, one
+  report file under `.foundry/quality/` and one standard format (JUnit XML, Cobertura XML, LCOV, SARIF or
+  ESLint JSON). When no locked profile declares recipes, they come from `.foundry/quality-reports.yaml`, read
+  from the default branch (the trusted tree), never from the measured commit.
+- **Profiles.** `python-uv-lib` and `python-uv-service` move to 0.2.0, and `node-web` moves to 0.4.0. Each
+  declares recipes. Adopters relock to pick up the new content hash. The standing-versions files do not change.
+- **Foundry recipes and pins.** This repo gets `.foundry/quality-reports.yaml` for tests, coverage, static
+  findings and complexity. `requirements-dev.txt` pins `pytest-cov==7.1.0`, `coverage==7.18.0` and
+  `ruff==0.16.0`. The runtime gitignore re-includes the recipe file.
+- **New verbs.** `scripts/foundry-quality.py capture` runs the recipes in a temporary checkout and appends
+  `quality.snapshot` events (a PR gives a `pr-base` and a `pr-head` event, with new-code coverage and new
+  findings for the head). `delta` compares a PR head with its merge base, or a release with the previous
+  release. `pending` lists merged heads and releases with no snapshot. A value that cannot be measured is
+  `unavailable`. The recipe hash is stored, so a delta across a recipe change is `unavailable`.
+- **Safe by construction.** Refs resolve to 40-hex hashes. The recipe environment has no GitHub credential
+  variables. A timeout kills the whole process group. Reports are read through a symlink-free path, capped at
+  64 MiB, and an XML report with a DOCTYPE or an entity is refused. The permission floor lists the verb as `allow`.
+- **Skills.** The dispatch worker contract runs the PR capture before `gh pr create`. The cut-release
+  procedure runs the release capture after `--verify-tag` and before the push.
+
 ### Definition of Ready: named prerequisites, design input, clarity lints
 
 The Definition of Ready stays short. This release adds only checks that a script decides.

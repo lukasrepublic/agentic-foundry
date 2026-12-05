@@ -86,6 +86,7 @@ DESIGNED_TRACKED_SET = frozenset(
         ".foundry/releases/",
         ".foundry/decisions/",
         ".foundry/permissions.yaml",
+        ".foundry/quality-reports.yaml",
     ]
 )
 

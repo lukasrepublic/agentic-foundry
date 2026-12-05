@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="s"><testcase name="a"/><testcase name="b"><failure message="x"/></testcase><testcase name="c"><failure message="y"/></testcase><testcase name="d"><skipped message="z"/></testcase></testsuite></testsuites>
