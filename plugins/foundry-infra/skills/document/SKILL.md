@@ -25,7 +25,7 @@ absent rollback note / changelog-convention mismatch. It does **NOT gate, approv
 **the merge floor** (the adopter's branch protection + CI checks — see `docs/merge-floor.md`)
 **remains the only merge authority**. **Honest disclosure:** earlier design intent had a FROZEN
 contract + `derive_infra_walk_verdict` decide whether a change is safe to deliver at a dedicated merge
-gate — that machinery does not ship and does not exist in `scripts/` today.
+gate — that machinery does not ship and does not exist in `scripts/`.
 
 `/foundry-infra:document` **issues no mutating verb**. It does **not** re-run the plan, does **not** apply,
 reconcile, or revert, does **not** decide a verdict, and does **not** flip the workflow's `document`

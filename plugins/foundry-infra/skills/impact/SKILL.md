@@ -24,7 +24,7 @@ description: 'Infra pre-merge advisory read of a change: policy-risk findings an
 > policy-as-code job, per `docs/merge-floor.md`.
 >
 > **Stale framing DROPPED.** There is **no shared `match_blast` function and no native
-> cross-plane blast engine** — both were removed; `match_blast` **stays dropped**. Change-RISK comes from
+> cross-plane blast engine**. Change-RISK comes from
 > the profile's **policy-as-code** (`infra_binding.policy` → conftest findings parsed by
 > `parse_policy_findings`), NOT a native tier. The `blast_radius` tier is the fast advisory hint
 > (Correction C), not an enforcer.

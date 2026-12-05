@@ -726,8 +726,6 @@ def test_meta_mutating_verb_check_convicts_a_model_invocable_skill(tmp_path):
     assert fm.get("disable-model-invocation") is not True
 
 
-# test_changelog_gets_no_release_section_from_this_atom (AC-FIS-12, CHANGELOG half) was atom-scoped. The
-# v1.21.0 release commit removed it when it added the CHANGELOG section that the test guarded against.
 
 
 # ---------------------------------------------------------------------------------- AC-FIS-13

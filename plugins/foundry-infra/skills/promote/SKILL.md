@@ -42,7 +42,7 @@ verdict**. The authorities stay where they are:
   AWS context the operator has configured for that environment.
 
 **Honest disclosure:** earlier design intent had a `policy:high-blast-ack` ack mechanically enforced
-by a bespoke merge-gate verdict at merge time — that verdict machinery does not ship and does not exist in `scripts/` today; `/foundry-infra:impact`'s real `parse_policy_findings` read
+by a bespoke merge-gate verdict at merge time — that verdict machinery does not ship and does not exist in `scripts/`; `/foundry-infra:impact`'s real `parse_policy_findings` read
 still surfaces the finding, but no live component blocks the merge on it automatically. It is
 surfaced to the operator/reviewer at the merge floor for their own judgment.
 
