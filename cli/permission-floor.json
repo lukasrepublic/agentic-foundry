@@ -109,6 +109,11 @@
       "rationale": "pre-visibility-flip leak scan; read-only denylist/term-matching over the tree"
     },
     {
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-quality.py:*)",
+      "tier": "allow",
+      "rationale": "quality-snapshot CLI: capture runs the recipes of a pinned profile or the default-branch recipe file in a temporary checkout and appends outcome-ledger events; delta and pending read the ledger and write nothing"
+    },
+    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-release-acceptance.py:*)",
       "tier": "allow",
       "rationale": "pre-cut acceptance gate wrapping the tool's own first-party claude plugin validators"
@@ -345,6 +350,10 @@
     {
       "script": "foundry_outcomes.py",
       "rationale": "library: no argparse/__main__; the outcome-ledger writer and reader imported by foundry-outcome.py and the doctor"
+    },
+    {
+      "script": "foundry_quality.py",
+      "rationale": "library: no argparse/__main__; the quality-snapshot capture, parsers and delta functions imported by foundry-quality.py"
     },
     {
       "script": "foundry_yaml_load.py",

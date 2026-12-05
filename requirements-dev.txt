@@ -11,3 +11,8 @@ jsonschema-specifications==2025.9.1
 referencing==0.37.0
 rpds-py==0.30.0
 typing-extensions==4.16.0
+# Quality-metrics recipes (.foundry/quality-reports.yaml): coverage and lint reports. Pins equal the
+# python-uv-lib standing-versions manifest (pytest-cov, ruff) and the coverage version of the flag check.
+pytest-cov==7.1.0
+coverage==7.18.0
+ruff==0.16.0

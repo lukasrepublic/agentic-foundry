@@ -1,0 +1,27 @@
+# Quality-report recipes for this repository (feat-foundry-learning-quality-metrics).
+# scripts/foundry-quality.py reads this file from the default branch (the trusted tree), never from the
+# measured commit, so a change takes effect after it merges. Each distinct command runs once per commit.
+# The Python commands need pytest-cov, coverage and ruff (pinned in requirements-dev.txt).
+tests:
+  - command: "python3 -m pytest tests/ -q -p no:cacheprovider --cov=scripts --cov-report=xml:.foundry/quality/coverage.xml --junitxml=.foundry/quality/pytest.xml"
+    report: ".foundry/quality/pytest.xml"
+    format: junit-xml
+  - command: "cd cli && node --test --experimental-test-coverage --test-reporter=junit --test-reporter-destination=../.foundry/quality/node.xml --test-reporter=lcov --test-reporter-destination=../.foundry/quality/node.lcov 'test/**/*.test.mjs'"
+    report: ".foundry/quality/node.xml"
+    format: junit-xml
+coverage:
+  - command: "python3 -m pytest tests/ -q -p no:cacheprovider --cov=scripts --cov-report=xml:.foundry/quality/coverage.xml --junitxml=.foundry/quality/pytest.xml"
+    report: ".foundry/quality/coverage.xml"
+    format: cobertura-xml
+  - command: "cd cli && node --test --experimental-test-coverage --test-reporter=junit --test-reporter-destination=../.foundry/quality/node.xml --test-reporter=lcov --test-reporter-destination=../.foundry/quality/node.lcov 'test/**/*.test.mjs'"
+    report: ".foundry/quality/node.lcov"
+    format: lcov
+static:
+  - command: "python3 -m ruff check --exit-zero --output-format=sarif --output-file=.foundry/quality/ruff.sarif ."
+    report: ".foundry/quality/ruff.sarif"
+    format: sarif
+complexity:
+  - command: "python3 -m ruff check --exit-zero --select C901 --config 'lint.mccabe.max-complexity=10' --output-format=sarif --output-file=.foundry/quality/ruff-c901.sarif ."
+    report: ".foundry/quality/ruff-c901.sarif"
+    format: sarif
+    rule: C901

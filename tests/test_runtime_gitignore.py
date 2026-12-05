@@ -34,6 +34,7 @@ DESIGNED_TRACKED_SET = [
     ".foundry/releases/",
     ".foundry/decisions/",
     ".foundry/permissions.yaml",
+    ".foundry/quality-reports.yaml",
 ]
 
 BEGIN_TOKEN = "FOUNDRY-RUNTIME-GITIGNORE-BEGIN"

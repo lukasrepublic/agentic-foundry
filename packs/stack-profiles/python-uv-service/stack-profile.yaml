@@ -9,7 +9,7 @@
 # content; validates against schema/stack-profile.schema.json via the shipped loader.
 profile_kind: app
 id: python-uv-service
-version: 0.1.0
+version: 0.2.0
 requires_core: ">=0.1"
 
 matches:
@@ -90,3 +90,24 @@ standing-versions:
     path: standing-versions/manifest.yaml
   compatibility:
     path: standing-versions/compatibility.yaml
+
+# Quality-report recipes (feat-foundry-learning-quality-metrics): scripts/foundry-quality.py runs each
+# command once at a measured commit and reads the named report files. Tests and coverage share one command.
+quality_reports:
+  tests:
+    - command: "uv run --locked pytest tests/unit --cov=src --cov-report=xml:.foundry/quality/coverage.xml --junitxml=.foundry/quality/junit.xml"
+      report: ".foundry/quality/junit.xml"
+      format: junit-xml
+  coverage:
+    - command: "uv run --locked pytest tests/unit --cov=src --cov-report=xml:.foundry/quality/coverage.xml --junitxml=.foundry/quality/junit.xml"
+      report: ".foundry/quality/coverage.xml"
+      format: cobertura-xml
+  static:
+    - command: "uv run --locked ruff check --exit-zero --output-format=sarif --output-file=.foundry/quality/ruff.sarif ."
+      report: ".foundry/quality/ruff.sarif"
+      format: sarif
+  complexity:
+    - command: "uv run --locked ruff check --exit-zero --select C901 --config 'lint.mccabe.max-complexity=10' --output-format=sarif --output-file=.foundry/quality/ruff-c901.sarif ."
+      report: ".foundry/quality/ruff-c901.sarif"
+      format: sarif
+      rule: C901

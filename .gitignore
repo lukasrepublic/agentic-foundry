@@ -20,6 +20,8 @@ __pycache__/
 !/.foundry/releases/
 !/.foundry/decisions/
 !/.foundry/permissions.yaml
+# The repo-local quality-report recipes (read from the default branch by foundry-quality.py).
+!/.foundry/quality-reports.yaml
 # FOUNDRY-RUNTIME-GITIGNORE-END (re-run the applier to converge; do not edit by hand)
 
 # Local deviation from the shipped default (AC-RGLS-7): build-provenance.yaml co-carry snapshots
