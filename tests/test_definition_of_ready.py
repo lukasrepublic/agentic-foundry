@@ -206,6 +206,8 @@ def test_uncheckable_prerequisite_refused_by_lint_and_ready_check(ws, tmp_path):
         for label, extra in cases.items():
             extra = json.loads(json.dumps(extra))
             extra["preconditions"][0]["kind"] = kind
+            if kind == "spec-authorized" and label == "a-absent":
+                continue  # an unreferenced spec-authorized item does not gate Ready (test_legacy_spec_authorized.py)
             spec, _ = mk(ws, "s", extra=extra, do_commit=True)
             ok, findings = lint_findings(spec, ws)
             assert not ok and has_prefix(findings, "PREREQUISITE-UNCHECKABLE:"), (label, findings)

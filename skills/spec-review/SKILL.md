@@ -85,7 +85,8 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
    `foundry-spec-lint.py` exits 0 (`OK`, every check clean) or 1 (prints each finding to stderr,
    prefixed `OVERSIZE:`, `DANGLING-REFERENCE:`, `NORMATIVE-REGION:`, `UNTERMINATED-BLOCK:`,
    `PREREQUISITE-UNCHECKABLE:`, `DESIGN-INPUT-MISSING:` or `UNRESOLVED-CLARIFICATION:`) — treat a
-   non-zero exit as a Phase-0 REFUSE.
+   non-zero exit as a Phase-0 REFUSE. A `NOTE:` line on stderr (for example `NOTE: LEGACY-PRECONDITION:`)
+   is not a finding and does not change the exit status; read it, and do not count it as a finding.
 2. **Corpus-wide checks that the lint does not run.** The Ready check
    (`foundry_authz.is_ready`) reads each named prerequisite itself. It is not part of the lint.
 

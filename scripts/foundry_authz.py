@@ -135,6 +135,13 @@ def gated_preconditions(data) -> list[dict]:
             if isinstance(p, dict) and p.get("kind") in _GATED_KINDS and p.get("blocking", True) is True]
 
 
+def legacy_unreferenced(pre) -> bool:
+    """True for a `spec-authorized` item that is blocking (`blocking` absent or the boolean true) and
+    has no `spec_ref` key. Workspaces from the signing model carry these; they do not gate Ready."""
+    return (isinstance(pre, dict) and pre.get("kind") == "spec-authorized"
+            and pre.get("blocking", True) is True and "spec_ref" not in pre)
+
+
 def sibling_contract(spec_path: str) -> str:
     return os.path.join(os.path.dirname(os.path.abspath(spec_path)), "acceptance-contract.yaml")
 
@@ -246,6 +253,8 @@ def _prerequisite_reasons(spec_path: str, data: dict, project_dir: str | None,
                           release_id: str | None, visited: frozenset) -> list[str]:
     reasons: list[str] = []
     for pre in gated_preconditions(data):
+        if legacy_unreferenced(pre):
+            continue
         pid = pre.get("id")
         spec_ref = pre.get("spec_ref")
         if project_dir is None:

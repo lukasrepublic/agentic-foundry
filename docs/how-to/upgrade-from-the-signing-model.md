@@ -13,7 +13,7 @@ that the updater cannot do for you, because they are your own files.
 | Change | Effect on your workspace | What to do |
 |---|---|---|
 | **Signing is replaced by the Definition of Ready** | `/foundry:authorize`, `/foundry:authorize-release`, `/foundry:amend` and `/foundry:drift-sweep` are gone. `foundry-authorize.py` and `foundry-amend.py` are gone. `authorized:` blocks in contracts are ignored. | See "Signing scripts" and "Living docs" |
-| **Legacy preconditions can block Ready** | A contract precondition of kind `spec-authorized` or `dependency-merged` that is blocking and has no `spec_ref` makes the Ready check return DRAFT ("prerequisite uncheckable"). | See "Legacy preconditions" |
+| **Legacy preconditions can block Ready** | A blocking `dependency-merged` precondition with no `spec_ref` makes the Ready check return DRAFT ("prerequisite uncheckable"). A `spec-authorized` precondition with no `spec_ref` does not block. | See "Legacy preconditions" |
 | **One delivery process** | The session modes (`factory`, `noninteractive`, `interactive`) and the stage mode (`lean`, `scale`) are gone, with `/foundry:mode`, `/foundry:mode-autonomous` and `/foundry:mode-interactive`. The fork policy is `fork_policy` in `.claude/foundry-project.json` (default `park`). | See "Living docs" |
 | **Infrastructure verbs moved to the `foundry-infra` plugin** | `/foundry:id-*` and the other infra verbs are now `/foundry-infra:<name>` (for example `/foundry-infra:plan`). | See "Infrastructure" |
 | **Renamed and removed verbs** | `sd-*` is `dev-*`, `learn-distill` is `retro`, `index` is `help`. `/foundry:citation-graph`, `/foundry:retro-capture` and the session-learnings hooks are gone. | See "Living docs" |
@@ -89,11 +89,15 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-spec-lint.py" <spec>
 ```
 
 In a terminal, replace `${CLAUDE_PLUGIN_ROOT}` with the installed plugin directory
-(`~/.claude/plugins/cache/agentic-foundry/foundry/<version>`). A `PREREQUISITE-UNCHECKABLE:` line names a blocking precondition with no `spec_ref`. Fix it in the
-contract:
+(`~/.claude/plugins/cache/agentic-foundry/foundry/<version>`). A `PREREQUISITE-UNCHECKABLE:` line names a blocking precondition that has a wrong `spec_ref`, or a
+`dependency-merged` precondition with no `spec_ref`. Fix it in the contract.
 
-- A `spec-authorized` precondition that meant "this spec is signed": delete it. The Ready check now
-  does that job.
+A `spec-authorized` precondition with no `spec_ref` does not block Ready. The lint prints one
+`NOTE: LEGACY-PRECONDITION:` line for such items. The note is not a finding and the lint result does not change.
+If an item names another spec, add a `spec_ref` to it. Otherwise leave it, or delete it.
+
+- A `spec-authorized` precondition that meant "this spec is signed": leave it or delete it. The Ready
+  check does that job.
 - A precondition on another spec: add `spec_ref: specs/<path to that spec>.md`. The Ready check then
   verifies it (merged for `dependency-merged`, Ready for `spec-authorized`).
 - A precondition you only want as a note: set `blocking: false`.

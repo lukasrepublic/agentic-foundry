@@ -220,6 +220,8 @@ def lint_spec(spec_path, *, project_dir=None):
         else:
             real_pd = fa.resolve_project_dir(spec_path, project_dir) or pd
             for pre in fa.gated_preconditions(contract):
+                if fa.legacy_unreferenced(pre):
+                    continue
                 if not fa.valid_prerequisite_path(pre.get("spec_ref"), real_pd):
                     findings.append(
                         f"PREREQUISITE-UNCHECKABLE: precondition {pre.get('id')!r} has no valid "
@@ -261,6 +263,23 @@ def _nonconforming_warnings(spec_path):
     ]
 
 
+def _legacy_precondition_notes(spec_path):
+    """The one `NOTE: LEGACY-PRECONDITION:` line for `spec_path`, or `[]`. Advisory only: it is not a
+    finding and never changes the exit status."""
+    try:
+        has_contract, contract = _read_sibling_contract(spec_path)
+        if not has_contract or contract is None:
+            return []
+        items = [p for p in fa.gated_preconditions(contract) if fa.legacy_unreferenced(p)]
+    except Exception:
+        return []
+    if not items:
+        return []
+    ids = ", ".join(str(p.get("id")) for p in items)
+    return [f"NOTE: LEGACY-PRECONDITION: {len(items)} spec-authorized precondition(s) with no spec_ref "
+            f"do not gate Ready ({ids}); add spec_ref if one names another spec"]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Phase 0 deterministic pre-lints for /foundry:spec-review "
@@ -277,6 +296,8 @@ def main(argv=None):
     # parity with the authorize path is preserved; see the spec's prior-art family 1b).
     for warn_line in _nonconforming_warnings(args.spec):
         print(warn_line, file=sys.stderr)
+    for note_line in _legacy_precondition_notes(args.spec):
+        print(note_line, file=sys.stderr)
 
     if ok:
         print(f"foundry-spec-lint: OK — {args.spec} clean (size ceiling, reference-closure, Definition of Ready lints)")
