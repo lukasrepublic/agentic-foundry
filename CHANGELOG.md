@@ -13,6 +13,14 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 `create-agentic-workspace` changes in this release: its permission floor loses two rows and its retired-artifacts
 catalogue lists `coherence-check`.
 
+
+### Documentation: upgrade guide for signing-model workspaces
+
+- **New how-to:** `docs/how-to/upgrade-from-the-signing-model.md` covers an upgrade from 1.18.x or earlier:
+  what changed, the files of the workspace to change, and what not to change. It corrects the v1.20.0 note
+  "Migration. Nothing to do": a workspace whose own rules, docs and scripts use signing must change them.
+- **Known issue it documents:** a blocking `spec-authorized` or `dependency-merged` precondition with no
+  `spec_ref` keeps a spec in DRAFT. The guide gives the fix for specs that are still to be built.
 ### The citation coherence check is removed
 
 - **Removed:** `/foundry:coherence-check`, `scripts/foundry-coherence-check.py` (modes `--scope` and
