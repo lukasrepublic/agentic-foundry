@@ -417,6 +417,7 @@ def test_the_update_package_manifest_has_no_lifecycle_scripts():
         "0.18.5": "0.2.5",  # v1.18.5 -- patch: the status line never walks the working tree.
         "0.22.0": "0.3.0",  # v1.22.0 -- minor: foundry-infra opt-in; updater keeps foundry-infra current.
         "0.23.0": "0.4.0",  # v1.23.0 -- minor: one delivery process; the stage-mode question is removed.
+        "0.24.0": "0.5.0",  # v1.24.0 -- minor: outcome ledger, quality metrics, retrospective; floor and gitignore rows.
     }
     pin = deps["create-agentic-workspace"]
     expected_update_version = CLI_UPDATE_VERSION_BY_PIN.get(pin)
@@ -581,6 +582,7 @@ def test_the_plugin_pin_block_matches_the_marketplace_manifest():
         "1.18.5": "0.18.5",
         "1.22.0": "0.22.0",
         "1.23.0": "0.23.0",
+        "1.24.0": "0.24.0",
     }
     expected_tarball = TARBALL_VERSION_BY_PLUGIN_PIN.get(pins["plugin_version"])
     assert expected_tarball is not None, (
