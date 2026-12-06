@@ -5,25 +5,26 @@ description: Submit a triaged learning upstream as a GitHub enhancement-request 
 
 # /foundry:upstream-submit
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Submit a triaged learning UPSTREAM to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh ISSUE. The ER is a REQUEST (a new /foundry:intake source), never a contribution to foundry main, so Definition of Ready is preserved. Trigger when a distilled learning would benefit EVERY adopter, not just this product.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Submit a triaged learning UPSTREAM to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh ISSUE. The ER is a REQUEST (a new /foundry:intake source), never a contribution to foundry main, so Definition of Ready is preserved. Trigger when a `proposal-due` learning item would benefit EVERY adopter, not just this product.
 
 The cross-repo promotion stage of the self-improvement loop. The within-repo loop
-(`retro`) distills session learnings into *local* HBK/memory/skill
-candidates. Most learnings stop there — they are adopter-local. This verb handles the few that
+(`/foundry:retro`) turns outcome-ledger failures into learning items, and an item seen three times
+becomes `proposal-due`. In an adopter workspace the item's target is a plugin file the adopter
+cannot change. Most items are adopter-local and stop there. This verb handles the few that
 belong **upstream in the framework**, carrying them across the adopter→framework **trust
 boundary** without leaking proprietary context and without bypassing the both-modes floor.
 
 ## When to trigger
 
 - "submit this upstream", "/foundry:upstream-submit", "file a framework enhancement request".
-- After `retro` surfaces a candidate that passes the **triage filters** below.
+- After `/foundry:retro` marks an item `proposal-due` and the item passes the **triage filters** below.
 - NEVER for adopter-local specifics (seed data, infra naming, version locks, cost figures).
 
 ## Triage first — does this belong upstream? (apply filters in order)
 
 | Filter (in order) | If it resolves here → |
 |---|---|
-| **(a) Generalizability** — would a *different* product on a *different* stack hit this? | **No → adopter-local.** Stays in your memory. This is the default; most learnings are local. |
+| **(a) Generalizability** — would a *different* product on a *different* stack hit this? | **No → adopter-local.** The item stays in `.foundry/learning-items.json`. This is the default; most learnings are local. |
 | **(b) Native-first** — does a native Claude Code primitive already do this? | **Yes → don't request a build.** Adopt the primitive; at most a thin seam. |
 | **(c) Build-on-substrate** — does it touch an L1 substrate (memory, sessions, model tiers)? | **Yes → request template *guidance*, not a new primitive.** |
 | **(d) Shipped-surface** — does it fix a false-green / silent-failure / inert check in a SHIPPED foundry gate/verb/script/hook? | **Yes → `core-plugin`, HIGH.** The highest-value request. |
@@ -117,7 +118,7 @@ Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` n
 
 ## Relationship to existing primitives
 
-- `retro` — the within-repo loop this extends with the cross-repo promotion stage.
+- `/foundry:retro` — the within-repo loop this extends with the cross-repo promotion stage.
 - `/foundry:intake` — the maintainer's front door; an ER is a pluggable intake source.
 - generalized from an internal maintainer process note (not shipped in this repo)
   across the adopter trust boundary.

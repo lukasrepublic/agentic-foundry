@@ -7,7 +7,7 @@ data** — it never tags, never pushes, never closes issues itself. You execute 
 ```
   prep (you)                     the gate                        publish (you)
   ──────────                     ────────                        ─────────────
-  bump plugin.json only     ┌────────────────────┐
+  bump the versions         ┌────────────────────┐
   write CHANGELOG section ──▶ │ foundry-cut-release │──REFUSED──▶  fix the named
   commit (release commit R) │   --tree . \        │              precondition, re-run
                             │   --version X.Y.Z   │──GATED────▶  fix the acceptance
@@ -26,7 +26,7 @@ data** — it never tags, never pushes, never closes issues itself. You execute 
 ## Steps
 
 1. **Prep** — pick the version (yours to pick; there is no inference), then:
-   - bump `.claude-plugin/plugin.json` `version` **only**
+   - bump `.claude-plugin/plugin.json` `version`, and the version chain below
    - write the `## vX.Y.Z` CHANGELOG section
    - commit (the release commit **R**)
 
@@ -103,6 +103,23 @@ data** — it never tags, never pushes, never closes issues itself. You execute 
 
    Never force-push; if a parallel push rejects, reconcile by merge (the tag is already
    immutable).
+
+   **After `TAG-PIN-COHERENT`, before the push, measure the release:**
+
+   ```bash
+   python3 scripts/foundry-quality.py capture --scope release --commit vX.Y.Z --version X.Y.Z
+   python3 scripts/foundry-retro.py curate X.Y.Z
+   python3 scripts/foundry-retro.py release X.Y.Z --json
+   ```
+
+   Then write the analysis and record it with `foundry-retro.py analysis`. See
+   [Measure the factory and improve it](measure-and-improve.md) and `skills/retro/SKILL.md`. A failure
+   of these steps does not block the release.
+
+   **The tag push publishes the two npm packages.** `.github/workflows/npm-publish.yml` runs on every
+   `v*` tag. It publishes `create-agentic-workspace` and then `update-agentic-workspace` through npm
+   trusted publishing, behind the `npm-publish` environment. Adopters then upgrade with
+   `npx update-agentic-workspace@<cli-update version>`.
 
 4. **Review the emitted `gh issue close` steps before running them.** The plan traces
    `ER #<n>` markers in the CHANGELOG section; a *"deferred to ER #n"* mention traces too,
