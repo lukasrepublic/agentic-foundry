@@ -436,7 +436,7 @@ def test_docs_and_changelog_name_the_playbooks():
         assert "/foundry:post-upgrade" in t and "playbook" in t, rel
         assert "npx update-agentic-workspace@latest" in t and "fresh" in t, rel
     cl = open(os.path.join(REPO, "CHANGELOG.md"), encoding="utf-8").read()
-    sec = cl.split("## v1.25.0 — Unreleased", 1)[1].split("\n## v", 1)[0]
+    sec = re.split(r"^## v1\.25\.0 — [^\n]*\n", cl, maxsplit=1, flags=re.M)[1].split("\n## v", 1)[0]
     assert "migration playbooks" in sec and "foundry-migrations.py" in sec
 
 

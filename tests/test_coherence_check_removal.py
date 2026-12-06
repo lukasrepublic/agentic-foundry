@@ -243,7 +243,7 @@ def test_ac_ccr_7_tests_hold_no_reference_to_a_removed_file_and_the_sweep_has_no
 
 def test_ac_ccr_8_changelog_section():
     text = _text("CHANGELOG.md")
-    m = re.search(r"^## v1\.25\.0 — Unreleased\n(.*?)(?=^## v)", text, re.M | re.S)
+    m = re.search(r"^## v1\.25\.0 — [^\n]*\n(.*?)(?=^## v)", text, re.M | re.S)
     assert m, "no v1.25.0 Unreleased section"
     body = m.group(1)
     assert "coherence-check" in body
