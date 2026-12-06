@@ -154,5 +154,5 @@ def test_token_shaped_event_not_stored(tmp_path):  # AC-PRU-9
 
 def test_changelog_names_fix():  # AC-PRU-10
     text = open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8").read()
-    sec = text.split("## v1.25.0 — Unreleased", 1)[1].split("\n## ", 1)[0]
+    sec = re.split(r"^## v1\.25\.0 — [^\n]*\n", text, maxsplit=1, flags=re.M)[1].split("\n## ", 1)[0]
     assert "PR URL" in sec and "outcome" in sec.lower()

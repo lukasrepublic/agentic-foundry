@@ -1,6 +1,6 @@
 {
   "name": "create-agentic-workspace",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "The pre-session bootstrap wizard for an Agentic Foundry workspace: declares (never grants) the permission floor, absorbs foundry-bootstrap.sh's out-of-session identity wiring, and scaffolds a seven-file schema-valid workspace. Zero dependencies, no lifecycle scripts, no telemetry.",
   "license": "MIT",
   "type": "module",
@@ -40,7 +40,7 @@
     "infra_profile_ids": [
       "aws-eks-karpenter"
     ],
-    "plugin_version": "1.24.0",
+    "plugin_version": "1.25.0",
     "pins_researched": "2026-08-02"
   }
 }

@@ -8,7 +8,27 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## v1.25.0 — Unreleased
+## v1.25.0 — 2026-12-06
+
+### Release notes, by impact on the delivery process
+
+1. **`/foundry:post-upgrade` migrates a workspace across a model change.** It runs migration playbooks
+   from `context/migrations/`. The first, `signing-model-to-ready`, moves a workspace from the signing
+   model (1.18.x or earlier) to the Definition of Ready: rules, memory, docs, templates, own skills, calls
+   to removed scripts, configuration and open-release contracts. No hand-written prompt is needed.
+2. **A legacy `spec-authorized` precondition no longer blocks Ready.** Signing-model workspaces carry many
+   of these; 1.24.0 kept their unbuilt specs in DRAFT.
+3. **Merge outcomes are recorded again.** 1.24.0 redacted every real PR URL, so the schema refused every
+   `merge.result` event and the retro had no merge data.
+4. **`/foundry:coherence-check` is removed.** The Definition of Ready is narrower: the per-spec
+   reference-closure lint stays; cross-spec drift in a release is covered by the operator's release test.
+5. **New how-to:** `docs/how-to/upgrade-from-the-signing-model.md`.
+
+### Upgrade
+
+Run `npx update-agentic-workspace@latest` from the workspace root, restart Claude Code, then run
+`/foundry:post-upgrade`. A workspace already on 1.24.0 does the same: the playbook selector also looks
+at the workspace's own files, not only at the version it came from.
 
 `create-agentic-workspace` changes in this release: its permission floor loses two rows and its retired-artifacts
 catalogue lists `coherence-check`.

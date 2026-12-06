@@ -11,7 +11,7 @@ the running app, and your sign-off.
 > to earn its keep. A gate ships only if it names the observed failure it prevents; the
 > operator's own judgment is what the automation serves, never what it replaces.
 
-**Status: v1.24.0.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
+**Status: v1.25.0.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
 you can install was itself specced, Ready-gated, floor-gated, and acceptance-tested through it.
 
 ## The model

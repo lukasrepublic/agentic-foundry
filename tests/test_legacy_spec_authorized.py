@@ -4,6 +4,7 @@ A blocking `spec-authorized` precondition with no `spec_ref` does not gate Ready
 against throwaway temporary git repositories.
 """
 from __future__ import annotations
+import re
 
 import os
 import subprocess
@@ -197,7 +198,7 @@ def test_spec_review_says_note_is_not_a_finding():
 
 def test_changelog_and_guide_describe_the_change():
     cl = open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8").read()
-    head = cl.split("## v1.25.0 — Unreleased", 1)[1].split("\n## v", 1)[0]
+    head = re.split(r"^## v1\.25\.0 — [^\n]*\n", cl, maxsplit=1, flags=re.M)[1].split("\n## v", 1)[0]
     assert "LEGACY-PRECONDITION" in head
     guide = open(os.path.join(REPO_ROOT, "docs", "how-to", "upgrade-from-the-signing-model.md"),
                  encoding="utf-8").read()
