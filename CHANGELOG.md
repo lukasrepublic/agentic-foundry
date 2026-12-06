@@ -8,6 +8,13 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.26.0 — Unreleased
+
+- **`foundry-audit-record.py --review-dir` accepts every spec file name.** It refused a review directory whose
+  name did not start with `feat-`. An adopter with specs named `spec-app-<slug>.md` could not record a review
+  with counted rounds. The recorder now accepts any name of 1 to 128 characters (letters, digits, `_`, `-`).
+  The checks stay: direct child of `.foundry/spec-reviews/`, no symlink, name equals the spec stem.
+
 ## v1.25.0 — 2026-12-06
 
 ### Release notes, by impact on the delivery process

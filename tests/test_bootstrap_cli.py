@@ -1844,11 +1844,11 @@ def test_readme_and_changelog_name_the_cli():
 
     changelog = (REPO_ROOT / "CHANGELOG.md").read_text()
     headings = list(re.finditer(r"^## .+$", changelog, re.M))
-    # A leading "## Unreleased" heading (the repo's own between-releases convention — atoms land
+    # A leading "## Unreleased" or "## vX.Y.Z — Unreleased" heading (the repo's own between-releases convention — atoms land
     # under it and it is absorbed into a dated "## vX.Y.Z" section at cut-release) is not itself a
     # release; skip it so "topmost" means the topmost *release* section, matching cut-release's own
     # reading of CHANGELOG.md.
-    release_headings = [h for h in headings if h.group().strip() != "## Unreleased"]
+    release_headings = [h for h in headings if not h.group().strip().endswith("Unreleased")]
     assert len(release_headings) >= 2, "CHANGELOG.md needs at least two top-level release headings"
     topmost_start = release_headings[0].end()
     topmost_end = release_headings[1].start()
