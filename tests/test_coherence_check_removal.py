@@ -170,7 +170,8 @@ def test_ac_ccr_3_floor_loses_exactly_two_rows():
     assert cli == _json("docs", "permission-floor.json")
     with open(_p("cli", "permission-floor.json"), "rb") as a, open(_p("docs", "permission-floor.json"), "rb") as b:
         assert a.read() == b.read()
-    rules = [e["rule"] for e in cli["entries"]]
+    # feat-foundry-post-upgrade-migrations later added one allow row; this check is about the two removals
+    rules = [e["rule"] for e in cli["entries"] if "foundry-migrations.py" not in e["rule"]]
     scripts = [e["script"] for e in cli["not_invoked"]]
     assert len(BASE_RULES) == 66 and len(BASE_SCRIPTS) == 30
     assert REMOVED_RULE in BASE_RULES and REMOVED_SCRIPT in BASE_SCRIPTS
@@ -202,6 +203,8 @@ def test_ac_ccr_5_living_files_do_not_name_the_removed_artifacts():
         full = _p(top)
         files = [full] if os.path.isfile(full) else [
             os.path.join(d, n) for d, _s, ns in os.walk(full) for n in ns]
+        # A migration playbook names the retired verbs on purpose: its markers search for them.
+        files = [f for f in files if not f.startswith(_p("context", "migrations") + os.sep)]
         for path in files:
             try:
                 lines = open(path, encoding="utf-8").read().splitlines()

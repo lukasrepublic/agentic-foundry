@@ -38,6 +38,14 @@ the PR body instead of a mid-walk question:
 4. `requires_capabilities` on contracts of specs that are not yet shipped (a shipped spec is a frozen record);
    independent of the grants step, and it never blocks the walk;
 5. a relock when the stack-profile lock is behind the profile version the plugin ships;
+5b. the **migration playbooks** that apply: a playbook is a Markdown file in the plugin
+   (`context/migrations/<id>.md`), one per model change. A read-only selector,
+   `scripts/foundry-migrations.py`, names the playbooks that apply: the upgrade crossed the playbook's
+   version, or your own files or memory still carry its markers. The skill follows each one to its end
+   inside this one PR, with no question to you. Memory files are backed up to
+   `<memory dir>/.migration-backup/<UTC date>/` before an edit, and the PR body lists every memory, hook,
+   script, CI and contract edit. The skill records each finished playbook in `migrations_applied` of
+   `.claude/foundry-project.json`. The first playbook is `signing-model-to-ready`.
 6. a truth pass over `CLAUDE.md`, `docs/`, the prose under `.claude/` and your memory directory against
    the inventory — out-of-repo deletions are quoted in the PR body because the diff cannot show them;
 7. retired-artifact cleanup (`--cleanup`), which removes only what the reference scan cleared;
@@ -56,6 +64,14 @@ delete. Putting those in a versioned skill means the procedure matches the relea
 installed instead of being a prompt written after each one — and the line between the two halves is
 fixed: anything that would move a frozen hash, delete a ref, or change a grant stays on the session
 side, where you see it.
+
+## A workspace that already has the new plugin
+
+The marker trigger covers a workspace that upgraded the plugin earlier but never changed its own files.
+Run the updater again (`npx update-agentic-workspace@latest`). It writes a fresh
+`.foundry/upgrade-report.json`. Then run `/foundry:post-upgrade`. The selector finds the playbook by its
+markers even when the report shows no version crossing. To run a playbook again, remove its id from
+`migrations_applied`.
 
 ## Related
 

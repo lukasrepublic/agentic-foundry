@@ -82,7 +82,9 @@ def _living_files():
             files += [os.path.join(dirpath, n) for n in names]
     # The upgrade guide names removed verbs on purpose, as the CHANGELOG does.
     guide = _p("docs/how-to/upgrade-from-the-signing-model.md")
-    return [f for f in files if f != guide]
+    # A migration playbook names the retired verbs on purpose: its markers search for them.
+    mig = _p("context", "migrations") + os.sep
+    return [f for f in files if f != guide and not f.startswith(mig)]
 
 
 def test_ac_gmr_6_living_docs_do_not_name_the_removed_artifacts():

@@ -186,7 +186,7 @@ OLD_PATTERN = re.compile(
     r"|(?<![\w-])infra-sandboxed-apply(?![\w-])"
     r"|(?<![\w-])id-\*"
     r"|/foundry:(data-tier-cutover|dashboards-as-code|decommission-gate)(?![\w-])")
-_EXEMPT_PREFIX = ("specs/", "tests/", "cli/test/")
+_EXEMPT_PREFIX = ("specs/", "tests/", "cli/test/", "context/migrations/")  # migration playbooks name retired verbs on purpose
 # The upgrade guide names retired verbs on purpose, as the CHANGELOG does.
 _EXEMPT_FILES = {"CHANGELOG.md", "cli/retired-artifacts.json", "docs/how-to/upgrade-from-the-signing-model.md"}
 
@@ -273,7 +273,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "ef6267c74dbd1330aa63ec43eb8f29e8a890fb0c3be323855a5a58494d4c9328"  # 65 rules, 29 scripts
+FLOOR_DIGEST_AT_BASE = "e70555274a2664373db7a2dcfbf84563973a1a486eb3b2e8a3e32835bdb34b75"  # 66 rules, 29 scripts (one allow row added: foundry-migrations.py)
 
 
 def _floor_digest(path):
@@ -281,7 +281,7 @@ def _floor_digest(path):
         d = json.load(fh)
     rules = sorted(e["rule"] for e in d["entries"])
     scripts = sorted(e["script"] for e in d["not_invoked"])
-    assert (len(rules), len(scripts)) == (65, 29)
+    assert (len(rules), len(scripts)) == (66, 29)
     return hashlib.sha256(json.dumps([rules, scripts]).encode()).hexdigest()
 
 

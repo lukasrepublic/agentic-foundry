@@ -13,6 +13,12 @@
       "default": "park",
       "description": "Project fork policy for a command-deck tick. 'park' (the default): every question fork waits for the operator. 'two-way-auto': the tick answers a reversible (two-way-door) fork itself, records it in .foundry/auto-answers.jsonl and names it in the tick report. Security, authorization-adjacent, irreversible and unknown forks always park. An absent or invalid value resolves to 'park'."
     },
+    "migrations_applied": {
+      "type": "array",
+      "items": {"type": "string"},
+      "uniqueItems": true,
+      "description": "Ids of the migration playbooks (context/migrations/<id>.md) that /foundry:post-upgrade has run for this workspace. The playbook selector (scripts/foundry-migrations.py) skips a listed id. Optional."
+    },
     "project": {
       "type": "object",
       "properties": {

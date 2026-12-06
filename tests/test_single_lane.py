@@ -507,7 +507,7 @@ REMOVED_TERM_PATTERNS = (
     r"(?i:charter[ -]lane[^.\n]{0,60}\bdefault\b)",
 )
 REMOVED_TERM_RX = re.compile("|".join(REMOVED_TERM_PATTERNS))
-EXEMPT_PREFIXES = ("specs/", "tests/", "cli/test/", "test/", ".github/")
+EXEMPT_PREFIXES = ("specs/", "tests/", "cli/test/", "test/", ".github/", "context/migrations/")  # migration playbooks name removed terms on purpose
 EXEMPT_FILES = ("CHANGELOG.md", "cli/retired-artifacts.json", "docs/how-to/upgrade-from-the-signing-model.md")  # the upgrade guide names removed terms on purpose
 
 

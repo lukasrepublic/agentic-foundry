@@ -14,6 +14,28 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 catalogue lists `coherence-check`.
 
 
+### `/foundry:post-upgrade` runs migration playbooks
+
+- **New:** the plugin ships migration playbooks, one Markdown file per model change, in
+  `context/migrations/<id>.md`. The read-only selector `scripts/foundry-migrations.py list` names the
+  playbooks that apply to a workspace. A playbook applies when the upgrade crossed its `applies_below`
+  version, or when the workspace's tracked files or its memory directory still carry its markers (this
+  covers a workspace that upgraded the plugin but not its own files). `migrations_applied` in
+  `.claude/foundry-project.json` records a finished playbook (new optional key in the schema).
+- **New playbook:** `signing-model-to-ready` (applies below 1.20.0) rewrites the rules, memory, living docs,
+  templates and own skills of a signing-model workspace to the Definition of Ready, removes calls to removed
+  scripts and verbs, and adds a `spec_ref` or `blocking: false` to a blocking `dependency-merged`
+  precondition of an atom that is not merged in an active or planned release.
+- **`/foundry:post-upgrade`:** a new step "Migration playbooks" runs after the stack-profile lock step. It
+  follows each selected playbook inside the one PR, with no question to the operator. It copies a memory
+  file to `<memory dir>/.migration-backup/<UTC date>/` before an edit. The truth pass now also searches for
+  every retired verb in `cli/retired-artifacts.json`.
+- **Trust impact:** a playbook is plugin text that the session follows; workspace text stays data. The
+  permission floor gains one `allow` row for the read-only selector. A playbook edits a hook, script or CI
+  workflow only to remove a call that cannot work, never edits a guard hook, and lists each such edit.
+- **`create-agentic-workspace`:** the retired-artifacts catalogue lists `.foundry/session-mode` (retired in
+  1.23.0), so the updater reports it and `--cleanup` removes it.
+
 ### A `spec-authorized` precondition with no `spec_ref` does not gate Ready
 
 - **Change:** a blocking `spec-authorized` precondition with no `spec_ref` key no longer makes the Ready check
