@@ -187,7 +187,8 @@ OLD_PATTERN = re.compile(
     r"|(?<![\w-])id-\*"
     r"|/foundry:(data-tier-cutover|dashboards-as-code|decommission-gate)(?![\w-])")
 _EXEMPT_PREFIX = ("specs/", "tests/", "cli/test/")
-_EXEMPT_FILES = {"CHANGELOG.md", "cli/retired-artifacts.json"}
+# The upgrade guide names retired verbs on purpose, as the CHANGELOG does.
+_EXEMPT_FILES = {"CHANGELOG.md", "cli/retired-artifacts.json", "docs/how-to/upgrade-from-the-signing-model.md"}
 
 
 def _tracked():

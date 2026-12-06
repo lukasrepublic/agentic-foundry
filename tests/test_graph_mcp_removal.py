@@ -80,7 +80,9 @@ def _living_files():
     for top in ("docs", "context", "skills", "agents"):
         for dirpath, _dirs, names in os.walk(_p(top)):
             files += [os.path.join(dirpath, n) for n in names]
-    return files
+    # The upgrade guide names removed verbs on purpose, as the CHANGELOG does.
+    guide = _p("docs/how-to/upgrade-from-the-signing-model.md")
+    return [f for f in files if f != guide]
 
 
 def test_ac_gmr_6_living_docs_do_not_name_the_removed_artifacts():
