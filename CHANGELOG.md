@@ -10,7 +10,8 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## v1.25.0 — Unreleased
 
-`create-agentic-workspace` changes in this release: none.
+`create-agentic-workspace` changes in this release: its permission floor loses two rows and its retired-artifacts
+catalogue lists `coherence-check`.
 
 ### The citation coherence check is removed
 
