@@ -128,21 +128,21 @@ def test_retired_verbs_list_the_three_mode_commands_and_changelog_names_them():
     assert ".claude/foundry-project.json" in rows["mode"]["use"]
     assert rows["mode-autonomous"]["use"].startswith("/foundry:command-deck")
     assert "/foundry:dispatch" in rows["mode-interactive"]["use"]
-    assert len([n for n in rows if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture")]) == 37, "the 37 earlier entries changed in number"
-    assert all(rows[n]["removed_in"] in ("1.21.0", "1.22.0") for n in rows if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture"))
+    assert len([n for n in rows if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check")]) == 37, "the 37 earlier entries changed in number"
+    assert all(rows[n]["removed_in"] in ("1.21.0", "1.22.0") for n in rows if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check"))
     proc = subprocess.run(
         [NODE, "--input-type=module", "-e",
          "import {loadRetiredCatalogue} from './src/retiredArtifacts.mjs';"
          "console.log(loadRetiredCatalogue('.').retired_verbs.names.length)"],
         cwd=CLI_DIR, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
-    assert proc.stdout.strip() == "42", "loadRetiredCatalogue did not accept the file"
+    assert proc.stdout.strip() == "43", "loadRetiredCatalogue did not accept the file"
 
 
 def test_retired_verbs_keep_the_37_earlier_entries_unchanged():
     # The 37 entries at the pre-change commit: 15 removed in 1.21.0 and 22 in 1.22.0, each with its `use`.
     rows = _retired_rows()
-    earlier = {n: r for n, r in rows.items() if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture")}
+    earlier = {n: r for n, r in rows.items() if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check")}
     assert len(earlier) == 37
     assert {r["removed_in"] for r in earlier.values()} == {"1.21.0", "1.22.0"}
     for n, r in earlier.items():

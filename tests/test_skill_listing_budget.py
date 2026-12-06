@@ -102,7 +102,7 @@ def violations(skills, ceiling=LISTING_CEILING_CHARS):
 
 def test_shipped_skills_tree_is_not_empty():
     skills = load_skills(SKILLS_DIR)
-    assert len(skills) >= 39, f"expected the shipped skills tree, found {len(skills)} skills"
+    assert len(skills) >= 38, f"expected the shipped skills tree, found {len(skills)} skills"
     assert listing_total(skills) > 0
 
 

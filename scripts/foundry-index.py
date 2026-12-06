@@ -122,7 +122,7 @@ _SDLC_MAP = {
     "merge-when-green": "build", "revert": "build", "repos": "build", "fleet": "build",
     "dev-debug": "build", "dev-document": "build", "dev-plan-tests": "build", "dev-test": "build",
     "dev-review": "verify", "dev-verify": "verify", "dev-discover": "specify",
-    "verify": "verify", "certify-local": "verify", "certify-staging": "verify", "coherence-check": "verify",
+    "verify": "verify", "certify-local": "verify", "certify-staging": "verify",
     "grounding-conformance": "verify",
     "release": "release", "cut-release": "release", "upgrade": "release", "post-upgrade": "release",
     "relock": "release", "upstream-submit": "release", "data-tier-cutover": "release",

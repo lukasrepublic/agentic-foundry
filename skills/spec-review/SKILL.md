@@ -88,37 +88,6 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
    non-zero exit as a Phase-0 REFUSE.
 2. **Corpus-wide checks that the lint does not run.** The Ready check
    (`foundry_authz.is_ready`) reads each named prerequisite itself. It is not part of the lint.
-3. **Release corpus coherence — only when `<spec>` belongs to a release (charter
-   `coherence-and-two-rounds`, AC-CTR-1/-2).** A spec "belongs to a release" when its atom id is
-   named in a `.foundry/releases/<release-id>/release.yaml`'s `atoms:` list, or it lives under that
-   release's `.foundry/releases/<release-id>/charters/` directory. When it does, run the EXISTING
-   advisory sweep (never re-implement its detection logic — `scripts/foundry-coherence-check.py`
-   is out of scope for this skill to change):
-   ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-coherence-check.py" --scope specs
-   ```
-   Do this **before Phase 1 dispatches for any atom of that release** — the sweep is cheap
-   (stdlib-only, always a fresh walk), and running it every time a release atom reaches Phase 0 is
-   how "before any of them is Ready" (AC-CTR-1) holds without extra bookkeeping of which atom
-   went first. Parse the single JSON document on stdout:
-   - `counts.broken == 0` (exit `0`) → continue to Phase 1 as normal — the release corpus is
-     coherent as far as this sweep can tell.
-   - `counts.broken >= 1` (exit `1`, `findings` non-empty) → **this is not the sweep's own
-     advisory-only boundary** (that boundary is for the standalone `/foundry:coherence-check`
-     verb — see `skills/coherence-check/SKILL.md`; it never gates a merge). **Inside
-     `/foundry:spec-review`, a nonzero `findings` list across the release's atoms is a coherence
-     Block.** For each `findings[]` entry, derive the **owning atom of each side** — the path
-     segment immediately after `specs/` (or, for a charter atom, the charter filename's
-     slug) for `src`, and the same segment parsed out of the raw `target` string, **even when
-     `target` did not resolve** (`resolved: null` — the broken citation is itself the trace of the
-     drift; do not require it to resolve to name the other side). Emit **one Block per finding,
-     naming BOTH owning atoms' spec paths** (never only the citing side) — this is "a contradiction
-     between two atoms Blocks Ready naming both owners," not a one-sided broken-link note.
-     **Ready state of EITHER named atom stays refused until that Block is cleared** (a corrected
-     citation, or a reconciled claim recorded in both specs) — refuse Phase 0 for both until then.
-   - `provenance.source == "error"` (exit `2`) is an **operational failure** (missing or
-     mis-resolved corpus root, or the walk found zero nodes) — REFUSE Phase 0 the same as any
-     other pre-lint failure; do not treat it as the advisory `1`.
 
 ## Phase 1 — the ceremony-tiered question fan-out (fresh context each, via `spec-reviewer`)
 

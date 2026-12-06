@@ -120,7 +120,7 @@ The full component → pattern → mechanism map is in **[docs/architecture.md](
 Foundry curates what the model sees at each step:
 
 - **Progressive disclosure.** A skill loads its description first and its body only when it runs.
-- **Just-in-time retrieval.** The coherence check builds the citation graph in memory and answers "what cites X" on demand.
+- **Just-in-time retrieval.** Specs cite paths and AC-IDs. The spec lint resolves each cited path and AC when it runs.
 - **Compaction with re-injection.** After `/compact`, a hook restores the pinned context.
 - **Structured notes.** Release wave state lives in a file on disk, not in the transcript.
 - **Sub-agent context isolation.** Reviewers run in fresh contexts and return summaries.
@@ -268,9 +268,9 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That is the whole discipline. The other ~34 skills are an **optional catalog** — release-wave
+That is the whole discipline. The other ~33 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`foundry-infra`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
-citation coherence check, fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
+fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
 need them. A small change uses a one-page charter, not the full spec
 (`skills/intake/SKILL.md`, "Spec size"); the process is the same.
 

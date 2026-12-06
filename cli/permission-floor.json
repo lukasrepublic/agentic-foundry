@@ -24,11 +24,6 @@
       "rationale": "writes one schema-validated evidence row to .foundry/audit-ledger.jsonl at the end of /foundry:audit"
     },
     {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-coherence-check.py:*)",
-      "tier": "allow",
-      "rationale": "advisory citation-coherence sweep; builds the graph fresh in-memory, never a merge gate"
-    },
-    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-config.py:*)",
       "tier": "allow",
       "rationale": "adopter-config drift check; check writes nothing, adopt writes exactly one baseline file"
@@ -390,10 +385,6 @@
     {
       "script": "foundry_floor_hooks.py",
       "rationale": "library: no argparse/__main__; shared subject-parsing/authorization/evidence helpers imported by hooks/foundry-task-created.py and hooks/foundry-task-completed.py"
-    },
-    {
-      "script": "foundry_graph.py",
-      "rationale": "library: no argparse/__main__; citation graph primitives imported by the coherence check"
     },
     {
       "script": "foundry_id_alloc.py",

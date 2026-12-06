@@ -11,7 +11,7 @@ non-conformant atom + a conformance **summary**. It is the **coverage** analogue
 (Atom E, #123): #123 answers "did a schema change just invalidate frozen specs?" (a *delta*), this
 answers "which frozen specs are not yet reality-grounded at all?" (a *coverage* snapshot).
 
-ADVISORY, the `coherence-check` model — tri-state fail-closed, fresh-walk-every-run, NEVER a merge
+ADVISORY — tri-state fail-closed, fresh-walk-every-run, NEVER a merge
 gate: `foundry-merge-gate.py` never imports or runs this module.
 
 Reuses (imports, never edits):

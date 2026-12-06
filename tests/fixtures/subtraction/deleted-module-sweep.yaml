@@ -138,11 +138,6 @@ allowlist:
     reason: >-
       Comment noting this module's CLI mirrors the (dormant) drift-sweep module's shape; not an
       import or invocation.
-  - path: scripts/foundry-coherence-check.py
-    token: 'foundry[_-]merge[_-]gate'
-    reason: >-
-      Comments explaining this module is never imported/run inside the retired merge gate; not an
-      import or invocation.
   - path: workflows/release-wave.js
     token: 'foundry-spawn-worker'
     reason: >-
@@ -159,12 +154,6 @@ allowlist:
       `foundry-run-ledger:journal` is a hardcoded console.log narration-line LABEL string this
       workflow itself emits at runtime — not a reference to, import of, or invocation of the
       deleted scripts/foundry_run_ledger.py module.
-  - path: skills/coherence-check/SKILL.md
-    token: 'foundry[_-]merge[_-]gate'
-    reason: >-
-      Skill prose recording that the bespoke foundry-merge-gate.py this rule/section originally
-      named was retired in the v0.24.0 subtraction; a retirement note, not an invocation
-      instruction.
   - path: skills/cut-release/SKILL.md
     token: 'foundry[_-]wiring[_-]hash'
     reason: >-

@@ -1,8 +1,7 @@
 # Citation grammar
 
-Generic, keyword-prefixed references — resolved + graphed by the factory
-(`/foundry:coherence-check`). Plain-text files are the source of truth; the
-graph is built in memory on each run.
+Generic, keyword-prefixed references — resolved by the reference-closure check of
+`foundry-spec-lint.py`. Plain-text files are the source of truth.
 
 | Form | Means |
 |---|---|
@@ -11,5 +10,5 @@ graph is built in memory on each run.
 | `[Design-asset: <path>]` | a design asset (load before UI work) |
 | `[External: <url>]` | an external reference |
 
-Plain markdown links (`[text](path.md)` shapes) are also edges. **Broken-reference sweeping is
-agentic** (`/foundry:coherence-check`, source-filtered; advisory) — never a perpetually-red CI gate.
+Plain markdown links (`[text](path.md)` shapes) are also edges. **A broken reference in a spec's
+normative region is refused by the spec lint** (`/foundry:spec-review` Phase 0) — never a perpetually-red CI gate.
