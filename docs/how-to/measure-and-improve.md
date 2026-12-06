@@ -128,6 +128,9 @@ Known limits:
 
 - Commit times are commit times, not push times. GitHub gives no push time on the PR.
 - `first_commit_at` is an author date. It survives a rebase.
+- Commit dates are set by the person who commits. Backdated commits can make `spec_to_build_hours`
+  and `build_hours` too large. Read these two metrics as self-reported.
+- A time with an impossible year (before the Unix epoch, or with more than four digits) is not stored.
 - A CI re-run counts only its latest attempt. This is the default of the check-runs API.
 - CI that runs on a merge-queue ref is not a check run on the head of the PR. Legacy commit statuses
   are not check runs either. The time of such CI falls into merge wait.

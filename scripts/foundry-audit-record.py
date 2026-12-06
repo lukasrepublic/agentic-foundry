@@ -46,7 +46,8 @@ import foundry_contract as fc          # noqa: E402
 import foundry_audit_ledger as al      # noqa: E402
 
 _ROUND_RE = re.compile(r"^round-([1-9][0-9]*)\.json$")
-_DIR_NAME_RE = re.compile(r"^feat-[a-z0-9][a-z0-9-]{0,119}$")
+# Safe path segment, full match (no `$`, so a trailing newline is refused). Any spec stem that fits.
+_DIR_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
 _MAX_ROUND_BYTES = 1 << 20
 
 
@@ -102,7 +103,7 @@ def read_review_dir(review_dir: str, spec: str):
     name = os.path.basename(real)
     spec_name = os.path.basename(spec)
     stem = spec_name[:-3] if spec_name.endswith(".md") else spec_name
-    if name != stem or not _DIR_NAME_RE.match(name):
+    if name != stem or not _DIR_NAME_RE.fullmatch(name):
         raise ReviewDirError("the dir name is not the spec file name without .md")
     try:
         names = os.listdir(real)

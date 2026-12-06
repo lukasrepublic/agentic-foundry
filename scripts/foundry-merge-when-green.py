@@ -502,7 +502,13 @@ def _utc_time(value) -> str | None:
         return None
     if dt.tzinfo is None:
         return None
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        utc = dt.astimezone(timezone.utc)
+    except (OverflowError, ValueError):
+        return None
+    if not 1970 <= utc.year <= 9999:
+        return None
+    return utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _commit_times(commits) -> dict:

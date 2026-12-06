@@ -325,3 +325,12 @@ def test_how_to_and_changelog_name_the_stage_times():
     log = open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8").read()
     m = re.search(r"^## v[\d.]+ — Unreleased\n(.*?)(?=^## v)", log, re.S | re.M)
     assert m and "stage_times" in m.group(1)
+
+
+def test_utc_time_refuses_out_of_range_years():
+    """Security review of PR 385: a date that overflows or is outside 1970-9999 is left out."""
+    mod = load_module("scripts/foundry-merge-when-green.py", "mwg_range")
+    assert mod._utc_time("0001-01-01T00:30:00+01:00") is None
+    assert mod._utc_time("9999-12-31T23:30:00-01:00") is None
+    assert mod._utc_time("0999-06-01T00:00:00Z") is None
+    assert mod._utc_time("2026-12-05T10:00:00+01:00") == "2026-12-05T09:00:00Z"

@@ -18,6 +18,10 @@ All notable changes to Agentic Foundry are documented here (SemVer).
    direction lower. The other three carry no direction. Each metric reports its sample and its excluded
    count. Existing metrics, including `lead_time_hours`, keep their values. The how-to
    `docs/how-to/measure-and-improve.md` lists the stages and the known limits.
+2. **`foundry-audit-record.py --review-dir` accepts every spec file name.** It refused a review directory whose
+   name did not start with `feat-`. An adopter with specs named `spec-app-<slug>.md` could not record a review
+   with counted rounds. The recorder now accepts any name of 1 to 128 characters (letters, digits, `_`, `-`).
+   The checks stay: direct child of `.foundry/spec-reviews/`, no symlink, name equals the spec stem.
 
 `create-agentic-workspace` does not change in this release.
 
