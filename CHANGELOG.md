@@ -10,6 +10,57 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## v1.24.0 — 2026-12-06
 
+### Release notes: 1.18.5 → 1.24.0, by impact on the delivery process
+
+1.18.5 is the previous public release. These notes cover 1.19.0 to 1.24.0. They are ordered from the
+highest impact on the Foundry delivery process to the lowest. The sections below them give the 1.24.0
+detail, and each earlier version keeps its own section.
+
+Packages: `create-agentic-workspace` 0.18.5 → 0.24.0, `update-agentic-workspace` 0.2.5 → 0.5.0.
+
+1. **The Definition of Ready replaces spec signing (1.20.0, 1.24.0). Breaking.** This is the gate for every
+   build. A spec is Ready when it passed `/foundry:spec-review`, every testable acceptance criterion has a
+   checkpoint, and its content is committed. Foundry no longer signs, freezes or amends specs. After a
+   release, the code is the truth; a later change gets a new spec. 1.24.0 adds checks that a script decides:
+   named prerequisite specs (`preconditions[].spec_ref`), open `[NEEDS CLARIFICATION]` markers, missing
+   design input for UI work, and the normative region. `foundry_release.py review-list` lists the specs of a
+   release that need your attention at sign-off. Removed: `/foundry:authorize`, `authorize-release`,
+   `amend`, `drift-sweep`. To migrate, run `/foundry:spec-review` and commit the spec.
+2. **One delivery process (1.23.0). Breaking.** The flow is always Definition of Ready → build → merge
+   floor → certify → operator sign-off. The session modes and the stage mode are removed. The fork policy
+   is one setting, `fork_policy` in `.claude/foundry-project.json` (default `park`). Security,
+   authorization-adjacent and irreversible forks always wait for the operator. Removed: `/foundry:mode`,
+   `mode-autonomous`, `mode-interactive`. Use `/foundry:command-deck` and `/foundry:dispatch`.
+3. **The factory measures itself and improves (1.24.0). New.** Scripts record the outcome of each step in
+   `.foundry/outcomes.jsonl`: spec review, Ready check, build, review, merge (CI first pass, fix rounds,
+   revert or hotfix), release check, escalation. `foundry-quality.py` records tests, coverage, static
+   findings, complexity and size for each PR and each release. `/foundry:retro` writes one learning item
+   for each failure, compares each release with earlier releases on an XmR chart, and turns a learning seen
+   three times into one improvement PR. A release that a revert or hotfix follows within the sign-off
+   window counts as failed. Quality measurement needs recipes; see `docs/how-to/measure-and-improve.md`.
+4. **Infrastructure delivery is an optional plugin (1.21.0, 1.22.0). Breaking for infra workspaces.**
+   The infrastructure verbs moved to `foundry-infra`, with shorter names: `/foundry-infra:plan`, `apply`,
+   `verify` and the others. The installer asks whether to enable it (`--with-infra`, `--no-infra`). The
+   updater keeps it current but never adds it. Install it with
+   `claude plugin install foundry-infra@agentic-foundry`.
+5. **Smaller session context (1.21.0).** The skill listing went from 55,584 to 7,481 characters. Verbs
+   that only the operator starts are hidden from the model. A CI test keeps the SessionStart output
+   stable, so the prompt cache stays valid. Sessions cost less and start with more free context.
+6. **Unused machinery is removed (1.23.0, 1.24.0). Breaking only for a workspace that used it.** The
+   foundry-graph MCP server and `/foundry:citation-graph` are removed; use `/foundry:coherence-check`.
+   The session-learnings hooks, harvest, distill and `/foundry:retro-capture` are removed; use
+   `/foundry:retro`. Foundry now ships no MCP server.
+7. **A shared vocabulary (1.19.0).** Output and docs use Agile terms first, with the internal key in
+   brackets: Story (`atom`), Ready, Impediments. The `sd-*` skills are now `dev-*`, `learn-distill` is
+   `retro`, and `index` is `help`. No schema key or script changed.
+8. **Documentation.** Living docs describe what is true now; history is only in this CHANGELOG. New
+   how-to: `docs/how-to/measure-and-improve.md`.
+
+**Upgrade from 1.18.5.** Run `npx update-agentic-workspace@0.5.0` from the workspace root. Restart Claude
+Code, then run `/foundry:post-upgrade`: it commits the updater writes, relocks the stack profiles and
+removes the retired files. The updater and `/foundry:doctor` name every workspace file that still names a
+removed verb, with its replacement; they never change those files.
+
 ### Upgrade
 
 Run `npx update-agentic-workspace@<version>` from the workspace root, then `/foundry:post-upgrade`.
