@@ -80,6 +80,7 @@
     { "path": ".claude/hooks/foundry-subagent-statusline.sh", "kind": "file", "retired_in": "1.18.2", "reason": "the subagent status line is retired (the status line runs for the root session only); removed only once no settings file names it" },
     { "path": ".foundry/graph.json", "kind": "file", "retired_in": "1.23.0", "reason": "the citation-graph cache; no release builds or reads it" },
     { "path": ".foundry/session-learnings", "kind": "dir", "retired_in": "1.24.0", "reason": "the session learning records of the removed session-learnings hooks; /foundry:retro reads the outcome ledger instead" },
-    { "path": ".foundry/session-markers", "kind": "dir", "retired_in": "1.24.0", "reason": "the per-session marker files of the removed session-learnings hooks; no current script reads them" }
+    { "path": ".foundry/session-markers", "kind": "dir", "retired_in": "1.24.0", "reason": "the per-session marker files of the removed session-learnings hooks; no current script reads them" },
+    { "path": ".foundry/session-mode", "kind": "dir", "retired_in": "1.23.0", "reason": "the per-session mode and fork-policy records of the removed session modes; the fork policy is the `fork_policy` key of .claude/foundry-project.json now" }
   ]
 }

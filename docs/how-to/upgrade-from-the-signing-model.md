@@ -5,8 +5,16 @@ release. Those workspaces use the signing model: an operator signs (front-author
 `/foundry:authorize` before a build. The current release has no signing. A spec is **Ready** when it
 passes the Definition of Ready and is committed.
 
-The upgrade itself is one updater run and one PR. The rest of this guide is the short list of things
-that the updater cannot do for you, because they are your own files.
+The upgrade itself is one updater run and one PR. `/foundry:post-upgrade` runs the migration playbook
+`signing-model-to-ready` (`context/migrations/signing-model-to-ready.md` in the plugin) for you, inside
+that one PR and without questions. The playbook does the work of the sections below: your rules, memory,
+living docs, templates, calls to removed scripts, configuration comments and open-release preconditions.
+The sections below say what it does and what stays for you, so that you can review the PR or do a step
+by hand.
+
+A workspace that already runs the new plugin but still has signing-model files: run the updater again
+(`npx update-agentic-workspace@latest`, which writes a fresh `.foundry/upgrade-report.json`), then run
+`/foundry:post-upgrade`. The selector finds the playbook by the retired names that your files still carry.
 
 ## What changed, in order of impact
 
@@ -39,7 +47,7 @@ Keep that list for the living-docs step.
 
 A session that was open during the updater run still has the old skills. Restart it first.
 `/foundry:post-upgrade` commits the updater writes, relocks the stack profiles, removes retired files
-and opens one PR. It runs to the end with a default for every step. It does not ask you questions;
+and opens one PR. It also runs the migration playbooks that apply to your workspace (see above). It runs to the end with a default for every step. It does not ask you questions;
 anything for you goes in the PR body. If a session asks you to decide step by step, tell it to take
 the skill defaults and run to the end.
 
@@ -71,8 +79,8 @@ your own skills under `.claude/skills/`.
 - Replace the merge gate with: "the merge floor is branch protection plus the required CI checks,
   and the git-discipline hook inside sessions".
 - Remove the `authorized:` block from your contract template.
-- For `README.md`, `CONTRIBUTING.md` and `WORKFLOW.md`, start from the current files at the root of
-  the `agentic-handbook` repository and keep your own sections.
+- For `README.md`, `CONTRIBUTING.md` and `WORKFLOW.md`, edit your own files in place. The playbook does not
+  copy files from the `agentic-handbook` repository: a copy can drop your own sections.
 - Do not edit frozen specs or dated audit notes. They are history.
 - Do not hand-edit `.claude/foundry-operators.json`.
 

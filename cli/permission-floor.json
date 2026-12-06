@@ -69,6 +69,11 @@
       "rationale": "read-only projection of a release manifest into a TaskCreate plan; prints JSON, executes nothing"
     },
     {
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-migrations.py:*)",
+      "tier": "allow",
+      "rationale": "read-only selector for the migration playbooks of /foundry:post-upgrade: reads git-tracked files and the memory directory, writes nothing"
+    },
+    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-native-todo-discipline.py:*)",
       "tier": "allow",
       "rationale": "SessionStart injection directive over the native Tasks list; no external writes"

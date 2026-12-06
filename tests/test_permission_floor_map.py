@@ -593,7 +593,8 @@ def test_doctor_green_regression(tmp_path):
 # the foundry-distill.py allow row is removed (feat-foundry-learning-legacy-removal)
 # the coherence-check allow row is removed (feat-foundry-coherence-check-removal)
 # the session-mode script row is replaced by the fork-policy script row (feat-foundry-process-single-lane)
-MERGE_BASE_ENTRIES_DIGEST = "8adc9c810d79ae66499f3117c6207be1ef7bc745343cfd7f103ca89649a60ef0"
+# the foundry-migrations.py allow row is added (feat-foundry-post-upgrade-migrations)
+MERGE_BASE_ENTRIES_DIGEST = "9a7de0df8d19bf4297589b138e0a1594061d01383044ea6acc919d9ead9ac249"
 
 
 def _entries_digest(entries):
