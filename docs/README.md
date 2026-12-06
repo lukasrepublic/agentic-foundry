@@ -32,6 +32,7 @@ Four kinds of page, four kinds of question. Start where your question lives:
 - [Cut a release](how-to/cut-a-release.md)
 - [Measure the factory and improve it](how-to/measure-and-improve.md) — the outcome ledger, quality snapshots, the event and release retros, improvement PRs
 - [Migrate from Spec Kit](how-to/migrate-from-spec-kit.md) · [Migrate from OpenSpec](how-to/migrate-from-openspec.md)
+- [Upgrade from the signing model (1.18.x or earlier)](how-to/upgrade-from-the-signing-model.md) — what changed, and the short list of your own files to change
 - [Finish a plugin upgrade](how-to/post-upgrade.md) — `npx update-agentic-workspace@latest` (the script half), then `/foundry:post-upgrade` (the judgement half)
 - [Turn a standing grant into policy](how-to/standing-grants.md) — `.foundry/permissions.yaml` (seeded by the updater), compile, the capability preflight
 - [Enable agent teams](how-to/agent-teams.md)

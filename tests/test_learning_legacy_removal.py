@@ -152,7 +152,7 @@ def test_help_catalogue_has_no_retro_capture():
     assert mod.sdlc_step("retro") == "learn"
 
 
-_EXCLUDED = re.compile(r"^(CHANGELOG\.md|cli/retired-artifacts\.json|tests/|cli/test/|cli-update/test/|plugins/[^/]*/tests/)")
+_EXCLUDED = re.compile(r"^(CHANGELOG\.md|docs/how-to/upgrade-from-the-signing-model\.md|cli/retired-artifacts\.json|tests/|cli/test/|cli-update/test/|plugins/[^/]*/tests/)")
 
 
 def _scan(root, files):
