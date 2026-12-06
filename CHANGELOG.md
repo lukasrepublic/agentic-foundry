@@ -8,6 +8,30 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.25.0 — Unreleased
+
+`create-agentic-workspace` changes in this release: its permission floor loses two rows and its retired-artifacts
+catalogue lists `coherence-check`.
+
+### The citation coherence check is removed
+
+- **Removed:** `/foundry:coherence-check`, `scripts/foundry-coherence-check.py` (modes `--scope` and
+  `--governance-propagation`), the graph library `scripts/foundry_graph.py`, and the `/foundry:spec-review`
+  Phase 0 step "Release corpus coherence". The `/foundry:help` index no longer lists the verb.
+- **The Definition of Ready is narrower.** A broken citation between two specs of one release no longer refuses
+  Ready, and no Block names both owning specs. This supersedes the Phase 0 coherence rule of the shipped
+  charter `coherence-and-two-rounds` (AC-CTR-1 and AC-CTR-2). Its two-round cap stays.
+- **The replacement is partial.** The reference-closure check of `foundry-spec-lint.py` (Phase 0 step 1) still
+  refuses a spec whose normative region cites a missing or non-Ready spec or AC. It checks one spec at a time.
+  For citation drift across the specs of a release, the coverage is the operator's own release test and
+  sign-off. That coverage is a practice, not a control.
+- **Retired verb:** `coherence-check` is listed in `retired_verbs` in `cli/retired-artifacts.json`
+  (`removed_in` `1.25.0`). The updater and `/foundry:doctor` report a workspace file that still names
+  `/foundry:coherence-check`; they never change the file. The `citation-graph` and `report-citation-graph`
+  rows now point to the same replacement.
+- **Permission floor:** two rows are removed (the allow rule for `foundry-coherence-check.py` and the
+  `foundry_graph.py` library row). No row is added.
+
 ## v1.24.0 — 2026-12-06
 
 ### Release notes: 1.18.5 → 1.24.0, by impact on the delivery process

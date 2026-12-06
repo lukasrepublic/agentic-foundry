@@ -54,7 +54,6 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:certify-staging` | Runs the same journey suite against a shared staging deployment |
 | `/foundry:verify` | Runs your stack's static validation and tests — the format/lint/typecheck/build and test recipes the active stack profile declares. Skips when no stack profile is locked |
 | `/foundry:audit` | **Dormant — not the default review.** The exceptional multi-pass deep spec audit; `/foundry:spec-review` is the verb you want |
-| `/foundry:coherence-check` | Confirms a release's specs, contracts, and code still agree with each other |
 | `/foundry:release` | Shapes a release (manifest + dependency graph) and drives its backlog→planned→active→completed state machine. Closure is re-derived from per-atom evidence and **refused on assertion** — it will not take your word for it |
 | `/foundry:cut-release` | Verifies the release preconditions you staged (both manifests bumped, the changelog section written), refuses until the acceptance gate is green, then emits a publish plan **for you to run** — it never tags or pushes |
 | `/foundry:upstream-submit` | Prepares a change for submission back to an upstream project |

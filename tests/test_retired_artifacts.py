@@ -111,7 +111,7 @@ def test_doctor_names_a_removed_verb_still_referenced(tmp_path):
     with open(CATALOGUE, encoding="utf-8") as fh:
         names = {v["name"] for v in json.load(fh)["retired_verbs"]["names"]}
     assert {"index", "amend", "authorize", "authorize-release", "drift-sweep", "learn-capture", "learn-distill",
-            "report-citation-graph", "retro-capture", "sd-debug", "sd-discover", "sd-document", "sd-plan-tests", "sd-review",
+            "report-citation-graph", "retro-capture", "coherence-check", "sd-debug", "sd-discover", "sd-document", "sd-plan-tests", "sd-review",
             "sd-test", "sd-verify"} | _IVR_NAMES == names
     ws = tmp_path / "ws"
     (ws / ".claude").mkdir(parents=True)
