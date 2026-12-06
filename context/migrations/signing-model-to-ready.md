@@ -42,7 +42,9 @@ Read these rules first.
   `AGENTS.md`, `CLAUDE.local.md`, nested `CLAUDE.md` files, everything under `.claude/` (rules, skills,
   agents, commands, workflows, README files), `README.md`, `CONTRIBUTING.md`, `WORKFLOW.md`, onboarding,
   setup, glossary, how-to and runbook docs, command-deck tick prompts and kits, `context/` templates, and
-  the files of releases that are not completed.
+  the files of releases that are not completed. A file that executes or is scheduled (hooks, scripts,
+  `.claude/workflows/`, CI workflows, git hooks, `.envrc`, Makefiles, scheduled prompts) is changed only
+  as step 5 allows, whatever another step says.
 - Edit YAML files line by line. Do not load and dump them with a YAML library: that removes comments and
   the legacy trailer sentinel.
 - Do not install or enable a plugin. Do not edit branch protection or another session's worktree.
@@ -119,7 +121,8 @@ signed|signing|auth_seq|merge_autonomy
 
 Sort every hit file into living or record. Run V and C also over the memory directory (see "Memory"),
 and over each hosted repo listed in `.claude/foundry-project.json` (read only; see "Hosted repos"). List
-hits in `~/.claude/CLAUDE.md` and `~/.claude/rules/` only: they are user files.
+hits in `~/.claude/CLAUDE.md` and `~/.claude/rules/` only: they are user files. In the PR body, give
+them as `file:line` and a short description, never quoted text.
 
 ## Steps
 
@@ -172,7 +175,7 @@ them.
 Rewrite each living file from the Inventory in place to the Facts and the renamed verbs. Keep project
 content. Do not copy files from another repository. This includes the handbook-template `README.md`,
 `CONTRIBUTING.md` and `WORKFLOW.md`: edit them where they are. Rewrite command-deck tick prompts and
-deck kits too: a tick must not call a removed verb or script, must dispatch only Ready atoms, and must
+deck kits that are prose (not executed or scheduled; see step 5) too: a tick must not call a removed verb or script, must dispatch only Ready atoms, and must
 use the merge floor. Do not add a new reference to `/foundry:coherence-check`. A skill or agent of the
 project that uses the signature as evidence: see step 1.
 
@@ -193,7 +196,8 @@ reviews the PR. Limit these edits strictly.
 
 1. In `scripts/`, hooks, `.claude/hooks/`, `.claude/workflows/`, CI workflows, git hooks, `.envrc`,
    Makefiles and scheduled prompts: remove only the **call** to a script or verb that no longer exists
-   (a call that cannot work). Point a moved infra script to the `foundry-infra` plugin root. Remove
+   (a call that cannot work). Do not repoint a call to a moved infra script: list it under "For the
+   operator" with `file:line`. Remove
    `FOUNDRY_SESSION_LEARNINGS`. Keep `FOUNDRY_OPERATOR`. Make no other change.
 2. Never edit a guard hook: any hook that refuses a tool call, a merge or a push (for example a git
    discipline, exec guard, write-jail or account guard). List a retired call inside one under "For the
@@ -217,7 +221,8 @@ reviews the PR. Limit these edits strictly.
 3. Fork policy. If a rule in the committed `CLAUDE.md` on `main` says that reversible questions are
    answered by research or autonomously, add `"fork_policy": "two-way-auto"` at the top level of
    `.claude/foundry-project.json`. Otherwise do not add the key (the default is `park`). A statement
-   found only in memory is a proposal: list it.
+   found only in memory is a proposal: list it. When you add the key, list the addition under "For the
+   operator" and quote the `CLAUDE.md` line that is its source.
 
 ### 7. Release files and contracts
 
@@ -231,8 +236,9 @@ reviews the PR. Limit these edits strictly.
    blocking (`blocking` absent or true) and has no `spec_ref`:
    - If the item's `id` or `note` names exactly one existing spec path under `specs/`, add the line
      `spec_ref: <that path>` to the item.
-   - Otherwise add the line `blocking: false` to the item.
-   Make each edit as a line insertion inside the item, with its indentation. Keep every comment. Change
+   - Otherwise set `blocking: false`: if the item has a `blocking: true` line, change that line in place;
+     if it has no `blocking` line, add one.
+   Make each edit inside the item, with its indentation, and never write a key twice. Keep every comment. Change
    no other field. Do not remove `authorized:` blocks. A `spec-authorized` item is not edited. A
    contract of an atom that is merged, or of a completed release, is a frozen record. List every edit in
    the PR body: contract path, item id, before, after.
@@ -272,7 +278,8 @@ than its default branch is checked out, do not read further; list it.
 2. For each remaining file it lists, decide: **kept as history** (a record, an excluded file, or a
    domain hit that pattern V matched by chance, with the reason) or a **defect**. Fix each defect. A
    defect that you cannot fix goes under "For the operator". The PR body lists every remaining match with
-   its verdict.
+   its verdict. Give memory files by their path relative to the memory directory, and apply the
+   redaction rule of step 2 (no credential, internal host or proprietary name) to every quoted line.
 3. The doctor prints `DOCTOR-GREEN`, and its `retired-artifacts` line names no retired verb in a living
    file.
 4. For each spec that is not frozen, `foundry-spec-lint.py` prints no `PREREQUISITE-UNCHECKABLE` line,

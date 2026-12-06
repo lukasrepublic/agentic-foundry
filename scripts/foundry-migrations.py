@@ -289,6 +289,9 @@ def main(argv=None):
     except SelectorError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    except Exception as exc:  # noqa: BLE001 -- any unexpected failure is a refusal, never a clean "no playbook"
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps(out, indent=2))
     else:
