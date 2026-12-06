@@ -32,6 +32,18 @@ catalogue lists `coherence-check`.
 - **Permission floor:** two rows are removed (the allow rule for `foundry-coherence-check.py` and the
   `foundry_graph.py` library row). No row is added.
 
+### Outcome events keep GitHub PR URLs and repo slugs
+
+- **Fixed:** the outcome ledger no longer redacts a real GitHub PR URL. In 1.24.0 the whole-value entropy
+  pass treated the URL as one high-entropy token. The schema then refused every `merge.result` event, and
+  each lost event was counted in `.foundry/outcomes.failures`.
+- **How:** for the keys `pr_url` and `repo`, a value with the exact GitHub shape now gets a shape check on the
+  owner and repository parts. The known-format secret scan still runs on the whole value. Any other value
+  takes the normal steps. The identifier keys share the same segment check.
+- **Residual:** a short, lower-case, low-entropy secret used as an owner or repository name could be stored.
+  The writers take these values from `gh` and `git`. The coverage is the operator's own release test. That
+  coverage is a practice, not a control.
+
 ## v1.24.0 — 2026-12-06
 
 ### Release notes: 1.18.5 → 1.24.0, by impact on the delivery process
