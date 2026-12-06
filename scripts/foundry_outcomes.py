@@ -210,25 +210,60 @@ IDENTIFIER_KEYS = frozenset({"spec_ref", "head_ref", "base_ref", "atom", "releas
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9._/-]{1,300}$")
 
 
+# A GitHub PR URL (key `pr_url`) or a repo slug (key `repo`) in its exact shape. `fullmatch`, so a
+# trailing newline does not match. The owner and repository parts get the shared shape check below
+# instead of the whole-value entropy pass, which sees a real URL as one high-entropy token.
+_PR_URL_RE = re.compile(r"https://github\.com/(?P<owner>[A-Za-z0-9-]{1,39})/"
+                        r"(?P<repo>[A-Za-z0-9_.-]{1,100})/pull/[0-9]{1,10}")
+_REPO_SLUG_RE = re.compile(r"(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9_.-]{1,100})")
+_GITHUB_SHAPE = {"pr_url": _PR_URL_RE, "repo": _REPO_SLUG_RE}
+
+
+def _token_shaped(sr, parts, hex_rule=False):
+    """The shared shape check: True when any string in `parts` is token-shaped. 16 or more characters
+    with an upper-case letter and a digit; 24 or more at or above the entropy threshold; or 20 or more
+    hexadecimal digits only (`hex_rule`; the identifier keys keep their original two rules)."""
+    for seg in parts:
+        if len(seg) >= 16 and re.search(r"[A-Z]", seg) and re.search(r"[0-9]", seg):
+            return True
+        if len(seg) >= 24 and sr._shannon_entropy(seg) >= sr._ENTROPY_THRESHOLD:
+            return True
+        if hex_rule and len(seg) >= 20 and re.fullmatch(r"[0-9a-fA-F]+", seg):
+            return True
+    return False
+
+
 def sanitize_string(s, key=None):
     """Return (text, redacted): strip URL user-info, redact a secret-shaped or high-entropy string,
     cut to 300 characters. The entropy pass has no line-context exemption (only pure hex of a known
-    digest length is exempt, and a plain identifier value of an IDENTIFIER_KEYS key)."""
+    digest length is exempt, a plain identifier value of an IDENTIFIER_KEYS key, and a GitHub PR URL
+    or repo slug of the `pr_url` / `repo` key, which get the segment check instead)."""
     sr = _sibling("foundry_security_review")
     text = _USERINFO_RE.sub("://", s)
     if key in IDENTIFIER_KEYS and _IDENTIFIER_RE.match(text):
         # Known token formats (the pinned ruleset) plus a per-segment check; no whole-value entropy
-        # pass for a plain identifier. A segment (split on / . _ -) of >= 16 chars that holds an
-        # upper-case letter and a digit, or of >= 24 chars at or above the entropy threshold, is
-        # token-shaped: paths, branch, atom, release and deck names are lower-case words.
+        # pass for a plain identifier. Paths, branch, atom, release and deck names are lower-case words.
         try:
             if any(rx.search(text) for _typ, rx in sr._RULES):
                 return "[redacted]", True
-            for seg in re.split(r"[/._-]", text):
-                if len(seg) >= 16 and re.search(r"[A-Z]", seg) and re.search(r"[0-9]", seg):
-                    return "[redacted]", True
-                if len(seg) >= 24 and sr._shannon_entropy(seg) >= sr._ENTROPY_THRESHOLD:
-                    return "[redacted]", True
+            if _token_shaped(sr, re.split(r"[/._-]", text)):
+                return "[redacted]", True
+        except Exception:  # noqa: BLE001 -- a scan failure is never a silent clean
+            return "[redacted]", True
+        return text[:STRING_CAP], False
+    shape = _GITHUB_SHAPE.get(key)
+    m = shape.fullmatch(text) if shape is not None else None
+    if m is not None:
+        try:
+            if any(rx.search(text) for _typ, rx in sr._RULES):
+                return "[redacted]", True
+            parts = []
+            for name in ("owner", "repo"):
+                part = m.group(name)
+                parts.append(part)
+                parts.extend(re.split(r"[._-]", part))
+            if _token_shaped(sr, parts, hex_rule=True):
+                return "[redacted]", True
         except Exception:  # noqa: BLE001 -- a scan failure is never a silent clean
             return "[redacted]", True
         return text[:STRING_CAP], False
