@@ -362,7 +362,7 @@ def test_scripts_allow_copy_gives_no_decision_outside_the_infra_root(infra_cache
 
 # ---------------------------------------------------------------------------------- AC-FIS-7
 
-_SKIP_PREFIXES = ("specs/", ".git/")
+_SKIP_PREFIXES = ("specs/", ".git/", "context/migrations/")
 
 
 def _tracked_files():

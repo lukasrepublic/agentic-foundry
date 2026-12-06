@@ -186,7 +186,7 @@ OLD_PATTERN = re.compile(
     r"|(?<![\w-])infra-sandboxed-apply(?![\w-])"
     r"|(?<![\w-])id-\*"
     r"|/foundry:(data-tier-cutover|dashboards-as-code|decommission-gate)(?![\w-])")
-_EXEMPT_PREFIX = ("specs/", "tests/", "cli/test/")
+_EXEMPT_PREFIX = ("specs/", "tests/", "cli/test/", "context/migrations/")  # migration playbooks name retired verbs on purpose
 # The upgrade guide names retired verbs on purpose, as the CHANGELOG does.
 _EXEMPT_FILES = {"CHANGELOG.md", "cli/retired-artifacts.json", "docs/how-to/upgrade-from-the-signing-model.md"}
 
