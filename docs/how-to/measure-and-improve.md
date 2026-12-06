@@ -103,6 +103,39 @@ plugin (`skills/`, `scripts/`, `context/`, and the like).
 signal. `trending` is advisory. `flagged-revert` is shown in the release review; nothing reverts by
 itself, and the decision stays yours.
 
+## Time per delivery stage
+
+`lead_time_hours` is the time from the first `READY` result of an atom to its merge. It does not show
+where the time goes. The release report therefore also shows the time of each stage. The merge writer
+stores raw times in `stage_times` on the `merge.result` event. The retro computes each stage from them.
+Each metric is the median in hours over the merged PRs of the window. The report gives the sample size
+and the number of PRs excluded for a negative interval.
+
+| Stage | Metric | Interval | Direction |
+|---|---|---|---|
+| Spec to build | `spec_to_build_hours` | first `READY` result of the atom to `first_commit_at` | none |
+| Build | `build_hours` | `first_commit_at` to `opened_at` | none |
+| Review and fix | `review_hours` | `opened_at` to the later of `opened_at` and `last_commit_at` | none |
+| CI wait | `ci_wait_hours` | that time to `checks_done_at` | lower is better |
+| Merge wait | `merge_wait_hours` | `checks_done_at` to `merged_at` | lower is better |
+
+A PR with no commit after it was opened has a review time of zero. It stays in the sample. A PR that
+lacks a time that a stage needs is not in the sample of that stage. CI wait and merge wait are waiting
+time, so lower is better. The other three metrics are diagnostic: less review, or work moved out of the
+PR, also lowers them. They carry no direction.
+
+Known limits:
+
+- Commit times are commit times, not push times. GitHub gives no push time on the PR.
+- `first_commit_at` is an author date. It survives a rebase.
+- Commit dates are set by the person who commits. Backdated commits can make `spec_to_build_hours`
+  and `build_hours` too large. Read these two metrics as self-reported.
+- A time with an impossible year (before the Unix epoch, or with more than four digits) is not stored.
+- A CI re-run counts only its latest attempt. This is the default of the check-runs API.
+- CI that runs on a merge-queue ref is not a check run on the head of the PR. Legacy commit statuses
+  are not check runs either. The time of such CI falls into merge wait.
+- PRs merged before this change have no `stage_times`. They are not filled in later.
+
 ## What the model writes
 
 The model writes only item text, analysis text and PR content. Scripts compute every number, status

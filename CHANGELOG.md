@@ -10,10 +10,20 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## v1.26.0 — Unreleased
 
-- **`foundry-audit-record.py --review-dir` accepts every spec file name.** It refused a review directory whose
-  name did not start with `feat-`. An adopter with specs named `spec-app-<slug>.md` could not record a review
-  with counted rounds. The recorder now accepts any name of 1 to 128 characters (letters, digits, `_`, `-`).
-  The checks stay: direct child of `.foundry/spec-reviews/`, no symlink, name equals the spec stem.
+### Release notes, by impact on the delivery process
+
+1. **The retro shows the time of each delivery stage.** The merge writer stores raw times in a new
+   `stage_times` object on the `merge.result` event. The release report adds `spec_to_build_hours`,
+   `build_hours`, `review_hours`, `ci_wait_hours` and `merge_wait_hours`. CI wait and merge wait have
+   direction lower. The other three carry no direction. Each metric reports its sample and its excluded
+   count. Existing metrics, including `lead_time_hours`, keep their values. The how-to
+   `docs/how-to/measure-and-improve.md` lists the stages and the known limits.
+2. **`foundry-audit-record.py --review-dir` accepts every spec file name.** It refused a review directory whose
+   name did not start with `feat-`. An adopter with specs named `spec-app-<slug>.md` could not record a review
+   with counted rounds. The recorder now accepts any name of 1 to 128 characters (letters, digits, `_`, `-`).
+   The checks stay: direct child of `.foundry/spec-reviews/`, no symlink, name equals the spec stem.
+
+`create-agentic-workspace` does not change in this release.
 
 ## v1.25.0 — 2026-12-06
 

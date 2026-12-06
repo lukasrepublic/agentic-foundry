@@ -54,6 +54,11 @@ PR_URL_RE = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/
 
 METRICS = (
     ("lead_time_hours", "lower"),
+    ("spec_to_build_hours", "none"),
+    ("build_hours", "none"),
+    ("review_hours", "none"),
+    ("ci_wait_hours", "lower"),
+    ("merge_wait_hours", "lower"),
     ("merge_rate", "higher"),
     ("ci_first_pass_rate", "higher"),
     ("spec_review_rounds", "lower"),
@@ -69,6 +74,7 @@ METRICS = (
     ("new_static_findings_per_pr", "lower"),
     ("size_lines", "none"),
 )
+STAGE_METRICS = ("spec_to_build_hours", "build_hours", "review_hours", "ci_wait_hours", "merge_wait_hours")
 METRIC_NAMES = tuple(n for n, _d in METRICS)
 DIRECTION = dict(METRICS)
 
@@ -549,6 +555,37 @@ def _mean(values, advisory=False):
     return _result(sum(values) / len(values), len(values), advisory)
 
 
+def _stage_result(hours, excluded):
+    """A metric result that also reports how many PRs were excluded for a negative interval."""
+    res = _result(statistics.median(hours) if hours else None, len(hours), False)
+    res["excluded"] = excluded
+    return res
+
+
+def _stage_intervals(times, first_ready_ts):
+    """The five stage intervals of one PR, in seconds. A value is None when a needed time is missing."""
+    def get(key):
+        v = times.get(key) if isinstance(times, dict) else None
+        try:
+            return _dt(v) if isinstance(v, str) else None
+        except (ValueError, TypeError):
+            return None
+    opened, first, last = get("opened_at"), get("first_commit_at"), get("last_commit_at")
+    done, merged = get("checks_done_at"), get("merged_at")
+    ready = _dt(first_ready_ts) if first_ready_ts else None
+    review_end = max(opened, last) if opened and last else None
+
+    def diff(a, b):
+        return None if a is None or b is None else (b - a).total_seconds()
+    return {
+        "spec_to_build_hours": diff(ready, first),
+        "build_hours": diff(first, opened),
+        "review_hours": diff(opened, review_end),
+        "ci_wait_hours": diff(review_end, done),
+        "merge_wait_hours": diff(done, merged),
+    }
+
+
 def _resolve_keys(improvement_prs, project_dir):
     if improvement_prs is None:
         return improvement_keys(read_store(project_dir)["items"])
@@ -579,6 +616,22 @@ def _delivery(L, window, decks):
         if atom in first_ready and first_ready[atom] <= ev["ts"]:
             hours.append((_dt(ev["ts"]) - _dt(first_ready[atom])).total_seconds() / 3600.0)
     out["lead_time_hours"] = _result(statistics.median(hours) if hours else None, len(hours), False)
+
+    stage_hours = {name: [] for name in STAGE_METRICS}
+    stage_excluded = {name: 0 for name in STAGE_METRICS}
+    for ev in finals:
+        times = ev["data"].get("stage_times")
+        if not isinstance(times, dict):
+            continue
+        for name, secs in _stage_intervals(times, first_ready.get(ev["provenance"].get("atom"))).items():
+            if secs is None:
+                continue
+            if secs < 0:
+                stage_excluded[name] += 1
+            else:
+                stage_hours[name].append(secs / 3600.0)
+    for name in STAGE_METRICS:
+        out[name] = _stage_result(stage_hours[name], stage_excluded[name])
 
     out["merge_rate"] = _ratio(len(merged), len(non_release))
 

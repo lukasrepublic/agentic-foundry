@@ -915,13 +915,14 @@ def test_merge_enrichment_change_class_ci_first_pass_and_caps(tmp_path, proj, mw
     twelve = [(f"{i + 1:040x}", 1) for i in range(12)]
     queried.clear()
     d, _ = _merged(*args, commits=twelve, runs={}, hook=lambda a: queried.append(a[1]))
-    cr = [q for q in queried if "check-runs" in q]
+    cr = [q for q in queried if "check-runs" in q and SHA not in q]
     assert d["commits"] == 12 and "fix_rounds" not in d and "ci_first_pass" not in d
     zero = {"total_count": 0, "check_runs": []}
     queried.clear()
     d, _ = _merged(*args, commits=twelve, runs={s: zero for s, _n in twelve},
                    hook=lambda a: queried.append(a[1]))
-    assert len([q for q in queried if "check-runs" in q]) == 10
+    # the head check-runs call of the stage times is one more call and is not a per-commit query
+    assert len([q for q in queried if "check-runs" in q and SHA not in q]) == 10
     assert len(cr) <= 10
     # (g) a clock stub past 15 s and a failing api call give omitted keys; the event is still written
     t = {"now": 1000.0}
