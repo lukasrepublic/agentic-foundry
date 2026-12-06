@@ -28,7 +28,7 @@
 /.claude-plugin/        @lukasrepublic
 /hooks/                 @lukasrepublic
 
-# Contracts and the merge gate machinery. (The signing verbs foundry-authorize.py / foundry-amend.py were retired in 1.20.0.)
+# Contracts and the merge gate machinery.
 /scripts/foundry_authz.py       @lukasrepublic
 /scripts/foundry_contract.py    @lukasrepublic
 

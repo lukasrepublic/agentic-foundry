@@ -45,7 +45,7 @@ spec stays as the record of intent. Foundry does not update it to match the code
 
 The workspace also holds what accumulates around the specs: the governance posture, the
 spec and release taxonomy, the **citation corpus**, cross-repo coordination
-(workspace ↔ code repo), the release state files, decision records and learnings.
+(workspace ↔ code repo), the release state files, decision records, the outcome ledger and the learning items.
 
 ## 2. The plugin determines the HOW
 

@@ -44,7 +44,9 @@ Run it after `foundry-cut-release.py --verify-tag` and the release quality captu
    improvement PR merged, and runs the effect check.
 2. Read the report: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" release <version> --json`.
    Before the tag, run `release` without a version for the provisional window.
-3. For each `proposal-due` item, open ONE improvement PR. The PR changes the item target in a small way.
+3. For each `proposal-due` item, open ONE improvement PR. In an adopter workspace, where the plugin is
+   an installed copy and not a clone you can change, open no PR: submit the item with
+   `/foundry:upstream-submit` instead, and stop here for that item. The PR changes the item target in a small way.
    The PR body names the item id and the target metric. Pick a metric whose series has five or more
    measured values. Then record it: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" item propose
    <item id> --pr-url <url> --metric <metric>`.

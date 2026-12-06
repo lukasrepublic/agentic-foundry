@@ -10,7 +10,34 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## v1.24.0 — Unreleased
 
-`create-agentic-workspace` does not change in this release.
+### Upgrade
+
+Run `npx update-agentic-workspace@<version>` from the workspace root, then `/foundry:post-upgrade`.
+
+- **The updater** reconciles the runtime `.gitignore` block (it now re-includes
+  `.foundry/quality-reports.yaml`), the permission floor (new `allow` rows for `foundry-outcome.py`,
+  `foundry-quality.py` and `foundry-retro.py`; the rows for `foundry-distill.py`, `foundry-authorize.py`
+  and `foundry-amend.py` are gone), and reports the retired `.foundry/session-learnings` and
+  `.foundry/session-markers` directories. `--cleanup` removes them.
+- **`/foundry:post-upgrade`** relocks a stack profile that moved (`python-uv-lib`, `python-uv-service`,
+  `node-web`) and removes prose that names the retired verbs `/foundry:retro-capture` and
+  `/foundry:citation-graph`.
+- **Quality measurement is opt-in by recipe.** A repo with no recipes records `unavailable` values.
+  Use a profile that declares recipes, or add `.foundry/quality-reports.yaml`. See
+  `docs/how-to/measure-and-improve.md`.
+- **The outcome ledger and the learning items are local files.** The runtime `.gitignore` block keeps
+  `.foundry/outcomes.jsonl` and `.foundry/learning-items.json` out of git.
+- **`create-agentic-workspace`** changes its runtime `.gitignore` template, its permission floor and its
+  retired-artifacts catalogue to match.
+
+### Documentation
+
+- **New how-to:** `docs/how-to/measure-and-improve.md` covers the outcome ledger, quality recipes, the
+  two retros and improvement PRs. `docs/how-to/cut-a-release.md` names the release quality capture, the
+  release retro and the npm publish on the tag push.
+- **`/foundry:retro`** says what to do with a due item in an adopter workspace: submit it with
+  `/foundry:upstream-submit`, because the plugin files are not the adopter's to change.
+  `/foundry:upstream-submit` reads learning items, not session learnings.
 
 ### Outcome ledger: one record of factory outcomes
 
@@ -121,7 +148,7 @@ The Definition of Ready stays short. This release adds only checks that a script
   Nothing reverts automatically.
 - **Skill and wiring.** `/foundry:retro` is rewritten for the two retros. The command deck tick, the
   release certification tail and the cut-release steps call the new verbs. The permission floor lists
-  `foundry-retro.py` as `allow`. The old capture and distill machinery stays until its removal atom.
+  `foundry-retro.py` as `allow`.
 
 ### The session-learnings, harvest and distill machinery is removed
 
