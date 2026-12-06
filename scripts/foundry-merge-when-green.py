@@ -489,11 +489,72 @@ def _change_class(view: dict) -> tuple[str | None, str | None]:
     return "change", None
 
 
-def _ci_enrichment(repo: str, pr: int, budget: _Budget) -> dict:
-    """AC-OWR-9: commits, fix_rounds and ci_first_pass from the PR commit list and check runs. A key
-    that cannot be derived is omitted."""
+def _utc_time(value) -> str | None:
+    """AC-STM-3: a time as UTC `YYYY-MM-DDTHH:MM:SSZ`, or None when it cannot be parsed."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return None
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _commit_times(commits) -> dict:
+    """AC-STM-1: first_commit_at (author date of the first commit with fewer than two parents) and
+    last_commit_at (committer date of the last commit), from the commit list already read."""
     out: dict = {}
-    commits = _gh_json(["api", f"repos/{repo}/pulls/{pr}/commits?per_page=100"], budget)
+    if not isinstance(commits, list) or not commits or len(commits) >= 100:
+        return out
+
+    def _date(c, who):
+        inner = c.get("commit") if isinstance(c, dict) else None
+        person = inner.get(who) if isinstance(inner, dict) else None
+        return _utc_time(person.get("date")) if isinstance(person, dict) else None
+    for c in commits:
+        if not isinstance(c, dict):
+            continue
+        parents = c.get("parents")
+        if isinstance(parents, list) and len(parents) >= 2:
+            continue
+        t = _date(c, "author")
+        if t:
+            out["first_commit_at"] = t
+        break
+    t = _date(commits[-1], "committer")
+    if t:
+        out["last_commit_at"] = t
+    return out
+
+
+def _checks_done_at(doc) -> str | None:
+    """AC-STM-2: the latest completed_at, only when the run list is whole and every run is complete."""
+    if not isinstance(doc, dict):
+        return None
+    total = doc.get("total_count")
+    runs = doc.get("check_runs")
+    if isinstance(total, bool) or not isinstance(total, int) or total < 1:
+        return None
+    if not isinstance(runs, list) or len(runs) != total:
+        return None
+    times = []
+    for r in runs:
+        t = _utc_time(r.get("completed_at")) if isinstance(r, dict) else None
+        if t is None:
+            return None
+        times.append(t)
+    return max(times)
+
+
+def _ci_enrichment(repo: str, pr: int, budget: _Budget, commits=None) -> dict:
+    """AC-OWR-9: commits, fix_rounds and ci_first_pass from the PR commit list and check runs. A key
+    that cannot be derived is omitted. `commits` is the list the caller already read."""
+    out: dict = {}
     if not isinstance(commits, list) or len(commits) >= 100:
         return out
     out["commits"] = len(commits)
@@ -527,6 +588,24 @@ def _ci_enrichment(repo: str, pr: int, budget: _Budget) -> dict:
     return out
 
 
+def _merged_enrichment(repo: str, pr: int, view: dict, budget: _Budget) -> tuple[dict, dict]:
+    """(ci keys, stage_times) of a merged PR. The commit list is read once and used for both."""
+    commits = _gh_json(["api", f"repos/{repo}/pulls/{pr}/commits?per_page=100"], budget)
+    stage: dict = {}
+    for key, field in (("opened_at", "createdAt"), ("merged_at", "mergedAt")):
+        t = _utc_time(view.get(field))
+        if t:
+            stage[key] = t
+    stage.update(_commit_times(commits))
+    head = view.get("headRefOid")
+    if isinstance(head, str) and _SHA_RE.match(head):
+        done = _checks_done_at(_gh_json(["api", f"repos/{repo}/commits/{head}/check-runs?per_page=100"],
+                                        budget))
+        if done:
+            stage["checks_done_at"] = done
+    return _ci_enrichment(repo, pr, budget, commits), stage
+
+
 def _build_merge_event(pr: int, doc: dict, blocked_class, release_id, budget: _Budget):
     """(data, provenance) of the merge.result event, or None when no event is written."""
     import foundry_outcome_writers as ow
@@ -536,7 +615,7 @@ def _build_merge_event(pr: int, doc: dict, blocked_class, release_id, budget: _B
     if t is not None:
         try:
             proc = _run_gh(["pr", "view", str(pr), "--json",
-                            "url,state,title,body,baseRefName,headRefName,headRefOid"], timeout=t)
+                            "url,state,title,body,baseRefName,headRefName,headRefOid,createdAt,mergedAt"], timeout=t)
             if proc.returncode == 0 and (proc.stdout or "").strip():
                 parsed = json.loads(proc.stdout)
                 view = parsed if isinstance(parsed, dict) else {}
@@ -569,7 +648,10 @@ def _build_merge_event(pr: int, doc: dict, blocked_class, release_id, budget: _B
         want = ("fail",) if blocked_class == "failing-check" else tuple(_TERMINAL_NONPASS_STATES)
         data["failing_checks"] = [r["name"] for r in doc.get("checks", []) if r.get("state") in want]
     if status == "merged":
-        data.update(_ci_enrichment(repo, pr, budget))
+        ci, stage = _merged_enrichment(repo, pr, view, budget)
+        data.update(ci)
+        if stage:
+            data["stage_times"] = stage
     prov = {"repo": repo}
     if url:
         prov["pr_url"] = url

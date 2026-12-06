@@ -750,7 +750,10 @@ def test_release_report_shape_order_and_core_hash(proj):
     assert out.strip() == fr.dumps(rep)
     assert list(rep["metrics"]) == sorted(fr.METRIC_NAMES)
     for name, m in rep["metrics"].items():
-        assert set(m) == {"value", "sample", "advisory", "centre", "lower", "upper", "signal", "assessment"}, name
+        base_keys = {"value", "sample", "advisory", "centre", "lower", "upper", "signal", "assessment"}
+        if name in fr.STAGE_METRICS:
+            base_keys = base_keys | {"excluded"}
+        assert set(m) == base_keys, name
     assert set(rep["window"]) == {"start", "end"}
     # (c) fixed window: T(1.3.0) is the last of the two ok tag-pin events
     assert rep["version"] == "1.3.0" and rep["provisional"] is False and rep["repo"] == REPO
