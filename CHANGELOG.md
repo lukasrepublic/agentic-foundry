@@ -14,13 +14,23 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 catalogue lists `coherence-check`.
 
 
+### A `spec-authorized` precondition with no `spec_ref` does not gate Ready
+
+- **Change:** a blocking `spec-authorized` precondition with no `spec_ref` key no longer makes the Ready check
+  return DRAFT. Workspaces from the signing model carry many of these. The Ready check replaces the old
+  signing step.
+- **Spec lint:** it prints one `NOTE: LEGACY-PRECONDITION:` line to stderr for such items. The note is not a
+  finding. The lint result does not change. Add `spec_ref` if an item names another spec.
+- **Unchanged:** a `spec-authorized` item with a `spec_ref`, every `dependency-merged` item, and every other
+  Ready rule. A `dependency-merged` item with no `spec_ref` still keeps the spec in DRAFT.
+
 ### Documentation: upgrade guide for signing-model workspaces
 
 - **New how-to:** `docs/how-to/upgrade-from-the-signing-model.md` covers an upgrade from 1.18.x or earlier:
   what changed, the files of the workspace to change, and what not to change. It corrects the v1.20.0 note
   "Migration. Nothing to do": a workspace whose own rules, docs and scripts use signing must change them.
-- **Known issue it documents:** a blocking `spec-authorized` or `dependency-merged` precondition with no
-  `spec_ref` keeps a spec in DRAFT. The guide gives the fix for specs that are still to be built.
+- **Known issue it documents:** a blocking `dependency-merged` precondition with no `spec_ref` keeps a spec
+  in DRAFT. The guide gives the fix for specs that are still to be built.
 ### The citation coherence check is removed
 
 - **Removed:** `/foundry:coherence-check`, `scripts/foundry-coherence-check.py` (modes `--scope` and
