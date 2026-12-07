@@ -3,7 +3,7 @@
 # Reverse-engineered from a real production-style stack — faithful commands, not invented.
 # Operator-curated content; validates against schema/stack-profile.schema.json via the shipped loader.
 id: node-web
-version: 0.4.0
+version: 0.5.0
 requires_core: ">=0.1"
 
 matches:
@@ -99,3 +99,7 @@ quality_reports:
       report: ".foundry/quality/eslint-complexity.json"
       format: eslint-json
       rule: complexity
+  duplication:
+    - command: 'if [ -x node_modules/.bin/jscpd ]; then node_modules/.bin/jscpd --silent --reporters json --output .foundry/quality --format javascript,typescript,jsx,tsx --ignore "**/node_modules/**,**/.git/**,**/.venv/**,**/dist/**,**/build/**,**/.foundry/**" .; else npx --yes jscpd@5.4.3 --silent --reporters json --output .foundry/quality --format javascript,typescript,jsx,tsx --ignore "**/node_modules/**,**/.git/**,**/.venv/**,**/dist/**,**/build/**,**/.foundry/**" .; fi'
+      report: ".foundry/quality/jscpd-report.json"
+      format: jscpd-json

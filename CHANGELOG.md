@@ -43,6 +43,14 @@ All notable changes to Agentic Foundry are documented here (SemVer).
    check enforces `minProperties`. The spec lint prints safe, short precondition ids. The contract check
    without `jsonschema` refuses an unknown top-level key. The `dev-discover` skill drops text about the
    removed coherence check.
+6. **The quality snapshot measures code duplication.** `duplication` is a fifth recipe key, with the report
+   format `jscpd-json`. The capture reads the JSON report of `jscpd` and records `duplication_pct`
+   (duplicated lines as a percentage of all lines). The `duplication` source follows the same status rules
+   as the other recipe sources. A capture with no recipe set now records `no-profile` for it, not
+   `no-recipe`. This repository and the stack profiles `python-uv-lib` and `python-uv-service` (0.3.0)
+   and `node-web` (0.5.0) get a recipe that runs a pinned `jscpd`. It needs Node. The retro reports
+   `duplication_pct` with direction lower. The supply-chain limits are in
+   `docs/how-to/measure-and-improve.md`.
 
 `create-agentic-workspace` does not change in this release.
 

@@ -189,6 +189,7 @@ INVALID_SETS = [
     {"tests": [dict(RECIPE_OK, rule="C901")]},
     {"tests": [{"command": "true", "report": ".foundry/quality/r.xml"}]},
     {"duplication": [RECIPE_OK]},
+    {"unknown_key": [RECIPE_OK]},
     {"tests": RECIPE_OK},
     {"tests": ["x"]},
     ["tests"],
@@ -210,7 +211,7 @@ def test_profile_schema_and_parser_declare_recipe_sets():
     qr = schema["properties"]["quality_reports"]
     # (a) closed at the set, list-item and recipe levels; in no required list
     assert qr["additionalProperties"] is False
-    assert set(qr["properties"]) == {"tests", "coverage", "static", "complexity"}
+    assert set(qr["properties"]) == {"tests", "coverage", "static", "complexity", "duplication"}
     for key, lst in qr["properties"].items():
         assert lst["items"]["additionalProperties"] is False, key
         # (b) bounds and the per-key format enums
@@ -266,18 +267,27 @@ def _r(command, name, fmt, rule=None):
     return recipe(None, command, name, fmt, rule)
 
 
+JSCPD_PY = ('npx --yes jscpd@5.4.3 --silent --reporters json --output .foundry/quality --format python '
+            '--ignore "**/node_modules/**,**/.git/**,**/.venv/**,**/dist/**,**/build/**,**/.foundry/**" .')
+_JSCPD_NODE_OPTS = ('--silent --reporters json --output .foundry/quality --format javascript,typescript,jsx,tsx '
+                    '--ignore "**/node_modules/**,**/.git/**,**/.venv/**,**/dist/**,**/build/**,**/.foundry/**" .')
+JSCPD_NODE = ("if [ -x node_modules/.bin/jscpd ]; then node_modules/.bin/jscpd " + _JSCPD_NODE_OPTS
+              + "; else npx --yes jscpd@5.4.3 " + _JSCPD_NODE_OPTS + "; fi")
+
 EXPECTED_PY = {
     "tests": [_r(PY_CMD, "junit.xml", "junit-xml")],
     "coverage": [_r(PY_CMD, "coverage.xml", "cobertura-xml")],
     "static": [_r(PY_STATIC, "ruff.sarif", "sarif")],
     "complexity": [_r(PY_CPLX, "ruff-c901.sarif", "sarif", "C901")],
+    "duplication": [_r(JSCPD_PY, "jscpd-report.json", "jscpd-json")],
 }
 EXPECTED_NODE = {
     "tests": [_r(NODE_CMD, "junit.xml", "junit-xml")],
     "static": [_r(NODE_CMD, "eslint.json", "eslint-json")],
     "complexity": [_r(NODE_CMD, "eslint-complexity.json", "eslint-json", "complexity")],
+    "duplication": [_r(JSCPD_NODE, "jscpd-report.json", "jscpd-json")],
 }
-BASE_VERSIONS = {"python-uv-lib": "0.1.0", "python-uv-service": "0.1.0", "node-web": "0.3.1"}
+BASE_VERSIONS = {"python-uv-lib": "0.2.0", "python-uv-service": "0.2.0", "node-web": "0.4.0"}
 STANDING_VERSIONS_SHA = {
     "python-uv-lib/standing-versions/compatibility.yaml": "1199e16a9cb7842c99a006f9e3867b6b7e4c2a95452a95396b591183ab46ded0",
     "python-uv-lib/standing-versions/manifest.yaml": "55823c07f3eb14cfffa6e9cdfd6ff346a4e7649cac2c35a1793086b4ffb8cc65",
@@ -312,10 +322,11 @@ def test_shipped_profiles_declare_recipes():
     for pid in ("python-uv-lib", "python-uv-service"):
         doc = yaml.safe_load(open(os.path.join(PROFILES, pid, "stack-profile.yaml"), encoding="utf-8"))
         assert "--config 'lint.mccabe.max-complexity=10'" in doc["quality_reports"]["complexity"][0]["command"]
-    # (c) node-web: no coverage key, one shared command
+    # (c) node-web: no coverage key, one shared command for the non-duplication recipes
     node = yaml.safe_load(open(os.path.join(PROFILES, "node-web", "stack-profile.yaml"), encoding="utf-8"))
     assert "coverage" not in node["quality_reports"]
-    assert len({r["command"] for k in node["quality_reports"] for r in node["quality_reports"][k]}) == 1
+    assert len({r["command"] for k in node["quality_reports"] if k != "duplication"
+                for r in node["quality_reports"][k]}) == 1
     # (f) every standing-versions file is byte-identical to the pre-change file
     for rel, digest in STANDING_VERSIONS_SHA.items():
         with open(os.path.join(PROFILES, rel), "rb") as f:
@@ -341,6 +352,10 @@ EXPECTED_FOUNDRY = {
     "complexity": [_r("python3 -m ruff check --exit-zero --select C901 --config 'lint.mccabe.max-complexity=10' "
                       "--output-format=sarif --output-file=.foundry/quality/ruff-c901.sarif .",
                       "ruff-c901.sarif", "sarif", "C901")],
+    "duplication": [_r("npx --yes jscpd@5.4.3 --silent --reporters json --output .foundry/quality "
+                       "--format python,javascript,bash "
+                       '--ignore "**/node_modules/**,**/.git/**,**/.foundry/**" scripts hooks cli/src',
+                       "jscpd-report.json", "jscpd-json")],
 }
 
 
@@ -582,7 +597,7 @@ def test_reports_are_read_safely_and_parsed_by_format(tmp_path, monkeypatch):
     v2 = fq._source_values(recipes_es, {"static": [eslint], "complexity": [eslint]},
                            {"tests": "no-recipe", "coverage": "no-recipe", "static": "ok", "complexity": "ok"})
     assert (v2["static_findings"], v2["static_errors"], v2["complex_functions"]) == (3, 2, 1)
-    # (g) duplication is unavailable
+    # (g) duplication is unavailable without a duplication recipe
     assert v["duplication_pct"] == "unavailable"
     # (f) DOCTYPE and entity XML, an oversize report, a symlinked report and a symlinked quality dir
     doctype = b'<?xml version="1.0"?><!DOCTYPE a><testsuite><testcase name="a"/></testsuite>'
@@ -616,13 +631,13 @@ def _set(**kw):
 
 
 def test_source_statuses_follow_recipes_timeouts_and_reports(tmp_path):
-    # (a) no recipes: four sources no-profile, duplication no-recipe
+    # (a) no recipes: the five recipe sources are no-profile
     repo = Repo(tmp_path, None, name="a")
     rc, _l, _e = cap(repo)
     d = events()[-1]["data"]
     assert rc == 0 and d["profile_id"] is None and d["recipes_sha256"] is None
-    assert [d["sources"][k] for k in ("tests", "coverage", "static", "complexity")] == ["no-profile"] * 4
-    assert d["sources"]["duplication"] == "no-recipe" and d["sources"]["size"] == "ok"
+    assert [d["sources"][k] for k in ("tests", "coverage", "static", "complexity", "duplication")] == ["no-profile"] * 5
+    assert d["sources"]["size"] == "ok"
     # (b) a key with no recipes: no-recipe
     repo = Repo(tmp_path, junit_set(), name="b")
     cap(repo)
