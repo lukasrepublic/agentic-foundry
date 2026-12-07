@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """foundry-quality -- deterministic code-quality snapshots (feat-foundry-learning-quality-metrics).
 
-  foundry-quality.py capture --scope pr|release --commit <ref> [--base <ref>] [--version <v>]
+  foundry-quality.py capture --scope pr|release [--commit <ref>] [--base <ref>]
+                             [--version <v> | --release-id <id>]
                              [--pr <n>] [--repo <owner/repo>] [--repo-dir <d>] [--timeout <s>]
   foundry-quality.py delta (--pr <n> [--repo <owner/repo>] | --version <v> [--prev <p>]) --json
   foundry-quality.py pending --json
@@ -33,7 +34,8 @@ def _dump(obj):
 
 def cmd_capture(args):
     return fq.capture(args.scope, args.commit, base=args.base, version=args.version, pr=args.pr,
-                      repo=args.repo, repo_dir=args.repo_dir, timeout=args.timeout)
+                      repo=args.repo, repo_dir=args.repo_dir, timeout=args.timeout,
+                      release_id=args.release_id)
 
 
 def cmd_delta(args):
@@ -66,9 +68,10 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="verb", required=True, parser_class=_Parser)
     c = sub.add_parser("capture", help="measure a commit and append quality.snapshot events")
     c.add_argument("--scope", required=True)
-    c.add_argument("--commit", required=True)
+    c.add_argument("--commit", default=None)
     c.add_argument("--base", default=None)
     c.add_argument("--version", default=None)
+    c.add_argument("--release-id", default=None)
     c.add_argument("--pr", default=None)
     c.add_argument("--repo", default=None)
     c.add_argument("--repo-dir", default=None)

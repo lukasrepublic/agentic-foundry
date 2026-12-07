@@ -795,7 +795,17 @@ def transition(release, target, *, project_dir=None, branch="main",
             save_release(release, project_dir=project_dir)
         if target == "completed":
             _record_release_closed(release.id, project_dir)
+            _print_capture_hint(release.id)
     return release
+
+
+def _print_capture_hint(release_id):
+    """Charter adopter-quality-capture, AC-AQC-7: name the capture command. It never runs the capture."""
+    try:
+        sys.stderr.write("quality: capture the release values with: foundry-quality.py capture "
+                         f"--scope release --release-id {release_id}\n")
+    except Exception:  # noqa: BLE001 -- a hint never changes the transition or the exit code
+        pass
 
 
 def _record_release_closed(release_id, project_dir=None):

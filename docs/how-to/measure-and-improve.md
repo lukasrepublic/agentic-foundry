@@ -88,6 +88,8 @@ change therefore takes effect after it merges.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" capture --scope pr --commit HEAD --base main
 # a release
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" capture --scope release --commit vX.Y.Z --version X.Y.Z
+# a release of an adopter workspace, by release id (for example r62)
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" capture --scope release --release-id r62
 # the movement against the base or the previous release
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" delta --pr <number>
 # merged heads and releases with no snapshot yet
@@ -217,6 +219,39 @@ Limits:
   record. GitHub has no record of them.
 - PR titles, bodies and branch names are third-party text. The ingest reads them only through fixed
   patterns and stores only enum values, ids and times.
+
+### Release capture by release id
+
+Use `--release-id <id>` in place of `--version` when the releases of the workspace are release ids. Give
+exactly one of the two flags. An id uses lowercase letters, digits, `.` and `-`, and is as short as the
+retro limit for a release id. An id that looks like `1.2.3` is still a release id. The snapshot carries
+`provenance.release` equal to the id. A `--version` snapshot keeps `v<version>`.
+
+- **The commit.** With no `--commit`, the capture reads the `release-closed` event of the id. It measures
+  the commit that `git rev-list -1 --first-parent --before=<close time>` returns for the trusted default
+  branch ref. It prints the ref and the commit to stderr. It refuses with a usage error when there is no event
+  or no commit. An explicit `--commit` is used as given.
+- **A stale ref.** The capture does not fetch. When the local branch ref is behind the remote, the chosen
+  commit can be older than the true release commit. Fetch before you run the capture.
+- **The repository.** The capture refuses when the repository it measures is not in the repo set of the
+  retro. The refusal names the set.
+- **The lock.** A release capture that measures holds an exclusive `flock` on
+  `.foundry/quality/capture.lock` under the ledger root for the whole capture. A second capture refuses
+  with `quality: a release capture is running`. The kernel frees the lock when the capture ends or its
+  process dies, so a killed capture never blocks the next one. The file stays in place and shows the
+  process id and start time of the last holder. PR captures do not use the lock.
+- **Pending.** `pending --json` lists under `releases` the releases of the retro window source with no
+  snapshot from a repository of the retro set, oldest first. Each entry has `version` and `kind`
+  (`version` or `release-id`).
+- **Closing a release.** The release lifecycle prints the capture command to stderr. It does not run the
+  capture, because a capture can run for hours.
+- **The tick.** The deck tick runs `pending --json` once. When `releases` is not empty, it starts one
+  capture for the first entry in the background and does not wait. A refused capture is a
+  Next Task line, never a blocker.
+
+Limits: the capture measures one repository, the one it runs in. The retro reads one release snapshot
+per release. A workspace with code in several hosted repositories gets the values of the repository where
+the capture ran.
 
 ## Release windows in an adopter workspace
 

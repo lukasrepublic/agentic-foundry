@@ -943,6 +943,8 @@ def test_pending_lists_unmeasured_merged_heads_and_releases(tmp_path, proj):
     seed_tag("1.3.0")
     seed_tag("1.9.0", ok=False)
     seed_snapshot("acme/widget", "release", C[9], release="v1.2.0")
+    # the retro repo set decides which snapshots count (charter adopter-quality-capture, AC-AQC-5)
+    write(proj / ".claude" / "foundry-project.json", json.dumps({"retro": {"repos": ["acme/widget"]}}))
     before = tree_snapshot(str(proj))
     got = fq.pending()
     assert set(got) == {"prs", "releases"}
@@ -950,7 +952,7 @@ def test_pending_lists_unmeasured_merged_heads_and_releases(tmp_path, proj):
         {"repo": "acme/widget", "pr": 2, "head": C[5], "merge_commit": C[6]},
         {"repo": "acme/widget", "pr": 1, "head": C[3], "merge_commit": C[4]},
     ]
-    assert got["releases"] == ["1.3.0"]
+    assert got["releases"] == [{"version": "1.3.0", "kind": "version"}]
     # (f) exit 0 and no file written
     r = run_cli(["pending", "--json"])
     assert r.returncode == 0 and json.loads(r.stdout) == got

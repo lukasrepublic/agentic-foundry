@@ -15,7 +15,9 @@ and an XML report with a DOCTYPE or an entity is refused. Report text is never s
 """
 from __future__ import annotations
 
+import errno
 import hashlib
+import importlib
 import importlib.util
 import json
 import os
@@ -49,6 +51,10 @@ FORMATS = {
 }
 REPORT_RE = re.compile(r"^\.foundry/quality/[A-Za-z0-9][A-Za-z0-9._-]*$")
 VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+RELEASE_ID_RE = re.compile(r"[a-z0-9]+(?:[.-][a-z0-9]+)*")
+RELEASE_ID_MAX = 64
+LOCK_NAME = "capture.lock"
+LOCK_BUSY = "a release capture is running"
 HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 QUALITY_DIR = ".foundry/quality"
@@ -198,7 +204,17 @@ def repo_slug(repo_dir, repo_arg=None):
     rc, out = _git(repo_dir, "remote", "get-url", "origin")
     if rc != 0:
         return None
-    return _repo_from_url(out.decode("utf-8", "replace"))
+    slug = _repo_from_url(out.decode("utf-8", "replace"))
+    if slug is None:
+        # An SSH host alias (`git@<alias>:owner/repo.git`) that ~/.ssh/config maps to GitHub: the
+        # shared, alias-aware remote parser of the outcome writers (no process is started).
+        try:
+            ow = importlib.import_module("foundry_outcome_writers")
+            alt = ow.repo_from_remote(repo_dir, github_only=True)
+        except Exception:  # noqa: BLE001 -- no slug, the caller asks for --repo
+            alt = None
+        slug = alt if isinstance(alt, str) and REPO_RE.match(alt) else None
+    return slug
 
 
 # --------------------------------------------------------------------------------------- #
@@ -814,27 +830,34 @@ def measure_commit(repo_dir, commit, scope, base_commit, recipe_set, timeout):
 # --------------------------------------------------------------------------------------- #
 # capture
 # --------------------------------------------------------------------------------------- #
-def _find_existing(repo, commit, scope, base_commit, sha):
+def _find_existing(repo, commit, scope, base_commit, sha, label=None):
     events, _ = fo.read_events(None, ["quality.snapshot"])
     found = None
     for ev in events:
         d = ev["data"]
         if (ev["provenance"].get("repo") == repo and d.get("commit") == commit and d.get("scope") == scope
-                and d.get("base_commit") == base_commit and d.get("recipes_sha256") == sha):
+                and d.get("base_commit") == base_commit and d.get("recipes_sha256") == sha
+                and (label is None or ev["provenance"].get("release") == label)):
             found = ev
     return found
 
 
-def validate_capture_args(scope, base, version, pr, timeout):
+def validate_capture_args(scope, base, version, pr, timeout, release_id=None):
     """Raise QualityError for an invalid argument. Return (pr int | None, timeout int)."""
     if scope not in ("pr", "release"):
         raise QualityError("--scope must be pr or release")
     if scope == "pr" and not base:
         raise QualityError("--scope pr needs --base")
-    if scope == "release" and not version:
-        raise QualityError("--scope release needs --version")
+    if scope == "release" and (version is None) == (release_id is None):
+        raise QualityError("--scope release needs exactly one of --version and --release-id")
+    if scope == "pr" and release_id is not None:
+        raise QualityError("--release-id needs --scope release")
     if version is not None and not VERSION_RE.match(version):
         raise QualityError("--version must look like 1.2.3")
+    if release_id is not None and (len(release_id) > RELEASE_ID_MAX
+                                   or not RELEASE_ID_RE.fullmatch(release_id)):
+        raise QualityError("--release-id must be lowercase letters, digits, '.' and '-' "
+                           f"(at most {RELEASE_ID_MAX} characters)")
     pr_n = None
     if pr is not None:
         if not re.fullmatch(r"[0-9]{1,9}", str(pr)) or int(pr) < 1:
@@ -849,17 +872,152 @@ def validate_capture_args(scope, base, version, pr, timeout):
     return pr_n, t
 
 
+def _retro():
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    return importlib.import_module("foundry_retro")
+
+
+def retro_repos(project_dir=None):
+    """The retro's repo set (the resolver of foundry_retro, shared). QualityError when it cannot resolve."""
+    r = _retro()
+    try:
+        return r.resolve_repos(project_dir=project_dir)
+    except r.RetroError as e:
+        raise QualityError(f"cannot resolve the retro repo set: {e}")
+
+
+def release_closed_ts(release_id, project_dir=None):
+    """The `ts` of the first ok `release-closed` event of the release id, or None."""
+    events, _ = fo.read_events(project_dir, ["release.verify"])
+    for ev in events:
+        d = ev["data"]
+        if d.get("check") == "release-closed" and d.get("ok") is True and d.get("version") == release_id:
+            return ev["ts"]
+    return None
+
+
+def release_commit(repo_dir, release_id, err):
+    """The first-parent commit of the trusted ref at the close time of the release. QualityError if none."""
+    ts = release_closed_ts(release_id)
+    ref = trusted_tree(repo_dir)
+    if not ts:
+        raise QualityError(f"no release-closed event for release id {release_id} (ref {ref})")
+    rc, out = _git(repo_dir, "rev-list", "-1", "--first-parent", f"--before={ts}", "--end-of-options", ref)
+    text = out.decode("utf-8", "replace").strip()
+    if rc != 0 or not HEX40_RE.match(text):
+        raise QualityError(f"no commit on {ref} at or before {ts} for release id {release_id}")
+    print(f"quality: release id {release_id}: ref {ref}, commit {text}", file=err)
+    return text
+
+
+def _proc_start(pid):
+    """The start time of a process from /proc/<pid>/stat field 22 (Linux), else None."""
+    try:
+        with open(f"/proc/{int(pid)}/stat", encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        return text[text.rindex(")") + 2:].split()[19]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _ledger_dir_usable(root):
+    """True when `<root>/.foundry` is a writable directory, or is absent under a writable root: the
+    ledger itself can be written. Only then does a lock failure fail closed."""
+    ldir = os.path.join(root, ".foundry")
+    if os.path.lexists(ldir):
+        return os.path.isdir(ldir) and not os.path.islink(ldir) and os.access(ldir, os.W_OK)
+    return os.access(root, os.W_OK)
+
+
+class _CaptureLock:
+    """An exclusive `fcntl.flock` held on an open file descriptor for the whole capture. The kernel
+    releases it when the descriptor closes or the process dies, so no stale lock can remain."""
+
+    def __init__(self, fd):
+        self.fd = fd
+
+
+def acquire_capture_lock():
+    """Take an exclusive, non-blocking flock on `<ledger root>/.foundry/quality/capture.lock`. Return a
+    lock object, or None only when the ledger itself cannot be written or `fcntl` does not exist.
+    QualityError when another process holds it, a path is a symlink, or the lock cannot be taken in a
+    writable ledger."""
+    try:
+        import fcntl
+    except ImportError:
+        return None             # no flock on this platform: the capture runs without the lock
+    root = fo.ledger_root()
+    qdir = os.path.join(root, QUALITY_DIR)
+    for d in (os.path.join(root, ".foundry"), qdir):
+        if os.path.islink(d):
+            raise QualityError("the quality directory is a symlink")
+    try:
+        os.makedirs(qdir, exist_ok=True)
+    except OSError:
+        if not _ledger_dir_usable(root):
+            return None         # an unwritable ledger fails open, as the snapshot write does
+        raise QualityError("quality: cannot create the capture lock")
+    if os.path.islink(qdir) or os.path.islink(os.path.join(root, ".foundry")):
+        raise QualityError("the quality directory is a symlink")
+    path = os.path.join(qdir, LOCK_NAME)
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    except OSError as e:
+        if getattr(e, "errno", None) == errno.ELOOP:
+            raise QualityError("the capture lock is a symlink")
+        if not _ledger_dir_usable(root):
+            return None
+        raise QualityError("quality: cannot create the capture lock")
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise QualityError("quality: cannot create the capture lock")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise QualityError(LOCK_BUSY)
+        except OSError:
+            raise QualityError("quality: cannot create the capture lock")
+        try:            # information only: who holds it
+            os.ftruncate(fd, 0)
+            os.write(fd, json.dumps({"pid": os.getpid(), "start": _proc_start(os.getpid())}).encode())
+        except OSError:
+            pass
+    except BaseException:
+        os.close(fd)
+        raise
+    return _CaptureLock(fd)
+
+
+def release_capture_lock(lock):
+    """Release the flock by closing its descriptor. The file stays in place."""
+    if not isinstance(lock, _CaptureLock):
+        return
+    try:
+        os.close(lock.fd)
+    except OSError:
+        pass
+
+
 def capture(scope, commit, base=None, version=None, pr=None, repo=None, repo_dir=None,
-            timeout=DEFAULT_TIMEOUT, out=None, err=None):
+            timeout=DEFAULT_TIMEOUT, out=None, err=None, release_id=None):
     """Capture one snapshot (release) or two (pr). Return the exit code; raise QualityError for a
     usage or setup failure before any recipe runs."""
     out = out or sys.stdout
     err = err or sys.stderr
-    pr_n, tmo = validate_capture_args(scope, base, version, pr, timeout)
+    pr_n, tmo = validate_capture_args(scope, base, version, pr, timeout, release_id)
     repo_dir = os.path.realpath(repo_dir or os.getcwd())
     slug = repo_slug(repo_dir, repo)
     if not slug:
         raise QualityError("cannot name the repository: pass --repo owner/repo")
+    if release_id is not None:
+        repos = retro_repos()
+        if slug not in repos:
+            raise QualityError(f"repository {slug} is not in the retro repo set: {', '.join(sorted(repos))}")
+        if commit is None:
+            commit = release_commit(repo_dir, release_id, err)
+    elif commit is None:
+        raise QualityError("--commit is required")
     head = resolve_ref(repo_dir, commit)
     if not head:
         raise QualityError("--commit does not resolve to a commit")
@@ -879,24 +1037,42 @@ def capture(scope, commit, base=None, version=None, pr=None, repo=None, repo_dir
     sha = recipes_sha256(recipe_set) if _has_recipes(recipe_set) else None
     if not _has_recipes(recipe_set):
         recipe_set, profile_id = None, None
+    label = (release_id if release_id is not None else f"v{version}") if scope == "release" else None
     for snap_scope, snap_commit, base_commit in plan:
-        existing = _find_existing(slug, snap_commit, snap_scope, base_commit, sha)
+        existing = _find_existing(slug, snap_commit, snap_scope, base_commit, sha, label)
         if existing:
             print(f"{snap_scope}\t{existing['event_id']}", file=out)
             continue
-        values, sources = measure_commit(repo_dir, snap_commit, snap_scope, base_commit,
-                                         recipe_set, tmo)
-        data = {"commit": snap_commit, "scope": snap_scope, "base_commit": base_commit,
-                "profile_id": profile_id, "recipes_sha256": sha, "values": values, "sources": sources}
-        prov = {"repo": slug, "commit": snap_commit}
-        if snap_scope == "release":
-            prov["release"] = f"v{version}"
-        if pr_n is not None:
-            data["pr"] = pr_n
-            prov["pr_url"] = f"https://github.com/{slug}/pull/{pr_n}"
-        event, _reason = fo.append_event("quality.snapshot", data, prov, source=SOURCE, project_dir=None)
-        print(f"{snap_scope}\t{event['event_id'] if event else 'write-failed'}", file=out)
+        lock = acquire_capture_lock() if snap_scope == "release" else None
+        try:
+            if lock:
+                existing = _find_existing(slug, snap_commit, snap_scope, base_commit, sha, label)
+                if existing:
+                    print(f"{snap_scope}\t{existing['event_id']}", file=out)
+                    continue
+            values, sources = measure_commit(repo_dir, snap_commit, snap_scope, base_commit,
+                                             recipe_set, tmo)
+            event_id = _write_snapshot(slug, snap_scope, snap_commit, base_commit, profile_id, sha,
+                                       values, sources, version, release_id, pr_n)
+        finally:
+            if lock:
+                release_capture_lock(lock)
+        print(f"{snap_scope}\t{event_id}", file=out)
     return 0
+
+
+def _write_snapshot(slug, snap_scope, snap_commit, base_commit, profile_id, sha, values, sources,
+                    version, release_id, pr_n):
+    data = {"commit": snap_commit, "scope": snap_scope, "base_commit": base_commit,
+            "profile_id": profile_id, "recipes_sha256": sha, "values": values, "sources": sources}
+    prov = {"repo": slug, "commit": snap_commit}
+    if snap_scope == "release":
+        prov["release"] = release_id if release_id is not None else f"v{version}"
+    if pr_n is not None:
+        data["pr"] = pr_n
+        prov["pr_url"] = f"https://github.com/{slug}/pull/{pr_n}"
+    event, _reason = fo.append_event("quality.snapshot", data, prov, source=SOURCE, project_dir=None)
+    return event["event_id"] if event else "write-failed"
 
 
 # --------------------------------------------------------------------------------------- #
@@ -1013,7 +1189,26 @@ def pending(project_dir=None):
             gap = not bc or _snapshot(events, repo, "pr-base", bc) is None
         if gap:
             prs.append({"repo": repo, "pr": pr, "head": head, "merge_commit": d.get("merge_commit")})
-    measured = {e["provenance"].get("release") for e in events if e["type"] == "quality.snapshot"
-                and e["data"].get("scope") == "release"}
-    releases = [v for v in _tagged_versions(events) if f"v{v}" not in measured]
+    releases = _pending_releases(project_dir)
     return {"prs": prs, "releases": releases}
+
+
+def _pending_releases(project_dir=None):
+    """Releases of the retro's window source with no release snapshot from a repo of the retro set.
+    Oldest first by release event `ts`. Each entry: {version, kind}."""
+    r = _retro()
+    try:
+        events, _ = fo.read_events(project_dir)
+        repos = r.resolve_repos(project_dir=project_dir)
+        source = r.choose_source(events, r.configured_source(project_dir))
+    except r.RetroError as e:
+        raise QualityError(f"cannot resolve the retro window source: {e}")
+    ledger = r._Ledger(events, repos, source=source)
+    kind = "version" if source == "tag-pin" else "release-id"
+    measured = {e["provenance"].get("release") for e in events if e["type"] == "quality.snapshot"
+                and e["data"].get("scope") == "release" and e["provenance"].get("repo") in repos}
+    order = sorted(ledger.versions, key=lambda v: (ledger.tag[v], v))
+    valid = VERSION_RE if kind == "version" else RELEASE_ID_RE
+    return [{"version": v, "kind": kind} for v in order
+            if isinstance(v, str) and valid.fullmatch(v) and len(v) <= 64
+            and ledger.release_label(v) not in measured]
