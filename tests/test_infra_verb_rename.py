@@ -273,7 +273,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "e70555274a2664373db7a2dcfbf84563973a1a486eb3b2e8a3e32835bdb34b75"  # 66 rules, 29 scripts (one allow row added: foundry-migrations.py)
+FLOOR_DIGEST_AT_BASE = "f6641cc454f9e55838d3f59df38bbe0315b929e47079c8c86b0a73b2052a4512"  # 66 rules, 30 scripts (one allow row: foundry-migrations.py; one library row: foundry_merge_events.py)
 
 
 def _floor_digest(path):
@@ -281,7 +281,7 @@ def _floor_digest(path):
         d = json.load(fh)
     rules = sorted(e["rule"] for e in d["entries"])
     scripts = sorted(e["script"] for e in d["not_invoked"])
-    assert (len(rules), len(scripts)) == (66, 29)
+    assert (len(rules), len(scripts)) == (66, 30)
     return hashlib.sha256(json.dumps([rules, scripts]).encode()).hexdigest()
 
 

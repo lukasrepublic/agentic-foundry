@@ -86,6 +86,7 @@ DIRECTION = dict(METRICS)
 
 MEASUREMENT_PATHS = (
     "scripts/foundry-merge-when-green.py",
+    "scripts/foundry_merge_events.py",
     "scripts/foundry-audit-record.py",
     "scripts/foundry-cut-release.py",
     "scripts/foundry_blocker_check.py",
