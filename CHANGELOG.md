@@ -22,6 +22,21 @@ All notable changes to Agentic Foundry are documented here (SemVer).
    name did not start with `feat-`. An adopter with specs named `spec-app-<slug>.md` could not record a review
    with counted rounds. The recorder now accepts any name of 1 to 128 characters (letters, digits, `_`, `-`).
    The checks stay: direct child of `.foundry/spec-reviews/`, no symlink, name equals the spec stem.
+3. **The retro gets data in an adopter workspace.** A workspace that merges through a merge queue,
+   auto-merge or its own scripts wrote no merge event, so its retro counted nothing and showed zero.
+   `foundry-outcome.py ingest-merges` now reads the merged PRs of the workspace repos from GitHub and
+   writes the `merge.result` events with the builder that the merge writer uses. It is safe to run
+   again, and the command-deck tick runs it before the trigger check. The retro counts the workspace
+   repos (`retro.repos`, else the repos of `.claude/foundry-project.json`, else the plugin repo), orders
+   events by time and counts the earliest merged event of a PR. A ledger with no merge event is reported
+   as `no-ledger` (`foundry-retro.py triggers` exits with code 3), and the doctor row `outcome-ledger`
+   shows `absent` or `stale`. The plugin workspace sets `retro.repos` to the plugin repo.
+4. **The release retro works for adopter releases.** The release lifecycle writes a `release.verify`
+   event with check `release-closed` when a release moves to `completed`.
+   `foundry-outcome.py ingest-releases` writes the same event for earlier releases from the git history
+   of the manifest. `retro.release_source` (`tag-pin` or `release-closed`) selects the window source.
+   With `release-closed`, the retro, `analysis` and `curate` use the release id and order releases by
+   event time. With `tag-pin`, every value stays as before.
 
 `create-agentic-workspace` does not change in this release.
 

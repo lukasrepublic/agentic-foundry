@@ -107,9 +107,6 @@ _last_blocked_class: list = [None]
 _LEDGER_BUDGET_SEC = 15           # all gh/git calls after the terminal result end within this total
 _mono = time.monotonic            # the budget clock (a test replaces it)
 _SHA_RE = re.compile(r"^[0-9a-f]{40}\Z")
-_REVERTS_RE = re.compile(r"This reverts commit ([0-9a-fA-F]{40})(?![0-9a-fA-F])")
-_PASS_CONCLUSIONS = frozenset({"success", "skipped", "neutral"})
-_MAX_CHECK_RUN_QUERIES = 10
 
 
 class GhUnavailable(Exception):
@@ -455,6 +452,10 @@ class _Budget:
         left = self.left()
         return None if left <= 0 else min(float(_GH_TIMEOUT_SEC), left)
 
+    def gh_json(self, args: list[str]):
+        """One gh call inside this budget (the builder's hook; uses this module's `_run_gh`)."""
+        return _gh_json(args, self)
+
 
 def _gh_json(args: list[str], budget: _Budget):
     """One gh call inside the budget. Returns the parsed JSON, or None on any failure."""
@@ -475,141 +476,17 @@ def _gh_json(args: list[str], budget: _Budget):
         return None
 
 
-def _change_class(view: dict) -> tuple[str | None, str | None]:
-    title = view.get("title")
-    if not isinstance(title, str):
-        return None, None
-    body = view.get("body") if isinstance(view.get("body"), str) else ""
-    head_ref = view.get("headRefName") if isinstance(view.get("headRefName"), str) else ""
-    m = _REVERTS_RE.search(body)
-    if title.startswith('Revert "') or m:
-        return "revert", (m.group(1).lower() if m else None)
-    if head_ref.startswith("hotfix/"):
-        return "hotfix", None
-    return "change", None
+def _events():
+    """The shared merged-event builder (charter: foundry-learning-adopter-retro-data, AC-ARD-3)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import foundry_merge_events
+    return foundry_merge_events
 
 
 def _utc_time(value) -> str | None:
-    """AC-STM-3: a time as UTC `YYYY-MM-DDTHH:MM:SSZ`, or None when it cannot be parsed."""
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
-    try:
-        dt = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    if dt.tzinfo is None:
-        return None
-    try:
-        utc = dt.astimezone(timezone.utc)
-    except (OverflowError, ValueError):
-        return None
-    if not 1970 <= utc.year <= 9999:
-        return None
-    return utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _commit_times(commits) -> dict:
-    """AC-STM-1: first_commit_at (author date of the first commit with fewer than two parents) and
-    last_commit_at (committer date of the last commit), from the commit list already read."""
-    out: dict = {}
-    if not isinstance(commits, list) or not commits or len(commits) >= 100:
-        return out
-
-    def _date(c, who):
-        inner = c.get("commit") if isinstance(c, dict) else None
-        person = inner.get(who) if isinstance(inner, dict) else None
-        return _utc_time(person.get("date")) if isinstance(person, dict) else None
-    for c in commits:
-        if not isinstance(c, dict):
-            continue
-        parents = c.get("parents")
-        if isinstance(parents, list) and len(parents) >= 2:
-            continue
-        t = _date(c, "author")
-        if t:
-            out["first_commit_at"] = t
-        break
-    t = _date(commits[-1], "committer")
-    if t:
-        out["last_commit_at"] = t
-    return out
-
-
-def _checks_done_at(doc) -> str | None:
-    """AC-STM-2: the latest completed_at, only when the run list is whole and every run is complete."""
-    if not isinstance(doc, dict):
-        return None
-    total = doc.get("total_count")
-    runs = doc.get("check_runs")
-    if isinstance(total, bool) or not isinstance(total, int) or total < 1:
-        return None
-    if not isinstance(runs, list) or len(runs) != total:
-        return None
-    times = []
-    for r in runs:
-        t = _utc_time(r.get("completed_at")) if isinstance(r, dict) else None
-        if t is None:
-            return None
-        times.append(t)
-    return max(times)
-
-
-def _ci_enrichment(repo: str, pr: int, budget: _Budget, commits=None) -> dict:
-    """AC-OWR-9: commits, fix_rounds and ci_first_pass from the PR commit list and check runs. A key
-    that cannot be derived is omitted. `commits` is the list the caller already read."""
-    out: dict = {}
-    if not isinstance(commits, list) or len(commits) >= 100:
-        return out
-    out["commits"] = len(commits)
-    non_merge = []
-    for c in commits:
-        if not isinstance(c, dict):
-            continue
-        parents = c.get("parents")
-        if isinstance(parents, list) and len(parents) >= 2:
-            continue
-        sha = c.get("sha")
-        if isinstance(sha, str) and _SHA_RE.match(sha):
-            non_merge.append(sha)
-    for i, sha in enumerate(non_merge[:_MAX_CHECK_RUN_QUERIES]):
-        doc = _gh_json(["api", f"repos/{repo}/commits/{sha}/check-runs?per_page=100"], budget)
-        if not isinstance(doc, dict):
-            return out
-        total = doc.get("total_count")
-        if isinstance(total, bool) or not isinstance(total, int):
-            return out
-        if total < 1:
-            continue
-        runs = doc.get("check_runs") if isinstance(doc.get("check_runs"), list) else []
-        out["fix_rounds"] = len(non_merge) - 1 - i
-        conclusions = [r.get("conclusion") for r in runs if isinstance(r, dict)]
-        if any(c is not None and c not in _PASS_CONCLUSIONS for c in conclusions):
-            out["ci_first_pass"] = False
-        elif total <= len(runs) and all(c is not None for c in conclusions):
-            out["ci_first_pass"] = True
-        return out
-    return out
-
-
-def _merged_enrichment(repo: str, pr: int, view: dict, budget: _Budget) -> tuple[dict, dict]:
-    """(ci keys, stage_times) of a merged PR. The commit list is read once and used for both."""
-    commits = _gh_json(["api", f"repos/{repo}/pulls/{pr}/commits?per_page=100"], budget)
-    stage: dict = {}
-    for key, field in (("opened_at", "createdAt"), ("merged_at", "mergedAt")):
-        t = _utc_time(view.get(field))
-        if t:
-            stage[key] = t
-    stage.update(_commit_times(commits))
-    head = view.get("headRefOid")
-    if isinstance(head, str) and _SHA_RE.match(head):
-        done = _checks_done_at(_gh_json(["api", f"repos/{repo}/commits/{head}/check-runs?per_page=100"],
-                                        budget))
-        if done:
-            stage["checks_done_at"] = done
-    return _ci_enrichment(repo, pr, budget, commits), stage
+    return _events().utc_time(value)
 
 
 def _build_merge_event(pr: int, doc: dict, blocked_class, release_id, budget: _Budget):
@@ -640,7 +517,7 @@ def _build_merge_event(pr: int, doc: dict, blocked_class, release_id, budget: _B
     merge_commit = doc.get("merge_commit")
     merge_commit = merge_commit if isinstance(merge_commit, str) and _SHA_RE.match(merge_commit) else None
     head_ref = view.get("headRefName") if isinstance(view.get("headRefName"), str) else None
-    change_class, reverts = _change_class(view) if status == "merged" else (None, None)
+    change_class, reverts = None, None   # a merged event takes these from the shared builder
     data = {"status": status, "pr": pr, "repo": repo, "blocked_class": blocked_class,
             "merge_commit": merge_commit, "head_ref": head_ref,
             "change_class": change_class, "reverts": reverts}
@@ -654,10 +531,11 @@ def _build_merge_event(pr: int, doc: dict, blocked_class, release_id, budget: _B
         want = ("fail",) if blocked_class == "failing-check" else tuple(_TERMINAL_NONPASS_STATES)
         data["failing_checks"] = [r["name"] for r in doc.get("checks", []) if r.get("state") in want]
     if status == "merged":
-        ci, stage = _merged_enrichment(repo, pr, view, budget)
-        data.update(ci)
-        if stage:
-            data["stage_times"] = stage
+        built = _events().build_merged_event(repo, pr, view, merge_commit, budget)
+        data, prov = built
+        if release_id:
+            prov["release"] = release_id
+        return data, prov
     prov = {"repo": repo}
     if url:
         prov["pr_url"] = url

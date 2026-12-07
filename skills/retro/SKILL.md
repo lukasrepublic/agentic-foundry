@@ -21,7 +21,12 @@ passes the normal merge floor.
 
 Run it from the deck tick, or on demand.
 
+0. In a workspace that merges through a merge queue, auto-merge or its own scripts, fill the ledger
+   first: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-merges`. It is safe to run
+   again.
 1. List the triggers: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" triggers --json`.
+   Exit 3 with `no-ledger` means the ledger has no merge event. This is a Next Task, never zero
+   triggers: run the ingest of step 0.
    Each entry names one ledger event and one rule: `revert-or-hotfix`, `ci-fail`, `review-block`,
    `spec-review-long` or `escalation`. The list holds only events from the last 90 days that no item
    links yet.

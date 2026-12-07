@@ -349,7 +349,20 @@ def _utc_now_ts():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _build_event(event_type, data, provenance, source):
+def _check_ts(ts):
+    """A caller-given `ts` (AC-ARD-4): the strict UTC form, and not more than 5 minutes ahead."""
+    if not isinstance(ts, str):
+        raise _Failure("invalid", "ts must be a string")
+    try:
+        parsed = datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError as e:
+        raise _Failure("invalid", "ts is not YYYY-MM-DDTHH:MM:SSZ") from e
+    if (parsed - datetime.now(timezone.utc)).total_seconds() > 300:
+        raise _Failure("invalid", "ts is in the future")
+    return ts
+
+
+def _build_event(event_type, data, provenance, source, ts=None):
     if not isinstance(event_type, str) or not isinstance(data, dict):
         raise _Failure("invalid", "type must be a string and data an object")
     if provenance is None:
@@ -375,7 +388,7 @@ def _build_event(event_type, data, provenance, source):
     event = {
         "schema_version": 1,
         "event_id": "evt_" + uuid.uuid4().hex,
-        "ts": _utc_now_ts(),
+        "ts": _utc_now_ts() if ts is None else _check_ts(ts),
         "type": event_type,
         "source": source,
         "provenance": prov,
@@ -515,12 +528,12 @@ def _log_failure(root, source, cls):
         pass
 
 
-def append_event(event_type, data, provenance=None, *, source, project_dir=None):
-    """Append one validated event. Returns (event, None) or (None, reason); never raises."""
+def append_event(event_type, data, provenance=None, *, source, project_dir=None, ts=None):
+    """Append one validated event. `ts` (optional) is the event time; the default is now. Returns (event, None) or (None, reason); never raises."""
     root = None
     try:
         root = ledger_root(project_dir)
-        event = _build_event(event_type, data, provenance, source)
+        event = _build_event(event_type, data, provenance, source, ts)
         line = (json.dumps(event, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
         if len(line) > MAX_LINE_BYTES:
             raise _Failure("oversize", f"the encoded line is {len(line)} bytes")

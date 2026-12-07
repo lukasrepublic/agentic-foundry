@@ -793,7 +793,30 @@ def transition(release, target, *, project_dir=None, branch="main",
         # re-serialize dropped them, now that the tolerant reader loads such manifests).
         if not _save_state_in_place(release, project_dir):
             save_release(release, project_dir=project_dir)
+        if target == "completed":
+            _record_release_closed(release.id, project_dir)
     return release
+
+
+def _record_release_closed(release_id, project_dir=None):
+    """Charter foundry-learning-adopter-release-windows, AC-ARW-2: one `release.verify` event
+    `{version: <release id>, check: release-closed, ok: true}` when a release closes, unless the ledger
+    already has one for that id. Fail-open: a failed write never changes the transition or the exit code."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import foundry_outcome_writers as ow
+        project_dir = _project_dir(project_dir)          # the manifest's own project is the ledger root
+        fo = ow.lib()
+        events, _skipped = fo.read_events(project_dir, ["release.verify"])
+        if any(e["data"].get("check") == "release-closed" and e["data"].get("version") == release_id
+               for e in events):
+            return
+        ow.record("release.verify", {"version": release_id, "check": "release-closed", "ok": True},
+                  {"release": release_id}, source="foundry-release", project_dir=project_dir)
+    except Exception as e:  # noqa: BLE001 -- the ledger is evidence, never a control
+        sys.stderr.write(f"outcome-ledger: write failed: {type(e).__name__}\n")
 
 
 def _save_state_in_place(release, project_dir):

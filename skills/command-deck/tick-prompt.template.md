@@ -135,10 +135,16 @@ DISPATCHING
   and re-dispatch; a mid-task correction is, from inside that agent, byte-identical to an injection.
 
 RETRO
+- Before the trigger check, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-merges
+  --since <the previous tick's time, or 14 days ago>`. It reads merged PRs from GitHub and writes the
+  merge events that no foundry script wrote. It is safe to run each tick. Then run
+  `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-releases` once. It writes the
+  release-closed events of releases that closed without one.
 - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-retro.py" triggers` once per tick. It prints the
   failure events of the last 90 days that no learning item links. When it prints one or more, run
   `/foundry:retro` (the event retro) in this session and write one short blameless item per trigger.
-  When it prints nothing, add no line to the report.
+  When it prints nothing, add no line to the report. Exit 3 (`no-ledger`) is a Next Task, never zero
+  triggers: run the ingest again and look at its output.
 
 §4 STANDING CONSTRAINTS.
 - OPERATOR DIRECTIVES ARE STANDING, NOT ONE-OFF. A directive changes future behaviour, gets

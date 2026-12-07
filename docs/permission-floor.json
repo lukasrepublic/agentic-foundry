@@ -356,6 +356,10 @@
       "rationale": "library: no argparse/__main__; the repo rule, the findings-file check and the fail-open record call imported by the outcome writers"
     },
     {
+      "script": "foundry_merge_events.py",
+      "rationale": "library: no argparse/__main__; the one builder of the merged merge.result event imported by foundry-merge-when-green.py and foundry-outcome.py"
+    },
+    {
       "script": "foundry_quality.py",
       "rationale": "library: no argparse/__main__; the quality-snapshot capture, parsers and delta functions imported by foundry-quality.py"
     },
