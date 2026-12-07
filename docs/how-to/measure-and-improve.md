@@ -158,7 +158,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-merges --repo 
 - `--max` limits the PRs listed for each repo. `--max-seconds` stops the run before the next PR. A later
   run continues where a stopped run ended. The last line of output shows the counts and whether the run
   stopped.
-- `gh` must be installed and signed in. If not, the command exits with code 2 and writes nothing.
+- `gh` must be installed and signed in. If not, the command refuses with a line that starts with `outcome: refused:`, exits with a failure code and writes nothing.
 
 **The repo set.** The retro counts the repos of the workspace, not only the plugin repo. The set is, in
 this order:
@@ -173,8 +173,8 @@ The plugin workspace itself sets `retro.repos` to the plugin repo, so its releas
 plugin PRs. The ingest uses the workspace repos when it gets no `--repo`.
 
 **`no-ledger`.** When the ledger has no `merge.result` event, `foundry-retro.py triggers` prints
-`no-ledger: run foundry-outcome.py ingest-merges` and exits with code 3. It never prints zero triggers.
-`foundry-retro.py release` prints the same line, exits with code 0 and sets `"ledger": "no-ledger"` in
+`no-ledger: run foundry-outcome.py ingest-merges` and exits with its own failure code (the tick treats it as a Next Task). It never prints zero triggers.
+`foundry-retro.py release` prints the same line, still succeeds and sets `"ledger": "no-ledger"` in
 its report. The doctor row `outcome-ledger` shows `absent` for the same case. It shows `stale` when the
 newest merge event is older than two weeks. Both are advisory.
 
