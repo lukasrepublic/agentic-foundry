@@ -236,6 +236,7 @@ def lock_path(proj):
 
 
 def put_lock(proj, pid, start):
+    """A lock FILE with content but no flock on it: it never blocks a capture."""
     write(lock_path(proj), json.dumps({"pid": pid, "start": start}))
 
 
@@ -245,38 +246,55 @@ def vcap(rp, **kw):
     return rc, out.getvalue()
 
 
-def test_a_live_lock_refuses(tmp_path, proj):
+def _hold_flock(path):
+    """Start a child process that holds an exclusive flock on `path` until it is killed."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    code = ("import fcntl,os,sys,time;fd=os.open(sys.argv[1],os.O_RDWR|os.O_CREAT,0o600);"
+            "fcntl.flock(fd,fcntl.LOCK_EX);print('held',flush=True);time.sleep(60)")
+    child = subprocess.Popen([sys.executable, "-c", code, path], stdout=subprocess.PIPE, text=True)
+    assert child.stdout.readline().strip() == "held"
+    return child
+
+
+def test_a_lock_held_by_another_process_refuses(tmp_path, proj):
+    pytest.importorskip("fcntl")
     rp = Repo(tmp_path, junit_set())
-    put_lock(proj, os.getpid(), fq._proc_start(os.getpid()))
-    with pytest.raises(fq.QualityError, match="a release capture is running"):
-        vcap(rp)
-    assert snapshots() == [] and os.path.exists(lock_path(proj))
-    r = run_cli(["capture", "--scope", "release", "--version", "1.0.0", "--commit", "HEAD", "--repo", SLUG,
-                 "--repo-dir", rp.path], env_extra={"CLAUDE_PROJECT_DIR": proj})
-    assert r.returncode == 2 and "a release capture is running" in r.stderr
+    child = _hold_flock(lock_path(proj))
+    try:
+        with pytest.raises(fq.QualityError, match="a release capture is running"):
+            vcap(rp)
+        assert snapshots() == []
+        r = run_cli(["capture", "--scope", "release", "--version", "1.0.0", "--commit", "HEAD", "--repo",
+                     SLUG, "--repo-dir", rp.path], env_extra={"CLAUDE_PROJECT_DIR": proj})
+        assert r.returncode == 2 and "a release capture is running" in r.stderr
+    finally:
+        child.kill()
+        child.wait()
 
 
-def test_a_stale_lock_is_removed(tmp_path, proj):
+def test_a_lock_left_by_a_killed_process_does_not_block(tmp_path, proj):
+    pytest.importorskip("fcntl")
     rp = Repo(tmp_path, junit_set())
-    dead = subprocess.Popen([sys.executable, "-c", "pass"])
-    dead.wait()
-    put_lock(proj, dead.pid, "1")
-    assert vcap(rp)[0] == 0 and len(snapshots()) == 1 and not os.path.exists(lock_path(proj))
-    other = Repo(tmp_path, junit_set(), name="w2")
-    put_lock(proj, os.getpid(), "1" if fq._proc_start(os.getpid()) != "1" else "2")
-    if fq._proc_start(os.getpid()) is not None:       # the start time is readable on this platform
-        assert fq.capture("release", "HEAD", version="1.0.1", repo=SLUG, repo_dir=other.path,
-                          out=io.StringIO(), err=io.StringIO()) == 0
-        assert not os.path.exists(lock_path(proj))
+    child = _hold_flock(lock_path(proj))
+    child.kill()
+    child.wait()
+    assert os.path.exists(lock_path(proj))               # the file stays; the kernel freed the flock
+    assert vcap(rp)[0] == 0 and len(snapshots()) == 1
 
 
-def test_garbage_lock_is_stale(tmp_path, proj):
+def test_a_lock_file_without_a_flock_does_not_block(tmp_path, proj):
     rp = Repo(tmp_path, junit_set())
+    put_lock(proj, os.getpid(), "1")
+    assert vcap(rp)[0] == 0 and len(snapshots()) == 1
     write(lock_path(proj), "not json")
-    assert vcap(rp)[0] == 0 and not os.path.exists(lock_path(proj))
+    other = Repo(tmp_path, junit_set(), name="w2")
+    assert fq.capture("release", "HEAD", version="1.0.1", repo=SLUG, repo_dir=other.path,
+                      out=io.StringIO(), err=io.StringIO()) == 0
 
 
-def test_the_lock_is_gone_after_a_failed_capture(tmp_path, monkeypatch, proj):
+def test_the_lock_is_free_after_a_failed_capture(tmp_path, monkeypatch, proj):
+    pytest.importorskip("fcntl")
+    import fcntl
     rp = Repo(tmp_path, junit_set())
     seen = {}
 
@@ -288,7 +306,11 @@ def test_the_lock_is_gone_after_a_failed_capture(tmp_path, monkeypatch, proj):
     with pytest.raises(RuntimeError):
         vcap(rp)
     assert seen["lock"]["pid"] == os.getpid() and "start" in seen["lock"]
-    assert not os.path.exists(lock_path(proj))
+    fd = os.open(lock_path(proj), os.O_RDWR)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)      # free again: no BlockingIOError
+    finally:
+        os.close(fd)
 
 
 def test_a_symlinked_quality_directory_is_refused(tmp_path, proj):
@@ -302,14 +324,31 @@ def test_a_symlinked_quality_directory_is_refused(tmp_path, proj):
     assert os.listdir(str(elsewhere)) == [] and snapshots() == []
 
 
+def test_a_symlinked_lock_file_is_refused(tmp_path, proj):
+    pytest.importorskip("fcntl")
+    rp = Repo(tmp_path, junit_set())
+    target = tmp_path / "target"
+    target.write_text("keep")
+    os.makedirs(os.path.join(proj, ".foundry", "quality"))
+    os.symlink(str(target), lock_path(proj))
+    with pytest.raises(fq.QualityError, match="symlink"):
+        vcap(rp)
+    assert target.read_text() == "keep" and snapshots() == []
+
+
 def test_a_pr_capture_ignores_the_lock(tmp_path, proj):
+    pytest.importorskip("fcntl")
     rp = Repo(tmp_path, junit_set())
     write(os.path.join(rp.path, "n.txt"), "n\n")
     rp.commit("feature")
-    put_lock(proj, os.getpid(), fq._proc_start(os.getpid()))
-    out = io.StringIO()
-    rc = fq.capture("pr", "HEAD", base="HEAD~1", repo=SLUG, repo_dir=rp.path, out=out, err=io.StringIO())
-    assert rc == 0 and os.path.exists(lock_path(proj))
+    child = _hold_flock(lock_path(proj))
+    try:
+        rc = fq.capture("pr", "HEAD", base="HEAD~1", repo=SLUG, repo_dir=rp.path, out=io.StringIO(),
+                        err=io.StringIO())
+        assert rc == 0
+    finally:
+        child.kill()
+        child.wait()
 
 
 # --------------------------------------------------------------------------------------- AC-AQC-7
@@ -327,7 +366,7 @@ def test_closing_a_release_prints_the_command_and_runs_nothing(proj, capsys, mon
 def test_the_tick_template_names_the_step():
     text = open(os.path.join(REPO_ROOT, "skills", "command-deck", "tick-prompt.template.md"),
                 encoding="utf-8").read()
-    for needle in ("foundry-quality.py\" pending --json", "capture.lock", "--release-id", "--version",
+    for needle in ("foundry-quality.py\" pending --json", "--release-id", "--version",
                    "background", "Do not wait", "Next Task line, never a blocker"):
         assert needle in text, needle
 
@@ -375,29 +414,10 @@ def test_unknown_alias_origin_still_needs_repo(tmp_path, monkeypatch):
 
 
 # --- security review of PR 389: atomic lock, own-lock release, fail closed, quoting ----------------
-def test_the_lock_is_published_whole(proj):
-    path = fq.acquire_capture_lock()
-    try:
-        data = json.loads(open(path, encoding="utf-8").read())
-        assert data["pid"] == os.getpid()
-        qdir = os.path.dirname(path)
-        assert [n for n in os.listdir(qdir) if n.startswith(".capture.lock.")] == []
-    finally:
-        fq.release_capture_lock(path)
-    assert not os.path.exists(path)
-
-
-def test_release_keeps_another_process_lock(proj):
-    path = fq.acquire_capture_lock()
-    put_lock(proj, os.getpid() + 100000, "1")      # another capture took the lock over
-    fq.release_capture_lock(path)
-    assert os.path.exists(lock_path(proj))
-
-
 def test_a_lock_that_cannot_be_made_in_a_writable_ledger_fails_closed(proj, monkeypatch):
     def refuse(*a, **k):
         raise PermissionError("no")
-    monkeypatch.setattr(fq, "_publish_lock", refuse)
+    monkeypatch.setattr(fq.os, "open", refuse)
     with pytest.raises(fq.QualityError, match="cannot create the capture lock"):
         fq.acquire_capture_lock()
 

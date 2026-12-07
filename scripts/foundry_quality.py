@@ -15,6 +15,7 @@ and an XML report with a DOCTYPE or an entity is refused. Report text is never s
 """
 from __future__ import annotations
 
+import errno
 import hashlib
 import importlib
 import importlib.util
@@ -920,60 +921,6 @@ def _proc_start(pid):
         return None
 
 
-def _pid_alive(pid):
-    try:
-        os.kill(int(pid), 0)
-    except ProcessLookupError:
-        return False
-    except (PermissionError, OverflowError):
-        return True
-    except (OSError, ValueError):
-        return False
-    return True
-
-
-def _lock_is_live(path):
-    try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
-        try:
-            data = json.loads(os.read(fd, 4096).decode("utf-8", "replace"))
-        finally:
-            os.close(fd)
-        pid, start = data["pid"], data.get("start")
-        if not isinstance(pid, int) or isinstance(pid, bool) or pid < 1:
-            return False
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
-    if not _pid_alive(pid):
-        return False
-    now = _proc_start(pid)
-    if start is not None and now is not None:
-        return str(start) == str(now)
-    return True
-
-
-def _lock_body():
-    return json.dumps({"pid": os.getpid(), "start": _proc_start(os.getpid())}).encode()
-
-
-def _publish_lock(qdir, path):
-    """Write the lock body to a private temp file (O_CREAT | O_EXCL | O_NOFOLLOW), then `os.link` it to
-    `path`: the lock appears whole or not at all, never empty. FileExistsError when it is held."""
-    tmp = os.path.join(qdir, f".{LOCK_NAME}.{os.getpid()}.{os.urandom(4).hex()}")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-    try:
-        try:
-            os.write(fd, _lock_body())
-        finally:
-            os.close(fd)
-        os.link(tmp, path)
-    finally:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-
-
 def _ledger_dir_usable(root):
     """True when `<root>/.foundry` is a writable directory, or is absent under a writable root: the
     ledger itself can be written. Only then does a lock failure fail closed."""
@@ -983,15 +930,28 @@ def _ledger_dir_usable(root):
     return os.access(root, os.W_OK)
 
 
+class _CaptureLock:
+    """An exclusive `fcntl.flock` held on an open file descriptor for the whole capture. The kernel
+    releases it when the descriptor closes or the process dies, so no stale lock can remain."""
+
+    def __init__(self, fd):
+        self.fd = fd
+
+
 def acquire_capture_lock():
-    """Take `<ledger root>/.foundry/quality/capture.lock`. Return its path, or None only when the ledger
-    root itself is not writable (the snapshot write fails there too). QualityError when a live capture
-    holds it, the directory is a symlink, or the lock cannot be made in a writable ledger."""
+    """Take an exclusive, non-blocking flock on `<ledger root>/.foundry/quality/capture.lock`. Return a
+    lock object, or None only when the ledger itself cannot be written or `fcntl` does not exist.
+    QualityError when another process holds it, a path is a symlink, or the lock cannot be taken in a
+    writable ledger."""
+    try:
+        import fcntl
+    except ImportError:
+        return None             # no flock on this platform: the capture runs without the lock
     root = fo.ledger_root()
-    for d in (os.path.join(root, ".foundry"), os.path.join(root, QUALITY_DIR)):
+    qdir = os.path.join(root, QUALITY_DIR)
+    for d in (os.path.join(root, ".foundry"), qdir):
         if os.path.islink(d):
             raise QualityError("the quality directory is a symlink")
-    qdir = os.path.join(root, QUALITY_DIR)
     try:
         os.makedirs(qdir, exist_ok=True)
     except OSError:
@@ -1001,54 +961,41 @@ def acquire_capture_lock():
     if os.path.islink(qdir) or os.path.islink(os.path.join(root, ".foundry")):
         raise QualityError("the quality directory is a symlink")
     path = os.path.join(qdir, LOCK_NAME)
-    for attempt in (0, 1):
-        try:
-            _publish_lock(qdir, path)
-            return path
-        except FileExistsError:
-            if attempt or _lock_is_live(path):
-                raise QualityError(LOCK_BUSY)
-            # A stale lock: move it aside atomically. Only one capture wins the rename; the loser
-            # finds the path gone or replaced and retries the link once.
-            aside = os.path.join(qdir, f".{LOCK_NAME}.stale.{os.getpid()}.{os.urandom(4).hex()}")
-            try:
-                os.rename(path, aside)
-            except FileNotFoundError:
-                continue
-            except OSError:
-                raise QualityError(LOCK_BUSY)
-            if _lock_is_live(aside):        # another capture published between our check and rename
-                try:
-                    os.rename(aside, path)
-                except OSError:
-                    pass
-                raise QualityError(LOCK_BUSY)
-            try:
-                os.unlink(aside)
-            except OSError:
-                pass
-            continue
-        except OSError:
-            if not _ledger_dir_usable(root):
-                return None
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    except OSError as e:
+        if getattr(e, "errno", None) == errno.ELOOP:
+            raise QualityError("the capture lock is a symlink")
+        if not _ledger_dir_usable(root):
+            return None
+        raise QualityError("quality: cannot create the capture lock")
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise QualityError("quality: cannot create the capture lock")
-    raise QualityError(LOCK_BUSY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise QualityError(LOCK_BUSY)
+        except OSError:
+            raise QualityError("quality: cannot create the capture lock")
+        try:            # information only: who holds it
+            os.ftruncate(fd, 0)
+            os.write(fd, json.dumps({"pid": os.getpid(), "start": _proc_start(os.getpid())}).encode())
+        except OSError:
+            pass
+    except BaseException:
+        os.close(fd)
+        raise
+    return _CaptureLock(fd)
 
 
-def release_capture_lock(path):
-    """Remove the lock only when it is still this process's lock."""
-    if not path:
+def release_capture_lock(lock):
+    """Release the flock by closing its descriptor. The file stays in place."""
+    if not isinstance(lock, _CaptureLock):
         return
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
-        try:
-            data = os.read(fd, 4096)
-        finally:
-            os.close(fd)
-        if json.loads(data.decode("utf-8", "replace")).get("pid") != os.getpid():
-            return
-        os.unlink(path)
-    except (OSError, ValueError, AttributeError):
+        os.close(lock.fd)
+    except OSError:
         pass
 
 

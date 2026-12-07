@@ -235,17 +235,18 @@ retro limit for a release id. An id that looks like `1.2.3` is still a release i
   commit can be older than the true release commit. Fetch before you run the capture.
 - **The repository.** The capture refuses when the repository it measures is not in the repo set of the
   retro. The refusal names the set.
-- **The lock.** A release capture that measures holds `.foundry/quality/capture.lock` under the ledger
-  root. It holds the process id and the process start time. A second capture refuses with
-  `quality: a release capture is running`. A lock of a dead process is removed. PR captures do not use the
-  lock.
+- **The lock.** A release capture that measures holds an exclusive `flock` on
+  `.foundry/quality/capture.lock` under the ledger root for the whole capture. A second capture refuses
+  with `quality: a release capture is running`. The kernel frees the lock when the capture ends or its
+  process dies, so a killed capture never blocks the next one. The file stays in place and shows the
+  process id and start time of the last holder. PR captures do not use the lock.
 - **Pending.** `pending --json` lists under `releases` the releases of the retro window source with no
   snapshot from a repository of the retro set, oldest first. Each entry has `version` and `kind`
   (`version` or `release-id`).
 - **Closing a release.** The release lifecycle prints the capture command to stderr. It does not run the
   capture, because a capture can run for hours.
-- **The tick.** The deck tick runs `pending --json` once. When `releases` is not empty and no lock exists,
-  it starts one capture for the first entry in the background and does not wait. A refused capture is a
+- **The tick.** The deck tick runs `pending --json` once. When `releases` is not empty, it starts one
+  capture for the first entry in the background and does not wait. A refused capture is a
   Next Task line, never a blocker.
 
 Limits: the capture measures one repository, the one it runs in. The retro reads one release snapshot
