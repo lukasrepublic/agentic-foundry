@@ -87,6 +87,10 @@ def _read_round(path: str):
         raise ReviewDirError(f"{os.path.basename(path)} is not a findings file") from e
 
 
+_DEVICE_NAMES = frozenset(["CON", "PRN", "AUX", "NUL"]
+                          + [f"COM{i}" for i in range(1, 10)] + [f"LPT{i}" for i in range(1, 10)])
+
+
 def read_review_dir(review_dir: str, spec: str):
     """AC-OWR-3 checks, then the per-round findings lists. Raises ReviewDirError."""
     try:
@@ -101,6 +105,14 @@ def read_review_dir(review_dir: str, spec: str):
     if os.path.dirname(real) != base:
         raise ReviewDirError("the dir is not a direct child of <ledger root>/.foundry/spec-reviews/")
     name = os.path.basename(real)
+    try:
+        listed = os.listdir(base)
+    except OSError as e:
+        raise ReviewDirError("the spec-reviews dir is unreadable") from e
+    if name not in listed:
+        raise ReviewDirError("the dir name is not an exact-case entry of <ledger root>/.foundry/spec-reviews/")
+    if name.upper() in _DEVICE_NAMES:
+        raise ReviewDirError("the dir name is a reserved device name")
     spec_name = os.path.basename(spec)
     stem = spec_name[:-3] if spec_name.endswith(".md") else spec_name
     if name != stem or not _DIR_NAME_RE.fullmatch(name):

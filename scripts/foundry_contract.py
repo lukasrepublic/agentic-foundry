@@ -259,6 +259,25 @@ def _jsonschema_check(data: dict) -> list[str]:
     return []
 
 
+def _fallback_unknown_key_errors(data: dict) -> list[str]:
+    """AC-HFU-7: without jsonschema, a top-level key the contract schema does not define is an
+    error (the schema has additionalProperties: false). An unreadable schema is one error."""
+    try:
+        import json
+        with open(_schema_path(), encoding="utf-8") as fh:
+            props = json.load(fh)["properties"]
+        if not isinstance(props, dict):
+            raise ValueError("properties")
+    except Exception:  # noqa: BLE001 -- fail closed
+        return ["schema: the contract schema is unreadable"]
+    out = []
+    for key in data:
+        if key not in props:
+            safe = "".join(c if " " <= c <= "~" else "?" for c in str(key))[:64]
+            out.append(f"schema: unknown top-level key '{safe}'")
+    return out
+
+
 def validate_contract(path: str, spec_ac_ids: list[str] | None = None) -> tuple[bool, list[str], list[str]]:
     """Validate one acceptance-contract.yaml at `path`. Thin reader over
     validate_contract_bytes (so the merge gate can re-validate pinned bytes — F-F1)."""
@@ -302,6 +321,8 @@ def validate_contract_bytes(raw: bytes, spec_ac_ids: list[str] | None = None) ->
     data = _temporal_to_iso(data)  # UL-0010: unquoted YAML timestamps → ISO strings before schema check
 
     errors += _jsonschema_check(data)
+    if not _jsonschema_available():
+        errors += _fallback_unknown_key_errors(data)
     # UL-0011: the JSON-Schema floor is OPPORTUNISTIC (skipped when jsonschema is absent).
     # That silent degradation masked UL-0010 locally (jsonschema absent in the operator env,
     # present in CI). Make the reduced-coverage state LOUD so a vacuous schema floor can never

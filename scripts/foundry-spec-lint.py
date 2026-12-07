@@ -275,7 +275,12 @@ def _legacy_precondition_notes(spec_path):
         return []
     if not items:
         return []
-    ids = ", ".join(str(p.get("id")) for p in items)
+    def _safe_id(raw):
+        text = "".join(c if " " <= c <= "~" else "?" for c in str(raw))
+        return text[:64]
+    ids = ", ".join(_safe_id(p.get("id")) for p in items[:10])
+    if len(items) > 10:
+        ids += ", …"
     return [f"NOTE: LEGACY-PRECONDITION: {len(items)} spec-authorized precondition(s) with no spec_ref "
             f"do not gate Ready ({ids}); add spec_ref if one names another spec"]
 

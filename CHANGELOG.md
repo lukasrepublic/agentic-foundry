@@ -37,6 +37,12 @@ All notable changes to Agentic Foundry are documented here (SemVer).
    of the manifest. `retro.release_source` (`tag-pin` or `release-closed`) selects the window source.
    With `release-closed`, the retro, `analysis` and `curate` use the release id and order releases by
    event time. With `tag-pin`, every value stays as before.
+5. **Review follow-up hardening.** The review recorder refuses a directory name that differs in case from the
+   real directory, and refuses Windows device names. The SSH alias check reads `~/.ssh/config` and starts no
+   process. The ledger redacts a `version` value that is not shaped like a release id. The ledger schema
+   check enforces `minProperties`. The spec lint prints safe, short precondition ids. The contract check
+   without `jsonschema` refuses an unknown top-level key. The `dev-discover` skill drops text about the
+   removed coherence check.
 
 `create-agentic-workspace` does not change in this release.
 
