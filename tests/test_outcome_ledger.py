@@ -613,6 +613,12 @@ def _doctor(proj, tmp_path):
 def test_doctor_outcome_ledger_row_is_advisory_only(proj, tmp_path):
     r, row = _doctor(proj, tmp_path)  # (a)
     assert r.returncode == 0 and "DOCTOR-GREEN" in r.stdout, r.stdout
+    # AC-ARD-10: a ledger with no merge.result event is `absent` (advisory); one fresh merge event is `ok`
+    assert len(row) == 1 and row[0].startswith("  [adv ] outcome-ledger:") and "absent" in row[0]
+    md, _, mp = FIX["merge.result"]
+    fo.append_event("merge.result", md, mp, source="test")
+    r, row = _doctor(proj, tmp_path)
+    assert r.returncode == 0 and "DOCTOR-GREEN" in r.stdout, r.stdout
     assert len(row) == 1 and row[0].startswith("  [ok ] outcome-ledger:")
     d, _, p = FIX["build.result"]  # (b) one damaged line
     fo.append_event("build.result", d, p, source="test")

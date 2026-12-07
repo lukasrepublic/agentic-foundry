@@ -5,6 +5,8 @@
   foundry-outcome.py build --atom <release>/<atom> --result <path|->
   foundry-outcome.py review --pr-url <url> --findings <path|->
   foundry-outcome.py tick --deck <id> --agents-started <n> --longest-calls <c> --items-closed <k>
+  foundry-outcome.py ingest-merges [--repo <owner/repo>]... [--since <ts>] [--max <n>] [--max-seconds <s>]
+  foundry-outcome.py ingest-releases
 
 `query` prints the events of `.foundry/outcomes.jsonl` (and its segments). It writes nothing and exits 0.
 The ledger root follows `foundry_outcomes.ledger_root` (CLAUDE_PROJECT_DIR, else git, else cwd).
@@ -20,7 +22,10 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
+import time
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:  # the library import is a write failure for the writer verbs, never a crash (AC-OWR-1)
@@ -123,6 +128,259 @@ def cmd_review(args):
     return 0
 
 
+# --- ingest-merges (charter: foundry-learning-adopter-retro-data) ----------------------------------------
+_REPO_ARG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
+_LIST_FIELDS = "number,url,title,body,baseRefName,headRefName,headRefOid,createdAt,mergedAt,mergeCommit"
+_PER_PR_SECONDS = 20
+_GH_CALL_SECONDS = 30
+_mono = time.monotonic        # the clock of the ingest (a test replaces it)
+
+
+def _run_gh(args, timeout):
+    """One gh call. Raises FileNotFoundError when gh is missing and TimeoutExpired on a timeout."""
+    return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
+
+
+def _repo_arg(text):
+    if not _REPO_ARG_RE.match(text) or any(p.startswith(".") for p in text.split("/")):
+        raise argparse.ArgumentTypeError("expected owner/repo")
+    return text
+
+
+def _bounded(low, high):
+    def parse(text):
+        if not re.fullmatch(r"[0-9]{1,9}", text or "") or not low <= int(text) <= high:
+            raise argparse.ArgumentTypeError(f"expected an integer from {low} to {high}")
+        return int(text)
+    return parse
+
+
+def _merged_keys(fo_mod):
+    events, _skipped = fo_mod.read_events(types=["merge.result"])
+    return {(e["data"].get("repo"), e["data"].get("pr")) for e in events if e["data"].get("status") == "merged"}
+
+
+def _gh_ready():
+    """None when gh runs and is signed in, else the reason."""
+    try:
+        r = _run_gh(["auth", "status"], _GH_CALL_SECONDS)
+    except FileNotFoundError:
+        return "gh is not installed"
+    except Exception:  # noqa: BLE001 -- a timeout or an OS error
+        return "gh did not answer"
+    return None if r.returncode == 0 else "gh is not authenticated"
+
+
+def cmd_ingest_merges(args):
+    if fo is None:
+        return _refuse("the ledger library is unavailable")
+    ow = _writers()
+    me = _merge_events()
+    why = _gh_ready()
+    if why:
+        return _refuse(why)
+    since = args.since or (datetime.now(timezone.utc) - timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    repos = args.repo or ow.workspace_repos(fo.ledger_root())
+    repos = list(dict.fromkeys(repos))
+    started = _mono()
+    written = skipped = failed = 0
+    stopped = False
+    for repo in repos:
+        if _mono() - started >= args.max_seconds:
+            stopped = True
+            break
+        # The search API returns [] (exit 0) for a repo this gh login cannot see: check access first,
+        # so no access is a failure and never a silent zero.
+        try:
+            acc = _run_gh(["api", f"repos/{repo}", "--jq", ".full_name"], _GH_CALL_SECONDS)
+            visible = acc.returncode == 0 and (acc.stdout or "").strip().lower() == repo.lower()
+        except Exception:  # noqa: BLE001
+            visible = False
+        if not visible:
+            print(f"ingest-merges: no access: {repo}", file=sys.stderr)
+            failed += 1
+            continue
+        try:
+            r = _run_gh(["pr", "list", "--repo", repo, "--state", "merged", "--search",
+                         f"merged:>={since[:10]}", "--limit", str(args.max), "--json", _LIST_FIELDS],
+                        _GH_CALL_SECONDS)
+            rows = json.loads(r.stdout) if r.returncode == 0 else None
+        except Exception:  # noqa: BLE001 -- a timeout, bad JSON or an OS error
+            rows = None
+        if not isinstance(rows, list):
+            failed += 1
+            continue
+        listed = []
+        for row in rows[:args.max]:
+            if not isinstance(row, dict) or isinstance(row.get("number"), bool) \
+                    or not isinstance(row.get("number"), int) or row["number"] < 1:
+                skipped += 1
+                continue
+            merged_at = me.utc_time(row.get("mergedAt"))
+            if merged_at is None or merged_at < since:
+                skipped += 1
+                continue
+            listed.append((merged_at, row["number"], row))
+        known = _merged_keys(fo)
+        for merged_at, number, row in sorted(listed, key=lambda t: (t[0], t[1])):
+            if (repo, number) in known:
+                skipped += 1
+                continue
+            if _mono() - started >= args.max_seconds:
+                stopped = True
+                break
+            commit = row.get("mergeCommit")
+            oid = commit.get("oid") if isinstance(commit, dict) else None
+            budget = me.GhBudget(_PER_PR_SECONDS, _run_gh, _mono)
+            try:
+                data, prov = me.build_merged_event(repo, number, row, oid, budget)
+            except Exception:  # noqa: BLE001 -- one bad PR never stops the run
+                failed += 1
+                continue
+            if (repo, number) in _merged_keys(fo):      # re-read just before the write (AC-ARD-1)
+                skipped += 1
+                continue
+            event, _reason = ow.record("merge.result", data, prov, source="foundry-outcome-ingest",
+                                       ts=merged_at)
+            if event is None:
+                failed += 1
+            else:
+                written += 1
+        if stopped:
+            break
+    print(f"ingest-merges: repos {len(repos)} written {written} skipped {skipped} failed {failed} "
+          f"stopped {'yes' if stopped else 'no'}")
+    return 0
+
+
+# --- ingest-releases (charter: foundry-learning-adopter-release-windows) ---------------------------------
+_RELEASE_ID_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*\Z")
+_RELEASE_ID_MAX = 64
+_GIT_SECONDS = 30
+_HEX40_RE = re.compile(r"^[0-9a-f]{40}\Z")
+_LOG_HEAD_RE = re.compile(r"^([0-9a-f]{40}) (\S+)$")
+
+
+def _git(root, *args):
+    """(returncode, stdout) of `git -C root ...`; (None, "") when git is missing or does not answer."""
+    try:
+        r = subprocess.run(["git", "-C", root, "-c", "core.quotepath=false", *args],
+                           capture_output=True, text=True, timeout=_GIT_SECONDS)
+    except Exception:  # noqa: BLE001
+        return None, ""
+    return r.returncode, r.stdout
+
+
+def _closed_ids(fo_mod):
+    events, _skipped = fo_mod.read_events(types=["release.verify"])
+    return {e["data"].get("version") for e in events
+            if e["data"].get("check") == "release-closed" and e["data"].get("ok") is True}
+
+
+def _first_completed(root, rel_path, release_id, release_mod):
+    """The committer time (UTC) of the first revision of `rel_path` whose state maps to `completed`,
+    else None. `git log --follow` also yields the path of the file at each revision. The list is
+    reversed here: git does not follow a rename correctly with `--reverse` (it cuts the history short).
+    A revision whose `id` names another release (git can follow a near-copy) is passed over."""
+    me = _merge_events()
+    rc, out = _git(root, "log", "--follow", "--name-only", "--format=%H %cI", "--", rel_path)
+    if rc != 0:
+        return None
+    records, cur = [], None
+    for line in out.splitlines():
+        m = _LOG_HEAD_RE.match(line)
+        if m:
+            cur = [m.group(1), m.group(2), None]
+            records.append(cur)
+        elif line.strip() and cur is not None and cur[2] is None:
+            cur[2] = line.strip()
+    for sha, when, name in reversed(records):
+        rc, text = _git(root, "show", f"{sha}:{name or './' + rel_path}")
+        if rc != 0:
+            continue
+        try:
+            doc = release_mod._yl.safe_load(text)
+        except Exception:  # noqa: BLE001 -- a revision that does not parse is passed over
+            continue
+        if not isinstance(doc, dict) or doc.get("id", release_id) != release_id:
+            continue
+        state = doc.get("state")
+        if isinstance(state, str) and release_mod._STATE_READ_SYNONYMS.get(state, state) == "completed":
+            return me.utc_time(when)
+    return None
+
+
+def cmd_ingest_releases(args):
+    if fo is None:
+        return _refuse("the ledger library is unavailable")
+    ow = _writers()
+    root = fo.ledger_root()
+    base = os.path.join(root, ".foundry", "releases")
+    try:
+        names = sorted(n for n in os.listdir(base) if os.path.isdir(os.path.join(base, n)))
+    except OSError:
+        names = []
+    written = skipped = 0
+    candidates = []
+    for name in names:
+        directory = os.path.join(base, name)
+        manifest = os.path.join(directory, "release.yaml")
+        real_dir = os.path.realpath(directory)
+        ok = bool(_RELEASE_ID_RE.match(name)) and len(name) <= _RELEASE_ID_MAX \
+            and os.path.commonpath([os.path.realpath(base), real_dir]) == os.path.realpath(base) \
+            and os.path.isfile(manifest) \
+            and os.path.commonpath([real_dir, os.path.realpath(manifest)]) == real_dir
+        if ok:
+            candidates.append((name, manifest))
+        else:
+            skipped += 1
+    rc, inside = _git(root, "rev-parse", "--is-inside-work-tree")
+    rc2, shallow = _git(root, "rev-parse", "--is-shallow-repository")
+    if rc != 0 or inside.strip() != "true" or rc2 is None or shallow.strip() == "true":
+        print(f"ingest-releases: written 0 skipped {skipped + len(candidates)}")
+        return 0
+    try:
+        import foundry_release as release_mod
+    except Exception:  # noqa: BLE001 -- no PyYAML or no module: nothing can be read
+        print(f"ingest-releases: written 0 skipped {skipped + len(candidates)}")
+        return 0
+    closed = _closed_ids(fo)
+    for name, manifest in candidates:
+        try:
+            with open(manifest, encoding="utf-8") as fh:
+                doc = release_mod._yl.safe_load(fh)
+        except Exception:  # noqa: BLE001
+            skipped += 1
+            continue
+        state = doc.get("state") if isinstance(doc, dict) else None
+        if not isinstance(state, str) or release_mod._STATE_READ_SYNONYMS.get(state, state) != "completed" \
+                or name in closed:
+            continue
+        rel_path = os.path.relpath(os.path.realpath(manifest), os.path.realpath(root))
+        if rel_path.startswith(".."):
+            skipped += 1
+            continue
+        when = _first_completed(root, rel_path, name, release_mod)
+        if when is None or name in _closed_ids(fo):
+            skipped += 1
+            continue
+        event, _reason = ow.record("release.verify", {"version": name, "check": "release-closed", "ok": True},
+                                   {"release": name}, source="foundry-outcome-ingest", ts=when)
+        if event is None:
+            skipped += 1
+        else:
+            written += 1
+    print(f"ingest-releases: written {written} skipped {skipped}")
+    return 0
+
+
+def _merge_events():
+    if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import foundry_merge_events
+    return foundry_merge_events
+
+
 def _count(text):
     if not re.fullmatch(r"[0-9]{1,9}", text or ""):
         raise argparse.ArgumentTypeError("expected an integer >= 0")
@@ -170,6 +428,14 @@ def main(argv=None):
     t.add_argument("--longest-calls", required=True, type=_count)
     t.add_argument("--items-closed", required=True, type=_count)
     t.set_defaults(fn=cmd_tick)
+    m = sub.add_parser("ingest-merges", help="write merge.result events from merged PRs on GitHub")
+    m.add_argument("--repo", action="append", default=[], type=_repo_arg, help="owner/repo (repeatable)")
+    m.add_argument("--since", type=_ts, default=None, help="only PRs merged at or after this UTC time")
+    m.add_argument("--max", type=_bounded(1, 1000), default=200, help="most PRs listed per repo")
+    m.add_argument("--max-seconds", type=_bounded(1, 86400), default=300, help="stop starting PRs after this")
+    m.set_defaults(fn=cmd_ingest_merges)
+    rl = sub.add_parser("ingest-releases", help="write release-closed events from the manifest history")
+    rl.set_defaults(fn=cmd_ingest_releases)
     args = ap.parse_args(argv)
     return args.fn(args)
 

@@ -740,7 +740,8 @@ def test_release_report_shape_order_and_core_hash(proj):
     w, versions = _report_world(proj)
     top = {"version", "provisional", "repo", "window", "metrics", "quality_release_delta", "pr_quality",
            "release_merges", "report_core_sha256", "analysis", "signoff", "open_items", "improvement_prs",
-           "flagged_revert", "trending", "unmeasured", "unlinked_triggers"}
+           "flagged_revert", "trending", "unmeasured", "unlinked_triggers",
+           "repos", "release_source", "ledger"}   # the last three: adopter-retro-data / release-windows
     before = tree(proj)
     rc, out, err = run("release", "1.3.0", "--json", "--now", D(90))
     assert rc == 0, err

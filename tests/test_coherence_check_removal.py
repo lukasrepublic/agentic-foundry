@@ -172,7 +172,8 @@ def test_ac_ccr_3_floor_loses_exactly_two_rows():
         assert a.read() == b.read()
     # feat-foundry-post-upgrade-migrations later added one allow row; this check is about the two removals
     rules = [e["rule"] for e in cli["entries"] if "foundry-migrations.py" not in e["rule"]]
-    scripts = [e["script"] for e in cli["not_invoked"]]
+    # the adopter-retro-data charter later added one library row (foundry_merge_events.py); not part of this check
+    scripts = [e["script"] for e in cli["not_invoked"] if e["script"] != "foundry_merge_events.py"]
     assert len(BASE_RULES) == 66 and len(BASE_SCRIPTS) == 30
     assert REMOVED_RULE in BASE_RULES and REMOVED_SCRIPT in BASE_SCRIPTS
     # new == base minus the two rows: nothing else removed, nothing added, order kept

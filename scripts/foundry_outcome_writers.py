@@ -9,6 +9,7 @@ so a missing library is a write failure and never an import error of a writer.
   pr_url_parts(url)               -> (owner, repo, number) | None
   repo_from_remote(dir, timeout)  -> "owner/repo" | None      (never stores URL user-info)
   repo_rule(pr_url, dir, timeout) -> "owner/repo" | None
+  workspace_repos(root)           -> list["owner/repo"]       (the origin of root and of each repos{} entry)
   load_findings(path)             -> list[dict]               (raises FindingsError)
   record(type, data, prov, source) -> (event, reason)         (never raises)
   write_report(reason)            -> None                     (one stderr line)
@@ -55,8 +56,39 @@ def pr_url_parts(url):
     return m.group(1), m.group(2), int(m.group(3))
 
 
-def repo_from_remote(directory, timeout=GIT_TIMEOUT_SECONDS):
-    """The repo slug of `git -C <dir> remote get-url origin`, else None. Never raises."""
+_HOST_RES = (
+    re.compile(r"^(?:https|ssh)://(?:[^/@\s]*@)?([^/@\s:]+)"),
+    re.compile(r"^[^/@\s:]+@([^/@\s:]+):"),
+)
+
+
+_SSH_HOST_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}")
+
+
+def _is_github_host(host, timeout=GIT_TIMEOUT_SECONDS):
+    """True for `github.com`, or for an SSH host alias whose resolved `hostname` (`ssh -G`) is
+    `github.com`. Never raises; an alias that cannot be resolved is not GitHub."""
+    if host.lower() == "github.com":
+        return True
+    if not _SSH_HOST_RE.fullmatch(host or ""):
+        return False
+    try:
+        t = max(0.1, min(GIT_TIMEOUT_SECONDS, timeout))
+        r = subprocess.run(["ssh", "-G", host], capture_output=True, text=True, timeout=t)
+    except Exception:  # noqa: BLE001 -- no ssh or a timeout: not GitHub
+        return False
+    if r.returncode != 0:
+        return False
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[0].lower() == "hostname":
+            return parts[1].lower() in ("github.com", "ssh.github.com")
+    return False
+
+
+def repo_from_remote(directory, timeout=GIT_TIMEOUT_SECONDS, github_only=False):
+    """The repo slug of `git -C <dir> remote get-url origin`, else None. Never raises. With
+    `github_only`, a remote on any host other than github.com gives None."""
     try:
         t = max(0.1, min(GIT_TIMEOUT_SECONDS, timeout))
         r = subprocess.run(["git", "-C", directory, "remote", "get-url", "origin"],
@@ -66,6 +98,10 @@ def repo_from_remote(directory, timeout=GIT_TIMEOUT_SECONDS):
     if r.returncode != 0:
         return None
     url = r.stdout.strip()
+    if github_only:
+        host = next((m.group(1) for m in (rx.match(url) for rx in _HOST_RES) if m), "")
+        if not _is_github_host(host, timeout):
+            return None
     for rx in _REMOTE_RES:
         m = rx.match(url)
         if m:
@@ -83,6 +119,36 @@ def repo_rule(pr_url=None, directory=None, timeout=GIT_TIMEOUT_SECONDS):
     if directory is not None:
         return repo_from_remote(directory, timeout)
     return None
+
+
+def workspace_repos(root, timeout=GIT_TIMEOUT_SECONDS):
+    """AC-ARD-2: the GitHub `owner/repo` set of a workspace, without duplicates. It holds the `origin`
+    remote of `root`, then the `origin` of each `repos{}` entry of `.claude/foundry-project.json`
+    whose `path` (relative to `root`, inside it) is a git working tree. An entry with no GitHub
+    remote, or an unsafe path, is skipped. Never raises."""
+    out = []
+    try:
+        root = os.path.realpath(root)
+        slug = repo_from_remote(root, timeout, github_only=True)
+        if slug:
+            out.append(slug)
+        with open(os.path.join(root, ".claude", "foundry-project.json"), encoding="utf-8") as fh:
+            repos = json.load(fh).get("repos")
+        entries = list(repos.values()) if isinstance(repos, dict) else []
+        for entry in entries:
+            rel = entry.get("path") if isinstance(entry, dict) else None
+            if not isinstance(rel, str) or not rel or os.path.isabs(rel) or "\x00" in rel:
+                continue
+            path = os.path.realpath(os.path.join(root, rel))
+            if path == root or not path.startswith(root + os.sep) \
+                    or not os.path.lexists(os.path.join(path, ".git")):
+                continue
+            slug = repo_from_remote(path, timeout, github_only=True)
+            if slug and slug not in out:
+                out.append(slug)
+    except Exception:  # noqa: BLE001 -- an unreadable config gives the repos found so far
+        pass
+    return out
 
 
 def findings_from_obj(obj):
@@ -135,7 +201,7 @@ def lib():
     return importlib.import_module("foundry_outcomes")
 
 
-def record(event_type, data, provenance=None, *, source):
+def record(event_type, data, provenance=None, *, source, ts=None, project_dir=None):
     """Append one event. Never raises. Returns (event, None) or (None, reason); a failure also
     prints a write report (an import, call or returned failure is reported here)."""
     try:
@@ -145,7 +211,10 @@ def record(event_type, data, provenance=None, *, source):
         write_report(reason)
         return None, reason
     try:
-        event, reason = fo.append_event(event_type, data, provenance, source=source)
+        kw = {} if ts is None else {"ts": ts}
+        if project_dir is not None:
+            kw["project_dir"] = project_dir
+        event, reason = fo.append_event(event_type, data, provenance, source=source, **kw)
     except Exception as e:  # noqa: BLE001
         reason = f"other: {type(e).__name__}"
         write_report(reason)

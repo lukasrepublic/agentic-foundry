@@ -65,6 +65,7 @@ import stat
 import os
 import re
 import sys
+from datetime import datetime, timedelta, timezone
 
 try:  # v1.18.2: a missing PyYAML is the `python-deps` check's finding, never an import-time traceback
     import yaml
@@ -1068,11 +1069,21 @@ def check_outcome_ledger(project_dir=None):
         sys.path.insert(0, scripts_dir)
     try:
         import foundry_outcomes as fo
-        _events, skipped = fo.read_events(project_dir=project_dir)
+        events, skipped = fo.read_events(project_dir=project_dir)
         failed = fo.failure_count(project_dir=project_dir)
+        notes = []
         if skipped > 0 or failed > 0:
-            return ADVISORY, (f"{skipped} unreadable ledger line(s), {failed} failed write(s) recorded "
-                              f"-- run `foundry-outcome.py query` to inspect")
+            notes.append(f"{skipped} unreadable ledger line(s), {failed} failed write(s) recorded "
+                         f"-- run `foundry-outcome.py query` to inspect")
+        # AC-ARD-10: an adopter ledger that gets no merge data is absent or stale, never a clean zero.
+        newest = max((e["ts"] for e in events if e["type"] == "merge.result"), default=None)
+        remedy = "run `foundry-outcome.py ingest-merges`"
+        if newest is None:
+            notes.append(f"absent: the ledger has no merge.result event -- {remedy}")
+        elif newest < (datetime.now(timezone.utc) - timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ"):
+            notes.append(f"stale: the newest merge.result event is older than 14 days -- {remedy}")
+        if notes:
+            return ADVISORY, "; ".join(notes)
         return True, "no unreadable lines, no failed writes recorded"
     except Exception as e:  # noqa: BLE001 -- never RED, never a traceback
         return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")

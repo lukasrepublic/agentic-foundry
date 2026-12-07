@@ -2,11 +2,18 @@
 """foundry-retro -- the retrospective CLI (feat-foundry-learning-retrospective).
 
   foundry-retro.py triggers [--json] [--now <ts>]
-  foundry-retro.py item add --event <id> --target <path> --text <text>
-  foundry-retro.py item propose <id> --pr-url <url> --metric <name> [--now <ts>]
-  foundry-retro.py release [<version>] [--json] [--now <ts>] [--deck <id>]...
-  foundry-retro.py analysis <version> --file <path> [--deck <id>]...
-  foundry-retro.py curate <version>
+  foundry-retro.py item add --event <id> --target <path> --text <text> [--repo <owner/repo>]...
+  foundry-retro.py item propose <id> --pr-url <url> --metric <name> [--now <ts>] [--repo <owner/repo>]...
+  foundry-retro.py release [<version|release-id>] [--json] [--now <ts>] [--deck <id>]... [--repo <owner/repo>]...
+  foundry-retro.py analysis <version|release-id> --file <path> [--deck <id>]... [--repo <owner/repo>]...
+  foundry-retro.py curate <version|release-id> [--repo <owner/repo>]...
+
+The repo set is the `--repo` options; else `retro.repos` in `.claude/foundry-project.json`; else the
+workspace repos; else the plugin repo. The window source is `retro.release_source` (`tag-pin` or
+`release-closed`), else chosen from the ledger.
+
+`triggers` exits 3 and prints `no-ledger: run foundry-outcome.py ingest-merges` to stderr when the ledger
+has no `merge.result` event. `release` prints the same line, exits 0 and sets `"ledger": "no-ledger"`.
 
 `triggers` and `release` read the outcome ledger and the learning-item store and write nothing. The
 other verbs write the store under its lock. A refusal prints `retro error: <reason>` to stderr and
@@ -34,7 +41,12 @@ def _cell(v):
 
 
 def cmd_triggers(args):
-    rows = fr.list_triggers(None, args.now)
+    rows, status = fr.triggers_status(None, args.now)
+    if status == fr.NO_LEDGER:
+        print(fr.NO_LEDGER_LINE, file=sys.stderr)
+        if args.json:
+            print(fr.dumps({"status": fr.NO_LEDGER}))
+        return 3
     if args.json:
         print(fr.dumps(rows))
     else:
@@ -44,17 +56,19 @@ def cmd_triggers(args):
 
 
 def cmd_item_add(args):
-    print(fr.add_item(None, args.event, args.target, args.text))
+    print(fr.add_item(None, args.event, args.target, args.text, repo=args.repo))
     return 0
 
 
 def cmd_item_propose(args):
-    print(fr.propose_item(None, args.id, args.pr_url, args.metric, args.now))
+    print(fr.propose_item(None, args.id, args.pr_url, args.metric, args.now, repo=args.repo))
     return 0
 
 
 def cmd_release(args):
-    report = fr.release_report(None, args.version, args.now, args.deck)
+    report = fr.release_report(None, args.version, args.now, args.deck, repo=args.repo)
+    if report.get("ledger") == fr.NO_LEDGER:
+        print(fr.NO_LEDGER_LINE, file=sys.stderr)
     if args.json:
         print(fr.dumps(report))
     else:
@@ -65,14 +79,20 @@ def cmd_release(args):
 
 
 def cmd_analysis(args):
-    ids = fr.accept_analysis(None, args.version, args.file, args.deck)
+    ids = fr.accept_analysis(None, args.version, args.file, args.deck, repo=args.repo)
     print(json.dumps(ids))
     return 0
 
 
 def cmd_curate(args):
-    print(fr.dumps(fr.curate(None, args.version)))
+    print(fr.dumps(fr.curate(None, args.version, repo=args.repo)))
     return 0
+
+
+def _repo_opt(parser):
+    parser.add_argument("--repo", action="append", default=[], metavar="OWNER/REPO",
+                        help="a repo to count (repeatable); default: retro.repos, the workspace repos, "
+                             "else the plugin repo")
 
 
 def build_parser():
@@ -90,12 +110,14 @@ def build_parser():
     a.add_argument("--event", required=True)
     a.add_argument("--target", required=True)
     a.add_argument("--text", required=True)
+    _repo_opt(a)
     a.set_defaults(fn=cmd_item_add)
     pr = isub.add_parser("propose")
     pr.add_argument("id")
     pr.add_argument("--pr-url", required=True)
     pr.add_argument("--metric", required=True)
     pr.add_argument("--now")
+    _repo_opt(pr)
     pr.set_defaults(fn=cmd_item_propose)
 
     r = sub.add_parser("release")
@@ -103,16 +125,19 @@ def build_parser():
     r.add_argument("--json", action="store_true")
     r.add_argument("--now")
     r.add_argument("--deck", action="append", default=[])
+    _repo_opt(r)
     r.set_defaults(fn=cmd_release)
 
     an = sub.add_parser("analysis")
     an.add_argument("version")
     an.add_argument("--file", required=True)
     an.add_argument("--deck", action="append", default=[])
+    _repo_opt(an)
     an.set_defaults(fn=cmd_analysis)
 
     c = sub.add_parser("curate")
     c.add_argument("version")
+    _repo_opt(c)
     c.set_defaults(fn=cmd_curate)
     return p
 

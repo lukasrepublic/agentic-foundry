@@ -136,6 +136,94 @@ Known limits:
   are not check runs either. The time of such CI falls into merge wait.
 - PRs merged before this change have no `stage_times`. They are not filled in later.
 
+## Retro data in an adopter workspace
+
+Only foundry scripts write events. A workspace that merges through a merge queue, auto-merge or its own
+deck scripts writes no `merge.result` event. Its ledger can be missing, and the retro has nothing to
+count. The retro does not show this as zero. It reports `no-ledger`.
+
+**Fill the ledger from GitHub.** Every merge path ends on GitHub. The ingest reads the merged PRs and
+writes one `merge.result` event for each PR that has none:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-merges
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-merges --repo example-owner/example-repo --since 2026-01-01T00:00:00Z
+```
+
+- The ingest only reads GitHub (`gh pr list`, then `gh api` for commits and check runs). It writes
+  nothing to GitHub.
+- It is safe to run again. A PR with a merged event is skipped, so the deck tick runs it at each tick,
+  and one run fills in the past (`--since`).
+- The event time is the time the PR merged. The event has the source `foundry-outcome-ingest`.
+- `--max` limits the PRs listed for each repo. `--max-seconds` stops the run before the next PR. A later
+  run continues where a stopped run ended. The last line of output shows the counts and whether the run
+  stopped.
+- `gh` must be installed and signed in. If not, the command refuses with a line that starts with `outcome: refused:`, exits with a failure code and writes nothing.
+- The ingest first checks that the `gh` login can see each repo. The GitHub search returns an empty list
+  for a repo the login cannot see, so a repo without access is counted as failed and named in a
+  `ingest-merges: no access:` line. It is never a silent zero. Use the `gh` login that can read the
+  workspace's repos.
+- A remote on an SSH host alias (for example `git@github-work:owner/repo.git`) counts as GitHub when
+  `ssh -G <alias>` resolves the alias to `github.com` or `ssh.github.com`.
+
+**The repo set.** The retro counts the repos of the workspace, not only the plugin repo. The set is, in
+this order:
+
+1. the `--repo` options of the retro verb;
+2. `retro.repos` in `.claude/foundry-project.json`, a list of `owner/repo`;
+3. the workspace repos: the GitHub `origin` of the workspace root and of each `repos{}` entry of
+   `.claude/foundry-project.json` whose path is a git working tree with a GitHub `origin`;
+4. the plugin repo, when none of the above gives a repo.
+
+The plugin workspace itself sets `retro.repos` to the plugin repo, so its release retro counts only
+plugin PRs. The ingest uses the workspace repos when it gets no `--repo`.
+
+**`no-ledger`.** When the ledger has no `merge.result` event, `foundry-retro.py triggers` prints
+`no-ledger: run foundry-outcome.py ingest-merges` and exits with its own failure code (the tick treats it as a Next Task). It never prints zero triggers.
+`foundry-retro.py release` prints the same line, still succeeds and sets `"ledger": "no-ledger"` in
+its report. The doctor row `outcome-ledger` shows `absent` for the same case. It shows `stale` when the
+newest merge event is older than two weeks. Both are advisory.
+
+Limits:
+
+- From ingested events alone, only two trigger rules can fire: `revert-or-hotfix` and `ci-fail`.
+  `ci-fail` needs check runs. CI that posts only commit statuses gives no CI keys.
+- The escalation, review-block and long-spec-review triggers need events that only the session writers
+  record. GitHub has no record of them.
+- PR titles, bodies and branch names are third-party text. The ingest reads them only through fixed
+  patterns and stores only enum values, ids and times.
+
+## Release windows in an adopter workspace
+
+The release retro measures each release over a window: from the previous release to this one. A window
+needs a source. There are two:
+
+| Source | Release name | Event |
+|---|---|---|
+| `tag-pin` | `X.Y.Z` | `release.verify` with check `tag-pin`, written by `foundry-cut-release.py` |
+| `release-closed` | a release id, such as `r62` | `release.verify` with check `release-closed` |
+
+An adopter release is a manifest, `.foundry/releases/<id>/release.yaml`. When the release lifecycle moves
+a manifest to `completed`, it writes a `release-closed` event. A failed write never changes the closing.
+
+For releases that closed before this event existed, or by an edit of the manifest, run:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-releases
+```
+
+The command walks the git history of each completed manifest and writes the event with the commit time
+of the first revision in state `completed`. It skips an untracked manifest, a manifest with no completed
+revision and a shallow clone. Run again, it writes nothing new. It writes nothing to git.
+
+A workspace uses one source at a time. The source is `retro.release_source` in
+`.claude/foundry-project.json` (`tag-pin` or `release-closed`). When it is not set, the retro uses
+`tag-pin` if the ledger has a `tag-pin` event, else `release-closed` if it has a `release-closed` event,
+else `tag-pin`. The release report names the source in `release_source`. With `release-closed`,
+`foundry-retro.py release`, `analysis` and `curate` take a release id. Releases are ordered by the time
+of their event, then by id. Release ids are not versions and are never compared as versions. The quality
+release delta needs version tags and is empty with this source.
+
 ## What the model writes
 
 The model writes only item text, analysis text and PR content. Scripts compute every number, status

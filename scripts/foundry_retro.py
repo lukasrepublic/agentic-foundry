@@ -47,9 +47,15 @@ TEXT_MAX = 280
 
 TS_FMT = "%Y-%m-%dT%H:%M:%SZ"
 TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
-VERSION_RE = re.compile(r"^\d+(\.\d+)*$")
+VERSION_RE = re.compile(r"^\d+(\.\d+)*\Z")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 TARGET_RE = re.compile(r"^(skills|context|scripts|hooks|agents|schema|templates|workflows|docs)/")
+REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+RELEASE_ID_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*\Z")
+RELEASE_ID_MAX = 64
+SOURCES = ("tag-pin", "release-closed")
+NO_LEDGER = "no-ledger"
+NO_LEDGER_LINE = "no-ledger: run foundry-outcome.py ingest-merges"
 PR_URL_RE = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pull/([0-9]+)$")
 
 METRICS = (
@@ -80,6 +86,7 @@ DIRECTION = dict(METRICS)
 
 MEASUREMENT_PATHS = (
     "scripts/foundry-merge-when-green.py",
+    "scripts/foundry_merge_events.py",
     "scripts/foundry-audit-record.py",
     "scripts/foundry-cut-release.py",
     "scripts/foundry_blocker_check.py",
@@ -170,6 +177,78 @@ def foundry_repo(root=None):
     return f"{m.group(1)}/{m.group(2)}"
 
 
+def _repo_list(value, what):
+    """A list of `owner/repo` from a string or an iterable; RetroError on a bad entry."""
+    if value is None:
+        return []
+    items = [value] if isinstance(value, str) else list(value)
+    for r in items:
+        if not isinstance(r, str) or not REPO_RE.match(r) or r.split("/")[0].startswith(".") \
+                or r.split("/")[1].startswith("."):
+            raise RetroError(f"{what} must be a list of owner/repo")
+    return items
+
+
+def project_config(project_dir=None):
+    """The parsed `.claude/foundry-project.json` under the ledger root; {} when absent or unreadable."""
+    path = os.path.join(_project_root(project_dir), ".claude", "foundry-project.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            obj = json.load(fh)
+    except (OSError, ValueError, UnicodeDecodeError):
+        return {}
+    return obj if isinstance(obj, dict) else {}
+
+
+def _retro_config(project_dir):
+    retro = project_config(project_dir).get("retro")
+    return retro if isinstance(retro, dict) else {}
+
+
+def resolve_repos(repo=None, project_dir=None, root=None):
+    """AC-ARD-7: the repo set. Order: the explicit `repo` (the --repo options); `retro.repos` in
+    `.claude/foundry-project.json`; the workspace repos when not empty; else the plugin repo."""
+    explicit = _repo_list(repo, "--repo")
+    if explicit:
+        return frozenset(explicit)
+    configured = _retro_config(project_dir).get("repos")
+    if configured is not None:
+        listed = _repo_list(configured, "retro.repos")
+        if listed:
+            return frozenset(listed)
+    workspace = _sibling("foundry_outcome_writers").workspace_repos(_project_root(project_dir))
+    if workspace:
+        return frozenset(workspace)
+    return frozenset({foundry_repo(root)})
+
+
+def configured_source(project_dir=None):
+    """`retro.release_source` of `.claude/foundry-project.json`, or None when absent."""
+    value = _retro_config(project_dir).get("release_source")
+    if value is None:
+        return None
+    if value not in SOURCES:
+        raise RetroError("retro.release_source must be tag-pin or release-closed")
+    return value
+
+
+def choose_source(events, configured=None):
+    """AC-ARW-6: the configured source; else tag-pin when the ledger has a tag-pin event; else
+    release-closed when it has a release-closed event; else tag-pin."""
+    if configured:
+        return configured
+    checks = {ev["data"].get("check") for ev in events if ev["type"] == "release.verify"}
+    if "tag-pin" in checks:
+        return "tag-pin"
+    if "release-closed" in checks:
+        return "release-closed"
+    return "tag-pin"
+
+
+def has_merge_results(events):
+    return any(ev["type"] == "merge.result" for ev in events)
+
+
 # --------------------------------------------------------------------------------------- #
 # the ledger view
 # --------------------------------------------------------------------------------------- #
@@ -185,11 +264,14 @@ def _in_window(ts, window):
 
 
 class _Ledger:
-    """Indexes over one read of the ledger."""
+    """Indexes over one read of the ledger. `repos` is the repo set (a string is a set of one)."""
 
-    def __init__(self, events, repo, improvement_keys=()):
+    def __init__(self, events, repos, improvement_keys=(), source=None):
+        # AC-ARD-6: order by ts; the file order breaks ties (sorted is stable).
+        events = sorted(events, key=lambda e: e["ts"])
         self.events = events
-        self.repo = repo
+        self.repos = frozenset([repos] if isinstance(repos, str) else (repos or ()))
+        self.source = source or choose_source(events)
         self.finals = {}
         self.merged = {}
         self.tag = {}
@@ -198,15 +280,24 @@ class _Ledger:
             t, d = ev["type"], ev["data"]
             if t == "merge.result":
                 key = (d["repo"], d["pr"])
+                if key in self.merged:
+                    continue            # only the earliest merged event of a PR counts
                 self.finals[key] = ev
                 if d["status"] == "merged":
                     self.merged[key] = ev
                     if d.get("change_class") == "revert" and d.get("merge_commit"):
                         self.revert_commits.add(d["merge_commit"])
-            elif t == "release.verify" and d.get("check") == "tag-pin" and d.get("ok") is True:
-                if isinstance(d.get("version"), str) and VERSION_RE.match(d["version"]):
+            elif t == "release.verify" and d.get("ok") is True and isinstance(d.get("version"), str):
+                if self.source == "tag-pin" and d.get("check") == "tag-pin" and VERSION_RE.match(d["version"]):
                     self.tag[d["version"]] = ev["ts"]
-        self.versions = sorted(self.tag, key=_vkey)
+                elif (self.source == "release-closed" and d.get("check") == "release-closed"
+                      and len(d["version"]) <= RELEASE_ID_MAX and RELEASE_ID_RE.match(d["version"])):
+                    self.tag.setdefault(d["version"], ev["ts"])
+        if self.source == "tag-pin":
+            self.versions = sorted(self.tag, key=_vkey)
+        else:  # release ids are not versions: order by event ts, then by id (never `_vkey`)
+            self.versions = sorted(self.tag, key=lambda v: (self.tag[v], v))
+        self.rank = {v: i for i, v in enumerate(self.versions)}
         self.improvement_keys = set(improvement_keys)
         self.improvement_commits = set()
         for key in self.improvement_keys:
@@ -219,8 +310,21 @@ class _Ledger:
                 self.first_ci_fail.setdefault((ev["data"]["repo"], ev["data"]["pr"]), ev["event_id"])
 
     def prev(self, version):
-        lower = [v for v in self.versions if _vkey(v) < _vkey(version)]
-        return lower[-1] if lower else None
+        if version in self.rank:
+            i = self.rank[version]
+            return self.versions[i - 1] if i > 0 else None
+        if self.source == "tag-pin" and VERSION_RE.match(version or ""):
+            lower = [v for v in self.versions if _vkey(v) < _vkey(version)]
+            return lower[-1] if lower else None
+        return None
+
+    def later_than(self, version, other):
+        """True when release `version` comes after `other` (both are known releases)."""
+        return self.rank[version] > self.rank[other]
+
+    def release_label(self, version):
+        """The `provenance.release` of a quality snapshot of this release."""
+        return f"v{version}" if self.source == "tag-pin" else version
 
     def window(self, version):
         p = self.prev(version)
@@ -239,7 +343,7 @@ class _Ledger:
 
     def window_prs(self, window):
         return [k for k, ev in sorted(self.finals.items(), key=lambda kv: kv[0])
-                if _in_window(ev["ts"], window) and ev["provenance"].get("repo") == self.repo]
+                if _in_window(ev["ts"], window) and ev["provenance"].get("repo") in self.repos]
 
     def is_release_merge(self, ev):
         d = ev["data"]
@@ -258,6 +362,8 @@ class _Ledger:
         """The first AC-RTR-1 rule that the event matches, or None."""
         t, d = ev["type"], ev["data"]
         if t == "merge.result":
+            if d["status"] == "merged" and self.merged.get((d["repo"], d["pr"])) is not ev:
+                return None             # a later merged event of the same PR is a duplicate
             if d["status"] == "merged" and d.get("change_class") in ("revert", "hotfix") \
                     and not self.excluded_revert(ev):
                 return "revert-or-hotfix"
@@ -513,7 +619,7 @@ def improvement_keys(items):
 # triggers (AC-RTR-1)
 # --------------------------------------------------------------------------------------- #
 def compute_triggers(events, items, now, repo=None):
-    L = _Ledger(events, repo or "", improvement_keys(items))
+    L = _Ledger(events, repo or (), improvement_keys(items))
     linked = {eid for it in items for eid in it["source_event_ids"]}
     floor = _shift(now, -TRIGGER_DAYS)
     out = []
@@ -530,6 +636,14 @@ def compute_triggers(events, items, now, repo=None):
 def list_triggers(project_dir=None, now=None):
     now = check_ts(now) if now else utc_now_ts()
     return compute_triggers(_read_events(project_dir), read_store(project_dir)["items"], now)
+
+
+def triggers_status(project_dir=None, now=None):
+    """AC-ARD-9: (rows, status). `status` is `no-ledger` when the ledger has no merge.result event."""
+    now = check_ts(now) if now else utc_now_ts()
+    events = _read_events(project_dir)
+    rows = compute_triggers(events, read_store(project_dir)["items"], now)
+    return rows, (NO_LEDGER if not has_merge_results(events) else "ok")
 
 
 # --------------------------------------------------------------------------------------- #
@@ -592,8 +706,14 @@ def _resolve_keys(improvement_prs, project_dir):
     return set(improvement_prs)
 
 
+def new_ledger(events, repo, keys, project_dir=None, root=None):
+    """A ledger over the resolved repo set (AC-ARD-7) and the chosen release source (AC-ARW-6)."""
+    repos = resolve_repos(repo, project_dir, root)
+    return _Ledger(events, repos, keys, choose_source(events, configured_source(project_dir)))
+
+
 def _ledger_for(events, repo, improvement_prs, project_dir):
-    return _Ledger(events, repo or foundry_repo(), _resolve_keys(improvement_prs, project_dir))
+    return new_ledger(events, repo, _resolve_keys(improvement_prs, project_dir), project_dir)
 
 
 def _delivery(L, window, decks):
@@ -646,7 +766,7 @@ def _delivery(L, window, decks):
     out["fix_rounds_per_pr"] = _mean(fr)
 
     rrs = [ev for ev in events if ev["type"] == "review.result" and _in_window(ev["ts"], window)
-           and _pr_url_repo(ev["provenance"].get("pr_url")) == L.repo]
+           and _pr_url_repo(ev["provenance"].get("pr_url")) in L.repos]
     out["review_blocks_per_pr"] = _mean([ev["data"]["blocks"] for ev in rrs],
                                         any(ev["data"].get("basis") == "session-reported" for ev in rrs))
 
@@ -722,8 +842,8 @@ def _quality_core(L, window, version):
     snap = None
     if version is not None:
         snap = _last(L.events, lambda s: s["type"] == "quality.snapshot" and s["data"].get("scope") == "release"
-                     and s["provenance"].get("release") == f"v{version}"
-                     and s["provenance"].get("repo") == L.repo)
+                     and s["provenance"].get("release") == L.release_label(version)
+                     and s["provenance"].get("repo") in L.repos)
     for name in ("coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "size_lines"):
         v = _snap_value(snap["data"].get("values", {}), name) if snap else None
         out[name] = {"value": v, "sample": 1 if v is not None else 0, "advisory": False}
@@ -742,7 +862,7 @@ def quality_metrics(events, window, version=None, project_dir=None, improvement_
     delta = None
     if version is not None:
         prev = L.prev(version)
-        if prev is not None:
+        if prev is not None and L.source == "tag-pin":
             delta = _sibling("foundry_quality").release_delta(project_dir, version, prev)
     out["quality_release_delta"] = delta
     return out
@@ -812,11 +932,11 @@ def _signoff(L, version):
     win = L.window(version)
     window_commits = {ev["data"]["merge_commit"] for ev in L.events
                       if ev["type"] == "merge.result" and ev["data"]["status"] == "merged"
-                      and ev["data"].get("merge_commit") and ev["provenance"].get("repo") == L.repo
+                      and ev["data"].get("merge_commit") and ev["provenance"].get("repo") in L.repos
                       and _in_window(ev["ts"], win)}
     times = list(L.tag.values())
     for ev in L.events:
-        if ev["type"] != "merge.result" or ev["provenance"].get("repo") != L.repo:
+        if ev["type"] != "merge.result" or ev["provenance"].get("repo") not in L.repos:
             continue
         d = ev["data"]
         if d["status"] != "merged" or not (t < ev["ts"] <= end):
@@ -827,7 +947,7 @@ def _signoff(L, version):
             before = [x for x in times if x < ev["ts"]]
             if before and max(before) == t:
                 return "failed"
-    if any(_vkey(v) > _vkey(version) for v in L.versions):
+    if any(L.later_than(v, version) for v in L.versions):
         return "accepted"
     return "pending"
 
@@ -849,7 +969,7 @@ def _table(L, decks):
 
 
 def _series_versions(L, version):
-    vs = [v for v in L.versions if _vkey(v) <= _vkey(version)]
+    vs = [v for v in L.versions if not L.later_than(v, version)]
     return vs[-SERIES_MAX:]
 
 
@@ -869,14 +989,14 @@ def _load_analysis(root, version):
 
 def release_report(project_dir=None, version=None, now=None, decks=None, items=None, events=None, repo=None):
     now = check_ts(now) if now else utc_now_ts()
-    repo = repo or foundry_repo()
     root = _project_root(project_dir)
     if items is None:
         items = read_store(project_dir)["items"]
     if events is None:
         events = _read_events(project_dir)
     decks = list(decks) if decks else None
-    L = _Ledger(events, repo, improvement_keys(items))
+    L = new_ledger(events, repo, improvement_keys(items), project_dir)
+    repos = sorted(L.repos)
     if version is not None and version not in L.tag:
         raise RetroError(f"{version} is not a tagged release")
     provisional = version is None
@@ -892,7 +1012,7 @@ def release_report(project_dir=None, version=None, now=None, decks=None, items=N
         series_vs = _series_versions(L, version)
         delta = None
         prev = L.prev(version)
-        if prev is not None:
+        if prev is not None and L.source == "tag-pin":
             delta = _sibling("foundry_quality").release_delta(project_dir, version, prev)
     metrics = {}
     for name, direction in METRICS:
@@ -934,7 +1054,10 @@ def release_report(project_dir=None, version=None, now=None, decks=None, items=N
     report = {
         "version": version,
         "provisional": provisional,
-        "repo": repo,
+        "repo": repos[0] if len(repos) == 1 else None,
+        "repos": repos,
+        "release_source": L.source,
+        "ledger": "ok" if has_merge_results(events) else NO_LEDGER,
         "window": {"start": window[0], "end": window[1]},
         "metrics": metrics,
         "quality_release_delta": delta,
@@ -952,7 +1075,7 @@ def release_report(project_dir=None, version=None, now=None, decks=None, items=N
                      if i["status"] == "adopted" and i["trending"] is True],
         "unmeasured": [i["id"] for i in sorted(items, key=lambda x: x["id"])
                        if i["status"] == "adopted" and i["unmeasured"] is True],
-        "unlinked_triggers": len(compute_triggers(events, items, now, repo)),
+        "unlinked_triggers": len(compute_triggers(events, items, now, L.repos)),
     }
     return report
 
@@ -1002,7 +1125,7 @@ def add_item(project_dir, event_id, target, text, root=None, repo=None):
     if ev is None:
         raise RetroError("event is not in the ledger")
     with Store(project_dir) as s:
-        L = _Ledger(events, repo or foundry_repo(root), improvement_keys(s.items))
+        L = new_ledger(events, repo, improvement_keys(s.items), project_dir, root)
         rule = L.rule(ev)
         if rule is None:
             raise RetroError("event matches no trigger rule")
@@ -1025,7 +1148,6 @@ def add_item(project_dir, event_id, target, text, root=None, repo=None):
 def propose_item(project_dir, iid, pr_url, metric, now=None, repo=None, root=None):
     now = check_ts(now, "--now") if now else utc_now_ts()
     events = _read_events(project_dir)
-    repo = repo or foundry_repo(root)
     with Store(project_dir) as s:
         item = next((i for i in s.items if i["id"] == iid), None)
         if item is None:
@@ -1035,10 +1157,10 @@ def propose_item(project_dir, iid, pr_url, metric, now=None, repo=None, root=Non
         m = PR_URL_RE.match(pr_url or "")
         if not m:
             raise RetroError("PR URL is not a GitHub pull request URL")
-        if m.group(1) != repo:
+        L = new_ledger(events, repo, improvement_keys(s.items), project_dir, root)
+        if m.group(1) not in L.repos:
             raise RetroError("PR URL names another repository")
         key = (m.group(1), int(m.group(2)))
-        L = _Ledger(events, repo, improvement_keys(s.items))
         if key in L.merged:
             raise RetroError("PR is already merged")
         if metric not in DIRECTION or DIRECTION[metric] == "none":
@@ -1133,12 +1255,12 @@ def accept_analysis(project_dir, version, path, decks=None, now=None, root=None,
         obj = json.loads(raw.decode("utf-8"), parse_constant=_bad_constant)
     except (OSError, ValueError, UnicodeDecodeError) as e:
         raise RetroError("analysis file is unreadable or not JSON") from e
-    repo = repo or foundry_repo(root)
     events = _read_events(project_dir)
+    repo = resolve_repos(repo, project_dir, root)
     with Store(project_dir) as s:
         report = release_report(project_dir, version, now, decks, items=s.items, events=events, repo=repo)
         _findings, recs = check_analysis(obj, version, report["report_core_sha256"], root)
-        L = _Ledger(events, repo, improvement_keys(s.items))
+        L = new_ledger(events, repo, improvement_keys(s.items), project_dir, root)
         t = L.tag[version]
         ids = []
         for r in recs:
@@ -1180,8 +1302,8 @@ def _effect_check(L, table, item):
         return
     direction = DIRECTION[metric]
     done = {c["version"] for c in item["checked_releases"]}
-    for r in [v for v in L.versions if _vkey(v) > _vkey(a) and v not in done]:
-        if r not in table or _vkey(r) > _vkey(L.effect_limit):
+    for r in [v for v in L.versions if L.later_than(v, a) and v not in done]:
+        if r not in table or L.later_than(r, L.effect_limit):
             continue
         svs = _series_versions(L, r)
         values = [table[v][metric]["value"] for v in svs]
@@ -1222,9 +1344,8 @@ def _effect_check(L, table, item):
 def curate(project_dir, version, root=None, repo=None):
     """AC-RTR-9. Return {status: [ids]} of the items whose status changed."""
     events = _read_events(project_dir)
-    repo = repo or foundry_repo(root)
     with Store(project_dir) as s:
-        L = _Ledger(events, repo, improvement_keys(s.items))
+        L = new_ledger(events, repo, improvement_keys(s.items), project_dir, root)
         if version not in L.tag:
             raise RetroError(f"{version} is not a tagged release")
         L.effect_limit = version

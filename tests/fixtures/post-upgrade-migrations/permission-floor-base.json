@@ -14,6 +14,7 @@
   "foundry_id_alloc.py",
   "foundry_id_apply.py",
   "foundry_main_catalogue.py",
+  "foundry_merge_events.py",
   "foundry_outcome_writers.py",
   "foundry_outcomes.py",
   "foundry_permission_floor.py",

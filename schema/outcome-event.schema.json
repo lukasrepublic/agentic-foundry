@@ -621,18 +621,62 @@
             "properties": {
               "version": {
                 "type": "string",
-                "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                "maxLength": 64
               },
               "check": {
                 "enum": [
                   "tag-pin",
-                  "published"
+                  "published",
+                  "release-closed"
                 ]
               },
               "ok": {
                 "type": "boolean"
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "check": {
+                      "enum": [
+                        "tag-pin",
+                        "published"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "check"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "version": {
+                      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "check": {
+                      "const": "release-closed"
+                    }
+                  },
+                  "required": [
+                    "check"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "version": {
+                      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+                    }
+                  }
+                }
+              }
+            ]
           },
           "provenance": {
             "required": [
