@@ -226,3 +226,37 @@ def test_unreadable_schema_is_one_error(monkeypatch, tmp_path):
     _ok, errors, _w = fc.validate_contract_bytes(_contract_bytes({"bogus_key": 1}))
     assert errors.count("schema: the contract schema is unreadable") == 1
     assert not any("unknown top-level key" in e for e in errors)
+
+
+# --- security review of PR 387: bounded regular-file read; `key = value` spacing -------------------
+def _home_with_config(tmp_path, monkeypatch, text=None, fifo=False):
+    ssh = tmp_path / ".ssh"
+    ssh.mkdir(parents=True, exist_ok=True)
+    cfg = ssh / "config"
+    if fifo:
+        os.mkfifo(cfg)
+    elif text is not None:
+        cfg.write_text(text)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    return cfg
+
+
+def test_spaced_equals_hostname_is_github(tmp_path, monkeypatch):
+    import foundry_outcome_writers as ow2
+    _home_with_config(tmp_path, monkeypatch, "Host gh-eq\n  HostName = github.com\n")
+    assert ow2._is_github_host("gh-eq") is True
+
+
+def test_fifo_config_does_not_block(tmp_path, monkeypatch):
+    import foundry_outcome_writers as ow2
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("no FIFOs here")
+    _home_with_config(tmp_path, monkeypatch, fifo=True)
+    assert ow2._is_github_host("gh-fifo") is False
+
+
+def test_config_read_is_capped(tmp_path, monkeypatch):
+    import foundry_outcome_writers as ow2
+    filler = "# " + "x" * 1000 + "\n"
+    _home_with_config(tmp_path, monkeypatch, filler * 1100 + "Host gh-late\n  HostName github.com\n")
+    assert ow2._is_github_host("gh-late") is False
