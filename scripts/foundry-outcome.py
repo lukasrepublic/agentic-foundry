@@ -189,6 +189,17 @@ def cmd_ingest_merges(args):
         if _mono() - started >= args.max_seconds:
             stopped = True
             break
+        # The search API returns [] (exit 0) for a repo this gh login cannot see: check access first,
+        # so no access is a failure and never a silent zero.
+        try:
+            acc = _run_gh(["api", f"repos/{repo}", "--jq", ".full_name"], _GH_CALL_SECONDS)
+            visible = acc.returncode == 0 and (acc.stdout or "").strip().lower() == repo.lower()
+        except Exception:  # noqa: BLE001
+            visible = False
+        if not visible:
+            print(f"ingest-merges: no access: {repo}", file=sys.stderr)
+            failed += 1
+            continue
         try:
             r = _run_gh(["pr", "list", "--repo", repo, "--state", "merged", "--search",
                          f"merged:>={since[:10]}", "--limit", str(args.max), "--json", _LIST_FIELDS],

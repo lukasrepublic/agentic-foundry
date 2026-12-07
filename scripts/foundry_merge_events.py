@@ -12,8 +12,12 @@ createdAt, mergedAt). The builder makes no `gh pr view` call and does not use th
 `budget` has two methods: `timeout()` (the seconds left for one call, or None when spent) and
 `gh_json(args)` (one gh call inside the budget; the parsed JSON, or None on any failure).
 
-PR titles, bodies and branch names are third-party text. The builder reads them only through the fixed
-patterns below and stores only enum values, ids and times.
+PR titles, bodies and branch names are third-party text. The builder reads titles and bodies only
+through the fixed patterns below. It stores enum values, ids, times and the branch names (`head_ref`,
+`base_ref`, and the `atom` taken from an `atom/` branch), which the ledger's identifier sanitising
+checks. A contributor can choose a branch name that links a PR to an atom or marks it as a release
+merge; that affects metrics only, and the operator's release test is the remaining coverage (a
+practice, not a control).
 """
 from __future__ import annotations
 

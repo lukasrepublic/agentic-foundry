@@ -81,7 +81,7 @@
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-outcome.py:*)",
       "tier": "allow",
-      "rationale": "outcome-ledger CLI: query prints events; build, review and tick append session-reported counts to .foundry/outcomes.jsonl (enum fields and counts only)"
+      "rationale": "outcome-ledger CLI: query prints events; build, review and tick append session-reported counts; ingest-merges reads merged PRs of the given or workspace repos with read-only gh calls (pr list, api GET) and ingest-releases reads git history; all write only to .foundry/outcomes.jsonl (enum fields, ids, counts and times)"
     },
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-permissions-compile.py --check:*)",

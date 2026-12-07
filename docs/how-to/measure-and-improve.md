@@ -159,6 +159,12 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-merges --repo 
   run continues where a stopped run ended. The last line of output shows the counts and whether the run
   stopped.
 - `gh` must be installed and signed in. If not, the command refuses with a line that starts with `outcome: refused:`, exits with a failure code and writes nothing.
+- The ingest first checks that the `gh` login can see each repo. The GitHub search returns an empty list
+  for a repo the login cannot see, so a repo without access is counted as failed and named in a
+  `ingest-merges: no access:` line. It is never a silent zero. Use the `gh` login that can read the
+  workspace's repos.
+- A remote on an SSH host alias (for example `git@github-work:owner/repo.git`) counts as GitHub when
+  `ssh -G <alias>` resolves the alias to `github.com` or `ssh.github.com`.
 
 **The repo set.** The retro counts the repos of the workspace, not only the plugin repo. The set is, in
 this order:

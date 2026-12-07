@@ -80,8 +80,9 @@ def runs_doc(done="2026-03-01T10:00:00Z"):
 class IngestGh:
     """A stub of the module's `_run_gh(args, timeout)`: auth status, pr list and api calls."""
 
-    def __init__(self, lists, hook=None, auth=0, missing=False):
+    def __init__(self, lists, hook=None, auth=0, missing=False, hidden=()):
         self.lists, self.hook, self.auth, self.missing, self.calls = lists, hook, auth, missing, []
+        self.hidden = set(hidden)
 
     def __call__(self, args, timeout):
         a = list(args)
@@ -95,6 +96,9 @@ class IngestGh:
             return done(self.auth)
         if a[:2] == ["pr", "list"]:
             return done(0, json.dumps(self.lists.get(a[a.index("--repo") + 1], [])))
+        if a[0] == "api" and re.fullmatch(r"repos/[^/]+/[^/]+", a[1]) and "--jq" in a:
+            name = a[1][len("repos/"):]
+            return done(1) if name in self.hidden else done(0, name + "\n")
         if a[0] == "api":
             if self.hook:
                 self.hook(a)
@@ -193,7 +197,8 @@ def test_since_max_and_spent_max_seconds(cli, proj, monkeypatch, capsys):
 def test_each_pr_has_a_gh_budget_of_twenty_seconds(cli, proj, monkeypatch, capsys):
     gh = IngestGh({REPO_A: [row(7)]})
     ingest(cli, monkeypatch, capsys, gh, "--repo", REPO_A, "--since", "2026-02-01T00:00:00Z")
-    api_timeouts = [t for a, t in gh.calls if a[0] == "api"]
+    api_timeouts = [t for a, t in gh.calls if a[0] == "api"
+                    and not re.fullmatch(r"repos/[^/]+/[^/]+", a[1])]   # the per-repo access check is not a PR call
     assert api_timeouts and all(0 < t <= 20 for t in api_timeouts)
 
 
@@ -490,3 +495,55 @@ def test_skills_and_docs_name_the_ingest():
     log = open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8").read()
     m = re.search(r"^## v[\d.]+ — Unreleased\n(.*?)(?=^## v)", log, re.S | re.M)
     assert m and "ingest-merges" in m.group(1)
+
+
+# --- adopter acceptance findings: SSH host aliases and long release ids ---------------------------
+class _Done:
+    def __init__(self, out, rc=0):
+        self.stdout, self.returncode = out, rc
+
+
+def test_ssh_alias_that_resolves_to_github_is_github(monkeypatch):
+    calls = []
+
+    def fake_run(args, **kw):
+        calls.append(args)
+        return _Done("user git\nhostname github.com\nport 22\n")
+    monkeypatch.setattr(ow.subprocess, "run", fake_run)
+    assert ow._is_github_host("github-work") is True
+    assert calls == [["ssh", "-G", "github-work"]]
+
+
+def test_ssh_alias_to_another_host_is_not_github(monkeypatch):
+    monkeypatch.setattr(ow.subprocess, "run", lambda args, **kw: _Done("hostname gitlab.example\n"))
+    assert ow._is_github_host("gl-alias") is False
+
+
+def test_option_shaped_host_never_reaches_ssh(monkeypatch):
+    def boom(args, **kw):
+        raise AssertionError("ssh must not run")
+    monkeypatch.setattr(ow.subprocess, "run", boom)
+    assert ow._is_github_host("-oProxyCommand=x") is False
+    assert ow._is_github_host("") is False
+
+
+def test_long_release_id_version_is_not_redacted():
+    rid = "r28-workspace-migration-cleanup-sweep"
+    text, redacted = fo.sanitize_string(rid, "version")
+    assert (text, redacted) == (rid, False)
+
+
+def test_ssh_github_443_alias_is_github(monkeypatch):
+    monkeypatch.setattr(ow.subprocess, "run", lambda args, **kw: _Done("hostname ssh.github.com\nport 443\n"))
+    assert ow._is_github_host("gh-443") is True
+
+
+def test_repo_without_access_is_a_failure_not_a_silent_zero(monkeypatch, capsys):
+    """Adopter acceptance finding: the search API returns [] for a repo the login cannot see."""
+    cli = load_module("scripts/foundry-outcome.py", "fo_cli_access")
+    gh = IngestGh({"example-owner/hidden-repo": []}, hidden={"example-owner/hidden-repo"})
+    rc, out, err = ingest(cli, monkeypatch, capsys, gh, "--repo", "example-owner/hidden-repo")
+    assert rc == 0
+    assert "failed 1" in out and "written 0" in out
+    assert "no access: example-owner/hidden-repo" in err
+    assert not any(c[0][:2] == ["pr", "list"] for c in gh.calls)

@@ -206,7 +206,7 @@ _USERINFO_RE = re.compile(r"://[^/@\s]+@")
 # Identifier keys whose values come from scripts and git (paths, branch and release names). For these
 # keys the known-format secret scan still runs; the entropy pass is skipped only when the whole value
 # is a plain identifier or path (no `+` or `=`, which base64 secrets carry).
-IDENTIFIER_KEYS = frozenset({"spec_ref", "head_ref", "base_ref", "atom", "release", "deck"})
+IDENTIFIER_KEYS = frozenset({"spec_ref", "head_ref", "base_ref", "atom", "release", "deck", "version"})
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9._/-]{1,300}$")
 
 

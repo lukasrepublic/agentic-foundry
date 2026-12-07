@@ -47,11 +47,11 @@ TEXT_MAX = 280
 
 TS_FMT = "%Y-%m-%dT%H:%M:%SZ"
 TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
-VERSION_RE = re.compile(r"^\d+(\.\d+)*$")
+VERSION_RE = re.compile(r"^\d+(\.\d+)*\Z")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 TARGET_RE = re.compile(r"^(skills|context|scripts|hooks|agents|schema|templates|workflows|docs)/")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
-RELEASE_ID_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$")
+RELEASE_ID_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*\Z")
 RELEASE_ID_MAX = 64
 SOURCES = ("tag-pin", "release-closed")
 NO_LEDGER = "no-ledger"

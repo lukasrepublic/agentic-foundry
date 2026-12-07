@@ -62,6 +62,30 @@ _HOST_RES = (
 )
 
 
+_SSH_HOST_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}")
+
+
+def _is_github_host(host, timeout=GIT_TIMEOUT_SECONDS):
+    """True for `github.com`, or for an SSH host alias whose resolved `hostname` (`ssh -G`) is
+    `github.com`. Never raises; an alias that cannot be resolved is not GitHub."""
+    if host.lower() == "github.com":
+        return True
+    if not _SSH_HOST_RE.fullmatch(host or ""):
+        return False
+    try:
+        t = max(0.1, min(GIT_TIMEOUT_SECONDS, timeout))
+        r = subprocess.run(["ssh", "-G", host], capture_output=True, text=True, timeout=t)
+    except Exception:  # noqa: BLE001 -- no ssh or a timeout: not GitHub
+        return False
+    if r.returncode != 0:
+        return False
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[0].lower() == "hostname":
+            return parts[1].lower() in ("github.com", "ssh.github.com")
+    return False
+
+
 def repo_from_remote(directory, timeout=GIT_TIMEOUT_SECONDS, github_only=False):
     """The repo slug of `git -C <dir> remote get-url origin`, else None. Never raises. With
     `github_only`, a remote on any host other than github.com gives None."""
@@ -76,7 +100,7 @@ def repo_from_remote(directory, timeout=GIT_TIMEOUT_SECONDS, github_only=False):
     url = r.stdout.strip()
     if github_only:
         host = next((m.group(1) for m in (rx.match(url) for rx in _HOST_RES) if m), "")
-        if host.lower() != "github.com":
+        if not _is_github_host(host, timeout):
             return None
     for rx in _REMOTE_RES:
         m = rx.match(url)
