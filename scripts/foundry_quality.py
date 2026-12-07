@@ -16,6 +16,7 @@ and an XML report with a DOCTYPE or an entity is refused. Report text is never s
 from __future__ import annotations
 
 import hashlib
+import importlib
 import importlib.util
 import json
 import os
@@ -202,7 +203,17 @@ def repo_slug(repo_dir, repo_arg=None):
     rc, out = _git(repo_dir, "remote", "get-url", "origin")
     if rc != 0:
         return None
-    return _repo_from_url(out.decode("utf-8", "replace"))
+    slug = _repo_from_url(out.decode("utf-8", "replace"))
+    if slug is None:
+        # An SSH host alias (`git@<alias>:owner/repo.git`) that ~/.ssh/config maps to GitHub: the
+        # shared, alias-aware remote parser of the outcome writers (no process is started).
+        try:
+            ow = importlib.import_module("foundry_outcome_writers")
+            alt = ow.repo_from_remote(repo_dir, github_only=True)
+        except Exception:  # noqa: BLE001 -- no slug, the caller asks for --repo
+            alt = None
+        slug = alt if isinstance(alt, str) and REPO_RE.match(alt) else None
+    return slug
 
 
 # --------------------------------------------------------------------------------------- #
@@ -941,9 +952,41 @@ def _lock_is_live(path):
     return True
 
 
+def _lock_body():
+    return json.dumps({"pid": os.getpid(), "start": _proc_start(os.getpid())}).encode()
+
+
+def _publish_lock(qdir, path):
+    """Write the lock body to a private temp file (O_CREAT | O_EXCL | O_NOFOLLOW), then `os.link` it to
+    `path`: the lock appears whole or not at all, never empty. FileExistsError when it is held."""
+    tmp = os.path.join(qdir, f".{LOCK_NAME}.{os.getpid()}.{os.urandom(4).hex()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        try:
+            os.write(fd, _lock_body())
+        finally:
+            os.close(fd)
+        os.link(tmp, path)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _ledger_dir_usable(root):
+    """True when `<root>/.foundry` is a writable directory, or is absent under a writable root: the
+    ledger itself can be written. Only then does a lock failure fail closed."""
+    ldir = os.path.join(root, ".foundry")
+    if os.path.lexists(ldir):
+        return os.path.isdir(ldir) and not os.path.islink(ldir) and os.access(ldir, os.W_OK)
+    return os.access(root, os.W_OK)
+
+
 def acquire_capture_lock():
-    """Take `<ledger root>/.foundry/quality/capture.lock`. Return its path (None when the directory is
-    not writable). QualityError when a live capture holds it or the directory is a symlink."""
+    """Take `<ledger root>/.foundry/quality/capture.lock`. Return its path, or None only when the ledger
+    root itself is not writable (the snapshot write fails there too). QualityError when a live capture
+    holds it, the directory is a symlink, or the lock cannot be made in a writable ledger."""
     root = fo.ledger_root()
     for d in (os.path.join(root, ".foundry"), os.path.join(root, QUALITY_DIR)):
         if os.path.islink(d):
@@ -952,40 +995,60 @@ def acquire_capture_lock():
     try:
         os.makedirs(qdir, exist_ok=True)
     except OSError:
-        return None             # an unwritable ledger fails open, as the snapshot write does
+        if not _ledger_dir_usable(root):
+            return None         # an unwritable ledger fails open, as the snapshot write does
+        raise QualityError("quality: cannot create the capture lock")
     if os.path.islink(qdir) or os.path.islink(os.path.join(root, ".foundry")):
         raise QualityError("the quality directory is a symlink")
     path = os.path.join(qdir, LOCK_NAME)
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
     for attempt in (0, 1):
         try:
-            fd = os.open(path, flags, 0o600)
+            _publish_lock(qdir, path)
+            return path
         except FileExistsError:
-            if _lock_is_live(path):
+            if attempt or _lock_is_live(path):
                 raise QualityError(LOCK_BUSY)
-            if attempt:
-                raise QualityError(LOCK_BUSY)
+            # A stale lock: move it aside atomically. Only one capture wins the rename; the loser
+            # finds the path gone or replaced and retries the link once.
+            aside = os.path.join(qdir, f".{LOCK_NAME}.stale.{os.getpid()}.{os.urandom(4).hex()}")
             try:
-                os.unlink(path)
+                os.rename(path, aside)
             except FileNotFoundError:
-                pass
+                continue
             except OSError:
                 raise QualityError(LOCK_BUSY)
+            if _lock_is_live(aside):        # another capture published between our check and rename
+                try:
+                    os.rename(aside, path)
+                except OSError:
+                    pass
+                raise QualityError(LOCK_BUSY)
+            try:
+                os.unlink(aside)
+            except OSError:
+                pass
             continue
         except OSError:
-            return None         # an unwritable ledger fails open, as the snapshot write does
-        try:
-            os.write(fd, json.dumps({"pid": os.getpid(), "start": _proc_start(os.getpid())}).encode())
-        finally:
-            os.close(fd)
-        return path
+            if not _ledger_dir_usable(root):
+                return None
+            raise QualityError("quality: cannot create the capture lock")
     raise QualityError(LOCK_BUSY)
 
 
 def release_capture_lock(path):
+    """Remove the lock only when it is still this process's lock."""
+    if not path:
+        return
     try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            data = os.read(fd, 4096)
+        finally:
+            os.close(fd)
+        if json.loads(data.decode("utf-8", "replace")).get("pid") != os.getpid():
+            return
         os.unlink(path)
-    except OSError:
+    except (OSError, ValueError, AttributeError):
         pass
 
 
@@ -1198,4 +1261,7 @@ def _pending_releases(project_dir=None):
     measured = {e["provenance"].get("release") for e in events if e["type"] == "quality.snapshot"
                 and e["data"].get("scope") == "release" and e["provenance"].get("repo") in repos}
     order = sorted(ledger.versions, key=lambda v: (ledger.tag[v], v))
-    return [{"version": v, "kind": kind} for v in order if ledger.release_label(v) not in measured]
+    valid = VERSION_RE if kind == "version" else RELEASE_ID_RE
+    return [{"version": v, "kind": kind} for v in order
+            if isinstance(v, str) and valid.fullmatch(v) and len(v) <= 64
+            and ledger.release_label(v) not in measured]

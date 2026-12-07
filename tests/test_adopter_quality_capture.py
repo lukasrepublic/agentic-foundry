@@ -346,3 +346,63 @@ def test_the_release_retro_shows_the_captured_values(tmp_path, monkeypatch, proj
     q = json.loads(out)["metrics"]
     assert q["size_lines"]["value"] == ev["data"]["values"]["size_lines"] > 0
     assert q["tests_failed"]["value"] == ev["data"]["values"]["tests_failed"]
+
+
+# --- adopter acceptance finding: an SSH-alias origin names the repository -------------------------
+def _alias_repo(tmp_path, monkeypatch, config_text):
+    import subprocess as sp
+    repo = tmp_path / "alias-repo"
+    repo.mkdir()
+    sp.run(["git", "init", "-q", str(repo)], check=True)
+    sp.run(["git", "-C", str(repo), "remote", "add", "origin", "git@gh-work:example-owner/example-repo.git"],
+           check=True)
+    home = tmp_path / "home"
+    (home / ".ssh").mkdir(parents=True)
+    if config_text is not None:
+        (home / ".ssh" / "config").write_text(config_text)
+    monkeypatch.setenv("HOME", str(home))
+    return str(repo)
+
+
+def test_ssh_alias_origin_names_the_repository(tmp_path, monkeypatch):
+    repo = _alias_repo(tmp_path, monkeypatch, "Host gh-work\n  HostName github.com\n")
+    assert fq.repo_slug(repo) == "example-owner/example-repo"
+
+
+def test_unknown_alias_origin_still_needs_repo(tmp_path, monkeypatch):
+    repo = _alias_repo(tmp_path, monkeypatch, None)
+    assert fq.repo_slug(repo) is None
+
+
+# --- security review of PR 389: atomic lock, own-lock release, fail closed, quoting ----------------
+def test_the_lock_is_published_whole(proj):
+    path = fq.acquire_capture_lock()
+    try:
+        data = json.loads(open(path, encoding="utf-8").read())
+        assert data["pid"] == os.getpid()
+        qdir = os.path.dirname(path)
+        assert [n for n in os.listdir(qdir) if n.startswith(".capture.lock.")] == []
+    finally:
+        fq.release_capture_lock(path)
+    assert not os.path.exists(path)
+
+
+def test_release_keeps_another_process_lock(proj):
+    path = fq.acquire_capture_lock()
+    put_lock(proj, os.getpid() + 100000, "1")      # another capture took the lock over
+    fq.release_capture_lock(path)
+    assert os.path.exists(lock_path(proj))
+
+
+def test_a_lock_that_cannot_be_made_in_a_writable_ledger_fails_closed(proj, monkeypatch):
+    def refuse(*a, **k):
+        raise PermissionError("no")
+    monkeypatch.setattr(fq, "_publish_lock", refuse)
+    with pytest.raises(fq.QualityError, match="cannot create the capture lock"):
+        fq.acquire_capture_lock()
+
+
+def test_tick_template_quotes_the_release_value():
+    text = open(os.path.join(REPO_ROOT, "skills", "command-deck", "tick-prompt.template.md"),
+                encoding="utf-8").read()
+    assert "--release-id '<version>'" in text and "single quotes" in text

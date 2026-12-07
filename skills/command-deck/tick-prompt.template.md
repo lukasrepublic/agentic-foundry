@@ -148,8 +148,9 @@ RETRO
 - Once per tick, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" pending --json`. When
   `releases` is not empty and the file `.foundry/quality/capture.lock` does not exist, start ONE capture
   for the first listed release as a background command: `foundry-quality.py capture --scope release
-  --release-id <version>` when its `kind` is `release-id`, or `--scope release --version <version>
-  --commit v<version>` when its `kind` is `version`. Do not wait for it. A capture can run for hours. The
+  --release-id '<version>'` when its `kind` is `release-id`, or `--scope release --version '<version>'
+  --commit 'v<version>'` when its `kind` is `version`. Put the value in single quotes, and start nothing
+  when it contains a character other than a lower-case letter, a digit, `.` or `-`. Do not wait for it. A capture can run for hours. The
   next tick reads only `pending`. A refused capture is a Next Task line, never a blocker.
 
 §4 STANDING CONSTRAINTS.
