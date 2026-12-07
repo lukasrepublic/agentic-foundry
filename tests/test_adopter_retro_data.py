@@ -503,19 +503,23 @@ class _Done:
         self.stdout, self.returncode = out, rc
 
 
-def test_ssh_alias_that_resolves_to_github_is_github(monkeypatch):
-    calls = []
+def _ssh_home(monkeypatch, tmp_path, config):
+    (tmp_path / ".ssh").mkdir()
+    (tmp_path / ".ssh" / "config").write_text(config, encoding="utf-8")
+    monkeypatch.setenv("HOME", str(tmp_path))
 
-    def fake_run(args, **kw):
-        calls.append(args)
-        return _Done("user git\nhostname github.com\nport 22\n")
-    monkeypatch.setattr(ow.subprocess, "run", fake_run)
+    def boom(*a, **kw):
+        raise AssertionError("no process may start")
+    monkeypatch.setattr(ow.subprocess, "run", boom)
+
+
+def test_ssh_alias_that_resolves_to_github_is_github(monkeypatch, tmp_path):
+    _ssh_home(monkeypatch, tmp_path, "Host github-work\n  HostName github.com\n  User git\n")
     assert ow._is_github_host("github-work") is True
-    assert calls == [["ssh", "-G", "github-work"]]
 
 
-def test_ssh_alias_to_another_host_is_not_github(monkeypatch):
-    monkeypatch.setattr(ow.subprocess, "run", lambda args, **kw: _Done("hostname gitlab.example\n"))
+def test_ssh_alias_to_another_host_is_not_github(monkeypatch, tmp_path):
+    _ssh_home(monkeypatch, tmp_path, "Host gl-alias\n  HostName gitlab.example\n")
     assert ow._is_github_host("gl-alias") is False
 
 
@@ -533,8 +537,8 @@ def test_long_release_id_version_is_not_redacted():
     assert (text, redacted) == (rid, False)
 
 
-def test_ssh_github_443_alias_is_github(monkeypatch):
-    monkeypatch.setattr(ow.subprocess, "run", lambda args, **kw: _Done("hostname ssh.github.com\nport 443\n"))
+def test_ssh_github_443_alias_is_github(monkeypatch, tmp_path):
+    _ssh_home(monkeypatch, tmp_path, "Host gh-443\n  HostName ssh.github.com\n  Port 443\n")
     assert ow._is_github_host("gh-443") is True
 
 

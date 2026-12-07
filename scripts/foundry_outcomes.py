@@ -138,6 +138,8 @@ def _check(value, schema, path, errs):
     if isinstance(value, dict):
         if "maxProperties" in schema and len(value) > schema["maxProperties"]:
             errs.append(f"{path}: too many keys")
+        if "minProperties" in schema and len(value) < schema["minProperties"]:
+            errs.append(f"{path}: too few keys")
         for k in schema.get("required", []):
             if k not in value:
                 errs.append(f"{path}: missing required key {k!r}")
@@ -208,6 +210,9 @@ _USERINFO_RE = re.compile(r"://[^/@\s]+@")
 # is a plain identifier or path (no `+` or `=`, which base64 secrets carry).
 IDENTIFIER_KEYS = frozenset({"spec_ref", "head_ref", "base_ref", "atom", "release", "deck", "version"})
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9._/-]{1,300}$")
+# A `version` value is an identifier only when it has the shape of a version or a release id.
+_VERSION_SLUG_RE = re.compile(r"[a-z0-9]+(?:[.-][a-z0-9]+)*")
+VERSION_MAX = 64
 
 
 # A GitHub PR URL (key `pr_url`) or a repo slug (key `repo`) in its exact shape. `fullmatch`, so a
@@ -240,13 +245,17 @@ def sanitize_string(s, key=None):
     or repo slug of the `pr_url` / `repo` key, which get the segment check instead)."""
     sr = _sibling("foundry_security_review")
     text = _USERINFO_RE.sub("://", s)
-    if key in IDENTIFIER_KEYS and _IDENTIFIER_RE.match(text):
+    if key == "version":
+        is_ident = len(text) <= VERSION_MAX and _VERSION_SLUG_RE.fullmatch(text) is not None
+    else:
+        is_ident = key in IDENTIFIER_KEYS and _IDENTIFIER_RE.match(text) is not None
+    if is_ident:
         # Known token formats (the pinned ruleset) plus a per-segment check; no whole-value entropy
         # pass for a plain identifier. Paths, branch, atom, release and deck names are lower-case words.
         try:
             if any(rx.search(text) for _typ, rx in sr._RULES):
                 return "[redacted]", True
-            if _token_shaped(sr, re.split(r"[/._-]", text)):
+            if _token_shaped(sr, re.split(r"[/._-]", text), hex_rule=(key == "version")):
                 return "[redacted]", True
         except Exception:  # noqa: BLE001 -- a scan failure is never a silent clean
             return "[redacted]", True

@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 
@@ -65,25 +66,61 @@ _HOST_RES = (
 _SSH_HOST_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}")
 
 
-def _is_github_host(host, timeout=GIT_TIMEOUT_SECONDS):
-    """True for `github.com`, or for an SSH host alias whose resolved `hostname` (`ssh -G`) is
-    `github.com`. Never raises; an alias that cannot be resolved is not GitHub."""
-    if host.lower() == "github.com":
-        return True
-    if not _SSH_HOST_RE.fullmatch(host or ""):
-        return False
+_SSH_LINE_RE = re.compile(r"(\S+?)(?:\s*=\s*|\s+)(.*)")
+_SSH_CONFIG_MAX_BYTES = 1 << 20
+
+
+def _read_ssh_config():
+    """The text of `~/.ssh/config`, or None. A regular file only (a FIFO, device or directory gives
+    None; O_NONBLOCK so a FIFO never blocks), read up to 1 MiB."""
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
     try:
-        t = max(0.1, min(GIT_TIMEOUT_SECONDS, timeout))
-        r = subprocess.run(["ssh", "-G", host], capture_output=True, text=True, timeout=t)
-    except Exception:  # noqa: BLE001 -- no ssh or a timeout: not GitHub
+        fd = os.open(os.path.expanduser("~/.ssh/config"), flags)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        data = os.read(fd, _SSH_CONFIG_MAX_BYTES)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    return data.decode("utf-8", errors="replace")
+
+
+def _is_github_host(host, timeout=GIT_TIMEOUT_SECONDS):
+    """True for `github.com`, or for an SSH host alias that `~/.ssh/config` defines directly in a
+    `Host` block whose first `HostName` is `github.com` or `ssh.github.com`. It reads the file only
+    (no `Include`, no `Match`) and starts no process. Never raises. `timeout` is unused."""
+    try:
+        if host.lower() == "github.com":
+            return True
+        if not _SSH_HOST_RE.fullmatch(host or ""):
+            return False
+        text = _read_ssh_config()
+        if text is None:
+            return False
+        want = host.lower()
+        in_block = False
+        for line in text.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            m = _SSH_LINE_RE.match(line)
+            key = m.group(1).lower() if m else line.lower()
+            args = m.group(2).strip() if m else ""
+            if key == "match":
+                in_block = False
+            elif key == "host":
+                in_block = any(
+                    p.lower() == want and not any(c in p for c in "*?!")
+                    for p in args.replace('"', "").split())
+            elif key == "hostname" and in_block:
+                return args.replace('"', "").strip().lower() in ("github.com", "ssh.github.com")
         return False
-    if r.returncode != 0:
+    except Exception:  # noqa: BLE001 -- unreadable or odd file: not GitHub
         return False
-    for line in r.stdout.splitlines():
-        parts = line.split()
-        if len(parts) == 2 and parts[0].lower() == "hostname":
-            return parts[1].lower() in ("github.com", "ssh.github.com")
-    return False
 
 
 def repo_from_remote(directory, timeout=GIT_TIMEOUT_SECONDS, github_only=False):
