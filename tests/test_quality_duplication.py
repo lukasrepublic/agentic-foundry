@@ -181,3 +181,16 @@ def test_node_web_command_uses_an_if_not_or():
     doc = yaml.safe_load(open(os.path.join(tqm.PROFILES, "node-web", "stack-profile.yaml"), encoding="utf-8"))
     cmd = doc["quality_reports"]["duplication"][0]["command"]
     assert cmd.startswith("if [ -x node_modules/.bin/jscpd ]; then ") and "||" not in cmd and cmd.endswith("; fi")
+
+
+# --- security review of PR 388: bounded counts ------------------------------------------------------
+def test_huge_counts_are_unreadable_not_a_crash(tmp_path):
+    assert _parse(tmp_path, "huge.json", _report(10 ** 400, 1)) is None
+    assert _parse(tmp_path, "edge.json", _report(10 ** 15, 10 ** 15)) is None
+    assert _parse(tmp_path, "ok.json", _report(10 ** 15 - 1, 10 ** 15 - 1)) == {
+        "duplicated": 10 ** 15 - 1, "lines": 10 ** 15 - 1}
+
+
+def test_more_duplicated_than_total_lines_is_unreadable(tmp_path):
+    assert _parse(tmp_path, "over.json", _report(65, 64)) is None
+    assert _parse(tmp_path, "full.json", _report(64, 64)) == {"duplicated": 64, "lines": 64}

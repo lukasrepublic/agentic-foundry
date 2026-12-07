@@ -73,8 +73,10 @@ The recipes run `npx --yes jscpd@5.4.3`. The top-level package has an exact vers
 dependencies of `jscpd` from version ranges at run time, and there is no lockfile for them. A recipe
 runs as the user, in no sandbox. The capture removes the GitHub token variables and `GH_CONFIG_DIR`
 from its environment. Other credentials of the user, such as `~/.npmrc`, stay reachable. The `node-web`
-recipe uses the locked `node_modules/.bin/jscpd` of the adopter when it is installed, and uses `npx`
-only when it is not. The Python profiles and this repository accept the residual risk. A committed
+recipe uses the locked `node_modules/.bin/jscpd` of the adopter when that file exists in the
+temporary checkout, and uses `npx` when it does not. The checkout is fresh, so the file exists only
+when an earlier recipe of the same capture installed the dependencies (the shared `npm ci` command)
+and the adopter's lockfile includes jscpd. In most captures the `npx` path runs. The Python profiles and this repository accept the residual risk. A committed
 lockfile for the tool is a possible later change. Your own release test is the remaining coverage for
 this risk. That coverage is a practice, not a control.
 

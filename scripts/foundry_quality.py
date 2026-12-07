@@ -425,8 +425,10 @@ def _parse_jscpd(raw):
     total = obj["statistics"]["total"]
     dup, lines = total["duplicatedLines"], total["lines"]
     for n in (dup, lines):
-        if type(n) is not int or n < 0:
-            raise ValueError("jscpd count is not a non-negative integer")
+        if type(n) is not int or n < 0 or n >= 10 ** 15:
+            raise ValueError("jscpd count is not a non-negative integer below 10**15")
+    if dup > lines:
+        raise ValueError("jscpd duplicated lines exceed total lines")
     return {"duplicated": dup, "lines": lines}
 
 
