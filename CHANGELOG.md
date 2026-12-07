@@ -51,6 +51,12 @@ All notable changes to Agentic Foundry are documented here (SemVer).
    and `node-web` (0.5.0) get a recipe that runs a pinned `jscpd`. It needs Node. The retro reports
    `duplication_pct` with direction lower. The supply-chain limits are in
    `docs/how-to/measure-and-improve.md`.
+7. **An adopter release gets quality values.** `foundry-quality.py capture --scope release` takes a
+   release id through the new flag `--release-id`, such as `r62`. It measures the last first-parent commit
+   of the default branch at the close time of the release. `pending --json` lists unmeasured release ids
+   with the same repository rule as the retro. Closing a release prints the capture command. The deck tick
+   starts one pending release capture in the background. A lock file stops two captures at once. Details
+   and limits: `docs/how-to/measure-and-improve.md`.
 
 `create-agentic-workspace` does not change in this release.
 

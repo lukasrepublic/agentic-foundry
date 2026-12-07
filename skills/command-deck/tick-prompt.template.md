@@ -145,6 +145,12 @@ RETRO
   `/foundry:retro` (the event retro) in this session and write one short blameless item per trigger.
   When it prints nothing, add no line to the report. Exit 3 (`no-ledger`) is a Next Task, never zero
   triggers: run the ingest again and look at its output.
+- Once per tick, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" pending --json`. When
+  `releases` is not empty and the file `.foundry/quality/capture.lock` does not exist, start ONE capture
+  for the first listed release as a background command: `foundry-quality.py capture --scope release
+  --release-id <version>` when its `kind` is `release-id`, or `--scope release --version <version>
+  --commit v<version>` when its `kind` is `version`. Do not wait for it. A capture can run for hours. The
+  next tick reads only `pending`. A refused capture is a Next Task line, never a blocker.
 
 §4 STANDING CONSTRAINTS.
 - OPERATOR DIRECTIVES ARE STANDING, NOT ONE-OFF. A directive changes future behaviour, gets
