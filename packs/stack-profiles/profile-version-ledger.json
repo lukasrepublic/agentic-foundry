@@ -34,6 +34,10 @@
       "0.4.0": {
         "sha256": "0ca9a41ade6c8e5da0e395b1234183a40b8636dec307c036e25808f6c5733315",
         "blueprints_sha256": "848520c8e0395924dbe2a2265b6dce159b14bdb72c417efce4ecc3742b9ed8b1"
+      },
+      "0.5.0": {
+        "sha256": "3e65627896b5562309b0ca7bc0aead6e0072280cfb72dac1b50814f638f07353",
+        "blueprints_sha256": "848520c8e0395924dbe2a2265b6dce159b14bdb72c417efce4ecc3742b9ed8b1"
       }
     },
     "python-uv-lib": {
@@ -46,6 +50,11 @@
         "sha256": "6a8c0c5620d42a01f905569a41663a1f0a63915eafd4083a9a762fb349854cba",
         "blueprints_sha256": null,
         "standing_versions_sha256": "497eb46644389d228e1204dbdd966895a62dedc291e920692205b07f358c0159"
+      },
+      "0.3.0": {
+        "sha256": "56a6997dfaa4374dc1a02bddc7c2480fe2150a44f6c109c9dbe2179dc2357169",
+        "blueprints_sha256": null,
+        "standing_versions_sha256": "497eb46644389d228e1204dbdd966895a62dedc291e920692205b07f358c0159"
       }
     },
     "python-uv-service": {
@@ -56,6 +65,11 @@
       },
       "0.2.0": {
         "sha256": "f977253093bfd965cdd0e8bf76bbae85bc51738228ae377dcb52ff2a5b839dfe",
+        "blueprints_sha256": null,
+        "standing_versions_sha256": "82fc06e50e78ba64b0afd61f168e5453e3532e5b50ce8978df137eebbea7c3df"
+      },
+      "0.3.0": {
+        "sha256": "1bb91d561e663a4d7312b67a2cb2ef14af6135f551bfee80a64de10c8486c3f7",
         "blueprints_sha256": null,
         "standing_versions_sha256": "82fc06e50e78ba64b0afd61f168e5453e3532e5b50ce8978df137eebbea7c3df"
       }

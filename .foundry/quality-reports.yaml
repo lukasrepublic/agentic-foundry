@@ -25,3 +25,7 @@ complexity:
     report: ".foundry/quality/ruff-c901.sarif"
     format: sarif
     rule: C901
+duplication:
+  - command: "npx --yes jscpd@5.4.3 --silent --reporters json --output .foundry/quality --format python,javascript,bash --ignore \"**/node_modules/**,**/.git/**,**/.foundry/**\" scripts hooks cli/src"
+    report: ".foundry/quality/jscpd-report.json"
+    format: jscpd-json

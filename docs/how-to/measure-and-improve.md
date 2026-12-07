@@ -47,15 +47,36 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" query --type merge.re
 ## 2. Turn on quality measurement
 
 Quality capture needs recipes: one command and one report file for each of `tests`, `coverage`,
-`static` and `complexity`. The recipes come from one of two places:
+`static`, `complexity` and `duplication`. The recipes come from one of two places:
 
-- **The locked stack profile.** `python-uv-lib` and `python-uv-service` (0.2.0) and `node-web` (0.4.0)
+- **The locked stack profile.** `python-uv-lib` and `python-uv-service` (0.3.0) and `node-web` (0.5.0)
   declare recipes. Run `/foundry:post-upgrade` after the upgrade; it relocks the profile.
 - **`.foundry/quality-reports.yaml`** in the code repo, when no locked profile declares recipes.
   Foundry's own file is an example: `.foundry/quality-reports.yaml` in the plugin repo.
 
-A recipe report must be JUnit XML, Cobertura XML, LCOV, SARIF or ESLint JSON, written under
+A recipe report must be JUnit XML, Cobertura XML, LCOV, SARIF, ESLint JSON or jscpd JSON, written under
 `.foundry/quality/`. Pin each tool the recipes call (for Python, in `requirements-dev.txt`).
+
+### Code duplication
+
+The `duplication` recipe runs `jscpd`, an open-source copy and paste detector (MIT licence, for many
+languages). Its JSON report has the duplicated lines and the total lines. The snapshot records
+`duplication_pct`: the duplicated lines as a percentage of the total lines, summed over all
+`duplication` reports. The value is `0.0` when the total is zero. The retro reports it with direction
+lower. Agents tend to copy code, so a rising value is a signal to reuse code.
+
+`jscpd` needs **Node** (a release that `jscpd` supports) on the machine that runs the capture. If Node is missing,
+the recipe fails, and the source is `report-unreadable` and the value is `unavailable`. The default
+minimum clone size of `jscpd` applies. A `.jscpd.json` in the measured commit can change it.
+
+The recipes run `npx --yes jscpd@5.4.3`. The top-level package has an exact version. npm resolves the
+dependencies of `jscpd` from version ranges at run time, and there is no lockfile for them. A recipe
+runs as the user, in no sandbox. The capture removes the GitHub token variables and `GH_CONFIG_DIR`
+from its environment. Other credentials of the user, such as `~/.npmrc`, stay reachable. The `node-web`
+recipe uses the locked `node_modules/.bin/jscpd` of the adopter when it is installed, and uses `npx`
+only when it is not. The Python profiles and this repository accept the residual risk. A committed
+lockfile for the tool is a possible later change. Your own release test is the remaining coverage for
+this risk. That coverage is a practice, not a control.
 
 The script reads the recipes from the **default branch**, never from the commit it measures. A recipe
 change therefore takes effect after it merges.

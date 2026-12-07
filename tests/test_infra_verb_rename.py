@@ -217,7 +217,7 @@ def test_no_old_name_reference_outside_exempt_set():
 
 # ------------------------------------------------------------------------------------------ AC-IVR-7
 
-LEDGER_SHA256_AT_BASE = "f6239f4f4d65300c34e0489dd005caa5bf851822da5ab72832aed11f51e3c0d4"
+LEDGER_SHA256_AT_BASE = "7476ace3b6e316c28112065f7c30d87c1d4d97e0917473f30bb7392604d95ce4"
 
 
 def _load_profile_module():

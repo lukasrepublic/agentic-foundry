@@ -587,10 +587,10 @@ def test_quality_metrics_from_release_and_pr_snapshots(proj, monkeypatch):
     w = W(proj)
     w.tag(D(10), "1.0.0")
     w.tag(D(40), "1.1.0")
-    w.snap(D(10), "release", h(1), {"coverage_line_pct": 70}, release="v1.0.0", version="1.0.0")
+    w.snap(D(10), "release", h(1), {"coverage_line_pct": 70, "duplication_pct": "unavailable"}, release="v1.0.0", version="1.0.0")
     w.snap(D(40), "release", h(2), {"coverage_line_pct": 1, "tests_failed": 9}, release="v1.1.0", version="1.1.0")
     w.snap(D(41), "release", h(3), {"coverage_line_pct": 80.5, "tests_failed": 0, "static_findings": "unavailable",
-                                    "complex_functions": 3, "size_lines": 1000}, release="v1.1.0", version="1.1.0")
+                                    "complex_functions": 3, "duplication_pct": 12.5, "size_lines": 1000}, release="v1.1.0", version="1.1.0")
     w.snap(D(42), "release", h(4), {"coverage_line_pct": 5}, repo=OTHER, release="v1.1.0", version="1.1.0")
     # six merged PRs in the window of 1.1.0 (day 10 .. 40)
     cov = [10.0, 20.0, 30.0, 40.0, 50.55, None]
@@ -622,6 +622,9 @@ def test_quality_metrics_from_release_and_pr_snapshots(proj, monkeypatch):
     assert q["tests_failed"]["value"] == 0 and q["size_lines"]["value"] == 1000
     assert q["static_findings"] == {"value": None, "sample": 0, "advisory": False}
     assert q["complex_functions"]["value"] == 3
+    # duplication_pct is read from the same snapshot; "unavailable" gives no value
+    assert q["duplication_pct"] == {"value": 12.5, "sample": 1, "advisory": False}
+    assert fr.DIRECTION["duplication_pct"] == "lower"
     # (c) quality_release_delta is the stub's value for (project_dir, version, prev)
     assert q["quality_release_delta"] == {"stub": True} and calls == [(proj, "1.1.0", "1.0.0")]
     stub_none = lambda *a, **k: None  # noqa: E731
@@ -631,10 +634,12 @@ def test_quality_metrics_from_release_and_pr_snapshots(proj, monkeypatch):
     monkeypatch.setattr(fq, "release_delta", stub)
     first = fr.quality_metrics(w.events, (None, D(10)), "1.0.0", proj, set())
     assert first["quality_release_delta"] is None and calls == []  # no previous release: no call
+    assert first["duplication_pct"] == {"value": None, "sample": 0, "advisory": False}
     # (b) a provisional window: null release values and a null delta
     prov = fr.quality_metrics(w.events, window, None, proj, set())
     assert prov["quality_release_delta"] is None and calls == []
-    for name in ("coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "size_lines"):
+    for name in ("coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "duplication_pct",
+                 "size_lines"):
         assert prov[name] == {"value": None, "sample": 0, "advisory": False}
     # (d) per merged PR, sorted by PR key, exact keys, null fields when a snapshot is missing
     pq = q["pr_quality"]
@@ -653,7 +658,8 @@ def test_quality_metrics_from_release_and_pr_snapshots(proj, monkeypatch):
     # (e) the means are rounded and null below a sample of 5
     assert q["new_code_coverage_pct_mean"] == {"value": 30.11, "sample": 5, "advisory": False}
     assert q["new_static_findings_per_pr"] == {"value": None, "sample": 4, "advisory": False}
-    assert set(q) == {"coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "size_lines",
+    assert set(q) == {"coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "duplication_pct",
+                      "size_lines",
                       "quality_release_delta", "pr_quality", "new_code_coverage_pct_mean",
                       "new_static_findings_per_pr"}
 

@@ -9,7 +9,7 @@
 # content; validates against schema/stack-profile.schema.json via the shipped loader.
 profile_kind: app
 id: python-uv-service
-version: 0.2.0
+version: 0.3.0
 requires_core: ">=0.1"
 
 matches:
@@ -111,3 +111,7 @@ quality_reports:
       report: ".foundry/quality/ruff-c901.sarif"
       format: sarif
       rule: C901
+  duplication:
+    - command: 'npx --yes jscpd@5.4.3 --silent --reporters json --output .foundry/quality --format python --ignore "**/node_modules/**,**/.git/**,**/.venv/**,**/dist/**,**/build/**,**/.foundry/**" .'
+      report: ".foundry/quality/jscpd-report.json"
+      format: jscpd-json

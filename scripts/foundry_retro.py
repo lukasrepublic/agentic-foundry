@@ -76,6 +76,7 @@ METRICS = (
     ("tests_failed", "lower"),
     ("static_findings", "lower"),
     ("complex_functions", "lower"),
+    ("duplication_pct", "lower"),
     ("new_code_coverage_pct_mean", "higher"),
     ("new_static_findings_per_pr", "lower"),
     ("size_lines", "none"),
@@ -844,7 +845,8 @@ def _quality_core(L, window, version):
         snap = _last(L.events, lambda s: s["type"] == "quality.snapshot" and s["data"].get("scope") == "release"
                      and s["provenance"].get("release") == L.release_label(version)
                      and s["provenance"].get("repo") in L.repos)
-    for name in ("coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "size_lines"):
+    for name in ("coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "duplication_pct",
+                 "size_lines"):
         v = _snap_value(snap["data"].get("values", {}), name) if snap else None
         out[name] = {"value": v, "sample": 1 if v is not None else 0, "advisory": False}
     pq = _pr_quality(L, window)
@@ -958,8 +960,8 @@ def _signoff(L, version):
 def _row(L, window, version, decks):
     row = _delivery(L, window, decks)
     q = _quality_core(L, window, version)
-    for name in ("coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "size_lines",
-                 "new_code_coverage_pct_mean", "new_static_findings_per_pr"):
+    for name in ("coverage_line_pct", "tests_failed", "static_findings", "complex_functions", "duplication_pct",
+                 "size_lines", "new_code_coverage_pct_mean", "new_static_findings_per_pr"):
         row[name] = q[name]
     return row, q["pr_quality"]
 

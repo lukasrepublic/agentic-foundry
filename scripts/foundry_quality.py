@@ -39,12 +39,13 @@ LOADER_NAME = "foundry-stack-profile.py"
 SOURCE = "foundry-quality"
 UNAVAILABLE = "unavailable"
 
-RECIPE_KEYS = ("tests", "coverage", "static", "complexity")
+RECIPE_KEYS = ("tests", "coverage", "static", "complexity", "duplication")
 FORMATS = {
     "tests": ("junit-xml",),
     "coverage": ("cobertura-xml", "lcov"),
     "static": ("sarif", "eslint-json"),
     "complexity": ("sarif", "eslint-json"),
+    "duplication": ("jscpd-json",),
 }
 REPORT_RE = re.compile(r"^\.foundry/quality/[A-Za-z0-9][A-Za-z0-9._-]*$")
 VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
@@ -418,6 +419,17 @@ def _parse_eslint(raw):
     return out, entries
 
 
+def _parse_jscpd(raw):
+    """Parse a jscpd JSON report. Raise ValueError when `statistics.total` lacks the two counts."""
+    obj = json.loads(raw)
+    total = obj["statistics"]["total"]
+    dup, lines = total["duplicatedLines"], total["lines"]
+    for n in (dup, lines):
+        if type(n) is not int or n < 0:
+            raise ValueError("jscpd count is not a non-negative integer")
+    return {"duplicated": dup, "lines": lines}
+
+
 def _read_and_parse(checkout, recipe):
     """Return the parsed report, or None when it is unreadable."""
     try:
@@ -437,6 +449,8 @@ def _read_and_parse(checkout, recipe):
         if fmt == "eslint-json":
             res, entries = _parse_eslint(raw)
             return {"results": res, "entries": entries}
+        if fmt == "jscpd-json":
+            return _parse_jscpd(raw)
     except Exception:  # noqa: BLE001 -- any malformed report is unreadable, never a guess
         return None
     return None
@@ -672,6 +686,10 @@ def _source_values(recipe_set, parsed, statuses):
         for recipe, rep in zip(recipe_set["complexity"], parsed["complexity"]):
             n += sum(1 for x in rep["results"] if x["rule"] == recipe["rule"])
         v["complex_functions"] = n
+    if statuses.get("duplication") == "ok":
+        reps = parsed["duplication"]
+        lines = sum(r["lines"] for r in reps)
+        v["duplication_pct"] = _pct(sum(r["duplicated"] for r in reps), lines) if lines else 0.0
     return v
 
 
@@ -782,7 +800,6 @@ def measure_commit(repo_dir, commit, scope, base_commit, recipe_set, timeout):
         values["size_files"] = size_files
         values["size_lines"] = size_lines
         sources = dict(statuses)
-        sources["duplication"] = "no-recipe"
         sources["size"] = "ok"
         return values, sources
     finally:
