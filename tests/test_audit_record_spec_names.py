@@ -108,10 +108,10 @@ def test_symlink_component_is_refused(proj):
     _refused(proj, _run(proj, spec, link))
 
 
-def test_changelog_names_the_fix_under_topmost_unreleased():
+def test_changelog_names_the_fix_under_v1_26_0():
     text = open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8").read()
     heads = list(re.finditer(r"^## (v\S+) .*$", text, re.M))
-    top = next(m for m in heads if m.group(0).rstrip().endswith("Unreleased"))
+    top = next(m for m in heads if m.group(1) == "v1.26.0")
     nxt = next((m for m in heads if m.start() > top.start()), None)
     body = text[top.end(): nxt.start() if nxt else len(text)]
     assert "--review-dir" in body

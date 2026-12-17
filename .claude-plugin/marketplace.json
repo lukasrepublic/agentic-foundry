@@ -11,10 +11,10 @@
       "source": {
         "source": "github",
         "repo": "lukasrepublic/agentic-foundry",
-        "ref": "v1.25.0",
+        "ref": "v1.26.0",
         "sha": "8b7901774b4dfa23cd13cdeb7dca635bfd7ba2d1"
       },
-      "version": "1.25.0"
+      "version": "1.26.0"
     },
     {
       "name": "foundry-infra",
@@ -23,10 +23,10 @@
         "source": "git-subdir",
         "url": "lukasrepublic/agentic-foundry",
         "path": "plugins/foundry-infra",
-        "ref": "v1.25.0",
+        "ref": "v1.26.0",
         "sha": "8b7901774b4dfa23cd13cdeb7dca635bfd7ba2d1"
       },
-      "version": "1.25.0"
+      "version": "1.26.0"
     }
   ]
 }

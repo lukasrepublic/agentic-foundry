@@ -654,10 +654,10 @@ def test_meta_intake_and_constitution_checks_fail_when_a_section_is_removed():
 # ------------------------------------------------------------------------------ AC-SLN-14
 # Pinned literals. The operator's version-bump commit updates or deletes this test in the same commit.
 PINNED = {
-    "plugin": "1.25.0",
-    "infra": "1.25.0",
-    "cli": "0.25.0",
-    "ref": "v1.25.0",
+    "plugin": "1.26.0",
+    "infra": "1.26.0",
+    "cli": "0.26.0",
+    "ref": "v1.26.0",
     "sha": "8b7901774b4dfa23cd13cdeb7dca635bfd7ba2d1",
 }
 MANIFESTS = (".claude-plugin/plugin.json", "plugins/foundry-infra/.claude-plugin/plugin.json",
