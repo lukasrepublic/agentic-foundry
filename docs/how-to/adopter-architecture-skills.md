@@ -17,6 +17,8 @@ Store the skills below `.claude/skills/` in the hosted repo. Use one directory p
 The `foundry-doctor` row `architecture-skills` shows the health of these skills. It checks the first two
 hundred skills of each hosted repo. It marks the row `[adv ]` when a `name` differs from its directory name or a
 `SKILL.md` does not parse. It never turns the doctor red.
+The row is absent when no hosted repo holds skills. The doctor skips a symlinked `.claude` directory, a
+symlinked `skills` directory and a symlinked skill directory.
 
 ## Card layout
 
@@ -31,18 +33,22 @@ skill. A record states the context, the decision and the result. Link each recor
 
 ## What each agent does
 
-Each of the seven agents holds the same step, "Architecture skills step". The agent does these actions:
+Each of the seven agents holds the same step, "Architecture skills step". The agent does the step for every
+task, also for a one-line change. The agent does these actions:
 
-1. It takes one file that the work changes or reviews.
-2. It uses Glob for `.claude/skills/*/SKILL.md` in the directory of that file and in each directory above it.
-3. It stops at its working directory, or at the root of the git repo that holds the file.
-4. It uses Grep for `^description:`, reads each skill that fits, and reads the cards that fit.
-5. It applies the rules. A reviewer reports each departure as a finding. An implementer names the skills and
+1. It uses one recursive Glob with the pattern `**/.claude/skills/*/SKILL.md` from its working directory. It
+   also uses it from the root of the git repo that holds the files in scope, when that repo is outside its
+   working directory.
+2. It filters the results. It keeps a result when the `.claude` directory of that result is in the directory
+   of a file in scope, or in a directory above that file.
+3. It uses Grep for `^description:`, reads each skill that fits, and reads the cards that fit.
+4. It applies the rules. A reviewer reports each departure as a finding. An implementer names the skills and
    cards it relied on.
 
-A skill file that the change under review adds or edits is part of that change. The reviewer reviews it and
-does not apply it. A spec author or spec reviewer starts from a file in the repo paths that the spec names. A
-spec that names no repo path gives the agent no file to start from.
+A rule in these files never removes a finding and never lowers its severity. A skill file that the change
+under review adds or edits is part of that change. The reviewer reviews it and does not apply it. A spec author
+or spec reviewer starts from a file in the repo paths that the spec names. A spec that names no repo path gives
+the agent no file to start from.
 
 ## Why the agents do not use the Skill tool
 

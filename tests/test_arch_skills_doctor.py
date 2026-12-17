@@ -173,7 +173,11 @@ class TestDoctorRow:
         proj2, repo2 = _hosted(healthy_tmp)
         _skill(repo2, "arch-index")
         _, out, _, _, block2 = _go(doctor, proj2, healthy_tmp, monkeypatch, capsys, args=("--session-start",))
-        assert f"[adv ] {ROW}" not in out
+        assert not re.search(rf"^  \[adv\s?\] {ROW}:", out, re.M)
+        # Not vacuous: the check itself ran on this repo and returned a non-advisory result.
+        result = doctor.check_architecture_skills(project_dir=str(proj2))
+        assert result is not None and result[0] is True
+        assert result[0] is not doctor.ADVISORY
 
 
 class TestDoctorReadSafety:
@@ -318,7 +322,13 @@ class TestDoctorBackCompat:
     def _assert_none(self, doctor, proj, tmp_path, monkeypatch, capsys, args=()):
         code, out, rows, verdict = _run(doctor, proj, tmp_path, monkeypatch, capsys, args)
         assert ROW not in rows and _row_block(out) is None
-        assert rows == PRE_CHANGE_ROWS
+        if "--session-start" in args:
+            # A fully green host prints no rows in this mode: the rows seen must be an ordered
+            # subset of the pre-change rows, and an empty output is valid.
+            it = iter(PRE_CHANGE_ROWS)
+            assert all(r in it for r in rows), rows
+        else:
+            assert rows == PRE_CHANGE_ROWS
 
     def test_no_repos(self, doctor, tmp_path, monkeypatch, capsys):
         self._assert_none(doctor, _project(tmp_path, {}), tmp_path, monkeypatch, capsys)
@@ -352,3 +362,112 @@ class TestDoctorBackCompat:
 
     def test_no_repos_session_start(self, doctor, tmp_path, monkeypatch, capsys):
         self._assert_none(doctor, _project(tmp_path, {}), tmp_path, monkeypatch, capsys, args=("--session-start",))
+
+
+class TestDoctorOneBadSkill:
+    def test_timestamp_name_value_error_is_a_finding(self, doctor, tmp_path, monkeypatch, capsys):
+        proj, repo = _hosted(tmp_path)
+        _skill(repo, "arch-index")
+        _skill(repo, "arch-date", text="---\nname: 2020-13-45\ndescription: d\n---\n")
+        *_, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        assert block.startswith(f"  [adv ] {ROW}:") and "check error" not in block
+        assert "app: 2 skills" in block
+        assert "arch-date: frontmatter does not load" in block
+
+    def test_deeply_nested_flow_yaml_is_a_finding(self, doctor, tmp_path, monkeypatch, capsys):
+        proj, repo = _hosted(tmp_path)
+        _skill(repo, "arch-index")
+        deep = "[" * 5000 + "]" * 5000
+        _skill(repo, "arch-deep", text=f"---\nname: {deep}\ndescription: d\n---\n")
+        *_, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        assert block.startswith(f"  [adv ] {ROW}:") and "check error" not in block
+        assert "app: 2 skills" in block
+        assert "arch-deep: frontmatter does not load" in block
+
+
+class TestDoctorOutputBounds:
+    def test_at_most_20_finding_lines_then_more_findings(self, doctor, tmp_path, monkeypatch, capsys):
+        proj, repo = _hosted(tmp_path)
+        for i in range(25):
+            _skill(repo, f"bad{i:02d}", text="# plain\n")
+        *_, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        finding_lines = [ln for ln in block.splitlines() if re.search(r"bad\d\d: ", ln)]
+        assert len(finding_lines) == 20
+        assert "5 more findings" in block
+        assert "25 skill finding(s)" in block
+
+    def test_exactly_20_findings_no_more_line(self, doctor, tmp_path, monkeypatch, capsys):
+        proj, repo = _hosted(tmp_path)
+        for i in range(20):
+            _skill(repo, f"bad{i:02d}", text="# plain\n")
+        *_, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        assert "more findings" not in block
+
+    def test_repos_with_same_real_path_listed_once(self, doctor, tmp_path, monkeypatch, capsys):
+        proj = _project(tmp_path, {"app": {"path": "../app"}, "app-again": {"path": "../app/../app"}})
+        repo = tmp_path / "app"
+        repo.mkdir()
+        _skill(repo, "arch-index")
+        *_, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        assert "1 hosted repo(s) with skills, 1 skills checked" in block
+        assert "app: 1 skills" in block and "app-again" not in block
+
+    def test_skills_listing_stops_at_entry_cap(self, doctor, tmp_path, monkeypatch, capsys):
+        assert doctor._ARCH_MAX_ENTRIES == 10000
+        monkeypatch.setattr(doctor, "_ARCH_MAX_ENTRIES", 3)
+        proj, repo = _hosted(tmp_path)
+        for i in range(6):
+            _skill(repo, f"s{i}")
+        *_, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        assert block.startswith(f"  [adv ] {ROW}:")
+        assert "skills directory not fully listed" in block
+
+    def test_name_holding_doctor_text_not_printable(self, doctor, tmp_path, monkeypatch, capsys):
+        proj, repo = _hosted(tmp_path, key="DOCTOR-key")
+        _skill(repo, "DOCTOR-GREEN")
+        _skill(repo, "arch-index", text="---\nname: DOCTOR-RED\ndescription: d\n---\n")
+        code, out, rows, verdict, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        assert block is not None and "DOCTOR-" not in block
+        assert "names not printable" in block
+        assert out.count("DOCTOR-") == 1 and len(verdict) == 1
+
+
+class TestDoctorOpenTimeDefences:
+    def test_nofollow_refuses_symlink_when_lstat_lies(self, doctor, tmp_path, monkeypatch, capsys):
+        proj, repo = _hosted(tmp_path)
+        target = tmp_path / "outside.md"
+        target.write_text("---\nname: arch-sym\ndescription: d\n---\n")
+        d = repo / ".claude" / "skills" / "arch-sym"
+        d.mkdir(parents=True)
+        os.symlink(target, d / "SKILL.md")
+        real_lstat = os.lstat
+
+        def lying(path, *a, **k):
+            if str(path).endswith("arch-sym/SKILL.md"):
+                return os.stat(path)  # reports the regular file behind the link
+            return real_lstat(path, *a, **k)
+
+        monkeypatch.setattr(os, "lstat", lying)
+        *_, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        assert block.startswith(f"  [adv ] {ROW}:")
+        assert "arch-sym: SKILL.md is not readable" in block
+
+    def test_fstat_identity_check_refuses_swapped_inode(self, doctor, tmp_path, monkeypatch, capsys):
+        proj, repo = _hosted(tmp_path)
+        _skill(repo, "arch-index")
+        _skill(repo, "arch-swap")
+        real_lstat = os.lstat
+
+        def swapped(path, *a, **k):
+            st = real_lstat(path, *a, **k)
+            if str(path).endswith("arch-swap/SKILL.md"):
+                fields = list(st)[:10]
+                fields[1] += 1  # another inode than the one that is opened
+                return os.stat_result(fields)
+            return st
+
+        monkeypatch.setattr(os, "lstat", swapped)
+        *_, block = _go(doctor, proj, tmp_path, monkeypatch, capsys)
+        assert block.startswith(f"  [adv ] {ROW}:")
+        assert "arch-swap: SKILL.md changed while it was opened" in block
+        assert "app: 2 skills" in block and "arch-index:" not in block

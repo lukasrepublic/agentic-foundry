@@ -1094,12 +1094,16 @@ def check_outcome_ledger(project_dir=None):
 # --------------------------------------------------------------------------------------- #
 _ARCH_MAX_SKILLS = 200
 _ARCH_MAX_READ = 65536
+_ARCH_MAX_ENTRIES = 10000
+_ARCH_MAX_LINES = 20
 _ARCH_SAFE_RE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 
 
 def _arch_safe(value):
-    """A safe name: a str of at most 200 characters, all in [A-Za-z0-9._/-]."""
-    return isinstance(value, str) and _ARCH_SAFE_RE.fullmatch(value) is not None
+    """A safe name: a str of at most 200 characters, all in [A-Za-z0-9._/-], without the text
+    `DOCTOR-` (the release acceptance script matches that text as a substring)."""
+    return (isinstance(value, str) and _ARCH_SAFE_RE.fullmatch(value) is not None
+            and "DOCTOR-" not in value)
 
 
 def _arch_is_real_dir(path):
@@ -1121,25 +1125,34 @@ def _arch_hosted_repos(project_dir):
     if not isinstance(repos, dict):
         return []
     here = os.path.realpath(project_dir)
-    found = []
+    found, seen = [], set()
     for key in sorted(repos, key=str):
         resolved = cp._resolve_repo_record_path(project_dir, repos[key])
         if resolved is None or os.path.realpath(resolved) == here:
             continue
+        real = os.path.realpath(resolved)
+        if real in seen:
+            continue
         claude = os.path.join(resolved, ".claude")
         if _arch_is_real_dir(claude) and _arch_is_real_dir(os.path.join(claude, "skills")):
+            seen.add(real)
             found.append((key, resolved))
     return found
 
 
 def _arch_list_skills(repo_path):
-    """`(checked_dir_names, total)`: the skills of a hosted repo. A skill is a directory directly
+    """`(checked_dir_names, total, truncated)`: the skills of a hosted repo. A skill is a directory directly
     below `.claude/skills/`, not a symlink, holding an entry named `SKILL.md`. Only the first 200
-    by sorted name are returned; `total` is the full count."""
+    by sorted name are returned; `total` is the full count. The listing stops after 10,000
+    directory entries and then `truncated` is True."""
     skills_dir = os.path.join(repo_path, ".claude", "skills")
-    names = []
+    names, seen, truncated = [], 0, False
     with os.scandir(skills_dir) as it:
         for entry in it:
+            seen += 1
+            if seen > _ARCH_MAX_ENTRIES:
+                truncated = True
+                break
             try:
                 if entry.is_symlink() or not entry.is_dir(follow_symlinks=False):
                     continue
@@ -1148,7 +1161,7 @@ def _arch_list_skills(repo_path):
             if os.path.lexists(os.path.join(entry.path, "SKILL.md")):
                 names.append(entry.name)
     names.sort()
-    return names[:_ARCH_MAX_SKILLS], len(names)
+    return names[:_ARCH_MAX_SKILLS], len(names), truncated
 
 
 def _arch_read_skill(skill_dir):
@@ -1194,7 +1207,7 @@ def _arch_read_skill(skill_dir):
         if any(isinstance(t, yaml.AliasToken) for t in yaml.scan(text, Loader=yaml.SafeLoader)):
             return None, "frontmatter holds a YAML alias"
         doc = yaml.safe_load(text)
-    except yaml.YAMLError:
+    except Exception:  # noqa: BLE001 -- ValueError (timestamp), RecursionError, ...: one bad skill only
         return None, "frontmatter does not load"
     if not isinstance(doc, dict):
         return None, "frontmatter is not a mapping"
@@ -1211,9 +1224,9 @@ def check_architecture_skills(project_dir=None):
         repos = _arch_hosted_repos(pdir)
         if not repos:
             return None
-        lines, findings, unprintable, total_skills = [], 0, 0, 0
+        lines, findings, unprintable, total_skills, partial = [], 0, 0, 0, False
         for idx, (key, path) in enumerate(repos, 1):
-            names, total = _arch_list_skills(path)
+            names, total, truncated = _arch_list_skills(path)
             total_skills += len(names)
             if _arch_safe(key):
                 label = key
@@ -1221,6 +1234,7 @@ def check_architecture_skills(project_dir=None):
                 unprintable += 1
                 label = f"repo #{idx}"
             lines.append(f"{label}: {len(names)} skills")
+            printed, extra = 0, 0
             for dname in names:
                 fm_name, problem = _arch_read_skill(os.path.join(path, ".claude", "skills", dname))
                 if problem is None and fm_name != dname:
@@ -1231,7 +1245,16 @@ def check_architecture_skills(project_dir=None):
                 if not _arch_safe(dname) or (fm_name is not None and not _arch_safe(fm_name)):
                     unprintable += 1
                 elif problem is not None:
-                    lines.append(f"  {dname}: {problem}")
+                    if printed < _ARCH_MAX_LINES:
+                        lines.append(f"  {dname}: {problem}")
+                        printed += 1
+                    else:
+                        extra += 1
+            if extra:
+                lines.append(f"  {extra} more findings")
+            if truncated:
+                partial = True
+                lines.append("  skills directory not fully listed")
             if total > len(names):
                 lines.append(f"  {total - len(names)} more skills not checked")
         if unprintable:
@@ -1239,7 +1262,7 @@ def check_architecture_skills(project_dir=None):
         head = (f"{len(repos)} hosted repo(s) with skills, {total_skills} skills checked, "
                 f"{findings} skill finding(s)")
         detail = "\n".join([head] + lines)
-        return (ADVISORY if findings else True), detail
+        return (ADVISORY if (findings or partial) else True), detail
     except Exception as e:  # noqa: BLE001 -- never RED, never a traceback
         return ADVISORY, _sanitize_detail(f"unknown (check error: {type(e).__name__})")
 

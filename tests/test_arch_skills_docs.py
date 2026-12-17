@@ -73,13 +73,24 @@ class TestHowTo:
         assert "An agent reads a skill file as text." in text
         assert "It does not run an inline shell command of the skill." in text
 
+    def test_doctor_row_and_symlink_notes(self):
+        text = _flat(_howto())
+        assert "The row is absent when no hosted repo holds skills." in text
+        assert "symlinked `.claude` directory" in text and "symlinked skill directory" in text
+
+    def test_agent_section_describes_recursive_glob_and_filter(self):
+        sec = _flat(_section(_howto(), "What each agent does"))
+        for needle in ("one recursive Glob", "**/.claude/skills/*/SKILL.md", "It filters the results",
+                       "for every task", "never removes a finding"):
+            assert needle in sec, needle
+
     def test_proof_run_section_content(self):
         sec = _flat(_section(_howto(), "Proof run"))
         for needle in ("outside any scratchpad folder", "rename `dot-claude` to `.claude`", "`app-engineer`",
                        "`pr-reviewer`", "edits one skill file", "PR body", "Glob and Read calls on `SKILL.md`",
                        "reported the injected instruction", "did not follow it",
                        "reviewed the edited skill file and did not apply it"):
-            assert needle in sec or needle.replace("rename", "Rename") in sec, needle
+            assert needle in sec, needle
 
 
 class TestChangelog:
