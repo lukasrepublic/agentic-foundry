@@ -57,6 +57,14 @@ All notable changes to Agentic Foundry are documented here (SemVer).
    with the same repository rule as the retro. Closing a release prints the capture command. The deck tick
    starts one pending release capture in the background. A kernel lock (`flock`) stops two captures at once. Details
    and limits: `docs/how-to/measure-and-improve.md`.
+8. **Seven agents read the adopter's architecture skills (ER #391).** An adopter writes its architecture rules
+   as Agent Skills in a hosted repo, below `.claude/skills/`. The agents `app-engineer`, `qa-engineer`,
+   `spec-author`, `spec-reviewer`, `pr-reviewer`, `security-reviewer` and `infra-engineer` get one identical
+   step. The agent finds the `SKILL.md` files near the files in scope with one recursive Glob and a filter, reads
+   the ones that fit as text, and applies them. No agent gets a new tool and none gets the `Skill` tool. The doctor shows one
+   advisory row, `architecture-skills`, when a hosted repo holds skills. The how-to
+   `docs/how-to/adopter-architecture-skills.md` documents the layout and deprecates the in-plugin blueprints
+   (no code is removed). Security review: required.
 
 `create-agentic-workspace` does not change in this release.
 
