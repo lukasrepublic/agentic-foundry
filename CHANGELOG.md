@@ -8,7 +8,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## v1.26.0 — Unreleased
+## v1.26.0 — 2026-12-16
 
 ### Release notes, by impact on the delivery process
 
@@ -64,9 +64,9 @@ All notable changes to Agentic Foundry are documented here (SemVer).
    the ones that fit as text, and applies them. No agent gets a new tool and none gets the `Skill` tool. The doctor shows one
    advisory row, `architecture-skills`, when a hosted repo holds skills. The how-to
    `docs/how-to/adopter-architecture-skills.md` documents the layout and deprecates the in-plugin blueprints
-   (no code is removed). Security review: required.
+   (no code is removed). Security review: done on the diff, no Block.
 
-`create-agentic-workspace` does not change in this release.
+`create-agentic-workspace` has no functional change in this release. Its version moves to 0.26.0 with the plugin pin, and `update-agentic-workspace` moves to 0.7.0.
 
 ## v1.25.0 — 2026-12-06
 

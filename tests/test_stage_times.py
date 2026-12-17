@@ -323,7 +323,7 @@ def test_how_to_and_changelog_name_the_stage_times():
         assert name in how
     assert "merge wait" in how.lower() and "check run" in how.lower()
     log = open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8").read()
-    m = re.search(r"^## v[\d.]+ — Unreleased\n(.*?)(?=^## v)", log, re.S | re.M)
+    m = re.search(r"^## v1\.26\.0 — [^\n]*\n(.*?)(?=^## v)", log, re.S | re.M)
     assert m and "stage_times" in m.group(1)
 
 

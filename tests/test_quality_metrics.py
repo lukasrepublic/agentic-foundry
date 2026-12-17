@@ -403,7 +403,7 @@ def test_capture_resolves_refs_and_runs_recipes_in_a_scrubbed_checkout(tmp_path,
     marker = str(tmp_path / "marker.txt")
     envfile = str(tmp_path / "env.txt")
     shared = copy_cmd(os.path.join(FIX, "junit-pytest.xml"), "junit.xml", marker,
-                      extra=f'{{ env; echo "CWD=$(pwd)"; echo "STDIN=$(cat | wc -c)"; }} >> "{envfile}"')
+                      extra=f'{{ env; echo "CWD=$(pwd)"; echo "STDIN=$(cat | wc -c | tr -d "[:space:]")"; }} >> "{envfile}"')
     rs = {"tests": [recipe("tests", shared, "junit.xml", "junit-xml")]}
     # a second recipe for coverage that SHARES the command: the command runs once per commit
     rs["coverage"] = [recipe("coverage", shared, "junit.xml", "cobertura-xml")]

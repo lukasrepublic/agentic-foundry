@@ -493,7 +493,7 @@ def test_skills_and_docs_name_the_ingest():
     for word in ("ingest-merges", "retro.repos", "no-ledger"):
         assert word in how
     log = open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8").read()
-    m = re.search(r"^## v[\d.]+ — Unreleased\n(.*?)(?=^## v)", log, re.S | re.M)
+    m = re.search(r"^## v1\.26\.0 — [^\n]*\n(.*?)(?=^## v)", log, re.S | re.M)
     assert m and "ingest-merges" in m.group(1)
 
 

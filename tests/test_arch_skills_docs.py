@@ -94,11 +94,9 @@ class TestHowTo:
 
 
 class TestChangelog:
-    def test_unreleased_section_cites_er_391(self):
+    def test_release_section_cites_er_391(self):
         with open(os.path.join(REPO_ROOT, "CHANGELOG.md"), encoding="utf-8") as fh:
             text = fh.read()
-        m = re.search(r"^## v[^\n]*— Unreleased\n(.*?)(?=^## )", text, flags=re.M | re.S)
-        assert m, "no topmost Unreleased section"
-        first = re.search(r"^## v.*$", text, flags=re.M).group(0)
-        assert "Unreleased" in first
+        m = re.search(r"^## v1\.26\.0 — [^\n]*\n(.*?)(?=^## )", text, flags=re.M | re.S)
+        assert m, "no v1.26.0 section"
         assert "ER #391" in m.group(1)
