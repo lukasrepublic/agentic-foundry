@@ -12,6 +12,14 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ### Release notes, by impact on the delivery process
 
+0. **Seven agents read the adopter's architecture skills (ER #391).** An adopter writes its architecture rules
+   as Agent Skills in a hosted repo, below `.claude/skills/`. The agents `app-engineer`, `qa-engineer`,
+   `spec-author`, `spec-reviewer`, `pr-reviewer`, `security-reviewer` and `infra-engineer` get one identical
+   step. The agent finds the `SKILL.md` files near the files in scope with Glob, reads the ones that fit as
+   text, and applies them. No agent gets a new tool and none gets the `Skill` tool. The doctor shows one
+   advisory row, `architecture-skills`, when a hosted repo holds skills. The how-to
+   `docs/how-to/adopter-architecture-skills.md` documents the layout and deprecates the in-plugin blueprints
+   (no code is removed). Security review: required.
 1. **The retro shows the time of each delivery stage.** The merge writer stores raw times in a new
    `stage_times` object on the `merge.result` event. The release report adds `spec_to_build_hours`,
    `build_hours`, `review_hours`, `ci_wait_hours` and `merge_wait_hours`. CI wait and merge wait have
