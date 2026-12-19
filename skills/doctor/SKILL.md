@@ -11,7 +11,7 @@ The Foundry self-diagnostic — a **thin, seven-check probe** (one file). The
 load-bearing behavioral assertions live in the **one pytest suite** (`tests/`), run by CI on every PR —
 `foundry-doctor.py` is a cheap, fast, every-session-safe probe, not the enforcement floor. The
 **real merge-side enforcement** is the native floor (`.github/workflows/ci.yml` + the `btb-gates`
-lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s deterministic `gh` clause.
+lane signal — Tier B advisory) and the server rules; `hooks/foundry-git-discipline.sh` is an early warning.
 `doctor` is a mistake-catcher for the operator, not a merge gate.
 
 ## When to trigger

@@ -6,10 +6,10 @@
 # `merge-floor-token` report whether a repo has them. See docs/merge-floor.md.
 #
 # It refuses (exit 2, one JSON observation on stdout, one line on stderr):
-#   * a force push to a protected branch (`main`, `release/*`, any `--protected` name), with --all or
-#     --mirror, or with no destination when the current branch or its upstream is protected or cannot
-#     be read, or when a git global option (-C, --git-dir, ...), an assignment (GIT_DIR=) or an earlier
-#     clause other than a branch-preserving git command can change which branch is pushed;
+#   * a force push to a protected branch (`main`, `release/*`, any `--protected` name), with --all, --branches,
+#     --mirror, --tags or --prune (or an abbreviation), or with no destination when the current branch or its upstream
+#     is protected or cannot be read, or when a git global option (-C, --git-dir, ...), an assignment (GIT_DIR=) or an
+#     earlier clause other than a branch-preserving git command can change which branch is pushed;
 #   * deletion of a protected branch: git branch -D, git push --delete or :<branch>, git update-ref -d;
 #   * `gh pr merge --admin`, the only merge refusal. A plain or --auto merge passes: the server
 #     rulesets enforce the required checks. /foundry:merge-when-green is the documented route;
@@ -27,7 +27,6 @@
 # fails, runs past 10 seconds or reaches no verdict blocks. One python3 decision step starts, and from
 # it only `git symbolic-ref` and `git config --get` (5 s each, GIT_* removed). No gh, no network.
 set -uo pipefail
-
 PROTECTED="main,release/*"; STRICT=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -38,11 +37,9 @@ while [ $# -gt 0 ]; do
   esac
   [ $# -gt 0 ] && shift
 done
-
 payload=""
 IFS= read -r -d '' payload || true
 [ -z "$payload" ] && exit 0
-
 # The decision step, read into a variable by a builtin: one process; bash 3.2 parses this shape.
 IFS= read -r -d '' DECIDE <<'PY' || true
 import fnmatch, json, os, re, signal, subprocess, sys
@@ -73,7 +70,6 @@ def block(reason, fix=FIX, retryable=False):
 signal.signal(signal.SIGALRM, lambda *_: block("the decision step ran past 10 seconds (fail-closed).",
                                                "Retry; if it persists, report a framework defect.", True))
 signal.alarm(10)
-
 TOK = re.compile("|".join([
     r"(?P<sp>[ \t\r]+)", r"(?P<nl>\n)", r"(?P<hs><<<)",
     r"""(?P<hd><<-?[ \t]*)(?P<dl>(?:'[^']*'|"[^"]*"|\\.|[^\s;&|()<>`'"\\])+)""",
@@ -120,7 +116,6 @@ def scan(text):
         bad = bad or k == "bad"
     cur += [w] if w is not None and not drop else []
     return out + ([cur] if cur else []), bad
-
 WRAPPERS = {"env", "command", "builtin", "exec", "nohup", "time", "sudo", "xargs"}
 WRAP_VAL = {"sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U"}, "env": {"-u", "-C", "-S"},
             "xargs": {"-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a"}}
@@ -153,7 +148,7 @@ short_of = lambda flags: "".join(f[1:] for f in flags if not f.startswith("--"))
 def dest(r):
     r = r[1:] if r.startswith("+") else r
     d = r.split(":", 1)[1] if ":" in r else r
-    return d[11:] if d.startswith("refs/heads/") else d
+    return d[11:] if d.startswith("refs/heads/") else d[6:] if d.startswith("heads/") else d
 def current_branches(remote):
     base = cwd if isinstance(cwd, str) and os.path.isabs(cwd) and os.path.isdir(cwd) else os.getcwd()
     env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": os.environ.get("HOME", "/")}
@@ -175,6 +170,8 @@ def current_branches(remote):
     return [b] + ([m[11:] if m.startswith("refs/heads/") else m] if m else [])
 FORCE = ("--force", "--force-with-lease", "--force-if-includes")   # git accepts a long option's abbreviation
 is_force = lambda f: len(f.split("=")[0]) > 2 and any(x.startswith(f.split("=")[0]) for x in FORCE)  # noqa: E731
+WIDE = ("--all", "--branches", "--mirror", "--tags", "--prune")   # pushes many refs; abbreviations count
+is_wide = lambda f: len(f) > 2 and any(x.startswith(f) for x in WIDE)  # noqa: E731
 def check_push(globs, words, assigns, moved):
     flags, bare, k = [], [], 0
     while k < len(words):
@@ -192,10 +189,11 @@ def check_push(globs, words, assigns, moved):
         if ("--delete" in flags or "d" in short or r.startswith(":")) and is_prot(dest(r)):
             block("git push deletes the protected branch %r." % dest(r))
     plus = any(r.startswith("+") for r in refspecs)
-    if not ("f" in short or "--mirror" in flags or plus or any(is_force(f) for f in flags)):
+    if not ("f" in short or plus or any(is_force(f) or (len(f) > 2 and "--mirror".startswith(f)) for f in flags)):
         return
-    if "--all" in flags or "--mirror" in flags:
-        block("a force push with --all or --mirror rewrites every branch, protected ones included.")
+    if any(is_wide(f) for f in flags):
+        block("a force push with --all, --branches, --mirror, --tags or --prune rewrites or deletes many refs, "
+              "protected ones and release tags included.")
     if any(re.search(r"[$`*?\[]", b) for b in bare):
         block("a force push whose remote or destination is not a literal word (destination unknown).", NAME_DEST)
     dests = [dest(r) for r in refspecs]
@@ -210,7 +208,6 @@ def check_push(globs, words, assigns, moved):
     for b in current_branches(bare[0] if bare else None):
         if is_prot(b):
             block("a force push with no destination resolves to the protected branch %r." % b)
-
 GIT_VAL = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env")
 COMMIT_VAL = ("-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "--date", "--template",
               "--trailer", "--fixup", "--squash")
@@ -247,6 +244,8 @@ def check_git(args, assigns, moved):
         block("git rebase -i (strict history mode is on).")
     return sub in SAFE_PRIOR and not (sub == "stash" and "branch" in words) and not (   # keeps the branch
         sub == "rebase" and len([w for w in words if not w.startswith("-")]) > 1)
+MERGE_VAL = ("-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email",
+             "--match-head-commit", "-R", "--repo")
 def check_gh(args):
     bare, k = [], 0
     while k < len(args) and len(bare) < 2:
@@ -254,7 +253,12 @@ def check_gh(args):
         k += 2 if w in ("-R", "--repo") else 1
         bare += [] if w.startswith("-") else [w.lower()]
     rest = args[k:]
-    if bare == ["pr", "merge"] and any(not q and (w == "--admin" or w.startswith("--admin=")) for w, q in rest):
+    admin, j = False, 0
+    while bare == ["pr", "merge"] and j < len(rest):   # quoting does not hide it; an option's value is skipped
+        w = rest[j][0]
+        admin = admin or w == "--admin" or w.startswith("--admin=")
+        j += 2 if w in MERGE_VAL else 1
+    if admin:
         pr = rest[0][0] if rest and not rest[0][0].startswith("-") else "<pr>"
         block("gh pr merge --admin asks GitHub to bypass the branch rules.",
               "Use /foundry:merge-when-green %s: it waits for green checks, then merges. An admin merge is an "
@@ -267,7 +271,6 @@ def check_rm(args):
     if ("r" in short or "R" in short or "--recursive" in flags) and ("f" in short or "--force" in flags) and any(
             not w.startswith("-") and w.rstrip("/").rsplit("/", 1)[-1] == ".git" for w in words):
         block("rm -rf on a .git directory destroys the repository's history.")
-
 clauses, open_quote = scan(cmd)
 if open_quote:                            # unbalanced quotes: scan again with every quote removed
     clauses, _ = scan(cmd.replace("'", "").replace('"', ""))
@@ -283,7 +286,6 @@ for cl in clauses:
     moved = moved or not keeps
 sys.exit(ADMIT)
 PY
-
 out="$(python3 -I -c "$DECIDE" "$PROTECTED" "$STRICT" 2>/dev/null <<<"$payload")"
 rc=$?   # 10 admit; 11 block, with the JSON line then the stderr line on stdout
 [ "$rc" -eq 10 ] && exit 0

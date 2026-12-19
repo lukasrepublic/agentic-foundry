@@ -9,7 +9,7 @@ each refusal to its recovery, in the order you'll meet them in the loop.
  spec-review     ──▶      Phase-0 pre-lint          fix the named defect, re-run (free)
  ready check     ──▶      a Definition of Ready    re-specify the spec/contract, never relax the gate
  dispatch/PR     ──▶      spec-link CI job          add `Spec: <path>` to the PR body
- merge           ──▶      server ruleset (Tier A)   fix the red check; no bypass exists
+ merge           ──▶      server ruleset (Tier A)   fix the red check; never bypass it
  certify-local   ──▶      missing journeys/boot     write the journey / add the boot recipe
 ```
 

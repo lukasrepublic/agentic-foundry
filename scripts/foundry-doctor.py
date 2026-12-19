@@ -1449,7 +1449,7 @@ def _floor_branch_protected(repo, branch):
                 contexts.add(c.get("context") if isinstance(c, dict) else None)
     if {"pull_request", "non_fast_forward", "required_status_checks"} <= types and \
             _FLOOR_PLACEHOLDER not in contexts:
-        return True
+        return "rules"
     # The rules endpoint does not report classic branch protection (seen 2026-12-19 on a repo whose
     # main has classic protection only). Classic protection with required status checks also binds
     # the merge, so read the branch itself before calling the branch unprotected.
@@ -1460,7 +1460,7 @@ def _floor_branch_protected(repo, branch):
         return False
     rsc = (body.get("protection") or {}).get("required_status_checks") or {}
     classic = [c for c in (rsc.get("contexts") or []) if isinstance(c, str) and c != _FLOOR_PLACEHOLDER]
-    return rsc.get("enforcement_level") != "off" and bool(classic)
+    return "classic" if rsc.get("enforcement_level") != "off" and classic else False
 
 
 def check_merge_floor_tier(project_dir=None):
@@ -1471,11 +1471,16 @@ def check_merge_floor_tier(project_dir=None):
         if not repo or not _FLOOR_REPO_RE.match(repo):
             raise _FloorUnknown("no GitHub owner/repo in the origin remote URL")
         branches = [default] + [b for b in releases if b != default]
-        unprotected = [b for b in branches if not _floor_branch_protected(repo, b)]
+        kinds = {b: _floor_branch_protected(repo, b) for b in branches}
+        unprotected = [b for b in branches if not kinds[b]]
+        classic = [b for b in branches if kinds[b] == "classic"]
     except _FloorUnknown as e:
         return ADVISORY, f"tier unknown ({_floor_text(e, 160)}); {_FLOOR_EARLY}"
     names = lambda bs: ", ".join(_floor_text(b, 80) for b in bs)  # noqa: E731
     note = "" if releases else "; no release branch checked"
+    if classic:
+        note += (f"; {names(classic)}: classic protection with required checks, its force-push and "
+                 f"pull-request settings not read")
     if not unprotected:
         return True, (f"rules present on {names(branches)}; they bind the agent only if its token cannot "
                       f"bypass them{note}")

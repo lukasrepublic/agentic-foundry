@@ -156,6 +156,8 @@ class TestTierRow:
                    "required_status_checks": {"enforcement_level": "everyone", "contexts": ["selftests"]}}})})
         mark, text = doctor.check_merge_floor_tier(project_dir=str(repo))
         assert mark is True and "rules present on main" in text
+        assert "main: classic protection with required checks, its force-push and pull-request settings " \
+               "not read" in text
 
     @pytest.mark.parametrize("protection", [
         {},

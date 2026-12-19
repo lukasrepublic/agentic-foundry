@@ -131,7 +131,7 @@ that merely shares a number, which could admit a red merge. See
 
 ## The merge was refused
 
-- **The git-discipline hook refused `gh pr merge --admin`** — always, with no network call.
+- **The git-discipline hook refused `gh pr merge --admin`** — with no network call.
   This is its only merge refusal. An admin merge is an operator action, from the operator's own
   terminal or the GitHub web interface. Otherwise use `/foundry:merge-when-green <pr>`.
 - **GitHub refused a plain merge** — on Tier A, the server ruleset refuses a merge while a

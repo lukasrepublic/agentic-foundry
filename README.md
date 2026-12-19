@@ -142,7 +142,7 @@ are your platform's own enforcement, honestly labeled:
 | Tier | What enforces it | Who gets it |
 |---|---|---|
 | **A — enforced** | Branch protection / rulesets: required status checks on `main` | Public repos on any plan; private repos on paid plans |
-| **B — advisory, labeled** | The same CI checks, always-reporting + the plugin's client-side git-discipline hook (refuses `--admin` bypass; admits plain merge only on live all-green checks; fail-closed on any error) | Private repos on plans without rulesets |
+| **B — advisory, labeled** | The same CI checks, always-reporting + the plugin's client-side git-discipline hook, an early warning (refuses `gh pr merge --admin`; does not check the required checks itself) | Private repos on plans without rulesets |
 
 No tier is silently overclaimed: the `spec-link-base`, `security-path-base` and `shell-parse-bash32` gate jobs label their
 tier in every summary. Why the

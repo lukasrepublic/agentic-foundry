@@ -167,6 +167,9 @@ class TestForcePush:
         "git push --all -f origin", "git push --mirror origin", "/usr/bin/git push -f origin main",
         "GIT_DIR=/x git push -f", "git -C /tmp/elsewhere push -f", "git --git-dir=/x/.git push -f",
         "git --work-tree /x push -f",
+        # review of #406: tags, branches and prune, git's abbreviations of the wide options, heads/<b>
+        "git push -f origin --tags", "git push -f origin --branches", "git push -f origin --prune",
+        "git push -f origin --al", "git push --mirro origin", "git push -f origin feat:heads/main",
     ])
     def test_blocks(self, cmd, feat_repo):
         assert_block(run(cmd, cwd=feat_repo))
@@ -239,6 +242,7 @@ class TestAdminMerge:
     @pytest.mark.parametrize("cmd", [
         "gh pr merge 1 --admin", "gh pr merge 1 --admin=true", "gh -R o/r pr merge 1 --admin",
         "gh --repo=o/r pr merge 1 --admin", "/usr/bin/gh pr merge 1 --admin", "gh pr merge 1 --body x --admin",
+        "gh pr merge 1 '--admin'", 'gh pr merge 1 --ad"min"',   # review of #406: quoting does not hide it
     ])
     def test_blocks(self, cmd):
         assert_block(run(cmd))
