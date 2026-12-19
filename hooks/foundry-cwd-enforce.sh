@@ -83,7 +83,7 @@ except Exception: print("")' 2>/dev/null || true)"
 # bash-3.2 parse compat: the heredoc lives inside a function body, never inside `$(...)`.
 _cwd_enforce_decide() {
   TARGET="$target" WT_ROOT="$wt_root" COMMON_DIR="$commondir" CWD="$cwd" python3 - <<'PY'
-import json, os, subprocess, sys
+import os, subprocess, sys
 
 def canon(p):
     return os.path.realpath(os.path.join(os.environ["CWD"], os.path.expanduser(p)))
@@ -133,16 +133,23 @@ def depth_in(path, root):
     return ids.index(rid) if rid in ids else None
 
 def block(msg):
-    print("BLOCK " + json.dumps(msg)[1:-1])
+    # Plain text, not JSON-escaped: the shell prints it to stderr for the agent to read. The shell
+    # adds the "foundry-cwd-enforce: " prefix, so no message here carries it. A path is written as
+    # its own bytes (surrogateescape), so an undecodable or non-ASCII name cannot crash the print.
+    # Control characters (C0, DEL, C1) are escaped as \xNN, so a file name cannot add lines to the
+    # message or send terminal escape sequences; other non-ASCII text is kept.
+    msg = "".join("\\x%02x" % ord(c) if (ord(c) < 0x20 or 0x7f <= ord(c) <= 0x9f) else c for c in msg)
+    sys.stdout.buffer.write(("BLOCK " + msg + "\n").encode("utf-8", "surrogateescape"))
+    sys.stdout.flush()
     sys.exit(0)
 
 try:
     target = canon(os.environ["TARGET"])
     own = canon(os.environ["WT_ROOT"])
 except Exception:
-    block("foundry-cwd-enforce: target/worktree canonicalization failed in worker context; fail-closed.")
+    block("target/worktree canonicalization failed in worker context; fail-closed.")
 if not target or not own:
-    block("foundry-cwd-enforce: target/worktree canonicalization failed in worker context; fail-closed.")
+    block("target/worktree canonicalization failed in worker context; fail-closed.")
 
 # The repository's worktrees (main checkout first) + its shared git dir.
 roots, enumerated = [], False

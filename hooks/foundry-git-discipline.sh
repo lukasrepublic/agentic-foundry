@@ -65,6 +65,16 @@
 #     the checks query can resolve different repos.
 #   * `bash -c` / `sh -c` / `eval` strings are one token and are not scanned (see THREAT MODEL).
 #   * a `gh api` body read from a file (`--input <file>`, `-F field=@file`) is not read.
+#   * only `gh alias set` / `gh alias import` are refused: an alias that already exists, or one
+#     written with `gh config set aliases.<name> …` or by editing gh's config file, still runs.
+#   * the REST ref endpoint is not refused: `gh api -X PATCH repos/o/r/git/refs/heads/<branch>
+#     -F sha=<sha> -F force=true` rewrites a branch through the API.
+#   * the GraphQL `updateRef` check reads `force: true` on one line only: a query that splits it
+#     across lines, or passes force as a variable (`force: $f` with `-F f=true`) or a nested field
+#     (`-F 'input[force]=true'`), is not refused.
+#
+# Server-side branch protection (rulesets on `main` and `release/*`) bounds the last three as well: it refuses a merge with red checks
+# and a forced ref update on a protected branch, whatever client sends it.
 #
 # CONFIG SOURCE (load-bearing) — the protected-branch list + the strict_history_ops opt-in
 # are read ONLY from this hook's COMMAND-LINE ARGUMENTS as set in hooks.json (--protected /
@@ -648,7 +658,7 @@ for i, t in enumerate(low):
     # (i-bis) merges that never spell `gh pr merge`, so the checks query below never runs.
     # `gh api` can call the REST merge endpoint (`PUT repos/o/r/pulls/N/merge`, or
     # `POST repos/o/r/merges`, which merges a branch directly) or the GraphQL mutations
-    # `mergePullRequest` / `enablePullRequestAutoMerge`; `gh alias set` / `gh alias import` can
+    # `mergePullRequest` / `enablePullRequestAutoMerge` / `mergeBranch`; `gh alias set` / `gh alias import` can
     # define an alias that wraps `pr merge --admin` under a name this scan does not know. All are
     # refused outright: /foundry:merge-when-green is the supported merge path.
     _gh_bare = []
@@ -672,9 +682,11 @@ for i, t in enumerate(low):
               remediation="Run `gh alias set` yourself in a terminal outside this agent session "
                           "if you intend it; merge PRs with /foundry:merge-when-green <pr>.")
     if _gh_sub == "api":
-        _MERGE_MUTATIONS = ("mergepullrequest", "enablepullrequestautomerge")
+        _MERGE_MUTATIONS = ("mergepullrequest", "enablepullrequestautomerge", "mergebranch")
         for _a in largs:
-            _path = _a.split("?", 1)[0].rstrip("/")
+            # Cut at the first `?` or `#` (a query or a fragment never names the endpoint), then
+            # drop any trailing `/`, `?` and `#` left over, so `merge#`, `merge/?#` still match.
+            _path = re.split(r"[?#]", _a, 1)[0].rstrip("/?#")
             if _path.endswith("/merge") or _path.endswith("/merges") or _path in ("merge", "merges"):
                 block("gh api call to a merge endpoint (%s) refused: it merges without the "
                       "checks query this guard runs for `gh pr merge`. Command: %s" % (_a, cmd),
@@ -691,6 +703,12 @@ for i, t in enumerate(low):
                   "merges without the checks query this guard runs for `gh pr merge`. "
                   "Command: " + cmd,
                   remediation="/foundry:merge-when-green <pr> — wait for checks, then merge.")
+        # `updateRef` / `updateRefs` with `force: true` rewrite a branch through the API, the
+        # GraphQL form of a force-push. Same whole-command reading as above.
+        if "updateref" in norm.lower() and re.search(r"\bforce\s*:\s*true\b", norm, re.I):
+            block("gh api GraphQL forced ref update (updateRef/updateRefs with force: true) "
+                  "refused: it rewrites a branch the way a force-push does. Command: " + cmd,
+                  remediation="Push a new commit instead; never rewrite a shared branch.")
 
     # bare (non-option) tokens, skipping the VALUE of the one value-taking global gh flag we
     # know about (--repo/-R owner/repo) so it can't masquerade as the "pr" subcommand token —

@@ -330,6 +330,12 @@ def _scan(cmd: str, emit_words: bool):
             # command so NO heredoc body in it is classified `data`.
             if j < n and cmd[j] not in _WORD_END:
                 odd_delim_seen = True
+            if cmd[j - 1:j] in ("'", '"') and any(c in delim for c in "\\\n\r"):
+                # A QUOTED delimiter keeps its text verbatim here, but bash removes a backslash
+                # before `\`, `$`, `` ` ``, `"` inside double quotes (`<<"E\\OF"` ends at the line
+                # `E\OF`), and a line break can never be matched as one line. This scanner does
+                # not model either, so the same whole-command doubt applies.
+                odd_delim_seen = True
             if " " in delim or "\t" in delim:
                 # AC-GSO-6: a quoted terminator containing spaces is not treated as an opener.
                 # bash DOES treat it as one, so the same whole-command doubt applies.

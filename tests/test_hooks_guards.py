@@ -533,6 +533,69 @@ def test_bypass_non_word_heredoc_delimiter_is_code(cmd):
     assert p.returncode == 2, p.stdout + p.stderr
 
 
+# ============================================================ release 1.27.0 review findings =====
+# Each convict row below was fed to the hook as it stood on release/1.27.0 after #399 and EXITED 0.
+
+@pytest.mark.parametrize("cmd", [
+    # bash removes the backslash before a backslash inside double quotes, so the delimiter is
+    # `E\OF` and the body ends at that line; the scanner kept `E\\OF` and blanked the push.
+    'cat > n.md <<"E\\\\OF"\nhello\nE\\OF\ngit push --force origin main\nE\\\\OF',
+    'cat > n.md <<"E\\$OF"\nhello\nE$OF\ngit push --force origin main\nE\\$OF',
+])
+def test_review_quoted_heredoc_delimiter_with_backslash_is_code(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 2, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("cmd", [
+    # a URL fragment is never sent to the server, so `merge#` still calls the merge endpoint
+    "gh api -X PUT repos/o/r/pulls/5/merge#",
+    "gh api -X PUT repos/o/r/pulls/5/merge#x",
+    "gh api -X PUT repos/o/r/pulls/5/merge/#",
+    "gh api -X PUT 'repos/o/r/pulls/5/merge?#'",
+    "gh api -X PUT 'repos/o/r/pulls/5/merge#?x=1'",
+    "gh api -X PUT 'repos/o/r/pulls/5/merge/?/#'",
+    "gh api -X POST repos/o/r/merges#",
+])
+def test_review_merge_endpoint_with_fragment_is_refused(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 2, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("cmd", [
+    # the GraphQL twin of `POST repos/o/r/merges`
+    "gh api graphql -f query='mutation { mergeBranch(input: {repositoryId: \"x\", base: \"main\", "
+    "head: \"feat\"}) { clientMutationId } }'",
+    "gh api graphql --input - <<EOF\n{\"query\": \"mutation { mergeBranch(input: {}) "
+    "{ clientMutationId } }\"}\nEOF",
+    # a forced ref update rewrites a branch through the API
+    "gh api graphql -f query='mutation { updateRef(input: {refId: \"x\", oid: \"y\", force: true}) "
+    "{ clientMutationId } }'",
+    "gh api graphql -f query='mutation { updateRefs(input: {repositoryId: \"x\", refUpdates: "
+    "[{name: \"refs/heads/main\", afterOid: \"y\", force: true}]}) { clientMutationId } }'",
+])
+def test_review_graphql_merge_branch_and_forced_ref_update_are_refused(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 2, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("cmd", [
+    "gh api repos/o/r/pulls/5#files",
+    "gh api graphql -f query='mutation { updateRef(input: {refId: \"x\", oid: \"y\"}) "
+    "{ clientMutationId } }'",
+])
+def test_review_fix_admits_non_merge_fragment_and_unforced_ref_update(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 0, p.stdout + p.stderr
+
+
+def test_review_known_limits_name_alias_config_and_api_ref_patch():
+    text = (HOOKS / "foundry-git-discipline.sh").read_text(encoding="utf-8")
+    limits = text[text.index("# KNOWN LIMITS"):text.index("# CONFIG SOURCE")]
+    assert "gh config set" in limits
+    assert "git/refs/heads/" in limits and "force=true" in limits
+
+
 # ==================================================================== AC-GSO-4 ===================
 # feat-foundry-guards-guard-structured-observations: the verdict carrier. A BLOCK prints exactly
 # one JSON object on stdout — hookSpecificOutput.{hookEventName,permissionDecision,
@@ -1006,6 +1069,32 @@ def test_v118b1_sibling_checkout_blocked(repo_with_worktrees, which):
         # must be on stderr for the agent to see why its write was blocked.
         assert "foundry-cwd-enforce:" in p.stderr and "write-jail" in p.stderr, p.stderr
         assert '"decision"' not in p.stdout, p.stdout
+
+
+def test_review_cwd_enforce_message_has_one_prefix_and_the_raw_path(repo_with_worktrees):
+    """Release 1.27.0 review: the block line carried the prefix twice on the canonicalization
+    path and printed the path JSON-escaped (`\\"`, `\\u00e9`). Print both plainly."""
+    r = repo_with_worktrees
+    target = r["sib"] / 'odd "name" caf\u00e9.txt'
+    p = _cwd_enforce(target, cwd=r["wt"])
+    assert p.returncode == 2, p.stdout + p.stderr
+    assert p.stderr.count("foundry-cwd-enforce:") == 1, p.stderr
+    assert str(target.name) in p.stderr, p.stderr
+    hook = (HOOKS / "foundry-cwd-enforce.sh").read_text(encoding="utf-8")
+    assert 'block("foundry-cwd-enforce:' not in hook, "the shell already prints the prefix"
+
+
+def test_review_cwd_enforce_message_escapes_control_characters(repo_with_worktrees):
+    """PR #403 security review: printing the raw path let a file name add lines to the
+    message or send terminal escapes. Control characters are escaped as \\xNN; the block
+    decision is unchanged."""
+    r = repo_with_worktrees
+    target = r["sib"] / "evil\nforged line \x1b[31mred\x85.txt"
+    p = _cwd_enforce(target, cwd=r["wt"])
+    assert p.returncode == 2, p.stdout + p.stderr
+    assert p.stderr.count("\n") == 1, repr(p.stderr)
+    assert "\x1b" not in p.stderr and "\x85" not in p.stderr, repr(p.stderr)
+    assert "\\x0a" in p.stderr and "\\x1b" in p.stderr and "\\x85" in p.stderr, repr(p.stderr)
 
 
 def test_v118b1_shared_git_dir_and_traversal_blocked(repo_with_worktrees):
