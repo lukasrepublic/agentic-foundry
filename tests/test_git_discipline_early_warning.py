@@ -464,7 +464,9 @@ class TestDocsAndChangelog:
         text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
         m = re.search(r"^## v1\.27\.0 — [^\n]*\n(.*?)(?=^## )", text, re.M | re.S)
         assert m, "no unreleased section at the top of CHANGELOG.md"
-        assert m.start() == text.index("\n## ") + 1, "the unreleased section is not the topmost section"
+        # the topmost released (dated) section; a `— Unreleased` patch section may sit above it
+        first_released = re.search(r"^## v(?!.*— Unreleased$).*$", text, re.M)
+        assert m.start() == first_released.start(), "the v1.27.0 section is not the topmost released section"
         sec = _flat(m.group(1))
         for item in ("live-checks clause", "`gh pr merge --admin`", "`merge-floor-tier`", "`merge-floor-token`",
                      "rulesets/tier-a-merge-floor-release-branches.json"):

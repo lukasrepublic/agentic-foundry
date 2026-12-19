@@ -2,7 +2,7 @@
   "schema_version": 1,
   "_comment": "Workspace-side artifacts an earlier release wrote and no current release reads (hotfix-v1.17.4, ER #236). The updater reports every present entry as [stale] on every run and removes it only under --cleanup. `path` is relative to the workspace root; a single `*` is allowed in the LAST segment only (a basename glob). `kind` is `file` or `dir`; a path of the other kind, or a symlink, is reported and never removed. Nothing outside this list is ever touched; `.claude/skills`, `.claude/agents` and operator files are never candidates.",
   "reference_scan": {
-    "_comment": "ER #241: a catalogued path is `stale` only when NONE of these workspace files names its full relative path (and, for a hook, when no other hook script names its basename) — an adopter may re-adopt a retired path for their own CI or tooling, in their own namespace. The updater and the doctor both read this list. A heuristic, deliberately fail-closed: a symlink, an unreadable entry, or a budget exceeded refuses every row. `.foundry/` itself is not scanned (the upgrade report lists retired paths by design).",
+    "_comment": "ER #241: a catalogued path is `stale` only when NONE of these workspace files names its full relative path (and, for a hook, when no other hook script names its basename) — an adopter may re-adopt a retired path for their own CI or tooling, in their own namespace. The updater and the doctor both read this list. A heuristic, deliberately fail-closed: a symlink, an unreadable entry, or a budget exceeded refuses every row. `.foundry/` itself is not scanned for retired paths (the upgrade report lists retired paths by design); only the removed-verb and removed-agent name scans also read the active release dirs.",
     "files": [".claude/settings.json", ".claude/settings.local.json", ".mcp.json", ".gitlab-ci.yml", "Jenkinsfile", "Dockerfile", "Makefile", "justfile", "Taskfile.yml", "package.json", "pyproject.toml", "tox.ini", "noxfile.py", ".envrc", ".pre-commit-config.yaml", ".vscode/tasks.json"],
     "dirs": [".github", ".gitlab", ".circleci", ".buildkite", ".gitea", ".forgejo", ".claude/hooks", ".claude/commands", ".claude/skills", ".claude/agents", ".githooks", ".husky", "scripts", "bin", "tools"],
     "root_suffixes": [".md", ".sh", ".yml", ".yaml"],
@@ -12,7 +12,7 @@
     "max_total_bytes": 67108864
   },
   "retired_verbs": {
-    "_comment": "context-diet-r1 D4: plugin skills removed from the shipped plugin. An entry's optional `namespace` (default `foundry`, the only other value in use is `foundry-infra`) is the plugin namespace the scan matches, as `/<namespace>:<name>`; `namespace` and `name` must each match ^[a-z0-9][a-z0-9-]*$ (1.27.0). Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set) that still names `/foundry:<name>`, so the operator can repoint it. `.claude/skills` and operator files are never touched.",
+    "_comment": "context-diet-r1 D4: plugin skills removed from the shipped plugin. An entry's optional `namespace` (default `foundry`, the only other value in use is `foundry-infra`) is the plugin namespace the scan matches, as `/<namespace>:<name>`; `namespace` and `name` must each match ^[a-z0-9][a-z0-9-]*$ (1.27.0). Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set, plus the `.md`/`.yaml`/`.yml` files directly inside each `.foundry/releases/<id>/` whose release is not `completed`, 1.27.1) that still names `/foundry:<name>`, so the operator can repoint it. `.claude/skills` and operator files are never touched.",
     "names": [
     { "name": "index", "removed_in": "1.21.0", "use": "/foundry:help" },
     { "name": "coherence-check", "removed_in": "1.25.0", "use": "the reference-closure check of foundry-spec-lint.py (run by /foundry:spec-review Phase 0)" },
@@ -67,7 +67,7 @@
     ]
   },
   "retired_agents": {
-    "_comment": "feat-foundry-agents-roster-trim: plugin agents removed from the shipped plugin. Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set) that still names `foundry:<name>` (not preceded by a word character, `/` or `-`), so the operator can repoint it. `.claude/agents` and operator files are never touched.",
+    "_comment": "feat-foundry-agents-roster-trim: plugin agents removed from the shipped plugin. Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set, plus the `.md`/`.yaml`/`.yml` files directly inside each `.foundry/releases/<id>/` whose release is not `completed`, 1.27.1) that still names `foundry:<name>` (not preceded by a word character, `/` or `-`), so the operator can repoint it. `.claude/agents` and operator files are never touched.",
     "names": [
     { "name": "spec-author", "removed_in": "1.27.0", "use": "`/foundry:intake` (writes the spec in your session)" },
     { "name": "qa-engineer", "removed_in": "1.27.0", "use": "`foundry:app-engineer` (it runs the contract's tests)" },

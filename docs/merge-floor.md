@@ -63,6 +63,12 @@ On a private repository on a plan without ruleset enforcement, the honest and co
 is `TIER-B (created-not-enforced)`: the ruleset is stored but the server does not enforce it,
 so the checks above continue to run advisory-only.
 
+The `release/*` template (`rulesets/tier-a-merge-floor-release-branches.json`) sets `"do_not_enforce_on_create": true` on its required checks, because a new release branch is cut from a `main` squash commit that carries no PR checks, and without the flag GitHub refuses to create the branch.
+The flag skips the required checks only for the push that creates the branch. Every later push to the branch, and every PR into it, still needs the checks.
+There is a residual risk. The template has no `creation` rule, so anyone with write access can create a `release/*` branch at any commit, and commits that never went through an atom PR can start the branch.
+`main` stays protected: the release PR from the branch to `main` still runs the merge gate, and the `main` ruleset still requires it.
+To close the gap, add a `creation` rule to your copy of the template and list your own bypass actors (the people or apps allowed to cut a release branch). The shipped template cannot name them, because every repository has different actors.
+
 ## Layer by layer
 
 1. **Your CI** — whatever your repo already runs (tests, lint, build). Foundry adds

@@ -6,7 +6,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadRetiredCatalogue, planRetiredAgents, renderRetiredAgentRows } from '../src/retiredArtifacts.mjs';
+import {
+  loadRetiredCatalogue, planRetiredAgents, planRetiredArtifacts, planRetiredVerbs, releaseIsCompleted, renderRetiredAgentRows,
+  scanReferenceTexts,
+} from '../src/retiredArtifacts.mjs';
 
 const CLI_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rag-')));
@@ -113,6 +116,136 @@ describe('retired-agents updater scan', () => {
     assert.equal(plan.rows.length, 1);
     assert.ok(fs.readFileSync(f).equals(data));
     assert.equal(fs.statSync(f).mtimeMs, before);
+  });
+
+  // 1.27.1: a command deck's files live in `.foundry/releases/<id>/` and dispatch agents.
+  const release = (root, id, state, files) => {
+    const dir = path.join(root, '.foundry/releases', id);
+    fs.mkdirSync(dir, { recursive: true });
+    if (state !== null) fs.writeFileSync(path.join(dir, 'release.yaml'), `id: ${id}\ndescription: x\nstate: ${state}\natoms: []\n`);
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+    return dir;
+  };
+
+  test('an active release dir naming a removed agent is reported, with its file path', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    release(root, 'r1', 'active', {
+      'tick-extension.md': 'dispatch subagent_type `foundry:spec-author`\n',
+      'PROGRAM.md': 'build with foundry:framework-engineer\n',
+      'notes.txt': 'foundry:qa-engineer (not a scanned suffix)\n',
+    });
+    fs.mkdirSync(path.join(root, '.foundry/releases/r1/sub'));
+    fs.writeFileSync(path.join(root, '.foundry/releases/r1/sub/deep.md'), 'foundry:qa-engineer (not a direct child)\n');
+    const plan = planRetiredAgents({ physicalRoot: root, catalogue: cat });
+    assert.equal(plan.incomplete, null);
+    assert.deepEqual(plan.rows.map((r) => `${r.ref} ${r.name}`).sort(),
+      ['.foundry/releases/r1/PROGRAM.md framework-engineer', '.foundry/releases/r1/tick-extension.md spec-author']);
+    assert.ok(renderRetiredAgentRows(plan).some((l) => l.startsWith('  [retired agent] .foundry/releases/r1/tick-extension.md names foundry:spec-author')));
+  });
+
+  test('the release manifest itself is read, and a release with no manifest is read', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    const dir = release(root, 'r1', 'planned', {});
+    fs.appendFileSync(path.join(dir, 'release.yaml'), '# deck: foundry:spec-author\n');
+    release(root, 'r2', null, { 'deck-bootstrap.md': 'foundry:spec-author\n' });
+    assert.deepEqual(planRetiredAgents({ physicalRoot: root, catalogue: cat }).rows.map((r) => r.ref),
+      ['.foundry/releases/r1/release.yaml', '.foundry/releases/r2/deck-bootstrap.md']);
+  });
+
+  // Security review of #410, Risk 2: the manifest shapes where a line reader could disagree with a
+  // YAML reader, or with the doctor's reader. tests/test_agents_roster_trim.py runs the same table
+  // through both readers.
+  const MANIFESTS = [
+    ['duplicate state, completed then active', 'id: r\nstate: completed\nstate: active\n', false],
+    ['duplicate state, both completed', 'id: r\nstate: completed\nstate: completed\n', false],
+    ['CR-only line endings', 'id: r\rstate: completed\ratoms: []\r', true],
+    ['CRLF line endings', 'id: r\r\nstate: completed\r\n', true],
+    ['U+2028 inside a comment on the state line', 'id: r\nstate: completed # a\u2028b\n', true],
+    ['U+2028 before the state key', 'id: r\u2028state: completed\n', false],
+    ['U+2029 after the state value', 'state: completed\u2029\n', false],
+    ['a second document after the first', 'id: r\nstate: completed\n---\nstate: active\n', false],
+    ['a commented separator line after content', 'state: completed\n--- # x\n', false],
+    ['a leading document marker', '---\nid: r\nstate: completed\n', true],
+  ];
+  for (const [label, text, expected] of MANIFESTS) {
+    test(`releaseIsCompleted: ${label} → ${expected}`, () => {
+      assert.equal(releaseIsCompleted(text), expected);
+    });
+  }
+
+  test('a duplicate-state manifest is scanned: the dir is reported', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    const dir = release(root, 'r1', 'completed', { 'tick-extension.md': 'foundry:spec-author\n' });
+    fs.appendFileSync(path.join(dir, 'release.yaml'), 'state: active\n');
+    assert.deepEqual(planRetiredAgents({ physicalRoot: root, catalogue: cat }).rows.map((r) => r.ref),
+      ['.foundry/releases/r1/tick-extension.md']);
+  });
+
+  for (const state of ['completed', '"completed"', 'released', 'done']) {
+    test(`a release whose state reads ${state} is not read`, () => {
+      const root = scratch();
+      const cat = loadRetiredCatalogue(CLI_DIR);
+      const dir = release(root, 'old', state, { 'tick-extension.md': 'foundry:spec-author\n' });
+      fs.appendFileSync(path.join(dir, 'release.yaml'), '# foundry:spec-author\n');
+      const plan = planRetiredAgents({ physicalRoot: root, catalogue: cat });
+      assert.equal(plan.incomplete, null);
+      assert.deepEqual(plan.rows, []);
+    });
+  }
+
+  test('a symlinked release dir is refused: one unknown row', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    const elsewhere = scratch();
+    fs.writeFileSync(path.join(elsewhere, 'tick-extension.md'), 'foundry:spec-author\n');
+    fs.mkdirSync(path.join(root, '.foundry/releases'), { recursive: true });
+    fs.symlinkSync(elsewhere, path.join(root, '.foundry/releases/r1'));
+    const rows = renderRetiredAgentRows(planRetiredAgents({ physicalRoot: root, catalogue: cat }));
+    assert.equal(rows.length, 1);
+    // the updater's path check finds the link resolves outside; the doctor names it a symlink (as today)
+    assert.match(rows[0], /^ {2}\[unknown\] retired agents — .*\.foundry\/releases\/r1 (is a symlink|resolves outside the workspace)/);
+  });
+
+  test('a symlinked text file inside an active release dir is refused', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    const dir = release(root, 'r1', 'active', {});
+    fs.writeFileSync(path.join(root, 'target.txt'), 'foundry:spec-author\n');
+    fs.symlinkSync(path.join(root, 'target.txt'), path.join(dir, 'tick-appendix.md'));
+    const plan = planRetiredAgents({ physicalRoot: root, catalogue: cat });
+    assert.match(plan.incomplete, /tick-appendix\.md is a symlink/);
+  });
+
+  test('a release file over the size budget makes the scan incomplete', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    release(root, 'r1', 'active', { 'PROGRAM.md': 'foundry:spec-author ' + 'x'.repeat(200) });
+    const tight = { ...cat, reference_scan: { ...cat.reference_scan, max_bytes: 100 } };
+    assert.match(planRetiredAgents({ physicalRoot: root, catalogue: tight }).incomplete, /larger than 100 bytes/);
+  });
+
+  test('an active release dir naming a removed verb is reported', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    release(root, 'r1', 'active', { 'tick-extension.md': 'run /foundry:dev' + '-verify each tick\n' });
+    release(root, 'old', 'completed', { 'tick-extension.md': 'run /foundry:dev' + '-test each tick\n' });
+    const plan = planRetiredVerbs({ physicalRoot: root, catalogue: cat });
+    assert.equal(plan.incomplete, null);
+    assert.deepEqual(plan.rows.map((r) => `${r.name} ${r.refs.join(',')}`), ['dev' + '-verify .foundry/releases/r1/tick-extension.md']);
+  });
+
+  test('the retired-path staleness check still does not read release dirs', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    fs.mkdirSync(path.join(root, '.foundry'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.foundry/wiring-hash.pin'), 'x');
+    release(root, 'r1', 'active', { 'PROGRAM.md': 'see .foundry/wiring-hash.pin\n' });
+    assert.deepEqual(scanReferenceTexts(root, cat.reference_scan).texts.map(([rel]) => rel), []);
+    const row = planRetiredArtifacts({ physicalRoot: root, catalogue: cat }).rows.find((r) => r.relPath === '.foundry/wiring-hash.pin');
+    assert.equal(row.state, 'stale');
   });
 
   test('a scan that cannot finish gives one unknown row, never "none"', () => {
