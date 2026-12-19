@@ -1494,7 +1494,13 @@ def check_merge_floor_token(project_dir=None):
                 if rs["enforcement"] != "active":
                     continue
                 if "current_user_can_bypass" not in rs:
-                    raise _FloorUnknown("a ruleset lacks current_user_can_bypass")
+                    # The list response leaves this field out (seen 2026-12-19); the single-ruleset GET
+                    # carries it, so read that, one request at a time.
+                    if not isinstance(rs.get("id"), int):
+                        raise _FloorUnknown("a ruleset lacks its id")
+                    rs = _floor_get(f"repos/{repo}/rulesets/{rs['id']}?includes_parents=true")
+                    if not isinstance(rs, dict) or "current_user_can_bypass" not in rs:
+                        raise _FloorUnknown("a ruleset lacks current_user_can_bypass")
                 if rs["current_user_can_bypass"] != "never":
                     reasons.append(f"ruleset {_floor_text(rs.get('name', '?'), 60)!r} reports bypass "
                                    f"{_floor_text(rs['current_user_can_bypass'], 30)}")

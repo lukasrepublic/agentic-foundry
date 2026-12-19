@@ -289,8 +289,16 @@ class TestTierRowSafety:
 
     def test_ruleset_without_bypass_field_is_unknown(self, tmp_path, gh):
         repo = make_repo(tmp_path)
+        m = token_responses(rulesets=[{"id": 7, "name": "r", "enforcement": "active"}])
+        m["repos/octo/demo/rulesets/7?includes_parents=true"] = ok({"id": 7, "name": "r", "enforcement": "active"})
+        gh[0](m)
+        assert "token bypass unknown" in doctor.check_merge_floor_token(project_dir=str(repo))[1]
+
+    def test_ruleset_without_id_is_unknown(self, tmp_path, gh):
+        repo = make_repo(tmp_path)
         gh[0](token_responses(rulesets=[{"name": "r", "enforcement": "active"}]))
         assert "token bypass unknown" in doctor.check_merge_floor_token(project_dir=str(repo))[1]
+
 
     def test_admin_then_rulesets_failure_keeps_bypass_text(self, tmp_path, gh):
         repo = make_repo(tmp_path)
@@ -330,3 +338,24 @@ class TestTierRowSafety:
             results.append((p.returncode, p.stdout.strip().splitlines()[-1]))
         assert len(set(results)) == 1, results
         assert results[0][1] in ("DOCTOR-GREEN", "DOCTOR-RED")
+
+
+class TestTokenRowDetailRead:
+    """AC-GDS-11, build finding: the rulesets list omits `current_user_can_bypass`, so the row reads it
+    from the single-ruleset GET."""
+
+    def test_bypass_read_from_single_ruleset(self, tmp_path, gh):
+        repo = make_repo(tmp_path)
+        m = token_responses(rulesets=[{"id": 7, "name": "tags", "enforcement": "active"}])
+        m["repos/octo/demo/rulesets/7?includes_parents=true"] = ok(dict(ruleset("always", name="tags"), id=7))
+        gh[0](m)
+        mark, text = doctor.check_merge_floor_token(project_dir=str(repo))
+        assert mark is doctor.ADVISORY and "tags" in text and "always" in text
+        assert all("-X" not in c["argv"] for c in gh[1]())
+
+    def test_never_from_single_ruleset_is_ok(self, tmp_path, gh):
+        repo = make_repo(tmp_path)
+        m = token_responses(rulesets=[{"id": 7, "name": "tags", "enforcement": "active"}])
+        m["repos/octo/demo/rulesets/7?includes_parents=true"] = ok(dict(ruleset("never", name="tags"), id=7))
+        gh[0](m)
+        assert doctor.check_merge_floor_token(project_dir=str(repo))[0] is True

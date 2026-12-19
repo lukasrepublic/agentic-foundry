@@ -73,7 +73,8 @@ UNTOUCHED_STEPS = (1, 3, 5, 6, 7, 8, 9, 10, 13)
 # once this atom is in the merge base, comparing against that base is comparing text to itself, so
 # the standing anchor becomes this literal. A legitimate edit to any of the nine steps MUST update
 # it in the SAME reviewed diff — the MERGE_BASE_ENTRIES_DIGEST convention, applied here.
-UNTOUCHED_STEPS_DIGEST = "9574c00fe2741a59367d28a1737f9b57c7687a1fa647682acb7962515b3f9951"
+# Advanced by feat-foundry-git-discipline-hook-shrink (AC-GDS-13): step 5 names the release/* ruleset template.
+UNTOUCHED_STEPS_DIGEST = "f11c8e4a1b9ec91862b0e720b14c642f674e66c545c32ca1beb992d422ef61d3"
 
 BYPASS_TOKENS = ["--yes", "--dangerously", "bypassPermissions", "acceptEdits", "auto-approve", "allow rule"]
 HELLO_VERBS_IN_ORDER = ["/foundry:intake", "/foundry:spec-review", "commit the Ready spec", "/foundry:dispatch", "merge"]

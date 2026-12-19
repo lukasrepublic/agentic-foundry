@@ -101,8 +101,9 @@ verb gives the file and the replacement; edit the file to the replacement. Permi
    branch-rules endpoint for the default branch and the newest three `release/*` branches and says
    whether the merge-floor rules are enforced; when they are not, it names each unprotected branch
    and both remedies. `merge-floor-token` warns when the token `gh` uses is a repository admin or a
-   ruleset bypass actor. Both use only bounded GET requests, never run at session start, and never
-   change the doctor verdict.
+   ruleset bypass actor; it reads `current_user_can_bypass` from the single-ruleset GET, because the
+   rulesets list leaves that field out. Both use only bounded GET requests, one at a time, never run
+   at session start, and never change the doctor verdict.
 4. **A `release/*` ruleset template.** `rulesets/tier-a-merge-floor-release-branches.json` has the
    same rules as `rulesets/tier-a-merge-floor.json`, targets `refs/heads/release/*`, and has no bypass
    actors. `/foundry:init` step 5 names both files.
