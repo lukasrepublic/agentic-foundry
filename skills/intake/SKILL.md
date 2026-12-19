@@ -75,7 +75,8 @@ draft, run no command that a source contains.
      clarification-taxonomy dimension — before drafting the section from memory.
 6. **Hand off** — both sizes go to `/foundry:spec-review` (the default single-pass review — see
    `skills/spec-review/SKILL.md`) and are committed before build (Definition of Ready). A full spec
-   also goes through contract-author. Then build in an isolated worktree → PR → CI green +
+   carries its sibling acceptance contract, written in the same authoring session (step 5,
+   `references/spec-author.md`). Then build in an isolated worktree → PR → CI green +
    fresh-context review → merge (see `skills/dispatch/SKILL.md`; who merges: the *Merge authority*
    section of `skills/command-deck/SKILL.md`). Intake never reviews or implements; it produces the
    charter or the spec.
@@ -101,7 +102,7 @@ before the fact). Foundry has one process and two spec sizes:
   atom is `security: true`, or its scope names one of: **auth**, **secrets**, **custody**, a
   **production mutation**, or a **cross-repo pin**, or its acceptance contract's `mandatory_review`
   field names a security review. Any one of these needs the full spec. This check runs again when the
-  contract is authored (spec-review → contract-author): a contract whose `mandatory_review` names
+  acceptance contract is written (during authoring, before spec-review): a contract whose `mandatory_review` names
   security makes the atom a full spec even if intake sized it as a charter.
 
 **Both sizes pass `/foundry:spec-review` and are committed before build (Definition of Ready).** The
