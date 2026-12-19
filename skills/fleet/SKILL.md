@@ -5,10 +5,10 @@ description: 'Session roster (/foundry:fleet): native /list-agents annotated wit
 
 # /foundry:fleet
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The session roster (/foundry:fleet) — native `/list-agents` annotated with each row's foundry programme, over the NATIVE session/container list. Read-only/advisory. Trigger to see all your parallel sessions and containers at a glance with their foundry context, or when supervising many sessions and asking "what is each one doing".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The session roster (/foundry:fleet) — native `/list-agents` annotated with each row's foundry programme, over the native session/container list. Read-only/advisory. Trigger to see all your parallel sessions and containers at a glance with their foundry context, or when supervising many sessions and asking "what is each one doing".
 
 Run `/list-agents` — the native enumerator (this machine's sessions, plus container sessions
-while both sides are on Remote Control). Foundry adds ONE overlay: for a row whose name matches a
+while both sides are on Remote Control). Foundry adds one overlay: for a row whose name matches a
 known container/session name, annotate it with that workspace's programme — `next_action` read
 from `.foundry/releases/<programme>/state.yaml`. Nothing else; this skill is the only surface.
 

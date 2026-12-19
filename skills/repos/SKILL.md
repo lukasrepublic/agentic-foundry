@@ -5,7 +5,7 @@ description: Governed-repo fleet verbs over the repos{} registry (/foundry:repos
 
 # /foundry:repos
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The governed-repo fleet verbs (/foundry:repos <sync|status|foreach|validate>) over the repos{} registry — clone the not-cloned, fetch the matching, report the rest; never confused with /foundry:fleet, the SESSION ROSTER (one row per active Claude Code session, no repository governed at all). Trigger to bring a fresh clone of the workspace up to date, check every hosted repo's status at a glance, run a command across them, or catch an undeclared checkout.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The governed-repo fleet verbs (/foundry:repos <sync|status|foreach|validate>) over the repos{} registry — clone the not-cloned, fetch the matching, report the rest; never confused with /foundry:fleet, the session roster (one row per active Claude Code session, no repository governed at all). Trigger to bring a fresh clone of the workspace up to date, check every hosted repo's status at a glance, run a command across them, or catch an undeclared checkout.
 
 The control plane's fleet verbs over `.claude/foundry-project.json`'s `repos{}` — the
 repo/vcstool/meta/myrepos category's universal triad (`sync` / `status` / `foreach`), plus the
@@ -63,7 +63,7 @@ operator's move (or the child repo's own loop), never this control plane's.
   discoverable configuration for sessions rooted there — the same blast radius
   `docs/how-to/multi-repo-control-plane.md`'s session section already states for the control plane
   generally.
-- **The manifest IS the declared consent.** A `repos.<key>` row with a `remote` is a committed,
+- **The manifest is the declared consent.** A `repos.<key>` row with a `remote` is a committed,
   reviewable statement that this workspace governs that repository; `sync` never prompts before a
   first clone — write access to `.claude/foundry-project.json` is the egress authority.
 

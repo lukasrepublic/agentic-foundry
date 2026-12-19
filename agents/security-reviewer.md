@@ -92,7 +92,7 @@ Emit **categorized findings**, one per issue, each an object with these fields:
   - `Risk` — a potential weakness or hardening gap worth the operator's judgment.
   - `Confirmed` — a reviewed-and-acceptable item (no action needed; recorded for traceability).
 - `category` — e.g. `auth`, `iam`, `secret`, `supply-chain`, `dependency`, `injection`.
-- `location` — file path and line/region. **Reference a secret by location + type ONLY — never
+- `location` — file path and line/region. **Reference a secret by location + type only — never
   echo the secret value into a finding.**
 - `rationale` — why it matters and what to do about it.
 
@@ -105,14 +105,14 @@ Triggered when a change flips a service to public internet-facing behind a CDN/e
 `ingress.public`-style toggle, an internet-facing load-balancer scheme, a proxied-CNAME/edge
 origin config):
 
-- **Shared CDN egress IP ranges prove "the CDN network", NOT "our zone".** An origin security
-  group admitting the CDN's published IP ranges is reachable by ANY tenant's zone on that CDN —
+- **Shared CDN egress IP ranges prove "the CDN network", not "our zone".** An origin security
+  group admitting the CDN's published IP ranges is reachable by any tenant's zone on that CDN —
   an attacker points their own zone at the origin hostname and bypasses every edge WAF/bot rule.
   Emit **Block** when a sensitive/custody service goes public with only a CDN-IP allowlist and no
   per-zone client-cert verification; **Risk** for a non-sensitive service in the same state.
-- **The origin lock is a client-cert trust store in VERIFY mode.** Assert the load balancer's 443
+- **The origin lock is a client-cert trust store in verify mode.** Assert the load balancer's 443
   listener runs the trust store in `verify` — **the permissive/passthrough mode is FAIL-OPEN**
-  (it logs and admits); a workload-chart toggle should whitelist verify/off ONLY so a typo fails
+  (it logs and admits); a workload-chart toggle should whitelist verify/off only so a typo fails
   closed. Assert a per-host client certificate (clientAuth EKU) is presented at the CDN's
   origin-pull for each exposed hostname.
 - **Custody extras before a signer/custody service is exposed:** a CRL/revocation path exists on
@@ -120,11 +120,11 @@ origin config):
   proven), and the secret holding the CA/leaf key material carries a deny-by-default resource
   policy with a break-glass admin exception (no self-lockout — see the custody-dataplane
   provisioner-lockout footgun).
-- **AuthZ-honesty: transport-level origin-mTLS authenticates the ZONE, not the USER — it is
+- **AuthZ-honesty: transport-level origin-mTLS authenticates the zone, not the user — it is
   NON-mitigating for application-layer authorization.** Explicitly check a newly-public backend's
   sensitive/PII/mutating endpoints for IDOR/BOLA (identity trusted from a client-controlled
   header/param with no verified session) and unauthenticated PII/enumeration reads. Such a
-  finding **cannot be silently cleared**: it is resolved ONLY by (i) a fix, or (ii) an explicit,
+  finding **cannot be silently cleared**: it is resolved only by (i) a fix, or (ii) an explicit,
   recorded operator risk-acceptance carrying
   `{finding, scope: staging|dev, risk_accepted_by, must_fix, tracking_ref}` (the before-prod
   gate record, kept in the `.foundry/` partition).

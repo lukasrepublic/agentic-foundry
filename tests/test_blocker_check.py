@@ -413,7 +413,7 @@ def _tick_prompt_text():
 
 def test_tick_prompt_caps_the_executive_report_at_twelve_bullet_lines():
     text = _tick_prompt_text()
-    assert "TWELVE LINES" in text
+    assert "twelve lines" in text.lower()
     assert "ids:" in text
     # ids/PR numbers/shas live in fields, human names stay in prose
     assert "atom id, a PR number, a commit sha" in text or "atom id" in text

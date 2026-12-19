@@ -5,7 +5,7 @@ description: 'Persist the full claim-level research trail (verified and refuted)
 
 # /foundry:research-capture — durably persist the research gate's full evidence trail
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The durable research-evidence-trail discipline. At a deep-research-bearing research-first gate, persist the FULL claim-level trail (verified ∧ REFUTED) as <run-id>-<slug>.md at the configured governance.research_path (defaults to .foundry/research/) from the research-artifact template, and author the ADR at the configured governance.decisions_path (defaults to .foundry/decisions/) with a `## Refuted / disconfirming evidence` section — so a later auditor can check whether the claimed "industry consensus" was real. A discipline (a template + an author convention), NOT a code helper. Trigger after a deep-research run feeds a design decision. Glossary term Spike evidence. Also trigger on "record the spike".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The durable research-evidence-trail discipline. At a deep-research-bearing research-first gate, persist the full claim-level trail (verified ∧ refuted) as <run-id>-<slug>.md at the configured governance.research_path (defaults to .foundry/research/) from the research-artifact template, and author the ADR at the configured governance.decisions_path (defaults to .foundry/decisions/) with a `## Refuted / disconfirming evidence` section — so a later auditor can check whether the claimed "industry consensus" was real. A discipline (a template + an author convention), not a code helper. Trigger after a deep-research run feeds a design decision. Glossary term Spike evidence. Also trigger on "record the spike".
 
 The research-first `record` phase writes a **distilled** decision record (at the configured
 `governance.decisions_path`, defaults to `.foundry/decisions/`) — the *why*. But the **full claim-level evidence** behind a `deep-research` run (every verified claim, its
@@ -16,7 +16,7 @@ way** — a durable **template** + an **author convention**, exactly as the ADR 
 does (adr-tools / log4brains / MADR ship `new`/`link` scaffolders + templates; **none** ship a
 byte-identical emitter or a fail-closed completeness classifier).
 
-## It is a DISCIPLINE, not a code helper (the deep-spec-audit re-ground)
+## It is a discipline, not a code helper (the deep-spec-audit re-ground)
 
 The v1 design — a deterministic byte-identical *capture helper* + a fail-closed *completeness validator* —
 was **novel machinery for a solved problem** (a deep-spec-audit category-error). Determinism / byte-identity has **no
@@ -35,7 +35,7 @@ decision):
    **`.foundry/research/`**) — from `research-artifact-template.md` (this skill's sibling). The
    `<run-id>-<slug>` filename is **path-safe** (`[a-z0-9._-]`). Required sections: the **run-id**, the
    **question**, the **stats** (sources / claims / verified / confirmed / refuted), the **verified
-   claims**, the **`## Refuted / disconfirming evidence`** section (**REQUIRED — present even if
+   claims**, the **`## Refuted / disconfirming evidence`** section (**required — present even if
    `(none)`**), the **sources** table, and a **both-way link** with the decision record.
 2. **Retain the disconfirming evidence in the ADR too.** Author the ADR — at the **configured
    governance-record decisions location** (`governance.decisions_path` in `.claude/foundry-project.json`,
@@ -44,7 +44,7 @@ decision):
    itself as well as the linked artifact.
 3. **Link both ways.** The ADR points at the artifact; the artifact points at the ADR.
 
-**The one load-bearing rule:** the **Refuted / disconfirming evidence is NEVER dropped.** A conclusion
+**The one load-bearing rule:** the **Refuted / disconfirming evidence is never dropped.** A conclusion
 retains its disconfirming evidence — that is what lets a later auditor re-judge whether the consensus held.
 
 This is woven into the research-first `record` phase (`skills/research-first/SKILL.md`) — capture is not a

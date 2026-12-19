@@ -445,7 +445,7 @@ def test_intake_skill_names_next_action_as_surfaced_first():
     with open(skill_path, encoding="utf-8") as fh:
         text = fh.read()
     assert "next_action" in text
-    assert "FIRST" in text
+    assert "is the first thing" in text.lower()
     four_lists_idx = text.index("`decisions`, `artifacts`, `open_risks`, `amendments_needed`")
     next_action_idx = text.index("next_action")
     assert next_action_idx > four_lists_idx, (

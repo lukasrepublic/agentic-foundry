@@ -5,9 +5,9 @@ description: 'Worker worktree lifecycle over native worktree isolation (/foundry
 
 # /foundry:work-isolation
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Worker work-isolation lifecycle over NATIVE worktree isolation (/foundry:work-isolation). Native Agent isolation:worktree creates + auto-cleans worktrees; this skill covers the foundry deltas — the additive write-jail (foundry-cwd-enforce), post-merge cleanup (foundry-work-isolation.sh), and validate/break-glass. Trigger for worker worktree init/complete/cleanup/validate or a break-glass main-clone edit record.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Worker work-isolation lifecycle over native worktree isolation (/foundry:work-isolation). Native Agent isolation:worktree creates + auto-cleans worktrees; this skill covers the foundry deltas — the additive write-jail (foundry-cwd-enforce), post-merge cleanup (foundry-work-isolation.sh), and validate/break-glass. Trigger for worker worktree init/complete/cleanup/validate or a break-glass main-clone edit record.
 
-The work-isolation lifecycle — a WRAP over native primitives. Native primitives do the heavy
+The work-isolation lifecycle — a wrap over native primitives. Native primitives do the heavy
 lifting; foundry adds only the deltas.
 
 | action | native does | foundry delta |
@@ -15,7 +15,7 @@ lifting; foundry adds only the deltas.
 | **init** | `Agent isolation:worktree` creates the worktree + sets cwd | nothing to build — use native dispatch (`/foundry:dispatch`). MULTI-REPO redirect additionally **stages the atom's spec + acceptance-contract into the worktree** and **preflights** them before the worker proceeds — see *Spec-staged-and-preflighted jail* below. |
 | **validate** | native confines cwd to the worktree | `foundry-cwd-enforce.sh` write-jail: blocks Edit/Write resolving into the main checkout or another worktree of the same repo (Q2 — native is cwd-isolation, not a write-jail); `~/.claude/`, the temp dirs and paths outside every checkout are admitted. Worker detected via linked-worktree git check (no assignment.json needed). |
 | **complete** | — | the worker cuts its PR (`gh pr create`); the merge floor decides. |
-| **cleanup** | auto-cleans an UNCHANGED worktree | `foundry-work-isolation.sh cleanup <repo> <branch>` removes a MERGED worktree + local branch (post-merge, the bit native doesn't auto-do). **SUPERSEDED for the whole-repo sweep** (branch-and-worktree-discipline, v1.16.0) by `scripts/foundry-worktree-gc.py --apply` — see `context/branch-discipline.md`; this script stays (not deleted) for the one still-live case: cleaning up ONE just-merged worker's worktree+branch inline, mid-session, the instant its PR merges, without waiting for a repo-wide sweep. |
+| **cleanup** | auto-cleans an unchanged worktree | `foundry-work-isolation.sh cleanup <repo> <branch>` removes a MERGED worktree + local branch (post-merge, the bit native doesn't auto-do). **Superseded for the whole-repo sweep** (branch-and-worktree-discipline, v1.16.0) by `scripts/foundry-worktree-gc.py --apply` — see `context/branch-discipline.md`; this script stays (not deleted) for the one still-live case: cleaning up one just-merged worker's worktree+branch inline, mid-session, the instant its PR merges, without waiting for a repo-wide sweep. |
 | **break-glass** | — | record a deliberate main-clone edit reason to the fail-closed audit trail (the former `break-glass` skill, folded). |
 
 ## Procedure
@@ -35,26 +35,26 @@ action needed:
 
 1. **Stage (containment- and symlink-guarded).** The atom's spec + `acceptance-contract.yaml`
    (named by the dispatch manifest's `contract_ref`) are copied — never symlinked — into the
-   freshly-claimed worktree, at the SAME relative path they hold under the workspace root. A
+   freshly-claimed worktree, at the same relative path they hold under the workspace root. A
    symlink would let the source drift out from under the checked hash; a copy gives the worker a
-   stable snapshot even if the parent workspace mutates afterward. BEFORE any write: the staged
-   destination is REJECTED (fail-closed, never written) if its realpath-normalized location does
+   stable snapshot even if the parent workspace mutates afterward. Before any write: the staged
+   destination is rejected (fail-closed, never written) if its realpath-normalized location does
    not resolve strictly under the worktree root (a `..`-escaping `contract_ref` or a contract's own
    `spec_ref`) or if the destination is already a symlink (e.g. one the product repo itself tracks
    at that leaf path) — `copyfile` never follows a pre-existing symlink through to write outside the
    jail.
 2. **Preflight (hard fail).** Before the worker ever sees the worktree, both staged copies are
-   verified: readable, AND the staged contract passes `foundry_contract.validate_contract_bytes`'s
-   structural/integrity floor (the SAME sentinel-injection guard the readiness check applies). There is
+   verified: readable, and the staged contract passes `foundry_contract.validate_contract_bytes`'s
+   structural/integrity floor (the same sentinel-injection guard the readiness check applies). There is
    no hash comparison (spec-first-r1: readiness is "committed + Definition of Ready", checked by
-   `foundry_authz.is_ready` before dispatch; a legacy `authorized:` trailer is ignored). ANY
+   `foundry_authz.is_ready` before dispatch; a legacy `authorized:` trailer is ignored). Any
    failure — unreadable, absent, path-escaping, symlink-shadowed, or
-   integrity-failing, for EITHER file — HARD-FAILS the worktree spawn (no stdout path; the harness
+   integrity-failing, for either file — hard-fails the worktree spawn (no stdout path; the harness
    BLOCKS creation per the native `WorktreeCreate` emit-path-or-block contract) with a typed
    diagnostic recorded in `.foundry/dispatch.log`: one of `spec-unreadable`, `spec-absent`,
    `spec-path-escape`, `contract-unreadable`, `contract-absent`,
    `contract-path-escape`, `contract-integrity`. A manifest with an
-   EMPTY/absent `contract_ref` also fails closed (`PREFLIGHT-SKIP-NO-CONTRACT` logged) rather than
+   empty/absent `contract_ref` also fails closed (`PREFLIGHT-SKIP-NO-CONTRACT` logged) rather than
    silently emitting a worktree with nothing staged/preflighted. A jail that hides — or redirects —
    the spec now fails fast and typed, never a silent halt reported as success.
 
