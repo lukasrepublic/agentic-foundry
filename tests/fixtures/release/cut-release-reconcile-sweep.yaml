@@ -210,7 +210,11 @@ hook_comment_expectation:
   #      also reads clustered short flags containing `f` and git's abbreviations of the three
   #      force options. Strictly widening — no refusal loosened. Corpus:
   #      tests/test_hooks_guards.py::test_bypass_*.
-  executable_content_sha256: 'dd5860db3de05d93ef489f5c0280a448c48b1915ce56f9a7ae6bc0403ef3a399'
+  #  12. 1.27.0 release review findings (2026-12-19): the merge-endpoint test also cuts a `#fragment`
+  #      and trailing `/`, `?`, `#`; the GraphQL `mergeBranch` mutation and `updateRef` /
+  #      `updateRefs` with `force: true` are refused. Strictly widening — no refusal loosened.
+  #      Corpus: tests/test_hooks_guards.py::test_review_*.
+  executable_content_sha256: 'a0de7d8e637701802280e8697e0cc6f2f7bab174391002c8210da843e762f5ba'
 
 # operator_registry_shape (AC-CRRC-5) — the seeded .claude/foundry-operators.json shape.
 operator_registry_shape:

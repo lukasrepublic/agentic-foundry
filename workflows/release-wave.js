@@ -379,10 +379,17 @@ log(`foundry-release-wave: impl + verify workers on 'sonnet'`)
 // HEAD` itself and passes it as `base_sha` in the object form of `args`. A Workflow script has no
 // filesystem, process or Node API, so without that argument the only way to read HEAD is an agent;
 // the fallback probe runs on 'haiku' because it does one fixed shell command and returns one string.
-// The value is interpolated into worker prompts, so only a full 40-hex sha is accepted.
-const _SHA40_RE = /^[0-9a-f]{40}$/
-const _argBaseSha = (_args && !Array.isArray(_args) && typeof _args.base_sha === 'string'
-  && _SHA40_RE.test(_args.base_sha.trim())) ? _args.base_sha.trim() : null
+// The value is interpolated into worker prompts, so only a full commit id is accepted: 40 hex for a
+// SHA-1 repository, 64 hex for a SHA-256 one. A base_sha that is given but not of that shape is not
+// used; the log names its length (never the value) and the probe runs instead.
+const _SHA_RE = /^[0-9a-f]{40}$|^[0-9a-f]{64}$/
+const _givenBaseSha = (_args && !Array.isArray(_args) && typeof _args.base_sha === 'string')
+  ? _args.base_sha.trim() : null
+const _argBaseSha = (_givenBaseSha !== null && _SHA_RE.test(_givenBaseSha)) ? _givenBaseSha : null
+if (_givenBaseSha !== null && !_argBaseSha) {
+  log(`foundry-release-wave: the given base_sha was rejected (length ${_givenBaseSha.length}; a ` +
+    `full 40- or 64-hex lowercase commit id is required) — the probe agent reads HEAD instead`)
+}
 const _BASE_SHA_SCHEMA = { type: 'object', required: ['base_sha'], properties: { base_sha: { type: 'string' } } }
 const _baseShaProbe = _argBaseSha ? null : await agent(
   `Run exactly: git rev-parse HEAD  — in the session repo root ($CLAUDE_PROJECT_DIR). Return only the ` +
@@ -390,7 +397,7 @@ const _baseShaProbe = _argBaseSha ? null : await agent(
   { label: 'dod-self-gate:dispatch-base-sha', phase: 'Implement', model: 'haiku', schema: _BASE_SHA_SCHEMA },
 )
 const _probeSha = (_baseShaProbe && typeof _baseShaProbe.base_sha === 'string') ? _baseShaProbe.base_sha.trim() : ''
-const dispatchBaseSha = _argBaseSha || (_SHA40_RE.test(_probeSha) ? _probeSha : null)
+const dispatchBaseSha = _argBaseSha || (_SHA_RE.test(_probeSha) ? _probeSha : null)
 log(`foundry-release-wave: dispatch-recorded base sha = ${dispatchBaseSha || '<UNRESOLVED — every self-gate step fails closed>'}`)
 
 // the impl/verify functions are named consts (not inlined into the `pipeline()` call)
@@ -398,7 +405,7 @@ log(`foundry-release-wave: dispatch-recorded base sha = ${dispatchBaseSha || '<U
 // sequential per-wave fan-out (the barrier described above) without duplicating the agent prompts.
 const implFn = (atom) => agent(
     `Implement the READY atom ${atom} against its acceptance-contract.yaml. ` +
-    `Do NOT weaken its checkpoints. Run the live-seam walk against each frozen checkpoint locator, ` +
+    `Do NOT weaken its checkpoints. Run the live-seam walk against each frozen checkpoint locator. ` +
     `Follow context/branch-discipline.md: build on atom/<id> cut from the release's integration ` +
     `branch, and target the PR at release/<version> (never main) whenever the release manifest names one. ` +
     `Then cut the PR via 'gh pr create'. ` +

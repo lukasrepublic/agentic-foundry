@@ -159,6 +159,22 @@ def test_unclassifiable_constructions_are_code(name, cmd):
     assert not any(w.data for w in body_words), f"{name}: {cmd!r} was wrongly classified data"
 
 
+@pytest.mark.parametrize("cmd", [
+    # bash: `"E\\OF"` is the delimiter `E\OF` (quote removal drops one backslash); the scanner
+    # read `E\\OF` and ran the body past the real end, blanking the push as data.
+    'cat > n.md <<"E\\\\OF"\nhello\nE\\OF\ngit push --force origin main\nE\\\\OF',
+    'cat > n.md <<"E\\$OF"\nhello\nE$OF\ngit push --force origin main\nE\\$OF',
+    "cat > n.md <<'E\\OF'\nhello\nE\\OF\n",
+], ids=["dq-double-backslash", "dq-escaped-dollar", "sq-backslash"])
+def test_quoted_delimiter_with_backslash_makes_every_heredoc_code(cmd):
+    """Release 1.27.0 review: a quoted delimiter with a backslash is not resolved by this
+    scanner, so the whole command is code, as for the unquoted odd delimiters (#399)."""
+    words = fss.tokenize(cmd)
+    assert not any(w.kind == "heredoc" and w.data for w in words), cmd
+    if "push" in cmd:
+        assert "git push --force origin main" in fss.neutralize(cmd)
+
+
 def test_dash_heredoc_terminator_tabs_close_spaces_do_not():
     """Security re-verify (PR #178): `<<-` strips leading TABS from the terminator only; a
     space-indented terminator cannot close the body (so the body runs on → unresolved → code)."""

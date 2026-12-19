@@ -125,7 +125,7 @@ Run `workflows/release-wave.js` through the `Workflow` tool with `args` = the
 list of Ready atom spec paths, or `{ atoms: [...], base_sha }` / `{ waves: [[...], ...], base_sha }`
 where `base_sha` is the output of `git rev-parse HEAD` that you ran yourself before the call. With
 `base_sha` given, the workflow records it as the dispatch base and starts no probe agent; without it,
-the workflow spends one small agent call to read HEAD. It pipelines each atom `implement → verify`
+the workflow spends one small agent call to read HEAD. An invalid `base_sha` (not a full 40- or 64-hex commit id) is logged and falls back to the probe. It pipelines each atom `implement → verify`
 independently (native concurrency cap + journaling + `resumeFromRunId`), replacing the
 bespoke fan-out-hygiene checklist + the durable queue for the in-session case.
 
