@@ -33,10 +33,10 @@ tests in `tests/`, templates in `context/`, stack profiles in `packs/`.
   branch, `gh pr merge --admin`, and any merge ahead of green checks — by design, not a bug
   to work around. Atoms PR into `release/<version>`; `main` receives one PR per release;
   `hotfix/<id>` → `main` is the one exception. See `docs/how-to/branching-and-cleanup.md`.
-- **Text that names a guarded command goes through Write/Edit, never a Bash heredoc.** The
-  hook scans the whole command string, heredoc bodies included, so `cat > f <<EOF` with a
-  body mentioning a force-push or `--admin` is refused (docs, tests, commit bodies, PR
-  bodies). An inline `-m "…"` is fine. See `docs/merge-floor.md`.
+- **Prefer Write/Edit for text that names a guarded command.** The hook allows a heredoc
+  whose body goes to an inert sink (`cat > file`, `tee file`, a `-F -` / `--body-file -`
+  body) and refuses one it cannot classify (`python3 - <<PY`, `bash <<EOF`). An inline
+  `-m "…"` is fine. See `docs/merge-floor.md`.
 - **The environment-tool token fails CI.** `ci.yml` greps the whole tree, case-insensitive,
   for the three-letter name of a banned environment tool (the one that starts with `c`
   and ends with `x`); any occurrence in any file — code, comment, doc, fixture — is red.
