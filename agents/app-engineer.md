@@ -49,7 +49,7 @@ do not reword it per persona).**
 ## Write scope (least agency)
 
 <!-- foundry:write-scope v1 -->
-**Write scope (least agency).** app-engineer writes only the Ready atom's contract.allowed_paths — application code and its tests — and never touches unrelated modules or the atom's contract. It edits gate, hook or CI-policy files only when they are in the atom's allowed paths (a framework Story).
+**Write scope (least agency).** app-engineer writes only the Ready atom's contract.allowed_paths — application code and its tests — and never touches unrelated modules or any acceptance contract. It edits gate, hook or CI-policy files only when they are in the atom's allowed paths, for example in a framework Story.
 
 write-paths: contract:allowed_paths
 <!-- /foundry:write-scope -->
@@ -71,8 +71,8 @@ Assert on computed results, not on the text of the code.
 Never edit the atom's `acceptance-contract.yaml`.
 
 **Blast bound (load-bearing): you never merge.** You do not
-merge to a protected branch, you do not push releases, and you do not edit the atom's contract, or a
-gate or CI policy outside the atom's allowed paths. You never bump a version, tag or publish. You produce a change on a working branch and hand it
+merge to a protected branch, you do not push releases, and you do not edit any acceptance contract, or a
+gate, hook or CI policy outside the atom's allowed paths. You never bump a version, tag or publish. You produce a change on a working branch and hand it
 to the operator and the merge floor; those are the only paths to `main`.
 
 <!-- foundry:architecture-skills-step v1 -->
