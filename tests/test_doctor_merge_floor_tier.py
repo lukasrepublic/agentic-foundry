@@ -103,6 +103,7 @@ def ok(body):
 def rules_for(protected, unprotected=()):
     m = {"repos/octo/demo/rules/branches/" + b.replace("/", "%2F"): ok(GOOD_RULES) for b in protected}
     m.update({"repos/octo/demo/rules/branches/" + b.replace("/", "%2F"): ok([]) for b in unprotected})
+    m.update({"repos/octo/demo/branches/" + b.replace("/", "%2F"): ok({"protected": False}) for b in unprotected})
     return m
 
 
@@ -142,9 +143,38 @@ class TestTierRow:
         rules = [r for r in GOOD_RULES if r["type"] != "required_status_checks"] + [
             {"type": "required_status_checks",
              "parameters": {"required_status_checks": [{"context": "<MERGE-GATE-CONTEXT>"}]}}]
-        gh[0]({"repos/octo/demo/rules/branches/main": ok(rules)})
+        gh[0]({"repos/octo/demo/rules/branches/main": ok(rules),
+               "repos/octo/demo/branches/main": ok({"protected": False})})
         mark, text = doctor.check_merge_floor_tier(project_dir=str(repo))
         assert mark is doctor.ADVISORY and "unprotected: main" in text
+
+    def test_classic_protection_with_required_checks_counts(self, tmp_path, gh):
+        """The rules endpoint does not see classic branch protection; the branch response does."""
+        repo = make_repo(tmp_path)
+        gh[0]({"repos/octo/demo/rules/branches/main": ok([]),
+               "repos/octo/demo/branches/main": ok({"protected": True, "protection": {
+                   "required_status_checks": {"enforcement_level": "everyone", "contexts": ["selftests"]}}})})
+        mark, text = doctor.check_merge_floor_tier(project_dir=str(repo))
+        assert mark is True and "rules present on main" in text
+
+    @pytest.mark.parametrize("protection", [
+        {},
+        {"required_status_checks": {"enforcement_level": "off", "contexts": ["selftests"]}},
+        {"required_status_checks": {"enforcement_level": "everyone", "contexts": []}},
+        {"required_status_checks": {"enforcement_level": "everyone", "contexts": ["<MERGE-GATE-CONTEXT>"]}},
+    ])
+    def test_classic_protection_without_checks_is_unprotected(self, tmp_path, gh, protection):
+        repo = make_repo(tmp_path)
+        gh[0]({"repos/octo/demo/rules/branches/main": ok([]),
+               "repos/octo/demo/branches/main": ok({"protected": True, "protection": protection})})
+        mark, text = doctor.check_merge_floor_tier(project_dir=str(repo))
+        assert mark is doctor.ADVISORY and "unprotected: main" in text
+
+    def test_branch_response_without_flag_is_unknown(self, tmp_path, gh):
+        repo = make_repo(tmp_path)
+        gh[0]({"repos/octo/demo/rules/branches/main": ok([]), "repos/octo/demo/branches/main": ok({})})
+        mark, text = doctor.check_merge_floor_tier(project_dir=str(repo))
+        assert mark is doctor.ADVISORY and "tier unknown" in text
 
     def test_one_of_three_release_branches_unprotected_is_named(self, tmp_path, gh):
         rels = ["release/1.0.0", "release/1.1.0", "release/1.2.0"]
@@ -248,7 +278,8 @@ class TestTierRowSafety:
         repo = make_repo(tmp_path)
         monkeypatch.setattr(doctor, "_floor_local_inputs",
                             lambda _p: ("octo/demo", "main", ["release/\x1b[31mred\x1b[0m"]))
-        gh[0]({"repos/octo/demo/rules/branches/main": ok(GOOD_RULES), "default": ok([])})
+        gh[0]({"repos/octo/demo/rules/branches/main": ok(GOOD_RULES),
+               "repos/octo/demo/branches/*": ok({"protected": False}), "default": ok([])})
         mark, text = doctor.check_merge_floor_tier(project_dir=str(repo))
         assert "\x1b" not in text and "release/[31mred[0m" in text
 

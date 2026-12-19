@@ -1447,8 +1447,20 @@ def _floor_branch_protected(repo, branch):
         if r["type"] == "required_status_checks":
             for c in ((r.get("parameters") or {}).get("required_status_checks") or []):
                 contexts.add(c.get("context") if isinstance(c, dict) else None)
-    return {"pull_request", "non_fast_forward", "required_status_checks"} <= types and \
-        _FLOOR_PLACEHOLDER not in contexts
+    if {"pull_request", "non_fast_forward", "required_status_checks"} <= types and \
+            _FLOOR_PLACEHOLDER not in contexts:
+        return True
+    # The rules endpoint does not report classic branch protection (seen 2026-12-19 on a repo whose
+    # main has classic protection only). Classic protection with required status checks also binds
+    # the merge, so read the branch itself before calling the branch unprotected.
+    body = _floor_get(f"repos/{repo}/branches/{quote(branch, safe='')}")
+    if not isinstance(body, dict) or not isinstance(body.get("protected"), bool):
+        raise _FloorUnknown("the branch response lacks the protected flag")
+    if not body["protected"]:
+        return False
+    rsc = (body.get("protection") or {}).get("required_status_checks") or {}
+    classic = [c for c in (rsc.get("contexts") or []) if isinstance(c, str) and c != _FLOOR_PLACEHOLDER]
+    return rsc.get("enforcement_level") != "off" and bool(classic)
 
 
 def check_merge_floor_tier(project_dir=None):
