@@ -969,15 +969,35 @@ _RELEASE_TEXT_SUFFIXES = (".md", ".yaml", ".yml")
 # Mirror of cli/src/retiredArtifacts.mjs RELEASE_STATE_LINE: the top-level `state:` line, read
 # line-level so the updater (no YAML parser) and the doctor read the same value. `released` and
 # `done` are the legacy names foundry_release.py reads as `completed`.
-_RELEASE_STATE_LINE = re.compile(r"""^state:[ \t]*(["']?)([A-Za-z_-]+)\1[ \t\r]*(?:#.*)?$""", re.M)
+# Lines are split on "\n" only, after "\r\n" and a lone "\r" become "\n" (never str.splitlines, which
+# also breaks on U+2028/U+2029 and would disagree with the updater); each line is matched whole.
+_RELEASE_STATE_LINE = re.compile(r"""state:[ \t]*(["']?)([A-Za-z_-]+)\1[ \t]*(?:#.*)?""", re.S)
+_RELEASE_DOC_SEPARATOR = re.compile(r"---(?:[ \t].*)?", re.S)
 _COMPLETED_STATES = {"completed", "released", "done"}
 
 
 def _release_is_completed(text):
     """Mirror of `releaseIsCompleted`: True only when the manifest's top-level `state` reads as
-    `completed`. No readable state is not completed (the dir is read)."""
-    m = _RELEASE_STATE_LINE.search(text)
-    return bool(m) and m.group(2) in _COMPLETED_STATES
+    `completed`. Not completed (the dir is read) when there is no readable state, more than one
+    column-0 `state:` line, or a `---` document separator after the first document's content
+    (security review of #410, Risk 2)."""
+    lines = re.sub(r"\r\n?", "\n", str(text)).split("\n")
+    seen_content = False
+    state_lines = 0
+    state = None
+    for line in lines:
+        if _RELEASE_DOC_SEPARATOR.fullmatch(line):
+            if seen_content:
+                return False
+            continue
+        bare = line.lstrip(" \t")
+        if bare and not bare.startswith("#"):
+            seen_content = True
+        if line.startswith("state:"):
+            state_lines += 1
+            m = _RELEASE_STATE_LINE.fullmatch(line)
+            state = m.group(2) if m else None
+    return state_lines == 1 and state is not None and state in _COMPLETED_STATES
 
 
 def _check_retired_paths(plugin_root=None, project_dir=None):

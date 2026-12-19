@@ -322,15 +322,36 @@ const RELEASE_MANIFEST = 'release.yaml';
 export const RELEASE_TEXT_SUFFIXES = Object.freeze(['.md', '.yaml', '.yml']);
 // The top-level `state:` line of a release manifest, read line-level (as manifestTrueUp.mjs reads it)
 // so the doctor's mirror reads the same value without a YAML parser. `released` and `done` are the
-// legacy names `foundry_release.py` reads as `completed`.
-const RELEASE_STATE_LINE = /^state:[ \t]*(["']?)([A-Za-z_-]+)\1[ \t\r]*(?:#.*)?$/m;
+// legacy names `foundry_release.py` reads as `completed`. The text is split on `\n` only, after
+// `\r\n` and a lone `\r` become `\n`; U+2028/U+2029 are ordinary characters (no `m` flag, and the
+// comment tail is `[\s\S]*`), so the doctor's reader sees exactly the same lines (security review of
+// #410, Risk 2).
+const RELEASE_STATE_LINE = /^state:[ \t]*(["']?)([A-Za-z_-]+)\1[ \t]*(?:#[\s\S]*)?$/;
+const RELEASE_DOC_SEPARATOR = /^---(?:[ \t][\s\S]*)?$/;
 const COMPLETED_STATES = new Set(['completed', 'released', 'done']);
 
-/** True only when a release manifest's top-level `state` reads as `completed`. A manifest with no
- * readable state is not completed: its dir is read (report rather than miss a live deck). */
+/** True only when a release manifest's top-level `state` reads as `completed`. Not completed (its dir
+ * is read: report rather than miss a live deck) when the manifest has no readable state, more than
+ * one column-0 `state:` line, or a `---` document separator after the first document's content. */
 export function releaseIsCompleted(text) {
-  const m = RELEASE_STATE_LINE.exec(text);
-  return Boolean(m) && COMPLETED_STATES.has(m[2]);
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  let seenContent = false;
+  let stateLines = 0;
+  let state = null;
+  for (const line of lines) {
+    if (RELEASE_DOC_SEPARATOR.test(line)) {
+      if (seenContent) return false;
+      continue;
+    }
+    const bare = line.replace(/^[ \t]+/, '');
+    if (bare !== '' && !bare.startsWith('#')) seenContent = true;
+    if (line.startsWith('state:')) {
+      stateLines += 1;
+      const m = RELEASE_STATE_LINE.exec(line);
+      state = m ? m[2] : null;
+    }
+  }
+  return stateLines === 1 && state !== null && COMPLETED_STATES.has(state);
 }
 
 /** Plan: `{ rows: [{ relPath, kind, retired_in, reason, state, why?, entries? }], present, refused }`

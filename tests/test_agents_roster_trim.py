@@ -531,6 +531,14 @@ class TestReleaseDirScan:
         _release(proj, "r3", "planned", {"tick-extension.md": "x"})
         _release(proj, "r4", "completed\r", {"tick-extension.md": "x"})  # a CRLF manifest
         _release(proj, "r9", "completed", {"tick-extension.md": "x"})
+        # security review of #410, Risk 2: manifest shapes both readers must decide the same way
+        for rid, raw in (("s1", "id: s1\nstate: completed\nstate: active\n"),  # duplicate state: scanned
+                         ("s2", "id: s2\rstate: completed\ratoms: []\r"),      # CR-only: completed
+                         ("s3", "id: s3\u2028state: completed\n"),             # U+2028 before the key: scanned
+                         ("s4", "id: s4\nstate: completed # a\u2028b\n"),      # U+2028 in a comment: completed
+                         ("s5", "state: completed\n---\nstate: active\n")):    # second document: scanned
+            _release(proj, rid, None, {"tick-extension.md": "x"})
+            (proj / ".foundry" / "releases" / rid / "release.yaml").write_bytes(raw.encode("utf-8"))
         (proj / ".foundry" / "releases" / "README.md").write_text("x", encoding="utf-8")
         with open(os.path.join(REPO_ROOT, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
             rs = json.load(fh)["reference_scan"]
@@ -540,11 +548,40 @@ class TestReleaseDirScan:
         assert rels == ["NOTES.md", ".foundry/releases/r1/PROGRAM.md", ".foundry/releases/r1/deck.yml",
                         ".foundry/releases/r1/release.yaml", ".foundry/releases/r1/tick-appendix.md",
                         ".foundry/releases/r2/deck-bootstrap.md", ".foundry/releases/r3/release.yaml",
-                        ".foundry/releases/r3/tick-extension.md"]
+                        ".foundry/releases/r3/tick-extension.md",
+                        ".foundry/releases/s1/release.yaml", ".foundry/releases/s1/tick-extension.md",
+                        ".foundry/releases/s3/release.yaml", ".foundry/releases/s3/tick-extension.md",
+                        ".foundry/releases/s5/release.yaml", ".foundry/releases/s5/tick-extension.md"]
         assert _node_scan_rels(proj) == {"rels": rels, "incomplete": None}
         # the retired-path staleness check is unchanged: no release dir is read without the flag
         texts, _ = doctor._reference_texts(os.path.realpath(proj), rs)
         assert [rel for rel, _ in texts] == ["NOTES.md"]
+
+    # The same table as cli/test/retired-agents.test.mjs (security review of #410, Risk 2).
+    MANIFESTS = [
+        ("id: r\nstate: completed\nstate: active\n", False),
+        ("id: r\nstate: completed\nstate: completed\n", False),
+        ("id: r\rstate: completed\ratoms: []\r", True),
+        ("id: r\r\nstate: completed\r\n", True),
+        ("id: r\nstate: completed # a\u2028b\n", True),
+        ("id: r\u2028state: completed\n", False),
+        ("state: completed\u2029\n", False),
+        ("id: r\nstate: completed\n---\nstate: active\n", False),
+        ("state: completed\n--- # x\n", False),
+        ("---\nid: r\nstate: completed\n", True),
+    ]
+
+    def test_both_readers_decide_completed_the_same_way(self):
+        doctor = _load_doctor("rel_state_parity")
+        js = ("import {releaseIsCompleted} from './src/retiredArtifacts.mjs';"
+              "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(releaseIsCompleted)))")
+        texts = [t for t, _ in self.MANIFESTS]
+        r = subprocess.run(["node", "--input-type=module", "-e", js, json.dumps(texts)],
+                           cwd=os.path.join(REPO_ROOT, "cli"), capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        expected = [e for _, e in self.MANIFESTS]
+        assert [doctor._release_is_completed(t) for t in texts] == expected
+        assert json.loads(r.stdout) == expected
 
     def test_release_dir_verb_named_in_retired_artifacts_line(self, tmp_path):
         doctor = _load_doctor("rel_verb")

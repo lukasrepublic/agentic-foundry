@@ -7,7 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  loadRetiredCatalogue, planRetiredAgents, planRetiredArtifacts, planRetiredVerbs, renderRetiredAgentRows, scanReferenceTexts,
+  loadRetiredCatalogue, planRetiredAgents, planRetiredArtifacts, planRetiredVerbs, releaseIsCompleted, renderRetiredAgentRows,
+  scanReferenceTexts,
 } from '../src/retiredArtifacts.mjs';
 
 const CLI_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -151,6 +152,36 @@ describe('retired-agents updater scan', () => {
     release(root, 'r2', null, { 'deck-bootstrap.md': 'foundry:spec-author\n' });
     assert.deepEqual(planRetiredAgents({ physicalRoot: root, catalogue: cat }).rows.map((r) => r.ref),
       ['.foundry/releases/r1/release.yaml', '.foundry/releases/r2/deck-bootstrap.md']);
+  });
+
+  // Security review of #410, Risk 2: the manifest shapes where a line reader could disagree with a
+  // YAML reader, or with the doctor's reader. tests/test_agents_roster_trim.py runs the same table
+  // through both readers.
+  const MANIFESTS = [
+    ['duplicate state, completed then active', 'id: r\nstate: completed\nstate: active\n', false],
+    ['duplicate state, both completed', 'id: r\nstate: completed\nstate: completed\n', false],
+    ['CR-only line endings', 'id: r\rstate: completed\ratoms: []\r', true],
+    ['CRLF line endings', 'id: r\r\nstate: completed\r\n', true],
+    ['U+2028 inside a comment on the state line', 'id: r\nstate: completed # a\u2028b\n', true],
+    ['U+2028 before the state key', 'id: r\u2028state: completed\n', false],
+    ['U+2029 after the state value', 'state: completed\u2029\n', false],
+    ['a second document after the first', 'id: r\nstate: completed\n---\nstate: active\n', false],
+    ['a commented separator line after content', 'state: completed\n--- # x\n', false],
+    ['a leading document marker', '---\nid: r\nstate: completed\n', true],
+  ];
+  for (const [label, text, expected] of MANIFESTS) {
+    test(`releaseIsCompleted: ${label} → ${expected}`, () => {
+      assert.equal(releaseIsCompleted(text), expected);
+    });
+  }
+
+  test('a duplicate-state manifest is scanned: the dir is reported', () => {
+    const root = scratch();
+    const cat = loadRetiredCatalogue(CLI_DIR);
+    const dir = release(root, 'r1', 'completed', { 'tick-extension.md': 'foundry:spec-author\n' });
+    fs.appendFileSync(path.join(dir, 'release.yaml'), 'state: active\n');
+    assert.deepEqual(planRetiredAgents({ physicalRoot: root, catalogue: cat }).rows.map((r) => r.ref),
+      ['.foundry/releases/r1/tick-extension.md']);
   });
 
   for (const state of ['completed', '"completed"', 'released', 'done']) {

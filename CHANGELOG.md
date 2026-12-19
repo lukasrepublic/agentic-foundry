@@ -24,6 +24,10 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   `rulesets/tier-a-merge-floor-release-branches.json` now sets `"do_not_enforce_on_create": true` on
   its required checks. A release branch is cut from a `main` squash commit, which carries no PR
   checks, so without the flag GitHub refused to create the branch.
+- **Residual (documented, not changed):** the `release/*` template has no `creation` rule, so a writer can
+  create a release branch at any commit, including commits that never went through an atom PR. The
+  release PR to `main` still runs the merge gate. `docs/merge-floor.md` explains how to add a `creation`
+  rule with your own bypass actors.
 
 ## v1.27.0 — 2026-12-19
 
