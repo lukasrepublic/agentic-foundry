@@ -347,12 +347,17 @@ const _waveListsRaw = (_args && !Array.isArray(_args) && Array.isArray(_args.wav
 const _waveLists = _waveListsRaw
   ? _waveListsRaw.map((wave, i) => filterValidSpecPaths(wave, `wave ${i}`))
   : null
+// The object form may also carry a flat `atoms: [specPath, ...]` list (same as the array form), so a
+// flat-shape caller can pass `base_sha` alongside it (see the base-sha capture below).
+const _flatList = Array.isArray(_args) ? _args
+  : ((_args && Array.isArray(_args.atoms)) ? _args.atoms : null)
 const atoms = _waveLists
   ? _waveLists.flat()
-  : (Array.isArray(_args) ? filterValidSpecPaths(_args, 'flat args') : [])
+  : (_flatList ? filterValidSpecPaths(_flatList, 'flat args') : [])
 if (!atoms.length) {
-  log('foundry-release-wave: no atoms in args (pass an array of ready spec paths, or ' +
-      '{ waves: [[specPath, ...], ...] } for an explicit wave-barriered run) — or every element ' +
+  log('foundry-release-wave: no atoms in args (pass an array of ready spec paths, ' +
+      '{ atoms: [specPath, ...], base_sha }, or ' +
+      '{ waves: [[specPath, ...], ...], base_sha } for an explicit wave-barriered run) — or every element ' +
       'given was rejected as non-spec-path-shaped, see the REJECTED lines above')
   return []
 }
@@ -369,14 +374,23 @@ log(`foundry-release-wave: impl + verify workers on 'sonnet'`)
 // implement worker starts, so it cannot be influenced by a worker's own report. Every atom in this
 // wave is dispatched against the same base; the self-gate step below compares each worker's ACTUAL
 // worktree base against this recorded value with a purely LOCAL git comparison (no network).
+//
+// Cheapest path first: the caller (the orchestrating session, never a worker) runs `git rev-parse
+// HEAD` itself and passes it as `base_sha` in the object form of `args`. A Workflow script has no
+// filesystem, process or Node API, so without that argument the only way to read HEAD is an agent;
+// the fallback probe runs on 'haiku' because it does one fixed shell command and returns one string.
+// The value is interpolated into worker prompts, so only a full 40-hex sha is accepted.
+const _SHA40_RE = /^[0-9a-f]{40}$/
+const _argBaseSha = (_args && !Array.isArray(_args) && typeof _args.base_sha === 'string'
+  && _SHA40_RE.test(_args.base_sha.trim())) ? _args.base_sha.trim() : null
 const _BASE_SHA_SCHEMA = { type: 'object', required: ['base_sha'], properties: { base_sha: { type: 'string' } } }
-const _baseShaProbe = await agent(
+const _baseShaProbe = _argBaseSha ? null : await agent(
   `Run exactly: git rev-parse HEAD  — in the session repo root ($CLAUDE_PROJECT_DIR). Return only the ` +
   `resulting commit sha in 'base_sha', nothing else.`,
-  { label: 'dod-self-gate:dispatch-base-sha', phase: 'Implement', model: 'sonnet', schema: _BASE_SHA_SCHEMA },
+  { label: 'dod-self-gate:dispatch-base-sha', phase: 'Implement', model: 'haiku', schema: _BASE_SHA_SCHEMA },
 )
-const dispatchBaseSha = (_baseShaProbe && typeof _baseShaProbe.base_sha === 'string' && _baseShaProbe.base_sha.trim())
-  ? _baseShaProbe.base_sha.trim() : null
+const _probeSha = (_baseShaProbe && typeof _baseShaProbe.base_sha === 'string') ? _baseShaProbe.base_sha.trim() : ''
+const dispatchBaseSha = _argBaseSha || (_SHA40_RE.test(_probeSha) ? _probeSha : null)
 log(`foundry-release-wave: dispatch-recorded base sha = ${dispatchBaseSha || '<UNRESOLVED — every self-gate step fails closed>'}`)
 
 // the impl/verify functions are named consts (not inlined into the `pipeline()` call)
@@ -385,7 +399,10 @@ log(`foundry-release-wave: dispatch-recorded base sha = ${dispatchBaseSha || '<U
 const implFn = (atom) => agent(
     `Implement the READY atom ${atom} against its acceptance-contract.yaml. ` +
     `Do NOT weaken its checkpoints. Run the live-seam walk against each frozen checkpoint locator, ` +
-    `then cut the PR via 'gh pr create'. ` +
+    `Follow context/branch-discipline.md: build on atom/<id> cut from the release's integration ` +
+    `branch, and target the PR at release/<version> (never main) whenever the release manifest names one. ` +
+    `Then cut the PR via 'gh pr create'. ` +
+    `RETURN POINTERS ONLY: a status enum and evidence PATHS — NEVER return a full file body. ` +
     `Return the structured result.`,
     { label: `impl:${atom}`, phase: 'Implement', model: 'sonnet', isolation: 'worktree', schema: IMPL_SCHEMA },
   )

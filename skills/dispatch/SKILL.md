@@ -91,7 +91,7 @@ multi-atom fan-out).
 3. **Consume the structured return** (native) — `{branch, pr_url, files_touched, seam_verdict, summary}`. No `result.json` polling; the `Agent` tool returns it directly. Record the build outcome: write the structured return to a file and run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" build --atom <release>/<atom> --result <file>` (it keeps only `status`, `seam_verdict`, `branch` and `pr_url`).
 4. **The merge floor.** The PR is admitted by the native merge floor — branch protection / required
    CI checks (`docs/merge-floor.md`), plus `hooks/foundry-git-discipline.sh` for any merge attempted
-   from inside a session. Merge per the atom's `merge_autonomy_mode` (Regular → operator/diff-review; Lean → pr-reviewer pass + merge-on-green (reviewer advisory, never the merge approval)).
+   from inside a session. Who merges is the *Merge authority* section of `skills/command-deck/SKILL.md`.
 
 `scripts/foundry-autonomy-instrument.py` (report-only, six ratios
 mined from transcripts + the spec corpus) is the standing autonomy instrument
@@ -101,8 +101,8 @@ mined from transcripts + the spec corpus) is the standing autonomy instrument
 
 RETURN POINTERS ONLY: a status enum and evidence PATHS — NEVER return a full file body.
 
-This rule is stated VERBATIM in every dispatch template (this skill's step-2 worker contract
-above) so a compliant worker never
+This rule is carried by every dispatch template (this skill's step-2 worker contract above, and
+the implement brief in `workflows/release-wave.js`, which states it verbatim) so a compliant worker never
 round-trips an artifact it could reference by path instead: a spec, a contract, a diff, a log — the
 worker Reads it directly in its own context and returns only the PATH to it (plus the structured
 fields below), never its body.
@@ -122,7 +122,10 @@ bodies (the claim-check rule above).
 ## Multi-atom fan-out
 
 Run `workflows/release-wave.js` through the `Workflow` tool with `args` = the
-list of Ready atom spec paths. It pipelines each atom `implement → verify`
+list of Ready atom spec paths, or `{ atoms: [...], base_sha }` / `{ waves: [[...], ...], base_sha }`
+where `base_sha` is the output of `git rev-parse HEAD` that you ran yourself before the call. With
+`base_sha` given, the workflow records it as the dispatch base and starts no probe agent; without it,
+the workflow spends one small agent call to read HEAD. It pipelines each atom `implement → verify`
 independently (native concurrency cap + journaling + `resumeFromRunId`), replacing the
 bespoke fan-out-hygiene checklist + the durable queue for the in-session case.
 
@@ -176,7 +179,8 @@ What the shipped probe actually runs (its fixed prompt in `workflows/release-wav
 ci.yml command battery locally against the candidate branch, every committed `checkpoints[]`
 locator (against the candidate AND against the dispatch-recorded base sha), and a check that
 the PR carries its btb-gates lane signal. The dispatch-recorded base sha is captured ONCE, up
-front, by a fixed framework-authored probe BEFORE any implement worker starts. (The
+front, BEFORE any implement worker starts: from the caller's `base_sha` argument when given, else by a
+fixed framework-authored probe. (The
 originating spec also designed allowed-paths diff-subset and `git merge-base` equality checks
 — those are design intent not yet in the shipped probe prompt; the `security-path` CI gate and
 reviewer pass cover scope today.)
@@ -229,11 +233,10 @@ process: Definition of Ready, build, merge floor, certify and operator sign-off 
    - **The UI walk stays authoritative.** The fast lane is for breadth only. Do not substitute it for the
      UI walk on stateful or multi-turn paths.
 5. Cut the PR (`gh pr create`). The merge floor decides. Who merges is the *Merge authority* section of
-   `skills/command-deck/SKILL.md`: the operator reviews the diff and the check results at the merge button.
+   `skills/command-deck/SKILL.md`.
 
 Anti-patterns: skipping the live-seam walk because "it compiled" or "unit tests pass" (status is not
-function); self-merging while the operator reviews the diff (see the *Merge authority* section of
-`skills/command-deck/SKILL.md`).
+function); merging other than as the *Merge authority* section of `skills/command-deck/SKILL.md` allows.
 
 ## Multi-repo dispatch
 

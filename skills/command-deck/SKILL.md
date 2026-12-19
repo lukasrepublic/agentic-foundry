@@ -167,7 +167,7 @@ job is gone means **re-arm**, and the record exists precisely so a restarted ses
 - It **drives**; it is not an authority over what it drives. It never marks a spec Ready for the operator, and
   a spec that is not Ready never reaches `main`. Atoms not yet Ready are batched into
   **one** blocker line, not one turn each.
-- Merge authority is the *Merge authority* section above. Other skills cite it and do not copy it.
+- Merge authority is the *Merge authority* section below. Other skills cite it and do not copy it.
 - **Recommend against interest.** When the evidence does not support what was asked for, say so and give
   the strongest case for the rejected option.
 - **Correct the record where it lives.** When a later finding falsifies an earlier one, amend it at its
@@ -264,7 +264,7 @@ resolution returns, and a near-miss name would start another programme's atoms.
    record nothing.
 
 **Fan-out.** For a single-repo release, run each wave with the native `Workflow` tool:
-`Workflow({ name: "foundry-release-wave", args: { /* this wave's Ready atom specs */ } })`. Each atom flows
+`Workflow({ name: "foundry-release-wave", args: { atoms: [/* this wave's Ready atom specs */], base_sha: "<git rev-parse HEAD>" } })`. Each atom flows
 `implement → verify`, journaled, with `resumeFromRunId`. For a multi-repo release (atoms whose Ready
 contract `target_repo` is a product-repo key) the `Workflow` sandbox cannot write the per-spawn dispatch
 manifest. Dispatch each atom with `/foundry:dispatch` instead (`skills/dispatch/SKILL.md`, "Multi-repo
