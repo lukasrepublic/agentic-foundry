@@ -450,6 +450,89 @@ def test_discipline_admits_guarded_verb_mentioned_only_inside_inert_sink_heredoc
     assert p.returncode == 0, p.stdout + p.stderr
 
 
+# ==================================================================== confirmed bypasses (1.27.0) =
+# Each convict row below was fed to the hook as it stood on release/1.27.0 and EXITED 0. Each must
+# now exit 2. The admit rows pin that the fixes stay narrow.
+
+@pytest.mark.parametrize("cmd", [
+    # (1) a merge through the REST API: no `gh pr merge` token, so no checks query ran
+    "gh api -X PUT repos/o/r/pulls/5/merge",
+    "gh api --method PUT /repos/o/r/pulls/5/merge/",
+    "gh api repos/o/r/pulls/5/merge -f merge_method=squash",
+    "gh api -X PUT 'repos/o/r/pulls/5/merge?x=1'",
+    "/usr/local/bin/gh api -X PUT repos/o/r/pulls/5/merge",
+    # (1) a merge through the GraphQL API, in a field or in a stdin body
+    "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) "
+    "{ clientMutationId } }'",
+    "gh api graphql -F query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: "
+    "\"x\"}) { clientMutationId } }'",
+    "gh api graphql --input - <<EOF\n{\"query\": \"mutation { mergePullRequest(input: {}) "
+    "{ clientMutationId } }\"}\nEOF",
+    # (1) an alias can wrap `pr merge --admin`, and the alias name is not `pr merge`
+    "gh alias set pm 'pr merge --admin'",
+    "gh alias import aliases.yml",
+])
+def test_bypass_gh_merge_without_checks_query_is_refused(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 2, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("cmd", [
+    "gh api repos/o/r/pulls/5",
+    "gh api repos/o/r/pulls/5/reviews",
+    "gh api graphql -f query='query { viewer { login } }'",
+    "gh alias list",
+])
+def test_bypass_fix_admits_ordinary_gh_api_and_alias_reads(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 0, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("cmd", [
+    # (2) a clustered short flag that contains -f
+    "git push -uf origin main",
+    "git push -vf origin main",
+    "git push -fu origin main",
+    # (2) an abbreviation of a force flag, which git expands
+    "git push --forc origin main",
+    "git push --force-w origin main",
+    "git push --force-with origin main",
+    "git push --force-w=main origin main",
+    "git push --force-if-includes origin main",
+    "git push --force-if origin main",
+])
+def test_bypass_clustered_and_abbreviated_force_flags_are_refused(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 2, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("cmd", [
+    "git push -u origin main",
+    "git push -uv origin main",
+    "git push --follow-tags origin main",
+    # force intent toward a branch that is not protected stays admitted (refspec-aware)
+    "git push -uf origin feat",
+    "git push --force-w origin feat",
+])
+def test_bypass_fix_keeps_non_force_and_unprotected_pushes_admitted(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 0, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("cmd", [
+    # (3) bash ends the body at `EOF-X`; the scanner kept only `EOF` and blanked the live push
+    "cat > n.md <<EOF-X\nhello\nEOF-X\ngit push --force origin main\nEOF",
+    # (3) text after a quoted delimiter is part of the word: bash's delimiter is `EOFX`
+    "cat > n.md <<'EOF'X\nhello\nEOFX\ngit push --force origin main\nEOF",
+    # (3) a quoted delimiter with a space is a real heredoc to bash; the scanner skipped it and
+    # then read a line inside its body as a data heredoc opener that ran past the real terminator
+    "cat <<'E F'\ncat > a.md <<Y\nE F\ngit push --force origin main\nY",
+])
+def test_bypass_non_word_heredoc_delimiter_is_code(cmd):
+    p = _discipline(cmd)
+    assert p.returncode == 2, p.stdout + p.stderr
+
+
 # ==================================================================== AC-GSO-4 ===================
 # feat-foundry-guards-guard-structured-observations: the verdict carrier. A BLOCK prints exactly
 # one JSON object on stdout — hookSpecificOutput.{hookEventName,permissionDecision,
