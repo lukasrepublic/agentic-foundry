@@ -1,6 +1,6 @@
 ---
 name: review
-description: 'Infra pre-merge two-lens advisory review of an IaC change (step 10): pr-reviewer always, security-reviewer for auth, secrets or supply chain, fed the plan and policy findings. Use for "review this infra change". App code: foundry:dev-review.'
+description: 'Infra pre-merge two-lens advisory review of an IaC change (step 10): pr-reviewer always, security-reviewer for auth, secrets or supply chain, fed the plan and policy findings. Read-only. Use for "review this infra change". App code: foundry:dev-review.'
 ---
 
 # /foundry-infra:review — the infra-delivery two-lens advisory review procedure (general always + security on high-risk, over diff + plan-as-DATA + policy-risk findings)

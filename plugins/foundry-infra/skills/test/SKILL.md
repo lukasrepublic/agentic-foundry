@@ -1,6 +1,6 @@
 ---
 name: test
-description: 'Infra pre-merge offline policy tests (conftest/OPA over rendered manifests) plus tofu validate (step 7); records pass or fail, never fixes. Use to run the policy-as-code or contract tests on an infra change. Format and validate only: validate.'
+description: 'Infra pre-merge offline policy tests (conftest/OPA over rendered manifests) plus tofu validate (step 7); records pass or fail; read-only, never applies or fixes. Use to run the policy-as-code or contract tests on an infra change. Format and validate only: validate.'
 ---
 
 # test — read-only infra policy/contract TEST craft (infra-delivery step 7)

@@ -1,6 +1,6 @@
 ---
 name: audit
-description: 'Dormant multi-pass deep spec audit (prior-art, steel-man, adversarial, red-team) via the Workflow tool. Use only on an explicit ask: "audit <spec>", "run the full deep audit", or when single-pass findings are contested. Default review: spec-review.'
+description: 'Dormant multi-pass deep spec audit (prior-art, steel-man, adversarial, red-team) via the Workflow tool. Use only when the operator explicitly asks ("audit <spec>", "run the full deep audit"), e.g. when single-pass findings are contested. Default review: spec-review.'
 ---
 
 # /foundry:audit — the dormant-invocable deep audit (NOT the default review)
