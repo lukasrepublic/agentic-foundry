@@ -134,7 +134,7 @@ jobs:
       - name: Doctor (fail-closed health check)
         run: python3 scripts/foundry-doctor.py
       - name: Workflow syntax
-        run: node --check workflows/spec-audit.js && node --check workflows/release-wave.js
+        run: node --check workflows/release-wave.js
       - name: Bootstrap selftest
         run: bash scripts/foundry-bootstrap.sh --selftest
       - name: Leak gate (no proprietary refs ship)

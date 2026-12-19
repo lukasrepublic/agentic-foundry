@@ -1,21 +1,20 @@
 ---
 name: spec-review
-description: 'Default single-pass review of a spec before Definition of Ready: pre-lints, three fresh-context reviewer questions, at most two fix rounds. Use for "review this spec", "is this spec Ready", "refine this Story". Exceptional multi-pass audit: audit.'
+description: 'Review a spec before Definition of Ready, from a quick once-over to a hard red-team: pre-lints, three fresh-context reviewer questions (prior art, adversarial, per-AC), at most two fix rounds. Use for "review this spec", "poke holes in the ACs", "is this Story Ready", "tear the spec apart".'
 ---
 
 # /foundry:spec-review — the single-pass review (the default before Ready)
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — the default review verb before Definition of Ready, the multi-pass deep audit is opt-in only (measured: multi-pass runs do not converge, and paying findings land in rounds 1-2). Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 binding size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out three fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3 records the review evidence; the committed spec is Ready when it meets the Definition of Ready. workflows/spec-audit.js (the multi-pass engine) stays dormant-invocable for an exceptional deep audit — it is never the default path. Trigger when a spec is drafted/refined and needs review before it is Ready.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — the default review verb before Definition of Ready, the multi-pass deep audit was retired in 1.28.0 (measured: multi-pass runs did not converge, and paying findings landed in rounds 1-2). Also the verb for a deep, adversarial or red-team spec review: the steel-man+adversarial question is that lens. Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 binding size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out three fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3 records the review evidence; the committed spec is Ready when it meets the Definition of Ready. Trigger when a spec is drafted/refined and needs review before it is Ready.
 
 The single-pass review follows the industry-consensus shape (Spec-Kit/Kiro).
-The multi-pass remediate-between-passes engine
-(`workflows/spec-audit.js`, driven by `/foundry:audit`) is **not on the default path** —
+The multi-pass remediate-between-passes engine was **retired in 1.28.0** —
 the measured record: multi-pass runs do not converge, rounds 3+ regenerate rather than
 resolved findings, and every documented paying catch landed in rounds 1–2 (87% ≤2 rounds), which
 is why the single-pass review is the default.
-**`/foundry:spec-review` is the default review verb.** `/foundry:audit` stays
-**dormant-invocable** for an exceptional deep audit (see `skills/audit/SKILL.md`) — it is never
-the path a normal atom runs.
+**`/foundry:spec-review` is the one spec review verb**, also for a request for a deep,
+adversarial or red-team review: its steel-man+adversarial question is that lens, and a third
+round needs a recorded operator decision (Phase 2).
 
 **CONSTITUTION.md is the checked standard.** Every criterion below cites the CONSTITUTION.md
 section it enforces (§12 the size ceiling, §13 EARS/AC quality, §14 prior art, §15 out-of-scope,
@@ -252,9 +251,9 @@ testable ACs and `done_when` (no hash freeze, no signature).
   makes each lens honest; a combined prompt reintroduces the same-context bias the deep audit engine's
   critic/reviser split exists to avoid.
 - **Passing `allow_oversize`/an override to the size ceiling.** There is none, by design — decompose.
-- **Reaching for `/foundry:audit`/`workflows/spec-audit.js` by default.** It is dormant-invocable for
-  an exceptional deep audit only (see `skills/audit/SKILL.md`) — never the default path a normal
-  atom runs.
+- **Rebuilding a multi-pass audit loop.** The multi-pass engine was retired in 1.28.0 because
+  its runs did not converge; a request for a deeper review gets this single pass, with the
+  operator deciding on a third round.
 - **Treating the per-AC rubric as gating.** It is advisory (CONSTITUTION.md §III), same as the
   deep audit engine's `requirement-quality` phase.
 - **Recording `--verdict plateau-clean` over a genuinely unresolved Block/Risk finding.** The

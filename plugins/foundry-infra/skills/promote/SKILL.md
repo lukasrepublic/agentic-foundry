@@ -210,7 +210,7 @@ The source must be a change **verified in env N**; an unverified env-N source **
 
 ## Outputs (the named hand-offs)
 
-- **The promotion report** — the human/`/foundry-infra:review`-readable promotion record: the target env, the
+- **The promotion report** — the human/`/foundry:review`-readable promotion record: the target env, the
   surfaced advisory `blast_radius` tier, the `decide_apply` branch + its evidence, the surfaced ack
   expectation, and the realization verdict (LANDED / NOT-LANDED / HALTED).
 - **The `.foundry/`-partitioned per-env realization-evidence** — the realization shape emitted by

@@ -15,7 +15,7 @@ Infrastructure has no app to boot, so the app live-seam (boot → exercise a sur
 new 5xx) has no analog here. `/foundry-infra:plan` is the disciplined procedure the generic agent runs
 instead: it resolves the active profile, drives the profile's **`infra_binding.plan`** command
 strings **read-only** against the real environment, collects the structured plan/diff, and turns it into
-**the review artifact** (the hand-off the human / `/foundry-infra:review` / the merge floor reads) plus a
+**the review artifact** (the hand-off the human / `/foundry:review` / the merge floor reads) plus a
 `.foundry/`-partitioned **plan STEP-REPORT NOTE**. The infra live-seam's dedicated walk-evidence
 recorder + verdict machinery this skill would compose with does not ship
 (see `docs/DESIGN.md`) — there is no live consumer that adjudicates this note into a
@@ -98,7 +98,7 @@ Run these steps **in order**. Each is a step, not reference prose.
    `apply`/mutating `kubectl`, never adjudicates). A **clean candidate plan** — no unexpected
    `add`/`change`/`destroy`/`replace`, policy pass, refreshed — reads clean; the **merge-base plan**
    reads as the pre-change baseline, for the operator/reviewer to compare against. Then emit **the
-   review artifact** — the named hand-off the human / `/foundry-infra:review` / the merge floor reads.
+   review artifact** — the named hand-off the human / `/foundry:review` / the merge floor reads.
    **Do not self-certify a PASS**: the frozen acceptance-contract's `derive_walk_verdict` machinery
    that would have adjudicated this does not ship (honest disclosure above)
    — state in the artifact that no automated verdict is computed from it today; the merge floor's
@@ -119,7 +119,7 @@ Run these steps **in order**. Each is a step, not reference prose.
   functions this skill would name as its evidence backend and adjudicator do **not exist** in `scripts/`. Nothing machine-adjudicates this note today; it
   feeds the operator/reviewer at the merge floor.
 
-- **Output: the review artifact.** The named, human-/`/foundry-infra:review`-/merge-floor-readable summary of
+- **Output: the review artifact.** The named, human-/`/foundry:review`-/merge-floor-readable summary of
   the plan/diff (the candidate vs. base observations, the action counts, the policy
   result), written as **advisory per-run runtime output** in the `.foundry/` runtime partition of
   the *code* repo — a sibling of the other `.foundry/` runtime partitions (e.g.

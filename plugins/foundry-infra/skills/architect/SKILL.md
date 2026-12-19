@@ -81,17 +81,15 @@ Run these steps **in order**. Every command is **read-only**.
    output below). This step **runs no plan**, so it records a free-form `.foundry/`-partitioned note
    — explicitly **not** via the `emit_infra_walk_evidence` plan recorder.
 
-## The adversarial design-audit loop (convergence-or-MAX_PASS — the design-side peer of /foundry:audit)
+## The adversarial design-audit loop (convergence-or-MAX_PASS)
 
-`/foundry-infra:architect` **names** the **adversarial design-audit loop** — the **design-side peer of the
-spec-side `/foundry:audit`**, mirroring **Claude Design** and the `design-audit-formal-step`
+`/foundry-infra:architect` **names** the **adversarial design-audit loop** — mirroring **Claude Design** and the `design-audit-formal-step`
 discipline. Per pass: surface findings against the drafted topology, **classify each
 Blocker / Risk / Confirmed**, **apply fixes, recount**, and **loop**. **Terminate by
 convergence-or-MAX_PASS** — converge when a pass adds no new Blocker (a plateau), or stop at the
 MAX_PASS bound; **never sign off on an open Blocker**. Record the **per-pass convergence trend** + the
 **terminus** in the design-audit note below. This skill **names + records** the discipline applied
-to forward-design — it does **not** execute the spec-audit Workflow (that deep-spec-audit machinery is
-owned by `/foundry:audit`, not re-implemented here).
+to forward-design — it runs no workflow engine (spec review is `/foundry:spec-review`'s single pass).
 
 ## Output — what this skill names
 

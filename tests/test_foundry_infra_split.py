@@ -33,6 +33,10 @@ MOVED_SKILLS = [
     "sync", "test", "validate", "verify", "sandboxed-apply", "data-tier-cutover",
     "dashboards-as-code", "decommission-gate",
 ]
+# The 1.28.0 skill consolidation removed three of the moved skills (review and test were merged into
+# /foundry:review and /foundry-infra:validate; sandboxed-apply never ran).
+REMOVED_IN_1_28 = {"review", "test", "sandboxed-apply"}
+SHIPPED_SKILLS = [n for n in MOVED_SKILLS if n not in REMOVED_IN_1_28]
 MOVED_SCRIPTS = [
     "foundry-decommission.py", "foundry-dashboard-fidelity.py", "foundry_realization.py",
     "foundry_plan_model.py", "foundry_id_apply.py",
@@ -103,11 +107,11 @@ def test_marketplace_two_entries_git_subdir_same_pins():
 
 def test_22_skills_and_infra_engineer_moved():
     """The 22 skill directories exist under plugins/foundry-infra/skills/ and nowhere else as full skills."""
-    assert len(MOVED_SKILLS) == 22
+    assert len(MOVED_SKILLS) == 22 and len(SHIPPED_SKILLS) == 19
     have = sorted(d for d in os.listdir(os.path.join(INFRA, "skills"))
                   if os.path.isfile(os.path.join(INFRA, "skills", d, "SKILL.md")))
-    assert have == sorted(MOVED_SKILLS)
-    for name in MOVED_SKILLS:
+    assert have == sorted(SHIPPED_SKILLS)
+    for name in SHIPPED_SKILLS:
         fm, _ = _frontmatter(os.path.join(INFRA, "skills", name, "SKILL.md"))
         assert fm["name"] == name
 
@@ -163,7 +167,7 @@ _PROSE_ONLY = {("plan", "foundry-stack-profile.py"), ("sandboxed-apply", "foundr
 
 
 def _infra_prose_files():
-    out = [(n, os.path.join(INFRA, "skills", n, "SKILL.md")) for n in MOVED_SKILLS]
+    out = [(n, os.path.join(INFRA, "skills", n, "SKILL.md")) for n in SHIPPED_SKILLS]
     out.append(("infra-engineer", os.path.join(INFRA, "agents", "infra-engineer.md")))
     return out
 
@@ -399,7 +403,7 @@ def test_dispatch_and_verbs_quick_ref_use_the_new_namespace():
     assert "foundry-infra:infra-engineer" in dispatch
     with open(os.path.join(REPO_ROOT, "docs", "VERBS-QUICK-REF.md"), encoding="utf-8") as f:
         ref = f.read()
-    for n in MOVED_SKILLS:
+    for n in SHIPPED_SKILLS:
         assert f"`/foundry-infra:{n}`" in ref, n
 
 
@@ -696,7 +700,7 @@ def test_readme_section_names_install_command_namespace_change_and_all_22_verbs(
     sec = _readme_section()
     assert INSTALL_CMD in sec
     assert "/foundry-infra:<name>" in sec
-    for n in MOVED_SKILLS:
+    for n in SHIPPED_SKILLS:
         assert f"`/foundry-infra:{n}`" in sec, n
 
 
@@ -708,11 +712,11 @@ def test_readme_setup_names_the_decommission_allow_rule_path_and_forbids_allowin
     assert "Replace `foundry/*` with `foundry-infra/*`" not in sec
 
 
-MUTATING_INFRA_VERBS = ["apply", "promote", "rollback", "sandboxed-apply", "decommission-gate"]
+MUTATING_INFRA_VERBS = ["apply", "promote", "rollback", "decommission-gate"]
 
 
 def test_mutating_infra_verbs_stay_operator_typed():
-    """Standing (review:#349 R3): the five mutating infra verbs keep disable-model-invocation at their new path."""
+    """Standing (review:#349 R3): the four remaining mutating infra verbs keep disable-model-invocation at their new path."""
     for name in MUTATING_INFRA_VERBS:
         fm, _ = _frontmatter(os.path.join(INFRA, "skills", name, "SKILL.md"))
         assert fm.get("disable-model-invocation") is True, name

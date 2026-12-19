@@ -1,15 +1,15 @@
 ---
 name: validate
-description: 'Infra pre-merge static validation of an IaC change (step 6): tofu validate, fmt check and the policy slot, offline, read-only, never fixes. Use to statically validate an infra change before test and plan. Policy tests: test. Post-apply check: verify.'
+description: 'Infra pre-merge static validation and policy tests of an IaC change (step 6): tofu validate, fmt check, and the policy slot (conftest/OPA rego rules), offline, read-only, never fixes. Use to lint or policy-check Terraform, OpenTofu or k8s manifests before plan. Post-apply check: verify.'
 ---
 
 # validate — read-only static validation of the change (infra-delivery step 6, RO)
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The read-only infra-delivery STATIC-VALIDATION step (step 6) — statically validate an infra change before the test/plan/merge steps. A procedure skill the generic agent runs: resolve the active stack profile, run the directly-allowlisted read-role `tofu validate` + `tofu fmt` verbs (the IaC is well-formed + canonically formatted) plus the active profile's existing read-only `infra_binding.policy` slot (the render + conftest/OPA evaluation), all read-only, surface violations, and record the validation observation as a `.foundry/id-validate-report` STEP-REPORT NOTE. Read-only/never-fix: it never applies, edits the IaC, runs `tofu fmt -write`, or waves a violation through. Advisory craft — it does not gate, approve, or merge; the merge floor (the adopter's branch protection + CI checks, see docs/merge-floor.md) is the merge authority. Static validation runs no `tofu plan` (no `plan_results`), so it records a STEP-REPORT NOTE — the bespoke `emit_infra_walk_evidence` plan recorder this note would be contrasted against does not ship and does not exist in scripts/. Names no `infra_binding.test` slot (it does not exist) and no `tofu test` (not allowlisted). It runs entirely offline — no live cloud account, no cluster, no credentials — and issues no mutating command.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The read-only infra-delivery STATIC-VALIDATION step (step 6) — statically validate an infra change and run its policy/contract tests before the plan/merge steps. It replaces the infra `test` skill (removed in 1.28.0), whose policy tests and `tofu validate` were a subset of this step. A procedure skill the generic agent runs: resolve the active stack profile, run the directly-allowlisted read-role `tofu validate` + `tofu fmt` verbs (the IaC is well-formed + canonically formatted) plus the active profile's existing read-only `infra_binding.policy` slot (the render + conftest/OPA evaluation), all read-only, surface violations, and record the validation observation as a `.foundry/id-validate-report` STEP-REPORT NOTE. Read-only/never-fix: it never applies, edits the IaC, runs `tofu fmt -write`, or waves a violation through. Advisory craft — it does not gate, approve, or merge; the merge floor (the adopter's branch protection + CI checks, see docs/merge-floor.md) is the merge authority. Static validation runs no `tofu plan` (no `plan_results`), so it records a STEP-REPORT NOTE — the bespoke `emit_infra_walk_evidence` plan recorder this note would be contrasted against does not ship and does not exist in scripts/. Names no `infra_binding.test` slot (it does not exist) and no `tofu test` (not allowlisted). It runs entirely offline — no live cloud account, no cluster, no credentials — and issues no mutating command.
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an infra change → merge. Step 6 is the **static-validation step**
 for the everyday-change loop: a procedure skill the generic agent **runs** to
-**statically validate the change** *before* the test / plan / merge steps. It runs read-only
+**statically validate the change** *before* the plan / merge steps. It runs read-only
 **structural + render/policy** checks — **`tofu validate`** and **`tofu fmt`** (the IaC is
 syntactically well-formed + canonically formatted; both are **directly on the loader's `tofu`
 read-role allowlist** — `tofu` read-only verbs = `plan`/`validate`/`output`/`fmt`) plus the active
@@ -17,7 +17,7 @@ profile's **existing read-only `infra_binding.policy`** slot (the render + conft
 `kustomize build` / `helm template` → `kubeconform` + `conftest`). It **surfaces violations** (the
 malformed config, the lint diff, the failing policy rule) and **records the validation observation as
 a `.foundry/id-validate-report` STEP-REPORT NOTE**. It is a fast **mistake-catcher** feeding the
-operator + the downstream test/plan steps; **the merge floor** (the adopter's branch protection + CI
+operator + the downstream plan steps; **the merge floor** (the adopter's branch protection + CI
 checks — see `docs/merge-floor.md`) **remains the only merge authority**.
 
 ## Advisory — not a gate (the merge floor is the merge authority)
@@ -36,7 +36,7 @@ is the only merge authority.
 **no `infra_binding.apply`**, **no `tofu apply`**, **no `tofu destroy`**, and — critically — **no
 `tofu fmt -write`** and **no auto-edit** anywhere in this procedure. A malformed config, a lint diff,
 or a failing policy rule is **surfaced** as a violation (feeding the operator + the downstream
-test/plan steps), **never silently fixed**. Every command it issues is a **read**
+plan steps), **never silently fixed**. Every command it issues is a **read**
 (`tofu validate`, `tofu fmt` without `-write`, the read-only `policy` render → `kubeconform` /
 `conftest`).
 
@@ -76,12 +76,14 @@ Run these steps **in order**. Every command is **read-only**.
 4. **Run the profile's existing read-only `infra_binding.policy` slot (read-only).** Read the active
    profile's **existing read-only `infra_binding.policy`** slot and run it **read-only** — the render + conftest/OPA
    evaluation (`kustomize build` / `helm template` → `kubeconform` + `conftest`). Surface any failing
-   policy rule as a violation. **Never** an invented `infra_binding.test` slot, **never** `tofu test`
+   policy rule as a violation. This is also the **policy/contract test** run: the policy bundle's
+   rego test cases (`conftest test` / OPA) assert the rendered manifests hold against the change.
+   **Never** an invented `infra_binding.test` slot, **never** `tofu test`
    (neither exists / is allowlisted).
 5. **Surface violations + record the `.foundry/id-validate-report` STEP-REPORT NOTE.** Produce the
    **violations report** (the malformed config, the lint/format diff, the failing policy rule) and
    **record the validation observation as a `.foundry/id-validate-report` STEP-REPORT NOTE** — a
-   free-form advisory `.foundry/`-partitioned record the operator + downstream test/plan steps read.
+   free-form advisory `.foundry/`-partitioned record the operator + downstream plan steps read.
    Static validation runs **no `tofu plan`** ⇒ has **no `plan_results` sub-shape**, so the body
    **records via the `.foundry/id-validate-report` STEP-REPORT NOTE** rather than any plan-shaped
    evidence. This is **not walk-evidence** and **not a verdict input** — no live component
@@ -93,7 +95,7 @@ Run these steps **in order**. Every command is **read-only**.
 
 - **The violations report.** A report stating the well-formed-vs-violation result + the surfaced
   violations (the malformed config, the lint/format diff, the failing policy rule). This is the
-  advisory report for the operator + the downstream test/plan steps — **never** a machine-adjudicated
+  advisory report for the operator + the downstream plan steps — **never** a machine-adjudicated
   GREEN verdict.
 - **The `.foundry/id-validate-report` STEP-REPORT NOTE.** Record the validation observation to
   **`.foundry/id-validate-report`** in the *code* repo — a free-form advisory `.foundry/`-partitioned

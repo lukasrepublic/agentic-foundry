@@ -233,7 +233,7 @@ These words are not used for current behaviour. Use the replacement.
 
 ## 9. Infra-delivery skill names
 
-The infra-delivery skills ship in the `foundry-infra` plugin. The plugin name is the group. Each skill name is a bare step verb. The `foundry-infra` skills are: `apply`, `architect`, `baseline`, `discover`, `document`, `drift`, `impact`, `implement`, `import`, `plan`, `promote`, `review`, `rollback`, `simulate`, `sync`, `test`, `validate`, `verify`, `sandboxed-apply`. Use them as `/foundry-infra:<leaf>`.
+The infra-delivery skills ship in the `foundry-infra` plugin. The plugin name is the group. Each skill name is a bare step verb. The `foundry-infra` skills are: `apply`, `architect`, `baseline`, `discover`, `document`, `drift`, `impact`, `implement`, `import`, `plan`, `promote`, `rollback`, `simulate`, `sync`, `validate`, `verify`. Use them as `/foundry-infra:<leaf>`.
 
 ## 10. Source status
 

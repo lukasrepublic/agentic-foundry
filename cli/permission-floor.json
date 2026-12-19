@@ -14,14 +14,9 @@
       "rationale": "idempotent managed-block writer confined to <repo-root>/.gitignore; refuses on malformed state"
     },
     {
-      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-audit-prepare.py:*)",
-      "tier": "allow",
-      "rationale": "deterministic host-side Claim-Check binder for the audit engine; read-only path loader"
-    },
-    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-audit-record.py:*)",
       "tier": "allow",
-      "rationale": "writes one schema-validated evidence row to .foundry/audit-ledger.jsonl at the end of /foundry:audit"
+      "rationale": "writes one schema-validated evidence row to .foundry/audit-ledger.jsonl at the end of /foundry:spec-review"
     },
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-config.py:*)",
@@ -372,6 +367,10 @@
       "rationale": "library: no argparse/__main__; shared C-accelerated safe-YAML loader + per-process file memo imported by the doctor, the capability preflight and the release loader"
     },
     {
+      "script": "foundry-audit-prepare.py",
+      "rationale": "imported by foundry-spec-lint.py for the spec-size metric; its __main__ binder served the retired multi-pass audit and no skill or hook instructs it since 1.28.0"
+    },
+    {
       "script": "foundry_audit_preconditions.py",
       "rationale": "the shipped __main__ is a manual-invocation debug CLI for a human/operator; never instructed by any skill/hook"
     },
@@ -433,7 +432,7 @@
     },
     {
       "script": "foundry_sandbox_signature.py",
-      "rationale": "library: no argparse/__main__; sandbox-apply signature helpers, dormant per plugins/foundry-infra/skills/sandboxed-apply"
+      "rationale": "library: no argparse/__main__; sandbox-apply signature helpers; their only skill was removed in 1.28.0 and nothing runs them"
     },
     {
       "script": "foundry_security_review.py",

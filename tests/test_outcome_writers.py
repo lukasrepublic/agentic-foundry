@@ -668,8 +668,8 @@ def test_review_verb_counts_severities_and_dev_review_names_it(tmp_path, proj):
     p = _review(proj, [], scripts_dir=tree_variant(tmp_path, "fail"))
     assert p.returncode == 0 and "write failed" in p.stderr
     # (e) the parsed step 5 names the findings file and foundry-outcome.py review
-    text = read_skill("skills/dev-review/SKILL.md")
-    step5 = re.search(r"^5\. \*\*Collate and surface the findings.*?(?=^\S)", text, re.S | re.M)
+    text = read_skill("skills/review/SKILL.md")
+    step5 = re.search(r"^5\. \*\*Collate the findings.*?(?=^\S)", text, re.S | re.M)
     assert step5
     s5 = step5.group(0)
     assert "findings file" in s5 and "foundry-outcome.py" in s5 and " review " in s5

@@ -84,7 +84,7 @@ Run these steps **in order**. Each is a step, not reference prose.
 
 ## Outputs (the named hand-offs)
 
-- **The verification report** — the human/`/foundry-infra:review`-readable post-merge report: the empty-plan
+- **The verification report** — the human/`/foundry:review`-readable post-merge report: the empty-plan
   re-check result (the headline observation), plus the **advisory** ArgoCD synced+healthy and
   deployed-artifact-identity observations.
 - **The `.foundry/`-partitioned post-merge step-report note** — the `.foundry/id-verify-report`

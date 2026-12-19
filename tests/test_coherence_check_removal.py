@@ -172,14 +172,16 @@ def test_ac_ccr_3_floor_loses_exactly_two_rows():
         assert a.read() == b.read()
     # feat-foundry-post-upgrade-migrations later added one allow row; this check is about the two removals
     rules = [e["rule"] for e in cli["entries"] if "foundry-migrations.py" not in e["rule"]]
+    # the skill consolidation later removed the foundry-audit-prepare.py row (AC-SKC-13); not part of this check
+    base_rules = [r for r in BASE_RULES if "foundry-audit-prepare.py" not in r]
     # the adopter-retro-data charter later added one library row (foundry_merge_events.py); not part of this check
-    scripts = [e["script"] for e in cli["not_invoked"] if e["script"] != "foundry_merge_events.py"]
+    scripts = [e["script"] for e in cli["not_invoked"] if e["script"] not in ("foundry_merge_events.py", "foundry-audit-prepare.py")]
     assert len(BASE_RULES) == 66 and len(BASE_SCRIPTS) == 30
     assert REMOVED_RULE in BASE_RULES and REMOVED_SCRIPT in BASE_SCRIPTS
     # new == base minus the two rows: nothing else removed, nothing added, order kept
-    assert rules == [r for r in BASE_RULES if r != REMOVED_RULE]
+    assert rules == [r for r in base_rules if r != REMOVED_RULE]
     assert scripts == [s for s in BASE_SCRIPTS if s != REMOVED_SCRIPT]
-    assert set(rules) == set(BASE_RULES) - {REMOVED_RULE}
+    assert set(rules) == set(base_rules) - {REMOVED_RULE}
     assert set(scripts) == set(BASE_SCRIPTS) - {REMOVED_SCRIPT}
     assert not [r for r in rules if "coherence-check" in r]
 

@@ -230,7 +230,7 @@ This section is the single record of who may merge. Other skills cite it and do 
   states separately.
 - **Walk preconditions to ground before you promise a completion.** The declared dependency list is not
   the precondition list.
-- The `dev-review` and `pr-reviewer` pass is advisory. A review finding never gates or triggers a merge.
+- The `/foundry:review` and `pr-reviewer` pass is advisory. A review finding never gates or triggers a merge.
 - The driver relaxes no floor.
 
 ## Implementing a wave

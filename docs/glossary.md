@@ -54,9 +54,8 @@ The Agile terms (Story, Epic, Definition of Ready and others) are defined in
 - **Intake** — the front door: fuzzy ask → interactive discovery → atomic spec + contract.
 - **Spec-review** — the single-pass default review: deterministic pre-lints, three
   fresh-context reviewer questions, at most two remediation rounds, recorded content-bound.
-- **Deep spec audit** — the multi-pass adversarial engine (`/foundry:audit`). Dormant,
-  opt-in only — measured, multi-pass review does not out-find single-pass, so single-pass
-  is the default.
+- **Deep spec audit** — the retired multi-pass adversarial engine (removed in 1.28.0).
+  Measured, multi-pass review did not out-find single-pass; spec-review is the one review.
 - **Provenance (build-provenance)** — the record pinning a built atom to the exact
   workspace commit it was Ready against (multi-repo adopters).
 - **"§8" / `btb-gates`** — internal code names that survive in shipped strings ("§8" in the
