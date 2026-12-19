@@ -7,7 +7,8 @@ Please report suspected vulnerabilities privately via **GitHub Security Advisori
 acknowledgment within 72 hours and a status update within 14 days. Coordinated disclosure
 is appreciated; credit is given unless you prefer otherwise.
 
-In scope: the plugin's hooks (especially the git-discipline guard), scripts, CI workflow
+In scope: the plugin's hooks (the git-discipline guard is an early warning, not enforcement; a
+bypass through a construct it documents as unread is closed as "by design"), scripts, CI workflow
 templates, and any path where the plugin handles credentials, executes commands, or
 mediates merges. Prompt-injection vectors against the shipped skills/agents are in scope.
 

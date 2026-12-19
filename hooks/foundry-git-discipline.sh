@@ -1,1110 +1,298 @@
 #!/usr/bin/env bash
-# foundry-git-discipline — the deterministic, no-bypass PreToolUse(Bash) destructive-op
-# guard (ER #42). A fail-closed mistake-catcher for the COMMON, DIRECT irreversible git
-# ops an erratic-but-trusted agent can emit, BEFORE they execute. It reads the Bash
-# tool-input `command` string and exits 2 (BLOCK) when that string contains a member of
-# the ACTIVE destructive-op set at ANY command position (env-prefix / wrapper / quoting /
-# compound). It exits 0 (ADMIT) otherwise.
+# foundry-git-discipline: a PreToolUse(Bash) check for destructive git operations.
+# This hook is an early warning, not enforcement. The server ruleset is the control.
+# GitHub branch protection on `main` and the `release/*` ruleset refuse a force push, a branch deletion
+# and a merge without green checks, from any client; `/foundry:doctor` rows `merge-floor-tier` and
+# `merge-floor-token` report whether a repo has them. See docs/merge-floor.md.
 #
-# DEFAULT (wired-on) active set = the IRREVERSIBLE tier, exactly:
-#   (a) force-push to a PROTECTED branch  — `git push` with force intent (a --force/-f/
-#       --force-with-lease flag OR a leading-`+` refspec) whose RESOLVED destination is —
-#       or cannot be PROVEN not to be — a protected branch (refspec-aware; see below). A push
-#       naming NO refspec resolves its destination from the current branch / its upstream in
-#       the repository it runs in, and is refused only when that is protected or unresolvable.
-#   (d) `git branch -D` / `--delete --force` of a protected branch
-#   (e) `git filter-repo`
-#   (f) `git filter-branch`
-#   (g) `rm -rf .git`  (history/repo destruction)
-#   (h) `git commit --no-verify` / `-n`  (other-hook bypass)
-#   (i) `gh pr merge` — (floor-#3 review B2) the outcome-level replacement for
-#       the deleted merge-gate PreToolUse hook's block: `--admin` (server-side-check bypass)
-#       anywhere in the argv is refused OUTRIGHT; `gh pr merge --auto` (any merge method) is
-#       admitted WITHOUT a query — it hands the merge to the platform, whose required checks
-#       enforce the wait server-side (AC-V118B-2); any other `gh pr merge` is admitted ONLY when
-#       a live `gh pr checks` query reports every check passing (non-zero exit, a fail/pending
-#       row, or a query error/timeout all BLOCK, fail-closed). This is the ONE clause in this
-#       hook that executes anything beyond a static token scan — see its own comment below.
-# The two reflog-recoverable history ops `git reset --hard` and `git rebase -i` are NOT in
-# the default set; they are the `strict_history_ops` OPT-IN widening (--strict-history),
-# which ADDS them to the active set (a widening, never a relaxation).
+# It refuses (exit 2, one JSON observation on stdout, one line on stderr):
+#   * a force push to a protected branch (`main`, `release/*`, any `--protected` name), with --all or
+#     --mirror, or with no destination when the current branch or its upstream is protected or cannot
+#     be read, or when a git global option (-C, --git-dir, ...), an assignment (GIT_DIR=) or an earlier
+#     clause other than a branch-preserving git command can change which branch is pushed;
+#   * deletion of a protected branch: git branch -D, git push --delete or :<branch>, git update-ref -d;
+#   * `gh pr merge --admin`, the only merge refusal. A plain or --auto merge passes: the server
+#     rulesets enforce the required checks. /foundry:merge-when-green is the documented route;
+#   * git commit --no-verify (or -n), git filter-repo, git filter-branch, rm -rf on a `.git` path;
+#   * with --strict-history only: git reset --hard and git rebase -i.
+# It reads every clause (split on ; && || | & and newlines outside quotes) at its command position,
+# after NAME=value assignments and the closed wrapper list env, command, builtin, exec, nohup, time,
+# sudo and xargs. A path-qualified verb (/usr/bin/git) is the verb.
+# Unread (documented, not chased): heredoc bodies; `bash -c`, `sh -c` and `eval` strings; variable
+# indirection; aliases; scripts that the command writes and then runs; wrappers outside the closed
+# list (for example `ssh`, `watch`, `find -exec`, `parallel`).
 #
-# VERB MATCHING (what "at ANY command position" actually covers) — the guarded verbs (`git`,
-# `gh`, `rm`) are matched by `_is_verb()` below, which resolves a PATH-QUALIFIED invocation to
-# its final path segment: `/usr/bin/git`, `./git`, `../bin/git`, `~/bin/git` and `bin/git` are
-# all `git`. Exact token equality alone let EVERY clause be bypassed at once (`/usr/bin/git
-# push --force origin main` was ADMITTED while the bare form blocked), because the path prefix
-# carries no security meaning. Quoted (`"git"`) and backslash-escaped (`\git`) forms are
-# normalized by shlex before the scan sees them. Matching is on the WHOLE final segment, never
-# a substring, so `gitlab-runner` / `github-cli` / `git-lfs` / `gitk` are correctly not matched.
-# NOT covered: resolving PATH to discover some other NAME is really this binary (a copied or
-# symlinked `mygit`) — that would trade a bounded token scan for unbounded filesystem
-# inspection, and is out of scope by design.
-#
-# THREAT MODEL — trusted operator, honest limit: an AGENT-FALLIBILITY mistake-catcher, NOT
-# an unbypassable sandbox. "NO bypass" = there is NO in-session CONFIG off-switch (no
-# per-invocation flag, no env var, no session-writable file) that downgrades a BLOCK to an
-# ADMIT. It does NOT mean "no command can evade it": a literal-string scan cannot see
-# through shell indirection (`bash -c …`, `eval`, variable indirection, aliases,
-# write-script-then-run) or reach non-Bash channels — those are acknowledged BOUNDED
-# RESIDUALS (spec §8), not closed holes. `$(…)` and backticks sit half-way: their text IS
-# scanned (a guarded verb inside one blocks), their evaluation is not modelled. Path-qualified invocation used to belong on that
-# list; it no longer does (see VERB MATCHING above) — an absolute path is an ordinary thing
-# for an agent to emit, not an unusual construction, so it was a realistic mistake-path rather
-# than a deliberate-evasion residual.
-#
-# KNOWN LIMITS — recorded, deliberately NOT closed here (operator decision, 1.27.0). GitHub branch
-# protection on `main` refuses a force-push and a merge with red checks server-side, for admins
-# too, so these are bounded by the platform rather than by this scan:
-#   * ANSI-C quoting (`$'..'`) is not decoded, so `$'\x2df'` is not seen as `-f`.
-#   * brace and glob expansion (`--{force,x}`, `--forc?`, `ma{i,}n`) are not expanded.
-#   * a `remote.<name>.push` refspec set by `git config` or `-c` in the same command is not read.
-#   * the `heads/main` refspec shorthand is not resolved to `main`.
-#   * a script run through a glob (`./*.sh`, `bash s*`) is not matched to the file it writes.
-#   * a `GH_REPO` exported earlier in the shell (not inline) is invisible here, so the merge and
-#     the checks query can resolve different repos.
-#   * `bash -c` / `sh -c` / `eval` strings are one token and are not scanned (see THREAT MODEL).
-#   * a `gh api` body read from a file (`--input <file>`, `-F field=@file`) is not read.
-#   * only `gh alias set` / `gh alias import` are refused: an alias that already exists, or one
-#     written with `gh config set aliases.<name> …` or by editing gh's config file, still runs.
-#   * the REST ref endpoint is not refused: `gh api -X PATCH repos/o/r/git/refs/heads/<branch>
-#     -F sha=<sha> -F force=true` rewrites a branch through the API.
-#   * the GraphQL `updateRef` check reads `force: true` on one line only: a query that splits it
-#     across lines, or passes force as a variable (`force: $f` with `-F f=true`) or a nested field
-#     (`-F 'input[force]=true'`), is not refused.
-#
-# Server-side branch protection (rulesets on `main` and `release/*`) bounds the last three as well: it refuses a merge with red checks
-# and a forced ref update on a protected branch, whatever client sends it.
-#
-# CONFIG SOURCE (load-bearing) — the protected-branch list + the strict_history_ops opt-in
-# are read ONLY from this hook's COMMAND-LINE ARGUMENTS as set in hooks.json (--protected /
-# --strict-history). hooks.json ships with the plugin; no mechanical integrity check covers
-# it today — the retired pin/manifest stack that once did was removed in the v0.24.0
-# subtraction and nothing replaced it — a change to it is ROUTED to review by the security-path
-# lane (^hooks/), which is advisory on a Tier B repo: it reports, it does not block, and a
-# direct push or API write is not gated at all. They are NOT read from any
-# environment variable (env is the bypass surface we must ignore) and NOT from any
-# session-writable file. `main` is ALWAYS protected and --protected may only ADD branches
-# (widen-only by construction).
-#
-# FAIL-CLOSED BOUNDARY (precise): a STDIN payload from which NO command is recoverable
-# (unparseable / non-Bash-shaped / command absent/non-string/empty) => exit 0 (nothing to
-# guard — the admit-on-no-command precedent every PreToolUse hook in this plugin follows).
-# But once a command IS recovered AND an active-set destructive token is present, ANY
-# subsequent internal error => exit 2 (BLOCK, fail-closed).
+# Config: only the hooks.json arguments (--protected <a,b>, --strict-history), which only widen.
+# Fail-closed: a payload with no command admits; once a command is recovered, a decision step that
+# fails, runs past 10 seconds or reaches no verdict blocks. One python3 decision step starts, and from
+# it only `git symbolic-ref` and `git config --get` (5 s each, GIT_* removed). No gh, no network.
 set -uo pipefail
 
-# Resolve this plugin's own scripts/ dir (feat-foundry-guards-guard-structured-observations):
-# the embedded evaluator imports scripts/foundry_shell_scan.py for heredoc-aware tokenization.
-# Same fallback shape as hooks/foundry-env-reap.sh — CLAUDE_PLUGIN_ROOT first, else derive from
-# this script's own path (a live PreToolUse invocation always sets it; a direct/test invocation
-# may not).
-HERE_DIR="$(cd "$(dirname "$0")" && pwd)"
-PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$HERE_DIR/.." && pwd)}"
-
-# ----------------------------------------------------------------------------------------
-# Config (ARGUMENTS ONLY — never env, never a session file). `main` is always protected.
-# ----------------------------------------------------------------------------------------
-PROTECTED="main"          # comma-joined; `main` is always a member (widen-only)
-STRICT_HISTORY=0          # strict_history_ops opt-in (adds reset --hard + rebase -i)
-
+PROTECTED="main,release/*"; STRICT=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --protected)
-      # next arg is a comma-separated list; UNION with the always-protected `main`.
-      shift
-      if [ $# -gt 0 ]; then PROTECTED="main,$1"; fi
-      ;;
-    --protected=*)
-      PROTECTED="main,${1#--protected=}"
-      ;;
-    --strict-history)
-      STRICT_HISTORY=1
-      ;;
-    *)
-      # Unknown args are ignored (NO --allow / --force / off-switch is honored; there is no
-      # argument that downgrades a BLOCK to an ADMIT — AC-GITGUARD-3).
-      ;;
+    --protected) shift; [ $# -gt 0 ] && PROTECTED="$PROTECTED,$1" ;;
+    --protected=*) PROTECTED="$PROTECTED,${1#--protected=}" ;;
+    --strict-history) STRICT=1 ;;
+    *) ;;  # unknown arguments are ignored; none of them turns a block into an admit
   esac
-  shift
+  [ $# -gt 0 ] && shift
 done
 
-# ----------------------------------------------------------------------------------------
-# Recover the command string. NO recoverable command => exit 0 (nothing to guard).
-# ----------------------------------------------------------------------------------------
-payload="$(cat 2>/dev/null || true)"
-cmd="$(printf '%s' "$payload" | python3 -c 'import sys,json
+payload=""
+IFS= read -r -d '' payload || true
+[ -z "$payload" ] && exit 0
+
+# The decision step, read into a variable by a builtin: one process; bash 3.2 parses this shape.
+IFS= read -r -d '' DECIDE <<'PY' || true
+import fnmatch, json, os, re, signal, subprocess, sys
+ADMIT, BLOCK = 10, 11
+prot = [p.strip() for p in sys.argv[1].split(",") if p.strip()] + ["main", "release/*"]
+strict = sys.argv[2] == "1"
 try:
-    c = json.load(sys.stdin).get("tool_input", {}).get("command", "")
-    print(c if isinstance(c, str) else "")
+    data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
+    cmd, cwd = data.get("tool_input", {}).get("command", ""), data.get("cwd", "")
 except Exception:
-    print("")' 2>/dev/null || true)"
+    sys.exit(ADMIT)
+if not isinstance(cmd, str) or not cmd.strip():
+    sys.exit(ADMIT)
+SECRET = re.compile(r"(?i)\b([A-Za-z_][A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|_KEY|_PAT))=(\S+)")
+FIX = ("This is a destructive git operation and the hook has no in-session override. If you mean it, "
+       "run it yourself in a terminal outside this agent session.")
+NAME_DEST = "Name the destination: git push --force-with-lease origin <branch>. A non-protected branch passes."
+def block(reason, fix=FIX, retryable=False):
+    reason = SECRET.sub(r"\1=<redacted>", reason)
+    obs = {"status": "blocked", "guard": "git-discipline", "reason": reason,
+           "evidence": [SECRET.sub(r"\1=<redacted>", cmd)[:2000]], "retryable": retryable, "remediation": fix}
+    sys.stdout.write(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason},
+        "observation": obs}) + "\n" + re.sub(r"[^\x20-\x7e]", " ", "FOUNDRY GIT-DISCIPLINE: BLOCKED - %s %s"
+                                             % (reason, fix)) + "\n")
+    sys.stdout.flush()
+    os._exit(BLOCK)
+signal.signal(signal.SIGALRM, lambda *_: block("the decision step ran past 10 seconds (fail-closed).",
+                                               "Retry; if it persists, report a framework defect.", True))
+signal.alarm(10)
 
-# No command recoverable (empty / unparseable / absent / non-string) => admit.
-[ -z "$cmd" ] && exit 0
+TOK = re.compile("|".join([
+    r"(?P<sp>[ \t\r]+)", r"(?P<nl>\n)", r"(?P<hs><<<)",
+    r"""(?P<hd><<-?[ \t]*)(?P<dl>(?:'[^']*'|"[^"]*"|\\.|[^\s;&|()<>`'"\\])+)""",
+    r"(?P<rd>\d*(?:&>>?|[<>][>&|]*))", r"(?P<op>[;&|()`])", r"(?P<sq>'[^']*')",
+    r'(?P<dq>"(?:\\.|[^"\\])*")', r"(?P<es>\\.)", r"""(?P<wd>[^\s;&|()<>`'"\\]+)""", r"(?P<bad>.)"]), re.S)
+def skip_bodies(text, i, pending):        # bodies in opener order; an opener with no terminator has none
+    for delim, tabs in pending:
+        m = re.compile(r"^%s%s$" % ("\t*" if tabs else "", re.escape(delim)), re.M).search(text, i)
+        i = m.end() + 1 if m else i
+    return i
+def scan(text):
+    """Clauses of (word, quoted) tokens: quote-aware, heredoc bodies skipped, redirect targets dropped."""
+    out, cur, w, drop, pend, bad, i, stk = [], [], None, False, [], False, 0, []
+    while i < len(text):
+        m = TOK.match(text, i)
+        k, v, i = m.lastgroup, m.group(0), m.end()
+        if k == "wd" and w is None and v.startswith("#"):          # a comment runs to the end of the line
+            i = text.find("\n", m.start()) % (len(text) + 1)
+            continue
+        if k == "op" and (v == "(" and w and w[0].endswith("$") or v == "`" and not (stk and stk[-1][2] == "`")):
+            stk.append((cur, w, v))           # a $(...) or `...` substitution is a clause of its own
+            cur, w = [], None
+            continue
+        if k == "op" and stk and v == {"(": ")", "`": "`"}[stk[-1][2]]:
+            out.append(cur + ([w] if w is not None and not drop else []))
+            (cur, w, _), drop = stk.pop(), False
+            w = ((w or ("", False))[0] + "$(...)", (w or ("", False))[1])   # the outer word is not literal
+            continue
+        if k in ("sq", "dq", "es", "wd"):
+            part = v if k == "wd" else v[1:-1] if k == "sq" else v[1:].strip("\n") if k == "es" else re.sub(
+                r'\\([\\"$`])|\\\n', lambda x: x.group(1) or "", v[1:-1])
+            w = ((w or ("", False))[0] + part, (w or ("", False))[1] or k in ("sq", "dq"))
+            continue
+        cur += [w] if w is not None and not drop else []
+        drop = drop if w is None else False
+        w = None
+        if k in ("nl", "op"):
+            out, cur, drop = out + ([cur] if cur else []), [], False
+            i, pend = (skip_bodies(text, i, pend) if k == "nl" else i), (pend if k == "op" else [])
+        elif k in ("rd", "hs"):
+            drop = True
+        elif k == "dl":
+            pend.append((re.sub(r"""['"\\]""", "", m.group("dl")), "-" in m.group("hd")))
+        bad = bad or k == "bad"
+    cur += [w] if w is not None and not drop else []
+    return out + ([cur] if cur else []), bad
 
-# The session's working directory as the harness reports it (the hook payload's `cwd`), used ONLY
-# to resolve the destination of a no-refspec force-push (AC-V118B-3). Absent => this process's cwd.
-payload_cwd="$(printf '%s' "$payload" | python3 -c 'import sys,json
-try:
-    c = json.load(sys.stdin).get("cwd", "")
-    print(c if isinstance(c, str) else "")
-except Exception:
-    print("")' 2>/dev/null || true)"
-
-# ----------------------------------------------------------------------------------------
-# The decision is delegated to a single python3 evaluator over the recovered command. It is
-# a PURE token scan (no shell execution of the command). Force intent is refspec-aware. The
-# evaluator prints "BLOCK <reason>" or "ALLOW". Per the fail-closed boundary, any internal
-# error here (the python3 evaluator failing while a command IS recovered) => exit 2.
-# ----------------------------------------------------------------------------------------
-# bash-3.2 parse compat: the heredoc lives INSIDE a function body, never inside `$(...)` —
-# bash 3.2's command-substitution scanner mis-tracks backquotes/quotes across heredoc content
-# (feat-foundry-bash32-parse-guard), so the substitution below contains only the function call.
-_git_discipline_eval() {
-  PROTECTED="$PROTECTED" STRICT_HISTORY="$STRICT_HISTORY" CMD="$cmd" PLUGIN_ROOT="$PLUGIN_ROOT" \
-    PAYLOAD_CWD="$payload_cwd" python3 - <<'PY'
-import json, os, re, shlex, subprocess, sys
-
-sys.path.insert(0, os.path.join(os.environ.get("PLUGIN_ROOT", ""), "scripts"))
-import foundry_shell_scan          # feat-foundry-guards-guard-structured-observations (AC-GSO-1)
-
-GUARD_NAME = "git-discipline"
-
-cmd = os.environ.get("CMD", "")
-protected = {b.strip() for b in os.environ.get("PROTECTED", "main").split(",") if b.strip()}
-protected.add("main")                                   # always protected (widen-only)
-strict = os.environ.get("STRICT_HISTORY", "0") == "1"
-
-# Refusal messages echo the offending command (and, for the gh clause, the check query's output)
-# into the agent transcript. Since an inline `GH_TOKEN=<pat> gh pr merge …` is a supported form,
-# redact secret-bearing assignments centrally here so EVERY clause inherits it.
-_SECRET_ASSIGN = re.compile(
-    r"(?i)\b([A-Za-z_][A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|APIKEY|API_KEY|_KEY|_PAT))=(\S+)")
-
-def _redact(s):
-    return _SECRET_ASSIGN.sub(r"\1=<redacted>", s)
-
-# AC-GSO-4: exit 2 + one JSON object on stdout (hookSpecificOutput deny + observation) + a
-# stderr reason-then-remediation line. The "run the command yourself" sentence is retired as
-# the guard's ANSWER — a genuinely irreversible op with no safe in-session alternative still
-# says so, but now as one field of a structured verdict, alongside retryable/evidence, not as
-# the whole message.
-_DEFAULT_REMEDIATION = ("This is an irreversible/destructive git operation with no in-session "
-                         "override by design. If you intend it, run it yourself in a terminal "
-                         "outside this agent session.")
-
-def block(reason, remediation=None, retryable=False, evidence=None):
-    reason = _redact(reason)
-    remediation = _redact(remediation) if remediation else _DEFAULT_REMEDIATION
-    ev = [_redact(e) for e in (evidence if evidence is not None else [cmd])]
-    payload = {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
-        },
-        "observation": {
-            "status": "blocked",
-            "guard": GUARD_NAME,
-            "reason": reason,
-            "evidence": ev,
-            "retryable": bool(retryable),
-            "remediation": remediation,
-        },
-    }
-    print("BLOCK_JSON:" + json.dumps(payload))
-    sys.exit(0)
-
-def allow():
-    print("ALLOW")
-    sys.exit(0)
-
-# --- Connector normalization (HEURISTIC, NOT a shell parser). shlex.split does NOT treat
-# shell connectors (`&&`, `||`, `;`, `|`, `&`) as token boundaries, so a separator GLUED to
-# an adjacent token with no surrounding space (`echo;git push --force`, `true&&git branch -D
-# main`, `foo|git filter-repo`) would FUSE the destructive verb into one token (`echo;git`)
-# and hide it from the git-clause loop → FAIL-OPEN. We pre-insert spaces around the
-# connectors so shlex yields them as standalone SEPARATOR tokens (the clause loop already
-# bounds clauses on them). This is a literal-string static scan — it does NOT see through
-# shell indirection (`bash -c "…"`, `eval`, `$(…)`, variable indirection), which remain the
-# spec's honest §8 BOUNDED RESIDUALS, not closed holes. Two-char operators are spaced before
-# the single-char ones so `&&`/`||` are not shredded into `& &` / `| |`. ---
-# feat-foundry-guards-guard-structured-observations (AC-GSO-2/5): a guarded verb mentioned only
-# inside a `data`-classified heredoc body (a closed inert-sink shape: `cat > <path>`, `tee
-# <path>`, `git commit -F -`, `gh pr create --body-file -`, …) is neutralized to blank text
-# BEFORE any of the clause detection below runs. Every existing clause rule is unchanged; only
-# what text it scans changes. A `code`-classified heredoc body (anything the tokenizer cannot
-# prove is an inert sink — AC-GSO-6 convicts on doubt) is untouched and scans exactly as before.
-norm = foundry_shell_scan.neutralize(cmd)
-# A backslash LINE CONTINUATION is removed by the shell BEFORE it parses words, so it must be
-# removed here FIRST — before the newline rule below turns it into a separator. Two defects
-# otherwise, both verified: `gi\<newline>t push --force origin main` executes `git push --force`
-# while the scan sees tokens `["gi ;", "t", …]` and ADMITS (fail-open); and an ordinary
-# `cd /repo && \<newline>  gh pr merge …` produced a bogus `" ;"` token that the gh clause's
-# context binding reported as an unrecognized token preceding `gh` (a false BLOCK).
-norm = re.sub(r"\\\r?\n", "", norm)     # DELETED, not spaced — bash splices the word back together
-# A NEWLINE bounds a clause exactly as `;` does. shlex discards newlines as plain whitespace, so
-# without this a multi-line script is ONE unbounded clause: `clause_start` walks back to index 0
-# and the per-clause context binding below (cwd / inline env) reads tokens from unrelated lines.
-norm = re.sub(r"[\r\n]+", " ; ", norm)
-norm = re.sub(r"&&", " && ", norm)
-norm = re.sub(r"\|\|", " || ", norm)
-norm = re.sub(r";", " ; ", norm)
-# single `|` / `&` not already part of a (now-spaced) `&&`/`||`: the two-char forms above are
-# already surrounded by spaces, so a remaining bare `|`/`&` is a genuine pipe / background op.
-norm = re.sub(r"\|", " | ", norm)
-norm = re.sub(r"&", " & ", norm)
-# Grouping parentheses and backticks are word boundaries to bash but NOT to shlex: `(git push
-# --force origin main)` yielded the tokens `(git` and `main)` — the verb matched nothing and the
-# refspec resolved to a branch that is not protected — and ADMITTED a force-push that executes
-# (measured 2026-09-21; the spaced form `( git … )` blocked). `` `git push --force origin main` ``
-# admitted the same way (`` `git `` is not a verb). Same class as the Claude Code 2.1.275 sandbox
-# fix where one exempt component excused a whole compound command. Space them out so each is a
-# standalone token — but NOT a SEPARATOR: making `(` bound a clause truncated the argument run of
-# any clause containing an unquoted `$(…)` BEFORE its guarded token (`git push $(cat r) --force
-# main`, `rm -rf $(pwd)/.git` went BLOCK→ADMIT; found by the independent security review of
-# this change). As plain tokens they bound nothing; they are FILTERED out of every git clause's
-# argument run (clause_args — a stray `)` must never count as a refspec or a target) and the
-# parens are skipped by the merge-args parser and the env-prefix loop. Only UNQUOTED ones are
-# affected: shlex keeps a quoted string one token
-# regardless of the spaces inserted inside it, exactly as the connector rules above rely on.
-# `$(…)` therefore scans as literal text: its INNER verb is seen (`echo $(git push --force …)`
-# blocks — over-matching, the safe direction) while its evaluation is not modelled (the
-# declared residual in the header is about the latter).
-norm = re.sub(r"[()`]", lambda m: " " + m.group(0) + " ", norm)
-GROUPING_TOKENS = {"(", ")", "`"}
-
-# --- Tokenize. shlex strips quotes (handles `"--force"`, `'rebase'`, --fo"rce" splice is a
-# residual, not in scope). On a shlex failure (unbalanced quotes etc.) fall back to a
-# whitespace split so detection still runs (never silently stop scanning). ---
-try:
-    toks = shlex.split(norm, posix=True)
-except Exception:
-    # DEGRADED PATH — reached only when shlex refuses the string (an unbalanced quote, e.g. an
-    # apostrophe inside a trailing `# comment` that bash ignores entirely). A plain split would
-    # PRESERVE quotes, so `"git" push --force origin main # don't` yielded the token '"git"',
-    # matched no verb, and ADMITTED a force-push bash really does run. Strip quote characters
-    # outright here: this scan's only job is detection, the input is already known-malformed, and
-    # over-matching is the safe direction for a guard that must never silently stop scanning.
-    toks = [t.replace('"', "").replace("'", "") for t in norm.split()]
-
-low = [t.lower() for t in toks]
-n = len(toks)
-
-def strip_dst_ref(ref):
-    """Resolve a refspec/ref to its destination BRANCH NAME (or '' if unresolvable/HEAD).
-    RHS of <src>:<dst> (drop leading +), else the bare ref (drop leading +), normalizing
-    refs/heads/<b>. HEAD / empty => '' (unknown => caller treats as protected)."""
-    if not ref:
-        return ""
-    if ref.startswith("+"):
-        ref = ref[1:]
-    if ":" in ref:
-        ref = ref.split(":", 1)[1]                      # destination side
-    if ref.startswith("refs/heads/"):
-        ref = ref[len("refs/heads/"):]
-    if ref in ("", "HEAD"):
-        return ""                                       # current branch — unknown to a scan
-    return ref
-
-# --- Locate `git <subcommand>` clauses at ANY position. A clause is a `git` token (with an
-# optional env-prefix / wrapper before it already handled because we scan ALL positions)
-# followed by its first non-option subcommand token. We also handle env-prefix `X=y git …`
-# and wrappers `sudo`/`time`/`env git …` implicitly: we just look for the literal `git`
-# token anywhere, then read forward to its subcommand. Compound separators (&&, ;, |) are
-# ordinary tokens that simply bound a clause's argument run. ---
-SEPARATORS = {"&&", "||", ";", "|", "&"}          # NOT the grouping tokens — see the paren rule above
-
-
-def _is_verb(tok, verb):
-    """True when `tok` invokes `verb`, however it is spelled.
-
-    Exact token equality alone let EVERY clause be bypassed at once by a path-qualified
-    invocation — `/usr/bin/git push --force origin main`, `./git`, `~/bin/git`, `/bin/rm -rf
-    .git` — because the path prefix carries no security meaning but the matcher treated it as
-    identity. Quoted (`"git"`) and backslash-escaped (`\\git`) forms never had this problem;
-    shlex normalises those before we see them.
-
-    Matching is on the WHOLE final path segment, never a substring, so `gitlab-runner`,
-    `github-cli`, `git-lfs` and `gitk` are correctly NOT this verb. Resolving PATH to discover
-    that some other name is really this binary is deliberately out of scope (it would trade a
-    bounded token scan for unbounded filesystem inspection); shell indirection (`bash -c`,
-    `eval`, `$(…)`, variable indirection) remains the declared BOUNDED RESIDUAL it always was.
-    """
-    if tok == verb:
-        return True
-    return "/" in tok and tok.rsplit("/", 1)[1] == verb
-
-def clause_args(start):
-    """Return the argument tokens of the git clause whose `git` token is at index `start`,
-    i.e. everything after `git` up to the next shell separator."""
-    out = []
-    i = start + 1
-    while i < n:
-        if toks[i] in SEPARATORS:
-            break
-        # Grouping tokens are not arguments. Left in, a `)` became a REFSPEC of `(git push
-        # --force origin)`: one non-protected-looking refspec satisfied the "every destination
-        # provably non-protected" test and silently disabled the no-refspec ⇒ current-branch ⇒
-        # protected rule (second-round security review, measured: ADMIT; `git push -f origin)`
-        # had even regressed from BLOCK). The PARENS are filtered here so every clause — push
-        # refspecs, branch targets, rm paths, the gh positionals — sees only real words. The
-        # BACKTICK is kept on purpose: it is the non-literal marker. Filtered, `` `cat n` ``
-        # collapsed to the literal selector `cat` and a green check query ADMITTED the merge
-        # (measured); kept, it trips the literal checks (push: non-literal refspec ⇒ protected;
-        # gh: "the PR selector is not a literal value") with the precise refusal.
-        if toks[i] not in ("(", ")"):
-            out.append(toks[i])
-        i += 1
-    return out
-
-# --- AC-V118B-3: the destination of a force-push that names NO refspec. Refusing every such push
-# as "destination unknown" blocked the everyday `git push --force-with-lease` of an agent's own
-# feature branch after a rebase. The destination IS knowable: it is the current branch (push.default
-# simple/current) or its upstream's merge ref (push.default upstream), read from the repository
-# the command will run in. Resolution is deliberately narrow and FAIL-CLOSED — any construct that
-# could make the branch at execution time differ from the branch read now, or make the push carry
-# more than one branch, returns an "unresolvable" reason and the push stays refused:
-#   * a flag that pushes more than the current branch (--all/--mirror/--branches/--tags/--prune);
-#   * a git global option other than a literal `-C <dir>` (-c, --git-dir, --work-tree, …);
-#   * an inline VAR=value assignment in the clause (GIT_DIR=, HOME=, … can redirect repo/config);
-#   * anything EARLIER in the command that can change directory or branch: cd/pushd/popd, a
-#     `checkout`/`switch` token (git or gh), or an earlier git subcommand outside a small allowlist
-#     of branch-preserving ones (a two-argument `rebase <upstream> <branch>` checks out <branch>);
-#   * a detached HEAD, push.default=matching, a configured remote.<name>.push refspec, a non-branch
-#     upstream merge ref, or ANY git query failure/timeout.
-# The candidates are {current branch, upstream merge branch}; the push is refused if EITHER is
-# protected. Every refusal for a push that DOES name a refspec is unchanged.
-_BRANCH_PRESERVING_GIT = {"add", "commit", "status", "fetch", "log", "diff", "show", "rev-parse",
-                          "pull", "stash", "tag", "restore", "rm", "mv", "merge", "cherry-pick",
-                          "revert", "reset", "am", "apply", "describe", "ls-files", "grep", "blame",
-                          "gc", "rebase"}
-
-
-def _git_sub_of(args_):
-    """First bare token of a git clause's args (its subcommand) and the tokens after it."""
+WRAPPERS = {"env", "command", "builtin", "exec", "nohup", "time", "sudo", "xargs"}
+WRAP_VAL = {"sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U"}, "env": {"-u", "-C", "-S"},
+            "xargs": {"-n", "-I", "-L", "-P", "-s", "-d", "-E", "-a"}}
+LEAD = {"{", "}", "!", "if", "then", "do", "else", "elif", "while", "until"}
+ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+def command_of(cl):                       # index of the command word, and the clause's assignments
+    k, assigns = 0, []
+    while k < len(cl):
+        w = cl[k][0]
+        if w in LEAD or ASSIGN.match(w):
+            assigns, k = assigns + ([w] if ASSIGN.match(w) else []), k + 1
+            continue
+        base = w.rsplit("/", 1)[-1]
+        if base not in WRAPPERS:
+            return k, assigns
+        k += 1
+        while k < len(cl) and (cl[k][0].startswith("-") or (base == "env" and ASSIGN.match(cl[k][0]))):
+            assigns += [cl[k][0]] if ASSIGN.match(cl[k][0]) else []
+            k += 2 if cl[k][0] in WRAP_VAL.get(base, ()) else 1
+    return None, assigns
+def split_sub(words, valopts):            # (global options, subcommand, the words after it)
     k = 0
-    while k < len(args_):
-        if args_[k].startswith("-"):
-            k += 2 if args_[k] in ("-c", "--git-dir", "--work-tree", "-C", "--namespace") else 1
-            continue
-        return args_[k].lower(), args_[k + 1:]
-    return None, []
-
-
-def _resolve_no_refspec_push(git_idx, globals_, lrest_):
-    """(candidate_destination_branches, None) or (None, unresolvable_reason)."""
-    # v1.18.0 security review R1: every EARLIER clause must itself be a branch-preserving `git`
-    # command — anything else (`bash -c "git checkout main"`, `./x.sh`, `make`, `sh …`) could change
-    # the branch between this read and the push and cannot be enumerated; `git stash branch …`
-    # checks a branch out. The everyday `git rebase origin/main && git push -f` and
-    # `git add … && git commit … && git push -f` stay admitted.
-    starts = [0] + [k + 1 for k in range(git_idx) if toks[k] in SEPARATORS]
-    for st in starts:
-        # grouping tokens (`(`, `{`, `!`) open a clause without being its command
-        while st < git_idx and (toks[st] in ("(", "{", "!", "((", ")", "}") or toks[st] in SEPARATORS):
-            st += 1
-        if st >= git_idx:
-            continue
-        if not _is_verb(low[st], "git"):
-            return None, "an earlier clause (%s) is not a git command" % toks[st]
-        psub, prest = _git_sub_of(clause_args(st))
-        if psub == "stash" and prest[:1] and prest[0].lower() == "branch":
-            return None, "an earlier `git stash branch`, which checks out a branch"
-    for flag in ("--all", "--mirror", "--branches", "--tags", "--prune"):
-        if flag in lrest_:
-            return None, "%s pushes more than the current branch" % flag
-    # Clause prefix (inline env assignments / wrappers bound to THIS git clause).
-    cs = git_idx
-    while cs > 0 and toks[cs - 1] not in SEPARATORS:
-        cs -= 1
-    for tk in toks[cs:git_idx]:
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tk):
-            return None, "an inline assignment (%s) can redirect the repository or its config" % tk
-    # Anything earlier in the command that can change directory or branch.
-    for k in range(git_idx):
-        lk = low[k]
-        if lk in ("cd", "pushd", "popd"):
-            return None, "an earlier directory change (%s)" % toks[k]
-        if lk in ("checkout", "switch"):
-            return None, "an earlier branch change (%s)" % toks[k]
-        if _is_verb(lk, "git"):
-            psub, prest = _git_sub_of(clause_args(k))
-            if psub is None:
-                continue
-            if psub not in _BRANCH_PRESERVING_GIT:
-                return None, "an earlier `git %s`, which may change the branch or its config" % psub
-            if psub == "rebase" and len([r for r in prest if not r.startswith("-")]) >= 2:
-                return None, "an earlier `git rebase <upstream> <branch>`, which checks out <branch>"
-    # The directory the push runs in.
-    pc = os.environ.get("PAYLOAD_CWD", "")
-    base = pc if (pc and os.path.isabs(pc) and os.path.isdir(pc)) else os.getcwd()
-    for opt, val in globals_:
-        if opt != "-C" or val is None:
-            return None, "the git global option %s" % opt
-        if any(c in val for c in ("$", "`", "*", "?")):
-            return None, "a non-literal `-C` directory (%s)" % val
-        base = os.path.join(base, os.path.expanduser(val))
-    if not os.path.isdir(base):
-        return None, "the directory %s does not exist" % base
-
-    def _git(*a):
-        return subprocess.run(["git", "-C", base] + list(a), capture_output=True, text=True,
-                              timeout=10)
+    while k < len(words):
+        if not words[k].startswith("-"):
+            return words[:k], words[k].lower(), words[k + 1:]
+        k += 2 if words[k] in valopts else 1
+    return words, None, []
+is_prot = lambda b: any(fnmatch.fnmatchcase(b, p) for p in prot)  # noqa: E731
+short_of = lambda flags: "".join(f[1:] for f in flags if not f.startswith("--"))  # noqa: E731
+def dest(r):
+    r = r[1:] if r.startswith("+") else r
+    d = r.split(":", 1)[1] if ":" in r else r
+    return d[11:] if d.startswith("refs/heads/") else d
+def current_branches(remote):
+    base = cwd if isinstance(cwd, str) and os.path.isabs(cwd) and os.path.isdir(cwd) else os.getcwd()
+    env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": os.environ.get("HOME", "/")}
+    def git(*a):
+        return subprocess.run(("git",) + a, cwd=base, env=env, capture_output=True, text=True,
+                              timeout=5).stdout.strip()
     try:
-        head = _git("symbolic-ref", "--quiet", "--short", "HEAD")
-        if head.returncode != 0 or not head.stdout.strip():
-            return None, "HEAD is detached or the repository could not be read"
-        branch = head.stdout.strip()
-        pdef = _git("config", "--get", "push.default").stdout.strip().lower()
-        if pdef == "matching":
-            return None, "push.default=matching pushes every matching branch"
-        pushcfg = _git("config", "--get-regexp", r"^remote\..*\.push$")
-        if pushcfg.returncode == 0 and pushcfg.stdout.strip():
-            return None, "a configured remote.<name>.push refspec decides the destination"
-        mirror = _git("config", "--get-regexp", r"^remote\..*\.mirror$")
-        if mirror.returncode == 0 and "true" in mirror.stdout.lower():
-            return None, "a remote configured as a mirror pushes every ref"
-        cands = {branch}
-        merge = _git("config", "--get", "branch.%s.merge" % branch)
-        mref = merge.stdout.strip() if merge.returncode == 0 else ""
-        if mref:
-            if not mref.startswith("refs/heads/") or len(mref) == len("refs/heads/"):
-                return None, "the upstream merge ref %r is not a branch" % mref
-            cands.add(mref[len("refs/heads/"):])
+        b = git("symbolic-ref", "--quiet", "--short", "HEAD")
+        if not b:
+            raise ValueError("HEAD is detached or the repository cannot be read")
+        r = remote or git("config", "--get", "branch.%s.remote" % b) or "origin"
+        cfg = [git("config", "--get", k % v) for k, v in (("push.default", ()), ("remote.%s.mirror", r),
+                                                            ("remote.%s.push", r))]
+        if cfg[0].lower() == "matching" or cfg[1].lower() == "true" or cfg[2]:
+            raise ValueError("push.default=matching, a mirror remote or a remote push refspec decides it")
+        m = git("config", "--get", "branch.%s.merge" % b)
     except Exception as e:
-        return None, "the branch query failed (%s)" % type(e).__name__
-    return sorted(cands), None
-
-
-# Iterate every `git` token (position-independent — env-prefix/wrapper/compound all fall
-# out of scanning all indices).
-for i, t in enumerate(low):
-    if not _is_verb(t, "git"):
-        continue
-    args = clause_args(i)
-    largs = [a.lower() for a in args]
-    if not args:
-        continue
-    # subcommand = first non-option token (skip leading -c/--git-dir-style globals + their
-    # values conservatively: any token starting with '-' is treated as an option; a `-c k=v`
-    # value would be a bare token, but we only need the first BARE non-option as subcommand).
-    sub = None
-    sub_idx = None
-    j = 0
-    git_globals = []            # (option, value) pairs before the subcommand — AC-V118B-3 reads them
-    while j < len(args):
-        a = args[j]
-        if a.startswith("-"):
-            # global option; skip. (`-c key=val` value follows as a bare token — to avoid
-            # mis-reading it as the subcommand we skip ONE following bare token for the
-            # known value-taking globals.)
-            if a in ("-c", "--git-dir", "--work-tree", "-C", "--namespace") and j + 1 < len(args):
-                git_globals.append((a, args[j + 1]))
-                j += 2
-                continue
-            git_globals.append((a, None))
-            j += 1
+        block("a force push names no destination and the current branch cannot be read (%s)." % e, NAME_DEST)
+    return [b] + ([m[11:] if m.startswith("refs/heads/") else m] if m else [])
+FORCE = ("--force", "--force-with-lease", "--force-if-includes")   # git accepts a long option's abbreviation
+is_force = lambda f: len(f.split("=")[0]) > 2 and any(x.startswith(f.split("=")[0]) for x in FORCE)  # noqa: E731
+def check_push(globs, words, assigns, moved):
+    flags, bare, k = [], [], 0
+    while k < len(words):
+        w = words[k]
+        if w == "--":
+            bare += words[k + 1:]
+            break
+        if w.startswith("-") and len(w) > 1:
+            flags.append(w)
+            k += 2 if w in ("-o", "--push-option", "--repo", "--receive-pack", "--exec") else 1
             continue
-        sub = a.lower()
-        sub_idx = j
-        break
-    if sub is None:
-        continue
-    rest = args[sub_idx + 1:]
-    lrest = [r.lower() for r in rest]
+        bare, k = bare + [w], k + 1
+    refspecs, short = bare[1:], short_of(flags)
+    for r in refspecs:
+        if ("--delete" in flags or "d" in short or r.startswith(":")) and is_prot(dest(r)):
+            block("git push deletes the protected branch %r." % dest(r))
+    plus = any(r.startswith("+") for r in refspecs)
+    if not ("f" in short or "--mirror" in flags or plus or any(is_force(f) for f in flags)):
+        return
+    if "--all" in flags or "--mirror" in flags:
+        block("a force push with --all or --mirror rewrites every branch, protected ones included.")
+    if any(re.search(r"[$`*?\[]", b) for b in bare):
+        block("a force push whose remote or destination is not a literal word (destination unknown).", NAME_DEST)
+    dests = [dest(r) for r in refspecs]
+    for d in dests:
+        if d not in ("", "HEAD", "@") and is_prot(d):
+            block("a force push to the protected branch %r." % d)
+    if refspecs and all(d not in ("", "HEAD", "@") for d in dests):
+        return
+    if moved or globs or assigns:
+        block("a force push names no destination, and a git global option, an assignment or an earlier clause "
+              "can change the branch it pushes.", NAME_DEST)
+    for b in current_branches(bare[0] if bare else None):
+        if is_prot(b):
+            block("a force push with no destination resolves to the protected branch %r." % b)
 
-    # (a) force-push — refspec-aware.
+GIT_VAL = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env")
+COMMIT_VAL = ("-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "--date", "--template",
+              "--trailer", "--fixup", "--squash")
+SAFE_PRIOR = {"add", "commit", "status", "fetch", "log", "diff", "show", "pull", "stash", "tag", "restore", "rm",
+              "mv", "merge", "cherry-pick", "revert", "reset", "rebase", "rev-parse", "describe", "ls-files", "grep"}
+def check_git(args, assigns, moved):
+    globs, sub, words = split_sub([w for w, _ in args], GIT_VAL)
+    flags = [w for w in words if w.startswith("-")]
+    short = short_of(flags)
     if sub == "push":
-        # Force intent is read the way git's option parser reads it, not by exact spelling:
-        #   * a CLUSTERED short flag carries -f anywhere in it (`-uf`, `-vf`, `-fu`) — git expands
-        #     the cluster letter by letter. Any `f` in a single-dash token counts (over-matching a
-        #     rare `-o<value>` push option is the safe direction);
-        #   * git accepts any unambiguous ABBREVIATION of a long option, so `--forc`, `--force-w`
-        #     and `--force-if` are `--force` / `--force-with-lease` / `--force-if-includes`. Any
-        #     long-option name (before `=`) of three or more characters that is a prefix of one
-        #     of the three force options counts.
-        _FORCE_LONG = ("--force", "--force-with-lease", "--force-if-includes")
+        check_push(globs, words, assigns, moved)
+    elif sub == "branch":
+        if "D" in short or (("d" in short or "--delete" in flags) and ("f" in short or "--force" in flags)):
+            for w in words:
+                if not w.startswith("-") and is_prot(dest(w)):
+                    block("git branch force-deletes the protected branch %r." % dest(w))
+    elif sub == "update-ref" and ("-d" in flags or "--delete" in flags):
+        refs = [w for w in words if not w.startswith("-")]
+        if refs and is_prot(dest(refs[0])):
+            block("git update-ref -d deletes the protected branch %r." % dest(refs[0]))
+    elif sub == "commit":
+        k = 0
+        while k < len(words) and words[k] != "--":
+            w = words[k]
+            if (len(w) > 8 and "--no-verify".startswith(w)) or (w[:1] == "-" and w[1:2] != "-" and "n" in w):
+                block("git commit --no-verify skips the repository's commit hooks.",
+                      "Commit without --no-verify and fix what the hooks report.")
+            k += 2 if w in COMMIT_VAL else 1
+    elif sub in ("filter-repo", "filter-branch"):
+        block("git %s rewrites history." % sub)
+    elif strict and sub == "reset" and "--hard" in words:
+        block("git reset --hard (strict history mode is on).")
+    elif strict and sub == "rebase" and ("-i" in words or "--interactive" in words):
+        block("git rebase -i (strict history mode is on).")
+    return sub in SAFE_PRIOR and not (sub == "stash" and "branch" in words) and not (   # keeps the branch
+        sub == "rebase" and len([w for w in words if not w.startswith("-")]) > 1)
+def check_gh(args):
+    bare, k = [], 0
+    while k < len(args) and len(bare) < 2:
+        w = args[k][0]
+        k += 2 if w in ("-R", "--repo") else 1
+        bare += [] if w.startswith("-") else [w.lower()]
+    rest = args[k:]
+    if bare == ["pr", "merge"] and any(not q and (w == "--admin" or w.startswith("--admin=")) for w, q in rest):
+        pr = rest[0][0] if rest and not rest[0][0].startswith("-") else "<pr>"
+        block("gh pr merge --admin asks GitHub to bypass the branch rules.",
+              "Use /foundry:merge-when-green %s: it waits for green checks, then merges. An admin merge is an "
+              "operator action, from the operator's own terminal or the GitHub web interface."
+              % re.sub(r"[^\w/:.#<>-]", "", pr)[:200])
+def check_rm(args):
+    words = [w for w, _ in args]
+    flags = [w for w in words if w.startswith("-")]
+    short = short_of(flags)
+    if ("r" in short or "R" in short or "--recursive" in flags) and ("f" in short or "--force" in flags) and any(
+            not w.startswith("-") and w.rstrip("/").rsplit("/", 1)[-1] == ".git" for w in words):
+        block("rm -rf on a .git directory destroys the repository's history.")
 
-        def _is_force_flag(r):
-            if r.startswith("--"):
-                nm = r.split("=", 1)[0]
-                return len(nm) > 2 and any(f.startswith(nm) for f in _FORCE_LONG)
-            return r.startswith("-") and len(r) > 1 and "f" in r[1:]
-
-        force_flag = any(_is_force_flag(r) for r in lrest)
-        # bare refs (non-option tokens after `push`); the FIRST is the remote, the rest are
-        # refspecs. A leading-`+` on a refspec is ALSO force intent.
-        bare = [r for r in rest if not r.startswith("-")]
-        # drop the remote (first bare token) if present; remaining are refspecs.
-        refspecs = bare[1:] if len(bare) >= 1 else []
-        plus_force = any(rs.startswith("+") for rs in refspecs)
-        force_intent = force_flag or plus_force
-        if not force_intent:
-            continue                                    # not a force push → not this op
-        # Resolve destination(s). No refspec / HEAD / unparseable => current branch =>
-        # UNKNOWN => assume protected (BLOCK). Otherwise BLOCK iff any resolved dst is
-        # protected OR unresolvable; ADMIT only if EVERY resolved dst is provably
-        # non-protected.
-        # A remote or refspec that is not a literal word (`$BRANCH`, a glob, the `$` that a
-        # spaced-out `$(…)` leaves in the remote slot with its innards trailing as "refspecs")
-        # resolves to a destination this scan cannot know — the same "unknown ⇒ protected" rule
-        # as HEAD. `git push --force origin $BRANCH` and `git push --force $(cat remote)`
-        # ADMITTED before this (measured, second-round security review).
-        if any(any(c in b for c in ("$", "`", "*", "?")) for b in bare):
-            block("force-push with a non-literal remote/refspec (destination unknown to a "
-                  "string scan) => assumed protected (fail-closed). Command: " + cmd)
-        if not refspecs:
-            # AC-V118B-3: resolve the current branch / its upstream; refuse only if protected.
-            dsts, why = _resolve_no_refspec_push(i, git_globals, lrest)
-            if why:
-                block("force-push with no refspec whose destination cannot be resolved (%s) => "
-                      "assumed protected (fail-closed). Command: %s" % (why, cmd),
-                      remediation="Name the destination explicitly (git push --force-with-lease "
-                                  "origin <branch>); a non-protected branch is admitted.")
-            for dst in dsts:
-                if dst in protected:
-                    block("force-push with no refspec resolves to PROTECTED branch %r (the "
-                          "current branch or its upstream). Command: %s" % (dst, cmd))
-            continue                                    # resolved, every candidate non-protected
-        for rs in refspecs:
-            dst = strip_dst_ref(rs)
-            if dst == "":                               # HEAD / unparseable => unknown
-                block("force-push to an unresolvable/HEAD destination (assumed protected, "
-                      "fail-closed). Command: " + cmd)
-            if dst in protected:
-                block("force-push to PROTECTED branch %r. Command: %s" % (dst, cmd))
-        # every refspec resolved to a provably-non-protected branch => admit this clause.
-        continue
-
-    # (d) branch -D / --delete --force of a protected branch.
-    if sub == "branch":
-        # force-delete intent = -D (force delete), or (--delete AND --force), or a short
-        # combined flag containing an UPPERCASE D (e.g. -D, -Dr). `-d` (lowercase, safe
-        # delete) is NOT force-delete and not in the irreversible tier.
-        force_del = ("--delete" in lrest and "--force" in lrest)
-        for r in rest:
-            if r.startswith("-") and not r.startswith("--") and "D" in r:   # case-sensitive: -D
-                force_del = True
-        if force_del:
-            targets = [r for r in rest if not r.startswith("-")]
-            for tgt in targets:
-                nm = tgt[len("refs/heads/"):] if tgt.startswith("refs/heads/") else tgt
-                if nm in protected:
-                    block("force-delete (branch -D) of PROTECTED branch %r. Command: %s" % (nm, cmd))
-        continue
-
-    # (e)/(f) filter-repo / filter-branch — literal subcommands.
-    if sub == "filter-repo":
-        block("git filter-repo (history rewrite). Command: " + cmd)
-    if sub == "filter-branch":
-        block("git filter-branch (history rewrite). Command: " + cmd)
-
-    # (h) commit --no-verify / -n.
-    if sub == "commit":
-        if "--no-verify" in lrest or "-n" in lrest:
-            block("git commit --no-verify (other-hook bypass). Command: " + cmd)
-        for r in lrest:
-            if r.startswith("-") and not r.startswith("--") and "n" in r[1:]:
-                # short-combined flag containing n (e.g. -mn) — conservative block.
-                block("git commit with combined -n (--no-verify bypass). Command: " + cmd)
-        continue
-
-    # strict_history_ops opt-in: reset --hard / rebase -i.
-    if sub == "reset":
-        if strict and "--hard" in lrest:
-            block("git reset --hard (strict_history_ops enabled). Command: " + cmd)
-        continue
-    if sub == "rebase":
-        if strict and ("-i" in lrest or "--interactive" in lrest):
-            block("git rebase -i (strict_history_ops enabled). Command: " + cmd)
-        continue
-
-# (g) rm -rf .git — NOT necessarily a `git` clause. Scan every `rm` token.
-for i, t in enumerate(low):
-    if not _is_verb(t, "rm"):
-        continue
-    args = clause_args(i)
-    largs = [a.lower() for a in args]
-    # recursive + force flagset: -rf / -fr / -r -f / --recursive --force (any combination).
-    has_r = any(a == "-r" or a == "--recursive" or a == "-rf" or a == "-fr" or
-                (a.startswith("-") and not a.startswith("--") and "r" in a) for a in largs)
-    has_f = any(a == "-f" or a == "--force" or a == "-rf" or a == "-fr" or
-                (a.startswith("-") and not a.startswith("--") and "f" in a) for a in largs)
-    if not (has_r and has_f):
-        continue
-    # target is `.git` (the common literal component; path-form variants are residuals).
-    for a in args:
-        if a.startswith("-"):
-            continue
-        base = a.rstrip("/")
-        if base == ".git" or base.endswith("/.git") or base == "./.git":
-            block("rm -rf .git (repo/history destruction). Command: " + cmd)
-
-# (i) `gh pr merge` — (floor-#3 review B2) the outcome-level replacement for the
-# deleted merge-gate PreToolUse hook's block. The native floor (ci.yml + btb-gates) is Tier B
-# ADVISORY on Tier-B repos (no server-enforced required-status), so it cannot itself refuse a
-# merge — this clause is the deterministic backstop. UNLIKE every other clause above, this one
-# is NOT a pure token scan: it actually RUNS `gh pr checks` to query the REAL, current check
-# status, because the floor being enforced here is "every check is actually green right now",
-# which no string pattern over the command itself could ever prove or disprove.
-for i, t in enumerate(low):
-    if not _is_verb(t, "gh"):
-        continue
-    args = clause_args(i)
-    largs = [a.lower() for a in args]
-
-    # (i-bis) merges that never spell `gh pr merge`, so the checks query below never runs.
-    # `gh api` can call the REST merge endpoint (`PUT repos/o/r/pulls/N/merge`, or
-    # `POST repos/o/r/merges`, which merges a branch directly) or the GraphQL mutations
-    # `mergePullRequest` / `enablePullRequestAutoMerge` / `mergeBranch`; `gh alias set` / `gh alias import` can
-    # define an alias that wraps `pr merge --admin` under a name this scan does not know. All are
-    # refused outright: /foundry:merge-when-green is the supported merge path.
-    _gh_bare = []
-    _k = 0
-    while _k < len(args):
-        _a = args[_k]
-        if _a in ("(", ")"):
-            _k += 1
-            continue
-        if _a.startswith("-") and _a != "-":
-            # `-R owner/repo` / `--repo owner/repo` take a value; skip it so it is not a word.
-            _k += 2 if _a in ("-R", "--repo") and not _gh_bare else 1
-            continue
-        _gh_bare.append(_a)
-        _k += 1
-    _gh_sub = _gh_bare[0].lower() if _gh_bare else None
-    if _gh_sub == "alias" and len(_gh_bare) >= 2 and _gh_bare[1].lower() in ("set", "import"):
-        block("gh alias %s refused: an alias can wrap `gh pr merge --admin` under a name this "
-              "guard cannot see, so it would bypass the merge checks. Command: %s"
-              % (_gh_bare[1].lower(), cmd),
-              remediation="Run `gh alias set` yourself in a terminal outside this agent session "
-                          "if you intend it; merge PRs with /foundry:merge-when-green <pr>.")
-    if _gh_sub == "api":
-        _MERGE_MUTATIONS = ("mergepullrequest", "enablepullrequestautomerge", "mergebranch")
-        for _a in largs:
-            # Cut at the first `?` or `#` (a query or a fragment never names the endpoint), then
-            # drop any trailing `/`, `?` and `#` left over, so `merge#`, `merge/?#` still match.
-            _path = re.split(r"[?#]", _a, 1)[0].rstrip("/?#")
-            if _path.endswith("/merge") or _path.endswith("/merges") or _path in ("merge", "merges"):
-                block("gh api call to a merge endpoint (%s) refused: it merges without the "
-                      "checks query this guard runs for `gh pr merge`. Command: %s" % (_a, cmd),
-                      remediation="/foundry:merge-when-green <pr> — wait for checks, then merge.")
-            if any(m in _a for m in _MERGE_MUTATIONS):
-                block("gh api GraphQL merge mutation refused: it merges without the checks query "
-                      "this guard runs for `gh pr merge`. Command: " + cmd,
-                      remediation="/foundry:merge-when-green <pr> — wait for checks, then merge.")
-        # A GraphQL body can also arrive on stdin (`--input -` with a heredoc or a pipe), whose
-        # text is not part of this clause's arguments. Any mention of a merge mutation anywhere
-        # in the (neutralized) command convicts a `gh api` call — over-matching, the safe side.
-        if any(m in norm.lower() for m in _MERGE_MUTATIONS):
-            block("gh api call in a command that names a GraphQL merge mutation refused: it "
-                  "merges without the checks query this guard runs for `gh pr merge`. "
-                  "Command: " + cmd,
-                  remediation="/foundry:merge-when-green <pr> — wait for checks, then merge.")
-        # `updateRef` / `updateRefs` with `force: true` rewrite a branch through the API, the
-        # GraphQL form of a force-push. Same whole-command reading as above.
-        if "updateref" in norm.lower() and re.search(r"\bforce\s*:\s*true\b", norm, re.I):
-            block("gh api GraphQL forced ref update (updateRef/updateRefs with force: true) "
-                  "refused: it rewrites a branch the way a force-push does. Command: " + cmd,
-                  remediation="Push a new commit instead; never rewrite a shared branch.")
-
-    # bare (non-option) tokens, skipping the VALUE of the one value-taking global gh flag we
-    # know about (--repo/-R owner/repo) so it can't masquerade as the "pr" subcommand token —
-    # any OTHER value-taking global flag interposed before `pr merge` is a bounded residual
-    # (mirrors the git-clause conservatism of this file itself, not a closed hole).
-    # `gh` is cobra/pflag. Enumerating literal flag SPELLINGS was the wrong shape and left a
-    # false-ALLOW: pflag CLUSTERS short flags, so `-sRowner/repo` is `-s` + `-R owner/repo`, and
-    # a token starting `-s` matched neither the recognized `-R` forms nor a `-R…` catch-all — it
-    # fell through the generic "skip anything starting with -" branch and the repo selector was
-    # silently dropped. `-st 12 11` likewise leaked `--subject`'s value into the PR-selector slot,
-    # verifying #12 while merging #11. Parse pflag's grammar STRUCTURALLY against gh pr merge's
-    # CLOSED declared flag set instead, and fail closed on anything outside it — a flag gh adds
-    # later then refuses loudly rather than silently unpinning the query.
-    _BOOL_SHORT = set("dmrsh")                  # -d -m -r -s (+ -h help)
-    _VALUE_SHORT = set("AbFtR")                 # -A -b -F -t -R
-    _BOOL_LONG = {"--admin", "--auto", "--disable-auto", "--delete-branch", "--merge",
-                  "--rebase", "--squash", "--help"}
-    _VALUE_LONG = {"--author-email", "--body", "--body-file", "--match-head-commit",
-                   "--subject", "--repo"}
-
-    def _parse_merge_args(argv):
-        """(bare_positionals, repo_selectors, help_requested, auto_requested) or raises
-        _AmbiguousFlag. `auto_requested` follows pflag bool semantics: `--auto`, or `--auto=<v>`
-        with a true value; the LAST occurrence wins (as pflag does)."""
-        bare_, repos_, want_help, k_, end_of_flags = [], [], False, 0, False
-        want_auto = False
-        while k_ < len(argv):
-            a_ = argv[k_]
-            # Redirection operators are not arguments. The `&` connector normalization splits
-            # `2>&1` into `2>` and `1`, and `2>` then landed in the positional slot and became
-            # the "PR selector" — the guard queried a nonexistent PR named `2>`. Skip them.
-            if re.match(r"^\d*[<>]+&?\d*$", a_):
-                k_ += 1
-                continue
-            # Grouping parens are spaced out by the normalizer and are not arguments either:
-            # `(gh pr merge 1)` must not read `)` as a second PR selector. A backtick is NOT
-            # skipped here on purpose: left in the positional slot, `` gh pr merge `cat n` ``
-            # trips the PR-selector literal check with the precise refusal (skipping it let
-            # `cat` pass as the selector and fail closed only because gh errored).
-            if a_ in ("(", ")"):
-                k_ += 1
-                continue
-            if end_of_flags or not a_.startswith("-") or a_ == "-":
-                bare_.append(a_)
-                k_ += 1
-                continue
-            if a_ == "--":
-                end_of_flags = True
-                k_ += 1
-                continue
-            if a_.startswith("--"):
-                name_, _, inline_ = a_.partition("=")
-                if name_ in _VALUE_LONG:
-                    val_ = inline_ if "=" in a_ else (argv[k_ + 1] if k_ + 1 < len(argv) else None)
-                    if val_ is None:
-                        raise _AmbiguousFlag(f"{name_} was given without a value")
-                    if name_ == "--repo":
-                        repos_.append(val_)
-                    k_ += 1 if "=" in a_ else 2
-                    continue
-                if name_ in _BOOL_LONG:
-                    if name_ == "--help":
-                        want_help = True
-                    if name_ == "--auto":
-                        want_auto = ("=" not in a_) or inline_ in ("1", "t", "T", "true", "TRUE", "True")
-                    k_ += 1
-                    continue
-                raise _AmbiguousFlag(f"unrecognized flag {name_!r} for `gh pr merge`")
-            # single-dash: walk the CLUSTER letter by letter
-            j_ = 1
-            while j_ < len(a_):
-                ch_ = a_[j_]
-                if ch_ in _BOOL_SHORT:
-                    if ch_ == "h":
-                        want_help = True
-                    j_ += 1
-                    continue
-                if ch_ in _VALUE_SHORT:
-                    rest_ = a_[j_ + 1:]
-                    if rest_.startswith("="):
-                        rest_ = rest_[1:]
-                    if rest_:                              # attached value: -Rowner/repo
-                        val_ = rest_
-                        k_ += 1
-                    else:                                  # detached value: -R owner/repo
-                        if k_ + 1 >= len(argv):
-                            raise _AmbiguousFlag(f"-{ch_} was given without a value")
-                        val_ = argv[k_ + 1]
-                        k_ += 2
-                    if ch_ == "R":
-                        repos_.append(val_)
-                    break                                  # the cluster ends at a value flag
-                raise _AmbiguousFlag(f"unrecognized short flag -{ch_} for `gh pr merge`")
-            else:
-                k_ += 1                                    # cluster was all booleans
-        return bare_, repos_, want_help, want_auto
-
-    class _AmbiguousFlag(Exception):
-        pass
-
-    try:
-        bare, _repo_sels_parsed, _want_help, _want_auto = _parse_merge_args(args)
-    except _AmbiguousFlag as e:
-        bare, _repo_sels_parsed, _want_help, _want_auto = [], [], False, False
-        _flag_error = str(e)
-    else:
-        _flag_error = None
-    if len(bare) < 2 or bare[0].lower() != "pr" or bare[1].lower() != "merge":
-        # A parse failure must not silently skip the clause when this REALLY is `gh pr merge`.
-        _raw = [a for a in args if not a.startswith("-")]
-        if _flag_error and len(_raw) >= 2 and _raw[0].lower() == "pr" and _raw[1].lower() == "merge":
-            block("gh pr merge refused: this command's flags could not be parsed against the "
-                  f"known `gh pr merge` flag set ({_flag_error}), so the PR being merged cannot "
-                  "be resolved and its checks cannot be verified. Command: " + cmd)
-        continue
-    if _want_help:
-        continue                                           # `gh pr merge --help` merges nothing
-    # cobra bool flags also accept `--admin=true`, which an exact-token test misses. On a repo
-    # whose protection requires REVIEWS, that form bypasses the review requirement even when the
-    # checks the clause verifies are green.
-    if any(a == "--admin" or a.startswith("--admin=") for a in largs):
-        _pr_hint = bare[2] if len(bare) >= 3 else "<pr>"
-        block("gh pr merge --admin (server-side-check bypass) refused outright — the native "
-              "floor may be Tier B advisory on this repo (see docs/merge-floor.md) and --admin would "
-              "skip it entirely. Command: " + cmd,
-              remediation=f"/foundry:merge-when-green {_pr_hint} — wait for checks, then merge "
-                           "without --admin.",
-              retryable=False)
-
-    # AC-V118B-2: `gh pr merge --auto` (any merge method) hands the merge to the platform: GitHub
-    # merges only once the branch's required checks pass, so the platform itself enforces the wait
-    # this clause's live query exists to enforce. Querying here refused exactly the command whose
-    # purpose is to wait for pending checks. `--admin` was refused above, so it cannot ride along.
-    # (On a repo with NO required checks the platform merges at once — the floor there is the
-    # repo's own branch protection, per docs/merge-floor.md, not this clause.)
-    if _want_auto:
-        continue
-
-    # --- CONTEXT BINDING (feat-foundry-merge-verify-context, AC-MVC-1..8) -------------------
-    # The verification MUST grade THE PR BEING MERGED. `gh` resolves a PR from ambient state —
-    # the cwd's git remote, GH_CONFIG_DIR/GH_HOST/GH_TOKEN, the current branch — so a query
-    # built from a stripped argv in THIS process's context grades whatever PR the ambient
-    # environment considers current. That produced both a false-BLOCK (a same-numbered PR in an
-    # unrelated repo) and, far worse, a silent FALSE-ALLOW: a red PR admitted because a
-    # same-numbered ambient PR was green. On a Tier-B repo this clause is the only in-session
-    # control preventing that merge, so the query is PINNED to the command's own coordinates or
-    # the merge is REFUSED. There is deliberately NO ambient fallback (AC-MVC-4).
-    def block_context(detail):
-        # Distinct from a red-check refusal (AC-MVC-7): this is an UNVERIFIABLE command, not a
-        # failing one. Never phrase it as a check failure — that misdiagnosis is the bug.
-        block("gh pr merge refused: the PR being merged cannot be resolved unambiguously from "
-              "this command, so its checks CANNOT be verified against the right PR. " + detail +
-              " Re-run naming the PR explicitly — a PR number or URL, plus `--repo owner/name` "
-              "when the target repo is not the working directory's. Command: " + cmd,
-              remediation="Re-run gh pr merge naming the PR explicitly (a number or URL, plus "
-                           "--repo owner/name when needed), or use /foundry:merge-when-green "
-                           "<pr> once it can be named unambiguously.",
-              retryable=False)
-
-    def clause_start(idx):
-        """Index of the first token of the clause containing token `idx`."""
-        j = idx
-        while j > 0 and toks[j - 1] not in SEPARATORS:
-            j -= 1
-        return j
-
-    _NONLITERAL = ("$", "`", "*", "?", "~")            # `~` only matters mid-token; see below
-
-    def _is_literal(tok):
-        return not any(c in tok for c in ("$", "`", "*", "?"))
-
-    # (1) The repo selector. Captured from --repo/-R/--repo=… and PROPAGATED (it was previously
-    #     parsed only to skip it, then discarded).
-    #     The repo selectors come from the STRUCTURAL pflag parse above, so every spelling
-    #     gh accepts — including clustered `-sRowner/repo` — is captured by construction
-    #     rather than by enumerating literal token shapes.
-    repo_sels = list(_repo_sels_parsed)
-    repo_flag_seen = bool(repo_sels)
-    if len(set(repo_sels)) > 1:
-        # Two different repos named in one merge: gh's precedence is not ours to guess.
-        block_context(f"Conflicting repo selectors {sorted(set(repo_sels))!r} were given.")
-    repo_sel = repo_sels[0] if repo_sels else None
-    if repo_flag_seen and not (repo_sel and _is_literal(repo_sel)):
-        block_context("`--repo`/`-R` was given without a resolvable owner/name value.")
-
-    # (2) The PR selector — the third bare token. Absent, `gh pr checks` would fall back to the
-    #     CURRENT BRANCH's PR, which is exactly the ambient lookup this clause must never make.
-    pr_ref = bare[2] if len(bare) >= 3 else None
-    if not pr_ref:
-        block_context("No PR number, branch or URL was given, so the check query would fall back to "
-                  "whichever PR the current branch points at.")
-    if not _is_literal(pr_ref):
-        block_context(f"The PR selector {pr_ref!r} is not a literal value.")
-    # A PR URL carries owner/repo/number. If `--repo` names a DIFFERENT repo the command is
-    # self-contradictory and we must not pick a winner (AC-MVC-8 keeps a lone URL sufficient).
-    _m_url = re.match(r"^https?://[^/]+/([^/]+/[^/]+)/pull/\d+", pr_ref)
-    if _m_url and repo_sel and _m_url.group(1).lower() != repo_sel.lower():
-        block_context(f"The PR URL names {_m_url.group(1)!r} but `--repo` names {repo_sel!r}.")
-
-    # (3) The working directory. `cd <dir> && gh …` changes where gh resolves the repo from; the
-    #     hook does not inherit it. A non-literal or non-existent target is unresolvable.
-    #     Only an ABSOLUTE, literal `cd` target is resolvable. A RELATIVE one is resolved against
-    #     this process's cwd, which is not reliably the shell's — Claude Code's Bash tool keeps a
-    #     persistent shell, so an earlier turn's `cd` (or a dispatch worktree) makes the two
-    #     differ, and in a multi-repo tree that can silently select a different checkout with a
-    #     same-numbered PR. `pushd` and a subshell-grouped `(cd …` are directory changes this
-    #     scan does not model, so they block rather than being ignored.
-    run_cwd, cd_unresolved = None, None
-    j, cstart, depth, in_backtick = 0, clause_start(i), 0, False
-    while j < cstart:
-        tok, ltok = toks[j], low[j]
-        # `(`, `)` and `` ` `` are their own tokens now (the paren rule in the normalizer). A
-        # `cd` ANYWHERE inside an unclosed `(` or an open backtick span — not only right after
-        # it — is scoped to that substitution/subshell in real bash, so `gh` still runs in the
-        # original cwd: `(:; cd /other) && gh pr merge 1` and `` d=`cd /other && pwd`; gh … ``
-        # must not pin the check query to /other (security review of the paren rule, 2026-09-21).
-        if tok == "(":
-            depth += 1
-        elif tok == ")":
-            depth = max(0, depth - 1)
-        elif tok == "`":
-            in_backtick = not in_backtick
-        if ltok in ("pushd", "popd") or (ltok == "cd" and (depth > 0 or in_backtick)):
-            run_cwd, cd_unresolved = None, f"a directory change this scan cannot model ({tok!r})"
-        elif ltok == "cd":
-            tgt, m = None, j + 1
-            while m < cstart and toks[m] not in SEPARATORS:
-                if not toks[m].startswith("-"):
-                    tgt = toks[m]
-                    break
-                m += 1
-            if tgt is None:
-                run_cwd, cd_unresolved = None, "a bare `cd` (to $HOME)"
-            elif not _is_literal(tgt):
-                run_cwd, cd_unresolved = None, f"a non-literal `cd` target ({tgt!r})"
-            elif not os.path.isabs(os.path.expanduser(tgt)):
-                run_cwd, cd_unresolved = None, (
-                    f"a relative `cd` target ({tgt!r}), which this guard cannot resolve against "
-                    "the shell's own working directory")
-            else:
-                run_cwd, cd_unresolved = os.path.expanduser(tgt), None
-        j += 1
-    if cd_unresolved:
-        block_context(f"This command chain contains {cd_unresolved}, so the directory gh would "
-                  "resolve the repo from is unknown.")
-    if run_cwd is not None and not os.path.isdir(run_cwd):
-        block_context(f"The `cd` target {run_cwd!r} does not resolve to an existing directory.")
-
-    # (4) The GitHub identity. Inline `VAR=value gh …` assignments select the account, host and
-    #     config dir; without them the query runs as a DIFFERENT account, which resolves
-    #     different repos and different visibility.
-    #     STRICT ALLOWLIST — only variables that steer gh's own identity/host resolution are
-    #     carried. Copying an arbitrary assignment into this subprocess's environment would be a
-    #     NEW bypass, not a fidelity improvement: `PATH=/tmp/evil gh pr merge …` would make the
-    #     verification resolve a planted `gh` that prints "All checks were successful". The
-    #     executable lookup honours the passed env's PATH, so the allowlist is load-bearing, not
-    #     defence in depth. Anything outside it BLOCKS rather than being silently ignored — a
-    #     dropped assignment could equally change the answer.
-    #     An EXPLICIT name allowlist, not a `GH_*` namespace one: that namespace also contains
-    #     GH_PAGER / GH_BROWSER / GH_EDITOR, each of which gh LOOKS UP AND EXECUTES, plus
-    #     GH_FORCE_TTY (which re-enables the pager under capture_output). Carrying those would
-    #     hand an attacker-chosen program a say in the verdict text.
-    _ENV_ALLOW = {"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN",
-                  "GH_HOST", "GH_REPO", "GH_CONFIG_DIR"}
-    run_env = dict(os.environ)
-    #     The inherited environment is sanitised too — the allowlist governs ADDITIONS, but an
-    #     AMBIENT GH_PAGER/GH_BROWSER already reaches gh and could rewrite the output the text
-    #     scan reads. (The returncode gate below is the stronger check and is unaffected, but the
-    #     fail/pending text scan is not, so both are hardened.)
-    for _v in ("GH_PAGER", "PAGER", "GH_BROWSER", "BROWSER", "GH_EDITOR", "EDITOR",
-               "GH_FORCE_TTY", "GH_DEBUG"):
-        run_env.pop(_v, None)
-    run_env["GH_PROMPT_DISABLED"] = "1"
-    run_env["GH_NO_UPDATE_NOTIFIER"] = "1"
-    _WRAPPERS = ("sudo", "env", "time", "command", "nohup")
-    for t in toks[cstart:i]:
-        # Wrappers are matched through the SAME path-qualified resolver as the guarded verbs, or
-        # `/usr/bin/env GH_TOKEN=… gh pr merge …` would be refused as an unrecognized token
-        # rather than taking the intended environment-reproduction path.
-        if t == "-" or t in GROUPING_TOKENS or any(_is_verb(t.lower(), w) for w in _WRAPPERS):
-            continue
-        m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", t)
-        if not m:
-            block_context(f"An unrecognized token {t!r} precedes `gh` in this clause, so the "
-                      "environment the merge would run under cannot be reproduced.")
-        name, val = m.group(1), m.group(2)
-        if name not in _ENV_ALLOW:
-            block_context(f"The inline assignment {name}= is not a carryable GitHub-identity "
-                      f"variable ({', '.join(sorted(_ENV_ALLOW))}), so this command's "
-                      "environment cannot be reproduced safely.")
-        if not _is_literal(val):
-            block_context(f"The inline assignment {t!r} is not a literal value, so the GitHub "
-                      "identity the merge would use cannot be reproduced.")
-        run_env[name] = val
-
-    check_argv = ["gh", "pr", "checks", pr_ref] + (["--repo", repo_sel] if repo_sel else [])
-    try:
-        proc = subprocess.run(check_argv, capture_output=True, text=True, timeout=30,
-                              cwd=run_cwd, env=run_env)
-    except FileNotFoundError:
-        # Distinct from a check failure: `gh` is not resolvable on THIS process's PATH. Hook
-        # processes do not inherit a login shell's rc-modified PATH, so a shim-managed install
-        # (homebrew/mise/asdf) is the common cause — and it is exactly why a command names an
-        # absolute path in the first place. Say that, rather than reporting it as a red check.
-        block("gh pr checks could not run: `gh` is not on this guard's PATH, so the merge cannot "
-              "be verified; fail-closed. This is a tooling problem, not a failing check — the PR's "
-              "checks were never queried. Command: " + cmd,
-              remediation="Fix gh's availability on PATH, then re-run gh pr merge, or use "
-                           f"/foundry:merge-when-green {pr_ref} once gh is resolvable.",
-              retryable=True)
-    except Exception as e:
-        block(f"gh pr checks query failed ({type(e).__name__}: {e}) — cannot confirm the "
-              "native floor is green; fail-closed. Command: " + cmd,
-              remediation=f"Retry, or use /foundry:merge-when-green {pr_ref} once the checks "
-                           "query succeeds.",
-              retryable=True)
-    # The query's output is echoed into refusals, i.e. into the agent's own transcript. It is
-    # UNTRUSTED CONTENT — it comes from whatever host GH_HOST resolved to — so redact and cap it
-    # before it is quoted, and never treat it as directive text.
-    out = (proc.stdout or "") + (proc.stderr or "")
-    if len(out) > 4000:
-        out = out[:4000] + f"\n… [truncated, {len(out)} bytes total]"
-    out = _redact(out)
-    if proc.returncode != 0:
-        block("gh pr checks reports a non-zero exit (not every check is green) — merge "
-              f"refused. gh pr checks output:\n{out}\nCommand: {cmd}",
-              remediation=f"/foundry:merge-when-green {pr_ref} — it waits for checks to resolve "
-                           "and merges once green.",
-              retryable=True)
-    if re.search(r"\bfail\b|\bpending\b", out, re.IGNORECASE):
-        block("gh pr checks output names a failing or pending check — merge refused. "
-              f"gh pr checks output:\n{out}\nCommand: {cmd}",
-              remediation=f"/foundry:merge-when-green {pr_ref} — it waits for checks to resolve "
-                           "and merges once green.",
-              retryable=True)
-    # Every check reports passing => admit this clause.
-
-allow()
+clauses, open_quote = scan(cmd)
+if open_quote:                            # unbalanced quotes: scan again with every quote removed
+    clauses, _ = scan(cmd.replace("'", "").replace('"', ""))
+moved = False                             # an earlier clause may have changed the directory or branch
+for cl in clauses:
+    k, assigns = command_of(cl)
+    verb, args = (cl[k][0].rsplit("/", 1)[-1].lower(), cl[k + 1:]) if k is not None else ("", [])
+    keeps = verb == "git" and check_git(args, assigns, moved)
+    if verb == "gh":
+        check_gh(args)
+    elif verb == "rm":
+        check_rm(args)
+    moved = moved or not keeps
+sys.exit(ADMIT)
 PY
-}
-verdict="$(_git_discipline_eval)"
-rc=$?
 
-# Fail-closed boundary: the evaluator MUST produce a verdict. If python3 failed (non-zero)
-# or emitted nothing, AND a command was recovered, BLOCK (an internal error after a command
-# is recovered fails closed). We cannot know whether a destructive token was present if the
-# scan itself failed, so we fail closed conservatively.
-#
-# AC-GSO-4: every BLOCK — including these two internal fail-closed paths — prints one JSON
-# object on stdout (hookSpecificOutput deny + observation) and a stderr line of reason then
-# remediation. `_emit_static_block` builds that JSON with python for correct escaping; the
-# command is deliberately withheld on these two paths (Security review 2026-08-02: an inline
-# GH_TOKEN=<pat> could leak verbatim when the redacting evaluator itself has failed).
-_emit_static_block() {
-  reason="$1"; remediation="$2"
-  python3 -c '
-import json, sys
-reason, remediation = sys.argv[1], sys.argv[2]
-print(json.dumps({
-    "hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                            "permissionDecisionReason": reason},
-    "observation": {"status": "blocked", "guard": "git-discipline", "reason": reason,
-                     "evidence": ["(command withheld: evaluator failed)"],
-                     "retryable": True, "remediation": remediation},
-}))
-' "$reason" "$remediation"
-  echo "FOUNDRY GIT-DISCIPLINE GUARD: BLOCKED (fail-closed) — $reason" >&2
-  echo "  $remediation" >&2
-}
-
-if [ "$rc" -ne 0 ] || [ -z "$verdict" ]; then
-  _emit_static_block \
-    "Internal evaluator error while a command was recovered; fail-closed BLOCK." \
-    "Re-run once python3 / this guard's own scripts import cleanly; if this persists it is a framework defect, not a policy block."
-  exit 2
-fi
-
-case "$verdict" in
-  BLOCK_JSON:*)
-    json_line="${verdict#BLOCK_JSON:}"
-    printf '%s\n' "$json_line"
-    echo "FOUNDRY GIT-DISCIPLINE GUARD: BLOCKED (fail-closed) — irreversible/destructive git op refused." >&2
-    printf '%s' "$json_line" | python3 -c 'import json,sys
-d=json.load(sys.stdin)["observation"]
-print("  " + d["reason"])
-print("  " + d["remediation"])' >&2
-    exit 2
-    ;;
-  ALLOW)
-    exit 0
-    ;;
-  *)
-    # Unrecognized verdict while a command was recovered => fail-closed.
-    _emit_static_block \
-      "Unrecognized evaluator verdict; fail-closed BLOCK." \
-      "Re-run once this guard's evaluator emits a recognized verdict; if this persists it is a framework defect, not a policy block."
-    exit 2
-    ;;
-esac
+out="$(python3 -I -c "$DECIDE" "$PROTECTED" "$STRICT" 2>/dev/null <<<"$payload")"
+rc=$?   # 10 admit; 11 block, with the JSON line then the stderr line on stdout
+[ "$rc" -eq 10 ] && exit 0
+if [ "$rc" -eq 11 ]; then { IFS= read -r j; IFS= read -r e; } <<<"$out"; echo "$j"; echo "$e" >&2; exit 2; fi
+case "$payload" in *'"command"'*) ;; *) exit 0 ;; esac   # the decision step failed: fail closed
+R="The git-discipline decision step failed (fail-closed)."
+printf '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", %s\n' \
+  "\"permissionDecisionReason\": \"$R\"}, \"observation\": {\"status\": \"blocked\", \"guard\": \"git-discipline\",\
+ \"reason\": \"$R\", \"evidence\": [\"(command withheld: the decision step failed)\"], \"retryable\": true,\
+ \"remediation\": \"Retry once python3 runs; if it persists, report a framework defect.\"}}"
+echo "FOUNDRY GIT-DISCIPLINE: BLOCKED - $R Retry once python3 runs." >&2
+exit 2

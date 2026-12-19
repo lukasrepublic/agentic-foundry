@@ -267,8 +267,8 @@ const SELF_GATE_SCHEMA = {
 // code: even a sub-agent that mis-transcribes the script's JSON is caught here.
 // (floor-#3 review R4) The normalized gate/verdict this function (and the Verify-stage
 // agent below) produce are OBSERVABILITY, not merge authority — a 'ready'/PASS result never itself
-// merges, approves, or authorizes a merge; the operator, or `hooks/foundry-git-discipline.sh`'s
-// deterministic `gh` clause, decides whether a PR actually merges.
+// merges, approves, or authorizes a merge; the operator and the server ruleset decide whether a
+// PR actually merges (`hooks/foundry-git-discipline.sh` is an early warning only).
 function normalizeSelfGateResult(gateRaw) {
   const wellFormed = gateRaw && typeof gateRaw === 'object' && gateRaw.ran === true
     && (gateRaw.verdict === 'PASS' || gateRaw.verdict === 'FAIL')

@@ -3,10 +3,10 @@
 (feat-merge-when-green, AC-MWG-1..2, R2 of autonomy-continuation).
 
 Measured: 90 sleep-blocks x 83 "pending checks" refusals across the driver's own tick loop, and
-one permanent deadlock where no check ever reported. `hooks/foundry-git-discipline.sh`'s `gh pr
-merge` clause is right to refuse a merge while checks are pending -- what was missing is the
-primitive that WAITS correctly: this CLI polls the same two live queries the clause already
-trusts, merges through the one already-permitted path the instant every check is green AND
+one permanent deadlock where no check ever reported. The server ruleset refuses a merge while
+required checks are pending; `hooks/foundry-git-discipline.sh` refuses only `gh pr merge --admin`.
+What was missing is the primitive that WAITS correctly: this CLI polls two live queries, and
+merges through one plain `gh pr merge` the instant every check is green AND
 `mergeStateStatus` is `CLEAN`, and escalates ONCE with evidence when no check will ever report at
 all -- rather than handing an agent a bare `gh pr merge` to retry by hand, sleeping an arbitrary
 guess each time.
@@ -47,8 +47,8 @@ the terminal (`merged`/`blocked`/`escalate`) object -- exactly one per invocatio
 that repeats an unchanged state.
 
 `--admin` is never constructed here, in any form, on any path (AC-MWG-4) -- this CLI's own merge
-call is the SAME plain `gh pr merge <pr> --squash` the git-discipline hook's clause already
-admits on a checks-green query; nothing here asks that hook for a new exemption.
+call is the plain `gh pr merge <pr> --squash`, which the git-discipline hook does not refuse;
+nothing here asks that hook for an exemption.
 
 RESIDUAL (recorded here rather than silently narrowed -- see the shipping PR): AC-MWG-2 reads "no
 workflow whose paths match the PR's changed files". Deciding that fully requires fetching and
@@ -155,9 +155,7 @@ _GH_CHECKS_VERDICT_EXITS = (0, 1, 8)
 
 
 def gh_pr_checks(pr: int) -> tuple[list[dict], int, str]:
-    """Runs `gh pr checks <pr>` -- the SAME query `hooks/foundry-git-discipline.sh`'s `gh pr
-    merge` clause already trusts (AC-MWG-4: no new exemption, no different query). Returns
-    (rows, returncode, combined_output)."""
+    """Runs `gh pr checks <pr>`. Returns (rows, returncode, combined_output)."""
     proc = _run_gh(["pr", "checks", str(pr)])
     out = (proc.stdout or "") + (proc.stderr or "")
     return parse_checks(proc.stdout or ""), proc.returncode, out
@@ -174,9 +172,8 @@ def gh_pr_view(pr: int, json_fields: str) -> dict:
 
 
 def gh_pr_merge(pr: int) -> subprocess.CompletedProcess:
-    """The ONE merge command this CLI ever issues. Always `--squash`, NEVER `--admin` -- the same
-    plain shape `hooks/foundry-git-discipline.sh`'s clause already admits on a checks-green
-    query (AC-MWG-4)."""
+    """The ONE merge command this CLI ever issues. Always `--squash`, NEVER `--admin` -- the
+    git-discipline hook refuses only `--admin` (AC-MWG-4)."""
     return _run_gh(["pr", "merge", str(pr), "--squash"])
 
 
@@ -353,8 +350,8 @@ def run(pr: int, *, timeout_min: float, poll_interval_sec: float, no_checks_grac
 
         # A `skipped`/`neutral`/`cancelled` conclusion is TERMINAL, never "still waiting": none of
         # the three will ever become `pass` on their own (coordinator review, PR #180 round 2) --
-        # the git-discipline hook's own clause misses exactly this gap (`gh pr checks` exits 0 for
-        # them), so this CLI must close it rather than spin until --timeout-min on an undifferentiated
+        # `gh pr checks` exits 0 for them, so this CLI must close the gap rather than spin until
+        # --timeout-min on an undifferentiated
         # "timed out".
         terminal_nonpass = [r for r in rows if r["state"] in _TERMINAL_NONPASS_STATES]
         if terminal_nonpass:

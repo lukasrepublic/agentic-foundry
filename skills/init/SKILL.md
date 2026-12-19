@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /foundry:init
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Adopter scaffolder (/foundry:init). Stands up a new adopting project's Foundry wiring — operator registry, per-project gh identity isolation (multi-account machines), the app-exercise binding (the live-seam driver map, the generic analog of `make dev`), env/identity mapping — then fail-closes via /foundry:doctor. Branch-protection-as-CODE is retired pending a Rulesets-API rebuild; Tier A itself is not retired — it is applied by hand and is live on this framework's own main. An adopter who has not applied it is on Tier B advisory (ci.yml + btb-gates) + the git-discipline gh clause. Trigger when onboarding a new repo to Foundry, or extracting Foundry to a standalone plugin repo.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Adopter scaffolder (/foundry:init). Stands up a new adopting project's Foundry wiring — operator registry, per-project gh identity isolation (multi-account machines), the app-exercise binding (the live-seam driver map, the generic analog of `make dev`), env/identity mapping — then fail-closes via /foundry:doctor. Branch-protection-as-CODE is retired pending a Rulesets-API rebuild; Tier A itself is not retired — it is applied by hand and is live on this framework's own main. An adopter who has not applied it is on Tier B advisory (ci.yml + btb-gates); the git-discipline hook is an early warning only. Trigger when onboarding a new repo to Foundry, or extracting Foundry to a standalone plugin repo.
 
 The adopter onboarding + extraction scaffolder. Foundry is the framework; the
 adopting project is the example. `/foundry:init` wires a new adopter (or the extracted
@@ -112,6 +112,13 @@ standalone plugin repo) so the gates are live + fail-closed.
    ```
 
    Read-only without `--apply` (reports the current tier); `--apply` installs the ruleset first.
+   The preflight applies `rulesets/tier-a-merge-floor.json`, which covers the default branch.
+   Atom PRs merge into `release/<version>`, so also protect those branches with the second
+   template, `rulesets/tier-a-merge-floor-release-branches.json` (same rules, target
+   `refs/heads/release/*`, no bypass actors). Replace `<MERGE-GATE-CONTEXT>` with your required
+   check, then create it by hand:
+   `gh api -X POST repos/<owner>/<repo>/rulesets --input <the edited file>`. The doctor rows
+   `merge-floor-tier` and `merge-floor-token` report whether these rules bind.
    It accepts only one kind of evidence for `TIER-A` — a post-apply read of the branch-rules
    probe, the endpoint that reports what is actually enforced. A created ruleset is not evidence:
    a private repo on a plan without ruleset enforcement will store one, return success, and
@@ -161,10 +168,11 @@ standalone plugin repo) so the gates are live + fail-closed.
 
    **An adopter with no protection applied is on Tier B (advisory) only** — the `ci.yml` command
    battery + `btb-gates`' always-reporting `spec-link`/`security-path` checks report on every PR
-   but are not a server-enforced required status, and `hooks/foundry-git-discipline.sh`'s `gh`
-   clause blocks a Foundry-session `gh pr merge --admin` outright and requires `gh pr checks`
-   all-green for a plain `gh pr merge` — but a human `git push` / the web UI / the REST API are
-   not gated. Applying Tier A is the step that closes those three.
+   but are not a server-enforced required status. `hooks/foundry-git-discipline.sh` is an early
+   warning only: it refuses a Foundry-session `gh pr merge --admin`, and a plain `gh pr merge`
+   passes whatever the checks say. A human `git push`, the web UI and the REST API are not gated
+   either. Applying Tier A is the step that closes all of them; `/foundry:doctor` reports it in the
+   `merge-floor-tier` row.
 
 6. **App-exercise binding (the live-seam driver).** Declare the adopter's boot
    command (the generic analog of `make dev`) + the `surface → how-to-exercise` map

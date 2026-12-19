@@ -46,8 +46,9 @@ What this probe checks, every run, cheaply:
 
 Fails CLOSED for the operator-invoked check (exit non-zero on any hard failure). The
 --session-start cadence is ADVISORY (exits 0 so it never wedges a session) — the real merge-side
-enforcement is the native floor (`ci.yml` + `btb-gates`, Tier B advisory) plus
-`hooks/foundry-git-discipline.sh`'s deterministic `gh` clause. --heal stays the Phase-2b no-op
+enforcement is the server ruleset (Tier A); `hooks/foundry-git-discipline.sh` is an early warning
+only. In default mode the advisory rows `merge-floor-tier` and `merge-floor-token` read that server
+evidence with bounded GET requests through `gh api`; they never change the verdict. --heal stays the Phase-2b no-op
 (the SessionStart hook still calls it unconditionally; the wiring auto-heal machinery it used to
 back is retired).
 
@@ -1369,6 +1370,146 @@ def check_architecture_skills(project_dir=None):
 # --------------------------------------------------------------------------------------- #
 # main
 # --------------------------------------------------------------------------------------- #
+# ---- merge-floor-tier / merge-floor-token (feat-foundry-git-discipline-hook-shrink, AC-GDS-11/12) ----
+# Two advisory rows, default mode only. They read the server's evidence with GET requests through
+# `gh api`, one at a time, each bounded to 10 seconds. They never change the doctor verdict: each
+# returns ADVISORY or True, never False, and any failure renders as "unknown".
+_FLOOR_EARLY = "the git-discipline hook is an early warning, not enforcement"
+_FLOOR_REMEDIES = ("remedies: apply the shipped rulesets (rulesets/tier-a-merge-floor.json and "
+                   "rulesets/tier-a-merge-floor-release-branches.json), or move the repo to a plan or "
+                   "visibility where rulesets are enforced")
+_FLOOR_GH_TIMEOUT = 10
+_FLOOR_API_VERSION = "2026-03-10"          # the same pin as scripts/foundry_tier_preflight.py
+_FLOOR_PLACEHOLDER = "<MERGE-GATE-CONTEXT>"
+_FLOOR_REPO_RE = re.compile(r"^[\w.-]+/[\w.-]+$")
+_FLOOR_PAGE = 100
+
+
+class _FloorUnknown(Exception):
+    """A gh request failed, timed out, or returned something the row cannot read."""
+
+
+def _floor_text(s, cap=120):
+    return re.sub(r"[^\x20-\x7e]", "", str(s))[:cap]
+
+
+def _floor_git(project_dir, *args):
+    import subprocess
+    try:
+        p = subprocess.run(["git", "-C", project_dir] + list(args), capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return p.stdout.strip() if p.returncode == 0 else ""
+
+
+def _floor_local_inputs(project_dir):
+    """(owner/repo or None, default branch, newest three release/* remote-tracking branches); no fetch."""
+    url = _floor_git(project_dir, "config", "--get", "remote.origin.url")
+    m = re.search(r"github\.com[:/]+([^/\s]+/[^/\s]+?)(?:\.git)?/?$", url)
+    repo = m.group(1) if m else None
+    head = _floor_git(project_dir, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
+    default = head[len("refs/remotes/origin/"):] if head.startswith("refs/remotes/origin/") else "main"
+    refs = _floor_git(project_dir, "for-each-ref", "--sort=-committerdate", "--count=3",
+                      "--format=%(refname)", "refs/remotes/origin/release/")
+    releases = [r[len("refs/remotes/origin/"):] for r in refs.splitlines() if r.startswith("refs/remotes/origin/")]
+    return repo, default or "main", releases
+
+
+def _floor_get(path):
+    """One GET request through `gh api` (no -X), bounded to 10 seconds; returns the parsed JSON."""
+    import subprocess
+    try:
+        p = subprocess.run(["gh", "api", "-H", f"X-GitHub-Api-Version: {_FLOOR_API_VERSION}", path],
+                           capture_output=True, text=True, timeout=_FLOOR_GH_TIMEOUT)
+    except FileNotFoundError:
+        raise _FloorUnknown("gh is not installed")
+    except subprocess.TimeoutExpired:
+        raise _FloorUnknown(f"gh timed out after {_FLOOR_GH_TIMEOUT} s")
+    except OSError as e:
+        raise _FloorUnknown(f"gh could not run: {type(e).__name__}")
+    if p.returncode != 0:
+        first = next((ln for ln in (p.stderr or p.stdout or "").splitlines() if ln.strip()), "no output")
+        raise _FloorUnknown(f"gh api {path.split('?')[0]} failed: {first}")
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        raise _FloorUnknown(f"gh api {path.split('?')[0]} returned a response that is not JSON")
+
+
+def _floor_branch_protected(repo, branch):
+    from urllib.parse import quote
+    rules = _floor_get(f"repos/{repo}/rules/branches/{quote(branch, safe='')}")
+    if not isinstance(rules, list) or not all(isinstance(r, dict) and "type" in r for r in rules):
+        raise _FloorUnknown("the branch-rules response lacks the rule types")
+    types = {r["type"] for r in rules}
+    contexts = set()
+    for r in rules:
+        if r["type"] == "required_status_checks":
+            for c in ((r.get("parameters") or {}).get("required_status_checks") or []):
+                contexts.add(c.get("context") if isinstance(c, dict) else None)
+    return {"pull_request", "non_fast_forward", "required_status_checks"} <= types and \
+        _FLOOR_PLACEHOLDER not in contexts
+
+
+def check_merge_floor_tier(project_dir=None):
+    """`merge-floor-tier` row (AC-GDS-11/12): are the merge-floor rules enforced on the default branch and the
+    newest three release/* branches?"""
+    repo, default, releases = _floor_local_inputs(project_dir or _project_dir())
+    try:
+        if not repo or not _FLOOR_REPO_RE.match(repo):
+            raise _FloorUnknown("no GitHub owner/repo in the origin remote URL")
+        branches = [default] + [b for b in releases if b != default]
+        unprotected = [b for b in branches if not _floor_branch_protected(repo, b)]
+    except _FloorUnknown as e:
+        return ADVISORY, f"tier unknown ({_floor_text(e, 160)}); {_FLOOR_EARLY}"
+    names = lambda bs: ", ".join(_floor_text(b, 80) for b in bs)  # noqa: E731
+    note = "" if releases else "; no release branch checked"
+    if not unprotected:
+        return True, (f"rules present on {names(branches)}; they bind the agent only if its token cannot "
+                      f"bypass them{note}")
+    return ADVISORY, f"{_FLOOR_EARLY}; unprotected: {names(unprotected)}{note}; {_FLOOR_REMEDIES}"
+
+
+def check_merge_floor_token(project_dir=None):
+    """`merge-floor-token` row (AC-GDS-11/12): can the token gh uses bypass the merge floor?"""
+    repo = _floor_local_inputs(project_dir or _project_dir())[0]
+    reasons = []
+    try:
+        if not repo or not _FLOOR_REPO_RE.match(repo):
+            raise _FloorUnknown("no GitHub owner/repo in the origin remote URL")
+        info = _floor_get(f"repos/{repo}")
+        admin = (info.get("permissions") or {}).get("admin") if isinstance(info, dict) else None
+        if not isinstance(admin, bool):
+            raise _FloorUnknown("the repository response lacks permissions.admin")
+        if admin:
+            reasons.append("it is a repository admin")
+        page = 1
+        while True:
+            items = _floor_get(f"repos/{repo}/rulesets?includes_parents=true&per_page={_FLOOR_PAGE}&page={page}")
+            if not isinstance(items, list):
+                raise _FloorUnknown("the rulesets response is not a list")
+            for rs in items:
+                if not isinstance(rs, dict) or "enforcement" not in rs:
+                    raise _FloorUnknown("a ruleset lacks enforcement")
+                if rs["enforcement"] != "active":
+                    continue
+                if "current_user_can_bypass" not in rs:
+                    raise _FloorUnknown("a ruleset lacks current_user_can_bypass")
+                if rs["current_user_can_bypass"] != "never":
+                    reasons.append(f"ruleset {_floor_text(rs.get('name', '?'), 60)!r} reports bypass "
+                                   f"{_floor_text(rs['current_user_can_bypass'], 30)}")
+            if len(items) < _FLOOR_PAGE:
+                break
+            page += 1
+    except _FloorUnknown as e:
+        if reasons:          # permissions.admin was true: the bypass finding stands
+            return ADVISORY, f"the token gh uses can bypass the merge floor: {'; '.join(reasons)}"
+        return ADVISORY, f"token bypass unknown ({_floor_text(e, 160)})"
+    if reasons:
+        return ADVISORY, _floor_text("the token gh uses can bypass the merge floor: " + "; ".join(reasons), 400)
+    return True, "the token gh uses is not a repository admin and not a ruleset bypass actor"
+
+
 def main():
     ap = argparse.ArgumentParser(description="foundry-doctor — thin health probe")
     ap.add_argument("--session-start", action="store_true",
@@ -1500,6 +1641,19 @@ def main():
     if arch is not None:
         _render_row("architecture-skills", arch[0], arch[1])
 
+    # `merge-floor-tier` and `merge-floor-token` (AC-GDS-11/12) are rendered the SAME way: advisory
+    # rows outside the `_run("...")` probe count, never RED, default mode only (they make network
+    # requests, and session-start time was cut on purpose). A crash renders as "unknown".
+    if not args.session_start:
+        for row_name, fn, unknown in (
+                ("merge-floor-tier", check_merge_floor_tier, f"tier unknown (probe crashed); {_FLOOR_EARLY}"),
+                ("merge-floor-token", check_merge_floor_token, "token bypass unknown (probe crashed)")):
+            try:
+                row_ok, row_detail = fn(project_dir=project_dir)
+            except Exception:  # noqa: BLE001 — the rows never change the verdict
+                row_ok, row_detail = ADVISORY, unknown
+            _render_row(row_name, row_ok, row_detail)
+
     header = "foundry doctor" + (" (session-start advisory)" if args.session_start else "")
     body = header + "\n" + "\n".join(out_lines)
 
@@ -1509,7 +1663,7 @@ def main():
         # would otherwise print nothing when the only signal is a permission-floor advisory.
         if hard_fail or any_advisory:
             print("WARNING: foundry doctor found problems (advisory; the real merge-side floor "
-                  "is ci.yml + btb-gates + hooks/foundry-git-discipline.sh):", file=sys.stderr)
+                  "is the server ruleset over ci.yml + btb-gates):", file=sys.stderr)
             print(body, file=sys.stderr)
         sys.exit(0)
 

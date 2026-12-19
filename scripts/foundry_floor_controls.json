@@ -7,7 +7,7 @@
     },
     "merge_floor": {
       "status": "live",
-      "enforced_by": "the adopter's branch protection + CI checks (Tier A) or always-reporting checks + hooks/foundry-git-discipline.sh (Tier B, labeled advisory) \u2014 see docs/merge-floor.md"
+      "enforced_by": "the adopter's branch protection + CI checks (Tier A) or always-reporting checks (Tier B, labeled advisory; hooks/foundry-git-discipline.sh is an early warning only) \u2014 see docs/merge-floor.md"
     },
     "security_review": {
       "status": "live",
@@ -19,7 +19,7 @@
     },
     "typed_contracts_git_discipline": {
       "status": "live",
-      "enforced_by": "schema-validated acceptance contracts + hooks/foundry-git-discipline.sh (no force-push, PR-then-merge)"
+      "enforced_by": "schema-validated acceptance contracts + hooks/foundry-git-discipline.sh (early warning: no force-push to a protected branch)"
     },
     "live_seam_merge_gate": {
       "status": "retired",
