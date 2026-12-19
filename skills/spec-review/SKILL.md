@@ -53,7 +53,7 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
    - **Size ceiling — CONSTITUTION.md §12, binding, no override.** `spec_size_metrics(spec_text)`
      (`scripts/foundry-audit-prepare.py` — distinct normative AC-IDs + total word count) against a
      ceiling **HARDCODED at 14 ACs / 8,000 words** — deliberately not the adopter-tunable
-     `.claude/foundry-project.json` `gates.audit_size` resolution the retired deep spec audit
+     `.claude/foundry-project.json` `gates.audit_size` resolution the old deep spec audit
      engine read (that knob soft-tuned the deep audit engine's own warn/hard thresholds; the ceiling
      this lint enforces is a constitution-bound floor, not an adopter dial). **Oversize fails
      unconditionally** — `foundry-spec-lint.py` exposes no override flag, full stop (the size
@@ -206,7 +206,7 @@ after the last remediation edit. A non-zero exit means the spec is not ready to 
 
 **Record the review, content-bound to the spec (before the spec is committed as Ready).** A
 single-pass review is the normal case, not an exception — so it earns its own evidence row,
-the same way the retired deep audits did, rather than routing through the operator-exception
+the same way the old deep audits did, rather than routing through the operator-exception
 skip token every time. Run:
 
 ```bash

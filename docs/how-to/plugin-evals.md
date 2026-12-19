@@ -33,7 +33,7 @@ claude plugin eval . --case keep-going --runs 1 --ablation none --trust-plugin
 This runs one case, once, with no no-plugin baseline — the cheapest way to check a single case
 still behaves before trusting the full suite. Drop `--case`/`--runs`/`--ablation` to run every
 case in `evals/` at the default three runs per arm (six runs per case: three with the plugin,
-three without). Every case in `evals/` includes the 56 skill-routing cases under
+three without). Every case in `evals/` includes the skill-routing cases under
 `evals/routing/`; [`evals/README.md`](../../evals/README.md) gives their own, cheaper command
 (`--tag routing --ablation none`).
 
