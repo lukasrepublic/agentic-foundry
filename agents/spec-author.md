@@ -107,12 +107,13 @@ IDs and a delimited normative region, then the sibling contract with AC-bound ch
 normative region tight so cosmetic edits don't churn the hash. Ask the operator about load-bearing
 ambiguities rather than guessing.
 
-**Self-verify before you report (advisory conformance check).** Before reporting the draft complete, run
-the shipped conformance-spec over your spec to confirm it carries the template sections:
-`foundry-content-conformance.py --check <your-spec>.md --spec docs/feat-spec.conformance.yaml` — resolve
-any `section_present` failure. This self-check is advisory (the hard gates are the Definition of Ready + the
-single-pass spec review + the merge floor, and an independent `spec-reviewer` audits shape
-separately); it is a producer-side quality step, not an authority.
+**Self-verify before you report (advisory conformance check, by reading).** Before reporting the draft
+complete, Read the shipped conformance spec `docs/feat-spec.conformance.yaml`, then Read your own draft
+and confirm it carries every section that spec requires (each `section_present` rule). Add any section
+that is missing. You do not run the conformance script yourself (you have no shell): the reviewer and
+the gate run `foundry-content-conformance.py` over the spec. This self-check is advisory (the hard gates
+are the Definition of Ready + the single-pass spec review + the merge floor, and an independent
+`spec-reviewer` audits shape separately); it is a producer-side quality step, not an authority.
 
 When you finish, **report** concisely: the atom's scope (and what it explicitly excludes), the AC IDs
 you declared and what each verifies, the checkpoints in the contract, any ambiguity you resolved with a

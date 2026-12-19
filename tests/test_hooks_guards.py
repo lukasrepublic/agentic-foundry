@@ -919,7 +919,10 @@ def test_v118b1_sibling_checkout_blocked(repo_with_worktrees, which):
     for t in (r[which] / "README.md", r[which] / "brand" / "new" / "file.py"):
         p = _cwd_enforce(t, cwd=r["wt"])
         assert p.returncode == 2, (t, p.stdout + p.stderr)
-        assert '"decision":"block"' in p.stdout
+        # On exit 2 Claude Code feeds back only stderr (stdout is ignored), so the reason
+        # must be on stderr for the agent to see why its write was blocked.
+        assert "foundry-cwd-enforce:" in p.stderr and "write-jail" in p.stderr, p.stderr
+        assert '"decision"' not in p.stdout, p.stdout
 
 
 def test_v118b1_shared_git_dir_and_traversal_blocked(repo_with_worktrees):
