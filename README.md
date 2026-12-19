@@ -45,7 +45,7 @@ intake ─▶ spec-review ─▶ READY ─▶ build ─▶ review ─▶ done �
 | spec-review | `/foundry:spec-review` | Evaluator-optimizer; LLM-as-judge in separate contexts | Inferential — advises |
 | Ready | commit the reviewed spec + contract | Approval gate (Definition of Ready) | Deterministic — `WorktreeCreate` and `TaskCreated` hooks refuse a Story that is not Ready |
 | build | `/foundry:dispatch`, `/foundry:command-deck` | Orchestrator-workers; worktree isolation | Deterministic guardrails — `PreToolUse` hooks |
-| review | `pr-reviewer`, `security-reviewer` subagents | Evaluator (LLM-as-judge, separate context) | Inferential — advises |
+| review | `/foundry:review` (`pr-reviewer`, `security-reviewer` subagents) | Evaluator (LLM-as-judge, separate context) | Inferential — advises |
 | done | `TaskCompleted` hook, `/foundry:verify` | Verification loop | Deterministic sensor — `done_when` evidence |
 | merge | `/foundry:merge-when-green` | Approval gate | Deterministic — required checks + branch protection |
 | acceptance | `/foundry:certify-local`, `/foundry:certify-staging` | Acceptance testing (outcome evals against the running app) | Deterministic sensor — the test runner's own output |

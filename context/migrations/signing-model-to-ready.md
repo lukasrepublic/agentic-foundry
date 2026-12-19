@@ -81,7 +81,9 @@ when in doubt.
   value `park` or `two-way-auto`. An absent or invalid value means `park`. No command sets it. The old
   per-session value in `.foundry/session-mode/` is not read.
 - **Renamed:** `/foundry:sd-<x>` to `/foundry:dev-<x>`; `/foundry:learn-distill` to `/foundry:retro`;
-  `/foundry:index` to `/foundry:help`.
+  `/foundry:index` to `/foundry:help`. A later release merged three of the `dev-*` verbs:
+  `dev-verify` is `/foundry:verify static`, `dev-test` is `/foundry:verify tests`, and `dev-review` is
+  `/foundry:review`.
 - **Removed:** `/foundry:learn-capture` and `/foundry:retro-capture` (use `/foundry:retro`);
   `/foundry:citation-graph`, `/foundry:report-citation-graph` and `/foundry:coherence-check` (use the
   reference-closure check of `foundry-spec-lint.py`); the foundry-graph MCP server; the
@@ -91,6 +93,8 @@ when in doubt.
   `/foundry-infra:<x>`; `/foundry:infra-sandboxed-apply` to `/foundry-infra:sandboxed-apply`;
   `/foundry:data-tier-cutover`, `/foundry:dashboards-as-code` and `/foundry:decommission-gate` to
   `/foundry-infra:<same name>`; the agent `foundry:infra-engineer` to `foundry-infra:infra-engineer`.
+  A later release removed `/foundry-infra:review` (use `/foundry:review`), `/foundry-infra:test` (use
+  `/foundry-infra:validate`) and `/foundry-infra:sandboxed-apply` (use `/foundry-infra:apply`).
   The scripts `foundry_id_apply.py`, `foundry-decommission.py` and `foundry-dashboard-fidelity.py` are in
   the `foundry-infra` plugin root.
 - **The permission floor** writes only its deny rows into `.claude/settings.json`: `gh pr merge --admin`,

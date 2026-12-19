@@ -35,7 +35,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:help` | Lists every shipped skill, agent, hook, workflow, script and MCP server in depth (`/foundry:help <name>` for one item), derived on demand so it cannot drift. |
 | `/foundry:skill-authoring` | Walks through drafting a new skill to the shipped skill-authoring shape |
 
-## Authorize and build
+## Build and merge
 
 | Verb | What it produces |
 |---|---|

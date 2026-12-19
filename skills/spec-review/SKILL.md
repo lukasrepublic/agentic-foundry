@@ -53,8 +53,8 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
    - **Size ceiling — CONSTITUTION.md §12, binding, no override.** `spec_size_metrics(spec_text)`
      (`scripts/foundry-audit-prepare.py` — distinct normative AC-IDs + total word count) against a
      ceiling **HARDCODED at 14 ACs / 8,000 words** — deliberately not the adopter-tunable
-     `.claude/foundry-project.json` `gates.audit_size` resolution the dormant deep spec audit
-     engine reads (that knob soft-tunes the deep audit engine's own warn/hard thresholds; the ceiling
+     `.claude/foundry-project.json` `gates.audit_size` resolution the retired deep spec audit
+     engine read (that knob soft-tuned the deep audit engine's own warn/hard thresholds; the ceiling
      this lint enforces is a constitution-bound floor, not an adopter dial). **Oversize fails
      unconditionally** — `foundry-spec-lint.py` exposes no override flag, full stop (the size
      ceiling is the one control the data fully validates — it is made binding, not advisory). The
@@ -110,8 +110,8 @@ which tier fired the mask above (see "Conditional — one-shot security question
 Dispatch the **`spec-reviewer` agent** (`agents/spec-reviewer.md`) as **separate, fresh-context
 invocations**, each scoped to exactly one question — never one combined mega-prompt (a single
 dispatch answering multiple questions loses the fresh-context independence that makes each lens
-honest; this is the same "critic ≠ reviser, separate fresh context" principle the deep audit engine
-enforces, applied to three high-yield lenses instead of a five-phase loop). Every
+honest; this is the same "critic ≠ reviser, separate fresh context" principle the retired deep audit engine
+enforced, applied to three high-yield lenses instead of a five-phase loop). Every
 dispatched question reads the **same** spec text (there is no between-question remediation in
 Phase 1 — that is Phase 2's job):
 
@@ -206,7 +206,7 @@ after the last remediation edit. A non-zero exit means the spec is not ready to 
 
 **Record the review, content-bound to the spec (before the spec is committed as Ready).** A
 single-pass review is the normal case, not an exception — so it earns its own evidence row,
-the same way the deep audits do, rather than routing through the operator-exception
+the same way the retired deep audits did, rather than routing through the operator-exception
 skip token every time. Run:
 
 ```bash
@@ -219,7 +219,7 @@ The script reads `round-1.json` to `round-<k>.json` in the review dir and counts
 findings itself. It also appends one `spec_review.result` event to the outcome ledger.
 
 This writes a row to `.foundry/audit-ledger.jsonl` bound to the spec's current `spec_sha256` (the
-same evidence file the deep audit engine writes to — `scripts/foundry_audit_ledger.py`).
+same evidence file the retired deep audit engine wrote to — `scripts/foundry_audit_ledger.py`).
 `--tier` is a free-form string (no enum constraint on the CLI) so `single-pass-review` names this
 disposition honestly rather than overloading one of the deep audit engine's own tier aliases (T0–T3)
 or model aliases; `--verdict plateau-clean` is a real `V2_VERDICTS` member (a clean terminus, no

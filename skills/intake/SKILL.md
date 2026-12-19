@@ -210,7 +210,7 @@ on every atom.
 A spec that proposes **novel / non-standard machinery without** either the
 `## Prior art / industry grounding` section (consensus-adopted) or the operator-fork record
 is an **intake defect**. This is the *prevent* half of closing the phantom-atom hole; the
-deep spec audit engine's prior-art lens is the *catch* half downstream.
+prior-art question of `/foundry:spec-review` is the *catch* half downstream.
 
 ## Clarification taxonomy
 

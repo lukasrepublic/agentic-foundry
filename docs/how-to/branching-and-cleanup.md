@@ -70,7 +70,10 @@ merges on anything but every check green), but nothing server-side blocks an out
 way Tier A branch protection blocks one on `main`. Two reasonable choices, adopter's call: protect
 `release/<version>` with the same required contexts as `main` for the release's lifetime, or accept
 Tier B for the integration branch on the reasoning that `main` itself stays Tier A at the single
-release PR, which is the one merge that actually needs it.
+release PR, which is the one merge that actually needs it. The plugin's own repo takes the first
+choice: a ruleset on `release/*` requires a pull request and the same five checks as `main`, with no
+bypass actors, so its release branches are Tier A. That ruleset also refuses deletion, so a merged
+release branch stays on the remote.
 
 ## The cleanup recipe: `scripts/foundry-worktree-gc.py`
 
