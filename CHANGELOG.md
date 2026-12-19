@@ -132,7 +132,7 @@ Security review: required (hooks, merge floor).
   return-pointers-only rule and the `release/<version>` PR target. `hooks/foundry-cwd-enforce.sh`
   writes its block reason to stderr, the stream Claude Code shows to the model.
 - **The plugin repo's merge floor covers release branches.** A server ruleset protects `release/*`
-  with a pull request rule, the same five required checks as `main`, and no bypass actors, so a
+  with a pull request rule, the same required checks as `main`, and no bypass actors, so a
   release branch reports Tier A. The ruleset also refuses deletion of a release branch.
 
 ## v1.26.0 — 2026-12-16

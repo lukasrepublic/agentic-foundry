@@ -123,7 +123,8 @@ claude plugin install foundry-infra@agentic-foundry --scope project
 
 Rename `/foundry:id-<verb>` to `/foundry-infra:<verb>` in your docs and scheduled prompts.
 Three infra verbs were later removed: use `/foundry:review` for `id-review`, `/foundry-infra:validate`
-for `id-test`, and `/foundry-infra:apply` for `infra-sandboxed-apply`.
+for `id-test`. `infra-sandboxed-apply` has no replacement: it never ran. `/foundry-infra:apply` is the apply
+verb, and it changes live infrastructure.
 `/foundry:doctor` prints an `infra-plugin` advisory when a locked stack profile needs the plugin and it
 is not enabled.
 

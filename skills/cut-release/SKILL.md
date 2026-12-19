@@ -209,7 +209,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
 
       **On a protected `main`, `push origin main` is rejected — even for the operator.** This
       repo's `main` is Tier A (required contexts + `enforce_admins`), and a ruleset with the same
-      five required checks and no bypass actors protects `release/*`, so R2 cannot be pushed
+      required checks as `main` and no bypass actors protects `release/*`, so R2 cannot be pushed
       directly; the tag pushes fine. Result: the tag lands and verifies while `main`
       stays a commit behind, leaving `main`'s `marketplace.json` naming the previous release's
       sha. The published artifact is unaffected (adopters resolve at the tag), but the unstable
@@ -376,7 +376,7 @@ lands in the cut-release playbook specifically — for the plugin's own repo and
   refuses the wrong base when `--release <id>` is passed (`skills/merge-when-green/SKILL.md`).
 - The R / R2 cut-release commits described above land on `release/<version>`, exactly as before —
   this playbook's own procedure is unchanged; only the branch they land on moves. In the plugin's
-  own repo a ruleset requires a pull request and the five required checks on `release/*`, so R and
+  own repo a ruleset requires a pull request and `main`'s required checks on `release/*`, so R and
   R2 reach the release branch through PRs, never a direct push.
 - **The one PR to `main`** is `release/<version>` → `main`, opened once every atom in the release
   has landed on the release branch and this playbook's `READY` plan is in hand. It is what makes a

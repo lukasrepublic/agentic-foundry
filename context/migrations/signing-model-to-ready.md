@@ -94,7 +94,8 @@ when in doubt.
   `/foundry:data-tier-cutover`, `/foundry:dashboards-as-code` and `/foundry:decommission-gate` to
   `/foundry-infra:<same name>`; the agent `foundry:infra-engineer` to `foundry-infra:infra-engineer`.
   A later release removed `/foundry-infra:review` (use `/foundry:review`), `/foundry-infra:test` (use
-  `/foundry-infra:validate`) and `/foundry-infra:sandboxed-apply` (use `/foundry-infra:apply`).
+  `/foundry-infra:validate`) and `/foundry-infra:sandboxed-apply` (no replacement: it never ran;
+  `/foundry-infra:apply` is the apply verb, and it changes live infrastructure).
   The scripts `foundry_id_apply.py`, `foundry-decommission.py` and `foundry-dashboard-fidelity.py` are in
   the `foundry-infra` plugin root.
 - **The permission floor** writes only its deny rows into `.claude/settings.json`: `gh pr merge --admin`,
