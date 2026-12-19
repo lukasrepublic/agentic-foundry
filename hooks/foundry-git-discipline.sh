@@ -53,6 +53,19 @@
 # for an agent to emit, not an unusual construction, so it was a realistic mistake-path rather
 # than a deliberate-evasion residual.
 #
+# KNOWN LIMITS — recorded, deliberately NOT closed here (operator decision, 1.27.0). GitHub branch
+# protection on `main` refuses a force-push and a merge with red checks server-side, for admins
+# too, so these are bounded by the platform rather than by this scan:
+#   * ANSI-C quoting (`$'..'`) is not decoded, so `$'\x2df'` is not seen as `-f`.
+#   * brace and glob expansion (`--{force,x}`, `--forc?`, `ma{i,}n`) are not expanded.
+#   * a `remote.<name>.push` refspec set by `git config` or `-c` in the same command is not read.
+#   * the `heads/main` refspec shorthand is not resolved to `main`.
+#   * a script run through a glob (`./*.sh`, `bash s*`) is not matched to the file it writes.
+#   * a `GH_REPO` exported earlier in the shell (not inline) is invisible here, so the merge and
+#     the checks query can resolve different repos.
+#   * `bash -c` / `sh -c` / `eval` strings are one token and are not scanned (see THREAT MODEL).
+#   * a `gh api` body read from a file (`--input <file>`, `-F field=@file`) is not read.
+#
 # CONFIG SOURCE (load-bearing) — the protected-branch list + the strict_history_ops opt-in
 # are read ONLY from this hook's COMMAND-LINE ARGUMENTS as set in hooks.json (--protected /
 # --strict-history). hooks.json ships with the plugin; no mechanical integrity check covers
@@ -494,8 +507,23 @@ for i, t in enumerate(low):
 
     # (a) force-push — refspec-aware.
     if sub == "push":
-        force_flag = any(r in ("--force", "-f", "--force-with-lease") or
-                         r.startswith("--force-with-lease=") for r in lrest)
+        # Force intent is read the way git's option parser reads it, not by exact spelling:
+        #   * a CLUSTERED short flag carries -f anywhere in it (`-uf`, `-vf`, `-fu`) — git expands
+        #     the cluster letter by letter. Any `f` in a single-dash token counts (over-matching a
+        #     rare `-o<value>` push option is the safe direction);
+        #   * git accepts any unambiguous ABBREVIATION of a long option, so `--forc`, `--force-w`
+        #     and `--force-if` are `--force` / `--force-with-lease` / `--force-if-includes`. Any
+        #     long-option name (before `=`) of three or more characters that is a prefix of one
+        #     of the three force options counts.
+        _FORCE_LONG = ("--force", "--force-with-lease", "--force-if-includes")
+
+        def _is_force_flag(r):
+            if r.startswith("--"):
+                nm = r.split("=", 1)[0]
+                return len(nm) > 2 and any(f.startswith(nm) for f in _FORCE_LONG)
+            return r.startswith("-") and len(r) > 1 and "f" in r[1:]
+
+        force_flag = any(_is_force_flag(r) for r in lrest)
         # bare refs (non-option tokens after `push`); the FIRST is the remote, the rest are
         # refspecs. A leading-`+` on a refspec is ALSO force intent.
         bare = [r for r in rest if not r.startswith("-")]
@@ -616,6 +644,54 @@ for i, t in enumerate(low):
         continue
     args = clause_args(i)
     largs = [a.lower() for a in args]
+
+    # (i-bis) merges that never spell `gh pr merge`, so the checks query below never runs.
+    # `gh api` can call the REST merge endpoint (`PUT repos/o/r/pulls/N/merge`, or
+    # `POST repos/o/r/merges`, which merges a branch directly) or the GraphQL mutations
+    # `mergePullRequest` / `enablePullRequestAutoMerge`; `gh alias set` / `gh alias import` can
+    # define an alias that wraps `pr merge --admin` under a name this scan does not know. All are
+    # refused outright: /foundry:merge-when-green is the supported merge path.
+    _gh_bare = []
+    _k = 0
+    while _k < len(args):
+        _a = args[_k]
+        if _a in ("(", ")"):
+            _k += 1
+            continue
+        if _a.startswith("-") and _a != "-":
+            # `-R owner/repo` / `--repo owner/repo` take a value; skip it so it is not a word.
+            _k += 2 if _a in ("-R", "--repo") and not _gh_bare else 1
+            continue
+        _gh_bare.append(_a)
+        _k += 1
+    _gh_sub = _gh_bare[0].lower() if _gh_bare else None
+    if _gh_sub == "alias" and len(_gh_bare) >= 2 and _gh_bare[1].lower() in ("set", "import"):
+        block("gh alias %s refused: an alias can wrap `gh pr merge --admin` under a name this "
+              "guard cannot see, so it would bypass the merge checks. Command: %s"
+              % (_gh_bare[1].lower(), cmd),
+              remediation="Run `gh alias set` yourself in a terminal outside this agent session "
+                          "if you intend it; merge PRs with /foundry:merge-when-green <pr>.")
+    if _gh_sub == "api":
+        _MERGE_MUTATIONS = ("mergepullrequest", "enablepullrequestautomerge")
+        for _a in largs:
+            _path = _a.split("?", 1)[0].rstrip("/")
+            if _path.endswith("/merge") or _path.endswith("/merges") or _path in ("merge", "merges"):
+                block("gh api call to a merge endpoint (%s) refused: it merges without the "
+                      "checks query this guard runs for `gh pr merge`. Command: %s" % (_a, cmd),
+                      remediation="/foundry:merge-when-green <pr> — wait for checks, then merge.")
+            if any(m in _a for m in _MERGE_MUTATIONS):
+                block("gh api GraphQL merge mutation refused: it merges without the checks query "
+                      "this guard runs for `gh pr merge`. Command: " + cmd,
+                      remediation="/foundry:merge-when-green <pr> — wait for checks, then merge.")
+        # A GraphQL body can also arrive on stdin (`--input -` with a heredoc or a pipe), whose
+        # text is not part of this clause's arguments. Any mention of a merge mutation anywhere
+        # in the (neutralized) command convicts a `gh api` call — over-matching, the safe side.
+        if any(m in norm.lower() for m in _MERGE_MUTATIONS):
+            block("gh api call in a command that names a GraphQL merge mutation refused: it "
+                  "merges without the checks query this guard runs for `gh pr merge`. "
+                  "Command: " + cmd,
+                  remediation="/foundry:merge-when-green <pr> — wait for checks, then merge.")
+
     # bare (non-option) tokens, skipping the VALUE of the one value-taking global gh flag we
     # know about (--repo/-R owner/repo) so it can't masquerade as the "pr" subcommand token —
     # any OTHER value-taking global flag interposed before `pr merge` is a bounded residual

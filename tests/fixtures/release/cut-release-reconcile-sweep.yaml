@@ -205,7 +205,12 @@ hook_comment_expectation:
   #      checkout main" && …`, `./x.sh; …`, `make …` and `git stash branch …` keep the push
   #      refused), and a remote configured as a mirror keeps it refused. Strictly narrower than 9.
   #      Corpus: tests/test_hooks_guards.py::test_v118_review_r1_*.
-  executable_content_sha256: '9b27dd7302d42fe2e696b10c5c6fda06bc90ed34fd7e64db81e36eaa6e2cb42c'
+  #  11. 1.27.0 confirmed-bypass fixes (2026-12-19): `gh api` merge endpoints and GraphQL merge
+  #      mutations, and `gh alias set` / `gh alias import`, are refused outright; force intent
+  #      also reads clustered short flags containing `f` and git's abbreviations of the three
+  #      force options. Strictly widening — no refusal loosened. Corpus:
+  #      tests/test_hooks_guards.py::test_bypass_*.
+  executable_content_sha256: 'dd5860db3de05d93ef489f5c0280a448c48b1915ce56f9a7ae6bc0403ef3a399'
 
 # operator_registry_shape (AC-CRRC-5) — the seeded .claude/foundry-operators.json shape.
 operator_registry_shape:
