@@ -82,7 +82,7 @@ export function retiredAgentPattern(name) {
 export function planRetiredAgents({ physicalRoot, catalogue }) {
   const names = (catalogue.retired_agents && catalogue.retired_agents.names) || [];
   if (names.length === 0) return { rows: [], incomplete: null };
-  const refs = scanReferenceTexts(physicalRoot, catalogue.reference_scan);
+  const refs = scanReferenceTexts(physicalRoot, catalogue.reference_scan, { releaseDirs: true });
   if (refs.incomplete) return { rows: [], incomplete: refs.incomplete };
   const rows = [];
   for (const [rel, text] of refs.texts) {
@@ -116,7 +116,7 @@ export function retiredVerbTriples(catalogue) {
 export function planRetiredVerbs({ physicalRoot, catalogue }) {
   const names = (catalogue.retired_verbs && catalogue.retired_verbs.names) || [];
   if (names.length === 0) return { rows: [], incomplete: null };
-  const refs = scanReferenceTexts(physicalRoot, catalogue.reference_scan);
+  const refs = scanReferenceTexts(physicalRoot, catalogue.reference_scan, { releaseDirs: true });
   if (refs.incomplete) return { rows: [], incomplete: refs.incomplete };
   const rows = [];
   for (const v of names) {
@@ -208,8 +208,11 @@ const ABSENT = new Set(['ENOENT', 'ENOTDIR']);
  * incomplete: null | '<why>' }`. Links are never followed and never skipped silently: a symlink, a
  * path escaping the root, a non-ENOENT stat error, an unreadable entry, or any budget exceeded
  * (`max_files`, `max_dirs`, `max_bytes` per file, `max_total_bytes`) makes the scan `incomplete`, and
- * the caller then refuses every row (PR #242 review Risks 2 and 5). Iterative, so depth cannot throw. */
-export function scanReferenceTexts(physicalRoot, rs) {
+ * the caller then refuses every row (PR #242 review Risks 2 and 5). Iterative, so depth cannot throw.
+ * With `releaseDirs` (the removed-agent and removed-verb scans only, never the retired-path staleness
+ * check) it also reads the `.md`/`.yaml`/`.yml` files directly inside each `.foundry/releases/<id>/`
+ * whose `release.yaml` state is not `completed`. */
+export function scanReferenceTexts(physicalRoot, rs, { releaseDirs = false } = {}) {
   const texts = [];
   let files = 0;
   let dirs = 0;
@@ -226,13 +229,17 @@ export function scanReferenceTexts(physicalRoot, rs) {
       return null; // absent: nothing wired there
     }
   };
-  const readFile = (rel, abs, st) => {
+  const readCounted = (rel, abs, st) => {
     files += 1;
-    if (files > rs.max_files) return fail(`more than ${rs.max_files} files to scan`);
-    if (st.size > rs.max_bytes) return fail(`${rel} is larger than ${rs.max_bytes} bytes`);
+    if (files > rs.max_files) { fail(`more than ${rs.max_files} files to scan`); return null; }
+    if (st.size > rs.max_bytes) { fail(`${rel} is larger than ${rs.max_bytes} bytes`); return null; }
     bytes += st.size;
-    if (bytes > rs.max_total_bytes) return fail(`more than ${rs.max_total_bytes} bytes to scan`);
-    try { texts.push([rel, fs.readFileSync(abs, 'utf-8')]); } catch (e) { fail(`${rel} unreadable (${e.code || 'error'})`); }
+    if (bytes > rs.max_total_bytes) { fail(`more than ${rs.max_total_bytes} bytes to scan`); return null; }
+    try { return fs.readFileSync(abs, 'utf-8'); } catch (e) { fail(`${rel} unreadable (${e.code || 'error'})`); return null; }
+  };
+  const readFile = (rel, abs, st) => {
+    const text = readCounted(rel, abs, st);
+    if (text !== null) texts.push([rel, text]);
   };
   const visit = (rel, { treeRoot }) => {
     const hit = statOf(rel);
@@ -261,7 +268,69 @@ export function scanReferenceTexts(physicalRoot, rs) {
     if (explicit.has(n) || !rs.root_suffixes.some((suf) => n.endsWith(suf))) continue;
     visit(n, { treeRoot: false });
   }
+  if (!releaseDirs || incomplete) return { texts, incomplete };
+  // 1.27.1: the text files directly inside each release dir that is not completed — a command deck's
+  // tick extension, appendix, PROGRAM.md and release.yaml dispatch agents and name verbs. Same
+  // budgets and fail-closed rules as above; a completed release is a record and is not read further.
+  for (const base of ['.foundry', RELEASES_REL]) {
+    const hit = statOf(base);
+    if (incomplete) return { texts, incomplete };
+    if (!hit) return { texts, incomplete };
+    if (hit.st.isSymbolicLink()) { fail(`${base} is a symlink (not followed)`); return { texts, incomplete }; }
+    if (!hit.st.isDirectory()) return { texts, incomplete };
+  }
+  let releaseNames;
+  try { releaseNames = fs.readdirSync(confinedJoin(physicalRoot, RELEASES_REL)).sort(); } catch (e) { fail(`${RELEASES_REL} unreadable (${e.code || 'error'})`); return { texts, incomplete }; }
+  for (const id of releaseNames) {
+    const rel = path.posix.join(RELEASES_REL, id);
+    const hit = statOf(rel);
+    if (incomplete) break;
+    if (!hit) continue;
+    if (hit.st.isSymbolicLink()) { fail(`${rel} is a symlink (not followed)`); break; }
+    if (!hit.st.isDirectory()) continue;
+    dirs += 1;
+    if (dirs > rs.max_dirs) { fail(`more than ${rs.max_dirs} directories to scan`); break; }
+    let names;
+    try { names = fs.readdirSync(hit.abs).sort(); } catch (e) { fail(`${rel} unreadable (${e.code || 'error'})`); break; }
+    const manifestRel = path.posix.join(rel, RELEASE_MANIFEST);
+    let manifest = null;
+    const mHit = statOf(manifestRel);
+    if (incomplete) break;
+    if (mHit) {
+      if (mHit.st.isSymbolicLink()) { fail(`${manifestRel} is a symlink (not followed)`); break; }
+      if (mHit.st.isFile()) {
+        manifest = readCounted(manifestRel, mHit.abs, mHit.st);
+        if (incomplete) break;
+      }
+    }
+    if (manifest !== null && releaseIsCompleted(manifest)) continue;
+    for (const n of names) {
+      if (incomplete) break;
+      if (!RELEASE_TEXT_SUFFIXES.some((suf) => n.endsWith(suf))) continue;
+      if (n === RELEASE_MANIFEST) {
+        if (manifest !== null) texts.push([manifestRel, manifest]);
+        continue;
+      }
+      visit(path.posix.join(rel, n), { treeRoot: false });
+    }
+  }
   return { texts, incomplete };
+}
+
+const RELEASES_REL = '.foundry/releases';
+const RELEASE_MANIFEST = 'release.yaml';
+export const RELEASE_TEXT_SUFFIXES = Object.freeze(['.md', '.yaml', '.yml']);
+// The top-level `state:` line of a release manifest, read line-level (as manifestTrueUp.mjs reads it)
+// so the doctor's mirror reads the same value without a YAML parser. `released` and `done` are the
+// legacy names `foundry_release.py` reads as `completed`.
+const RELEASE_STATE_LINE = /^state:[ \t]*(["']?)([A-Za-z_-]+)\1[ \t\r]*(?:#.*)?$/m;
+const COMPLETED_STATES = new Set(['completed', 'released', 'done']);
+
+/** True only when a release manifest's top-level `state` reads as `completed`. A manifest with no
+ * readable state is not completed: its dir is read (report rather than miss a live deck). */
+export function releaseIsCompleted(text) {
+  const m = RELEASE_STATE_LINE.exec(text);
+  return Boolean(m) && COMPLETED_STATES.has(m[2]);
 }
 
 /** Plan: `{ rows: [{ relPath, kind, retired_in, reason, state, why?, entries? }], present, refused }`

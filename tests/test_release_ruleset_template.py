@@ -33,6 +33,13 @@ class TestReleaseRuleset:
     def test_only_required_context_is_placeholder(self):
         assert _contexts(_load(RELEASE)) == ["<MERGE-GATE-CONTEXT>"]
 
+    def test_checks_not_enforced_on_branch_create(self):
+        # a `release/*` branch is cut from a `main` squash commit, which carries no PR checks;
+        # without this flag GitHub refuses to create the branch
+        params = [r["parameters"] for r in _load(RELEASE)["rules"] if r["type"] == "required_status_checks"]
+        assert len(params) == 1 and params[0]["do_not_enforce_on_create"] is True
+        assert "do_not_enforce_on_create" in (REPO / "docs" / "merge-floor.md").read_text(encoding="utf-8")
+
     def test_init_step_5_names_both_files(self):
         text = (REPO / "skills" / "init" / "SKILL.md").read_text(encoding="utf-8")
         m = re.search(r"^5\. .*?(?=^6\. )", text, re.M | re.S)

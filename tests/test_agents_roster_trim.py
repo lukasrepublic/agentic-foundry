@@ -446,6 +446,116 @@ class TestRetiredAgentReport:
         assert "retired-agent:" not in cap.out + cap.err
 
 
+# ------------------------------------------------------------------------------- 1.27.1: release dirs
+# A command deck's files live in `.foundry/releases/<id>/` and dispatch agents; both tools read the
+# direct text files of every release that is not completed (mirror of cli/test/retired-agents.test.mjs).
+
+SPEC_AUTHOR = "foundry:spec" + "-author"
+
+
+def _release(proj, rid, state, files):
+    d = proj / ".foundry" / "releases" / rid
+    d.mkdir(parents=True)
+    if state is not None:
+        (d / "release.yaml").write_text(f"id: {rid}\ndescription: x\nstate: {state}\natoms: []\n", encoding="utf-8")
+    for name, text in files.items():
+        (d / name).write_text(text, encoding="utf-8")
+    return d
+
+
+def _node_agent_refs(proj):
+    js = ("import {loadRetiredCatalogue,planRetiredAgents} from './src/retiredArtifacts.mjs';"
+          "const p=planRetiredAgents({physicalRoot:process.argv[1],catalogue:loadRetiredCatalogue('.')});"
+          "console.log(JSON.stringify({rows:p.rows.map(r=>[r.ref,r.name]),incomplete:p.incomplete}))")
+    r = subprocess.run(["node", "--input-type=module", "-e", js, os.path.realpath(proj)],
+                       cwd=os.path.join(REPO_ROOT, "cli"), capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def _node_scan_rels(proj):
+    js = ("import {loadRetiredCatalogue,scanReferenceTexts} from './src/retiredArtifacts.mjs';"
+          "const c=loadRetiredCatalogue('.');"
+          "const s=scanReferenceTexts(process.argv[1],c.reference_scan,{releaseDirs:true});"
+          "console.log(JSON.stringify({rels:s.texts.map(([r])=>r),incomplete:s.incomplete}))")
+    r = subprocess.run(["node", "--input-type=module", "-e", js, os.path.realpath(proj)],
+                       cwd=os.path.join(REPO_ROOT, "cli"), capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+class TestReleaseDirScan:
+    def test_active_release_reported_by_doctor_and_updater(self, tmp_path, monkeypatch, capsys):
+        doctor = _load_doctor("rel_active")
+        proj = _workspace(tmp_path)
+        _release(proj, "r1", "active", {"tick-extension.md": f"dispatch `{SPEC_AUTHOR}`\n"})
+        _, lines, _ = _run_doctor(doctor, proj, tmp_path / "home", monkeypatch, capsys)
+        assert len(lines) == 1, lines
+        assert f".foundry/releases/r1/tick-extension.md names {SPEC_AUTHOR} " in lines[0]
+        node = _node_agent_refs(proj)
+        assert node == {"rows": [[".foundry/releases/r1/tick-extension.md", "spec" + "-author"]], "incomplete": None}
+
+    @pytest.mark.parametrize("state", ["completed", '"completed"', "released", "done"])
+    def test_completed_release_not_reported(self, tmp_path, monkeypatch, capsys, state):
+        doctor = _load_doctor("rel_completed")
+        proj = _workspace(tmp_path)
+        d = _release(proj, "old", state, {"tick-extension.md": f"{SPEC_AUTHOR}\n"})
+        with open(d / "release.yaml", "a", encoding="utf-8") as fh:
+            fh.write(f"# {SPEC_AUTHOR}\n")
+        _, lines, _ = _run_doctor(doctor, proj, tmp_path / "home", monkeypatch, capsys)
+        assert lines == []
+        assert _node_agent_refs(proj) == {"rows": [], "incomplete": None}
+
+    def test_symlinked_release_dir_refused(self, tmp_path, monkeypatch, capsys):
+        doctor = _load_doctor("rel_symlink")
+        proj = _workspace(tmp_path)
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        (elsewhere / "tick-extension.md").write_text(f"{SPEC_AUTHOR}\n", encoding="utf-8")
+        (proj / ".foundry" / "releases").mkdir(parents=True)
+        os.symlink(elsewhere, proj / ".foundry" / "releases" / "r1")
+        _, lines, _ = _run_doctor(doctor, proj, tmp_path / "home", monkeypatch, capsys)
+        assert len(lines) == 1 and "scan failed" in lines[0] and ".foundry/releases/r1" in lines[0], lines
+        node = _node_agent_refs(proj)
+        assert node["rows"] == [] and ".foundry/releases/r1" in node["incomplete"]
+
+    def test_doctor_and_updater_read_the_same_files(self, tmp_path):
+        doctor = _load_doctor("rel_mirror")
+        proj = _workspace(tmp_path)
+        (proj / "NOTES.md").write_text("x\n", encoding="utf-8")
+        d = _release(proj, "r1", "active", {"PROGRAM.md": "x", "tick-appendix.md": "x", "deck.yml": "x",
+                                            "notes.txt": "x"})
+        (d / "sub").mkdir()
+        (d / "sub" / "deep.md").write_text("x", encoding="utf-8")
+        _release(proj, "r2", None, {"deck-bootstrap.md": "x"})
+        _release(proj, "r3", "planned", {"tick-extension.md": "x"})
+        _release(proj, "r4", "completed\r", {"tick-extension.md": "x"})  # a CRLF manifest
+        _release(proj, "r9", "completed", {"tick-extension.md": "x"})
+        (proj / ".foundry" / "releases" / "README.md").write_text("x", encoding="utf-8")
+        with open(os.path.join(REPO_ROOT, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
+            rs = json.load(fh)["reference_scan"]
+        texts, incomplete = doctor._reference_texts(os.path.realpath(proj), rs, release_dirs=True)
+        rels = [rel for rel, _ in texts]
+        assert incomplete is None
+        assert rels == ["NOTES.md", ".foundry/releases/r1/PROGRAM.md", ".foundry/releases/r1/deck.yml",
+                        ".foundry/releases/r1/release.yaml", ".foundry/releases/r1/tick-appendix.md",
+                        ".foundry/releases/r2/deck-bootstrap.md", ".foundry/releases/r3/release.yaml",
+                        ".foundry/releases/r3/tick-extension.md"]
+        assert _node_scan_rels(proj) == {"rels": rels, "incomplete": None}
+        # the retired-path staleness check is unchanged: no release dir is read without the flag
+        texts, _ = doctor._reference_texts(os.path.realpath(proj), rs)
+        assert [rel for rel, _ in texts] == ["NOTES.md"]
+
+    def test_release_dir_verb_named_in_retired_artifacts_line(self, tmp_path):
+        doctor = _load_doctor("rel_verb")
+        proj = _workspace(tmp_path)
+        _release(proj, "r1", "active", {"tick-extension.md": "run /foundry:dev" + "-verify each tick\n"})
+        _release(proj, "old", "completed", {"tick-extension.md": "run /foundry:dev" + "-test each tick\n"})
+        hits, incomplete = doctor._retired_verb_refs(REPO_ROOT, str(proj))
+        assert incomplete is None
+        assert [(v, ref) for v, _, ref in hits] == [("/foundry:dev" + "-verify", ".foundry/releases/r1/tick-extension.md")]
+
+
 # ------------------------------------------------------------------------------- AC-ART-11
 
 class TestRosterPins:
@@ -522,7 +632,8 @@ def _release_section():
 class TestReleaseNote:
     def test_section_exists_and_is_topmost(self):
         text = _read("CHANGELOG.md")
-        first = re.search(r"(?m)^## v.*$", text).group(0)
+        # the topmost released (dated) section; a `— Unreleased` patch section may sit above it
+        first = re.search(r"(?m)^## v(?!.*— Unreleased$).*$", text).group(0)
         assert first.startswith("## v1.27.0")
 
     def test_breaking_heading(self):

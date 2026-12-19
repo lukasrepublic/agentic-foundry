@@ -63,6 +63,8 @@ On a private repository on a plan without ruleset enforcement, the honest and co
 is `TIER-B (created-not-enforced)`: the ruleset is stored but the server does not enforce it,
 so the checks above continue to run advisory-only.
 
+The `release/*` template (`rulesets/tier-a-merge-floor-release-branches.json`) sets `"do_not_enforce_on_create": true` on its required checks, because a new release branch is cut from a `main` squash commit that carries no PR checks, and without the flag GitHub refuses to create the branch.
+
 ## Layer by layer
 
 1. **Your CI** — whatever your repo already runs (tests, lint, build). Foundry adds
