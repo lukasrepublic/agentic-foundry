@@ -8,7 +8,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## v1.28.0 — Unreleased
+## v1.27.0 — 2026-12-19
 
 ### Breaking: removed agents
 
@@ -134,6 +134,12 @@ Security review: required (hooks, merge floor).
 - **The plugin repo's merge floor covers release branches.** A server ruleset protects `release/*`
   with a pull request rule, the same required checks as `main`, and no bypass actors, so a
   release branch reports Tier A. The ruleset also refuses deletion of a release branch.
+
+### Packages
+
+`create-agentic-workspace` moves to 0.27.0 with the plugin pin; its retired-artifacts catalogue lists the
+removed agents and skills, and its permission floor follows the plugin. `update-agentic-workspace` moves to
+0.8.0. Run `npx update-agentic-workspace@latest` from the workspace root, then restart Claude Code.
 
 ## v1.26.0 — 2026-12-16
 

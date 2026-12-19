@@ -40,7 +40,7 @@ export function loadRetiredCatalogue(pkgDir) {
   }
   const rv = doc.retired_verbs;
   if (rv !== undefined) {
-    // 1.28.0: an optional `namespace` (absent = `foundry`) names the plugin; both it and `name` are
+    // 1.27.0: an optional `namespace` (absent = `foundry`) names the plugin; both it and `name` are
     // validated BEFORE any of them is built into a match pattern.
     if (!rv || !Array.isArray(rv.names) || !rv.names.every((v) => v && typeof v.name === 'string'
       && VERB_TOKEN.test(v.name) && (v.namespace === undefined || (typeof v.namespace === 'string' && VERB_TOKEN.test(v.namespace)))

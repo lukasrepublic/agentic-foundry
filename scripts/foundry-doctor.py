@@ -1053,7 +1053,7 @@ _VERB_TOKEN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
 def _retired_verb_triples(doc):
-    """1.28.0 mirror of cli/src/retiredArtifacts.mjs `retiredVerbTriples` + its loader validation: the
+    """1.27.0 mirror of cli/src/retiredArtifacts.mjs `retiredVerbTriples` + its loader validation: the
     `(namespace, name, use)` triples of `retired_verbs.names`, an absent `namespace` read as `foundry`.
     Refuses (ValueError) a catalogue whose `namespace` or `name` is outside ^[a-z0-9][a-z0-9-]*$,
     before any of them is built into a match pattern."""

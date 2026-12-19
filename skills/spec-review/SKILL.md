@@ -5,10 +5,10 @@ description: 'Review a spec before Definition of Ready, from a quick once-over t
 
 # /foundry:spec-review — the single-pass review (the default before Ready)
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — the default review verb before Definition of Ready, the multi-pass deep audit was retired in 1.28.0 (measured: multi-pass runs did not converge, and paying findings landed in rounds 1-2). Also the verb for a deep, adversarial or red-team spec review: the steel-man+adversarial question is that lens. Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 binding size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out three fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3 records the review evidence; the committed spec is Ready when it meets the Definition of Ready. Trigger when a spec is drafted/refined and needs review before it is Ready.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — the default review verb before Definition of Ready, the multi-pass deep audit was retired in 1.27.0 (measured: multi-pass runs did not converge, and paying findings landed in rounds 1-2). Also the verb for a deep, adversarial or red-team spec review: the steel-man+adversarial question is that lens. Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 binding size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out three fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3 records the review evidence; the committed spec is Ready when it meets the Definition of Ready. Trigger when a spec is drafted/refined and needs review before it is Ready.
 
 The single-pass review follows the industry-consensus shape (Spec-Kit/Kiro).
-The multi-pass remediate-between-passes engine was **retired in 1.28.0** —
+The multi-pass remediate-between-passes engine was **retired in 1.27.0** —
 the measured record: multi-pass runs do not converge, rounds 3+ regenerate rather than
 resolved findings, and every documented paying catch landed in rounds 1–2 (87% ≤2 rounds), which
 is why the single-pass review is the default.
@@ -251,7 +251,7 @@ testable ACs and `done_when` (no hash freeze, no signature).
   makes each lens honest; a combined prompt reintroduces the same-context bias the deep audit engine's
   critic/reviser split exists to avoid.
 - **Passing `allow_oversize`/an override to the size ceiling.** There is none, by design — decompose.
-- **Rebuilding a multi-pass audit loop.** The multi-pass engine was retired in 1.28.0 because
+- **Rebuilding a multi-pass audit loop.** The multi-pass engine was retired in 1.27.0 because
   its runs did not converge; a request for a deeper review gets this single pass, with the
   operator deciding on a third round.
 - **Treating the per-AC rubric as gating.** It is advisory (CONSTITUTION.md §III), same as the

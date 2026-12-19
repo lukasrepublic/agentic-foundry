@@ -12,7 +12,7 @@
     "max_total_bytes": 67108864
   },
   "retired_verbs": {
-    "_comment": "context-diet-r1 D4: plugin skills removed from the shipped plugin. An entry's optional `namespace` (default `foundry`, the only other value in use is `foundry-infra`) is the plugin namespace the scan matches, as `/<namespace>:<name>`; `namespace` and `name` must each match ^[a-z0-9][a-z0-9-]*$ (1.28.0). Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set) that still names `/foundry:<name>`, so the operator can repoint it. `.claude/skills` and operator files are never touched.",
+    "_comment": "context-diet-r1 D4: plugin skills removed from the shipped plugin. An entry's optional `namespace` (default `foundry`, the only other value in use is `foundry-infra`) is the plugin namespace the scan matches, as `/<namespace>:<name>`; `namespace` and `name` must each match ^[a-z0-9][a-z0-9-]*$ (1.27.0). Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set) that still names `/foundry:<name>`, so the operator can repoint it. `.claude/skills` and operator files are never touched.",
     "names": [
     { "name": "index", "removed_in": "1.21.0", "use": "/foundry:help" },
     { "name": "coherence-check", "removed_in": "1.25.0", "use": "the reference-closure check of foundry-spec-lint.py (run by /foundry:spec-review Phase 0)" },
@@ -57,21 +57,21 @@
     { "name": "mode-autonomous", "removed_in": "1.23.0", "use": "/foundry:command-deck <programme-id> (the deck drives a release unattended; the merge-authority record is in `skills/command-deck/SKILL.md`)" },
     { "name": "citation-graph", "removed_in": "1.23.0", "use": "the reference-closure check of foundry-spec-lint.py (run by /foundry:spec-review Phase 0)" },
     { "name": "mode-interactive", "removed_in": "1.23.0", "use": "/foundry:dispatch (see `skills/dispatch/SKILL.md`, \"Implement in the main session\")" },
-    { "name": "dev-verify", "removed_in": "1.28.0", "use": "/foundry:verify static" },
-    { "name": "dev-test", "removed_in": "1.28.0", "use": "/foundry:verify tests" },
-    { "name": "dev-review", "removed_in": "1.28.0", "use": "/foundry:review" },
-    { "name": "audit", "removed_in": "1.28.0", "use": "/foundry:spec-review" },
-    { "namespace": "foundry-infra", "name": "review", "removed_in": "1.28.0", "use": "/foundry:review" },
-    { "namespace": "foundry-infra", "name": "test", "removed_in": "1.28.0", "use": "/foundry-infra:validate" },
-    { "namespace": "foundry-infra", "name": "sandboxed-apply", "removed_in": "1.28.0", "use": "no replacement: it never ran; /foundry-infra:apply is the apply verb" }
+    { "name": "dev-verify", "removed_in": "1.27.0", "use": "/foundry:verify static" },
+    { "name": "dev-test", "removed_in": "1.27.0", "use": "/foundry:verify tests" },
+    { "name": "dev-review", "removed_in": "1.27.0", "use": "/foundry:review" },
+    { "name": "audit", "removed_in": "1.27.0", "use": "/foundry:spec-review" },
+    { "namespace": "foundry-infra", "name": "review", "removed_in": "1.27.0", "use": "/foundry:review" },
+    { "namespace": "foundry-infra", "name": "test", "removed_in": "1.27.0", "use": "/foundry-infra:validate" },
+    { "namespace": "foundry-infra", "name": "sandboxed-apply", "removed_in": "1.27.0", "use": "no replacement: it never ran; /foundry-infra:apply is the apply verb" }
     ]
   },
   "retired_agents": {
     "_comment": "feat-foundry-agents-roster-trim: plugin agents removed from the shipped plugin. Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set) that still names `foundry:<name>` (not preceded by a word character, `/` or `-`), so the operator can repoint it. `.claude/agents` and operator files are never touched.",
     "names": [
-    { "name": "spec-author", "removed_in": "1.28.0", "use": "`/foundry:intake` (writes the spec in your session)" },
-    { "name": "qa-engineer", "removed_in": "1.28.0", "use": "`foundry:app-engineer` (it runs the contract's tests)" },
-    { "name": "framework-engineer", "removed_in": "1.28.0", "use": "`foundry:app-engineer`" }
+    { "name": "spec-author", "removed_in": "1.27.0", "use": "`/foundry:intake` (writes the spec in your session)" },
+    { "name": "qa-engineer", "removed_in": "1.27.0", "use": "`foundry:app-engineer` (it runs the contract's tests)" },
+    { "name": "framework-engineer", "removed_in": "1.27.0", "use": "`foundry:app-engineer`" }
     ]
   },
   "entries": [

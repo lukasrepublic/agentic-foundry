@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plugin_root_glob": "~/.claude/plugins/cache/*/foundry/*",
-  "generated_for_plugin_version": "1.26.0",
+  "generated_for_plugin_version": "1.27.0",
   "entries": [
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-acceptance-contract-validate.py:*)",
@@ -368,7 +368,7 @@
     },
     {
       "script": "foundry-audit-prepare.py",
-      "rationale": "imported by foundry-spec-lint.py for the spec-size metric; its __main__ binder served the retired multi-pass audit and no skill or hook instructs it since 1.28.0"
+      "rationale": "imported by foundry-spec-lint.py for the spec-size metric; its __main__ binder served the retired multi-pass audit and no skill or hook instructs it since 1.27.0"
     },
     {
       "script": "foundry_audit_preconditions.py",
@@ -432,7 +432,7 @@
     },
     {
       "script": "foundry_sandbox_signature.py",
-      "rationale": "library: no argparse/__main__; sandbox-apply signature helpers; their only skill was removed in 1.28.0 and nothing runs them"
+      "rationale": "library: no argparse/__main__; sandbox-apply signature helpers; their only skill was removed in 1.27.0 and nothing runs them"
     },
     {
       "script": "foundry_security_review.py",

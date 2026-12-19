@@ -419,7 +419,7 @@ def test_floor_gains_exactly_one_allow_row_and_is_byte_identical():
     cur = json.load(open(os.path.join(REPO, "cli", "permission-floor.json"), encoding="utf-8"))
     rules = sorted(e["rule"] for e in cur["entries"])
     assert sorted(set(rules) - set(base["rules"])) == [NEW_RULE]
-    # the 1.28.0 skill consolidation later removed the foundry-audit-prepare.py row (AC-SKC-13)
+    # the 1.27.0 skill consolidation later removed the foundry-audit-prepare.py row (AC-SKC-13)
     assert set(base["rules"]) - set(rules) == {PREPARE_RULE}
     assert len(rules) == len(set(rules)) == len(base["rules"])
     tiers = {e["rule"]: e["tier"] for e in cur["entries"]}

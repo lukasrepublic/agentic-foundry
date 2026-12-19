@@ -183,7 +183,7 @@ def test_id_validate_and_id_test_heading_is_the_frozen_AC_IDOFF_1_marker_verbati
     """Supersession clause: the exact literal `## Offline (no-guarded-exec) mode` marker
     (AC-IDOFF-1, frozen) must survive byte-for-byte — this atom supersedes only the session framing
     inside the section, never the heading itself."""
-    # the infra test skill was merged into validate in 1.28.0 (skill consolidation, AC-SKC-5)
+    # the infra test skill was merged into validate in 1.27.0 (skill consolidation, AC-SKC-5)
     for relpath in ("plugins/foundry-infra/skills/validate/SKILL.md",):
         text = _read(relpath)
         assert "## Offline (no-guarded-exec) mode" in text, relpath

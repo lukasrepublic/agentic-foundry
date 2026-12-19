@@ -22,7 +22,7 @@ _IVR_NAMES = (
     | {"infra-sandboxed-apply", "data-tier-cutover", "dashboards-as-code", "decommission-gate"}
     | {"mode", "mode-autonomous", "mode-interactive", "citation-graph"}
 )
-# 1.28.0 skill consolidation: the merged and retired skills (three of them in the foundry-infra namespace)
+# 1.27.0 skill consolidation: the merged and retired skills (three of them in the foundry-infra namespace)
 _SKC_NAMES = {"dev-verify", "dev-test", "dev-review", "audit", "review", "test", "sandboxed-apply"}
 
 

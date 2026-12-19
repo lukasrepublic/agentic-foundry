@@ -47,7 +47,7 @@ LOADER_NAME = "foundry-stack-profile.py"
 # ordered, schema-shaped recipe: 4 static-validation then 3 test-recipe command-string fields.
 STATIC_KEYS = ("format", "lint", "typecheck", "build")
 TEST_KEYS = ("unit", "integration", "e2e")
-SCOPES = ("static", "tests", "all")  # --scope: which phases run (1.28.0 skill consolidation)
+SCOPES = ("static", "tests", "all")  # --scope: which phases run (1.27.0 skill consolidation)
 DEFAULT_TIMEOUT = 1800  # seconds per command (sequential declared-order dispatch; richer policy deferred)
 
 

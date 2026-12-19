@@ -38,7 +38,7 @@ from conftest import REPO_ROOT
 WORKFLOWS_DIR = os.path.join(REPO_ROOT, "workflows")
 RELEASE_WAVE_JS = os.path.join(WORKFLOWS_DIR, "release-wave.js")
 # The positive control: a minimal workflow-shaped file with a top-level `return` (the retired
-# multi-pass audit workflow played this role until 1.28.0).
+# multi-pass audit workflow played this role until 1.27.0).
 CONTROL_JS = os.path.join(REPO_ROOT, "tests", "fixtures", "workflow-export-shape", "positive-control.js")
 
 BEGIN_SENTINEL = "// === RFH-PURE-BEGIN"

@@ -23,7 +23,7 @@ describe('retired-agents loader', () => {
     const names = cat.retired_agents.names;
     assert.equal(names.length, 3);
     assert.deepEqual(names.map((v) => v.name).sort(), ['framework-engineer', 'qa-engineer', 'spec-author']);
-    for (const v of names) assert.equal(v.removed_in, '1.28.0');
+    for (const v of names) assert.equal(v.removed_in, '1.27.0');
   });
 
   for (const bad of ['Bad', '-lead', 'a b', 'x/y', '', 'q.*', 'a)|(b']) {
@@ -74,7 +74,7 @@ describe('retired-agents updater scan', () => {
       ['.claude/agents/lead.md qa-engineer', 'NOTES.md framework-engineer', 'NOTES.md spec-author']);
     const rows = renderRetiredAgentRows(plan);
     assert.equal(rows.length, 3);
-    assert.ok(rows.includes("  [retired agent] .claude/agents/lead.md names foundry:qa-engineer — removed in v1.28.0; use `foundry:app-engineer` (it runs the contract's tests)"));
+    assert.ok(rows.includes("  [retired agent] .claude/agents/lead.md names foundry:qa-engineer — removed in v1.27.0; use `foundry:app-engineer` (it runs the contract's tests)"));
     assert.ok(rows.some((l) => l.includes('NOTES.md names foundry:spec-author') && l.endsWith('use `/foundry:intake` (writes the spec in your session)')));
     assert.ok(rows.some((l) => l.includes('NOTES.md names foundry:framework-engineer') && l.endsWith('use `foundry:app-engineer`')));
   });
@@ -91,12 +91,12 @@ describe('retired-agents updater scan', () => {
   test('non-printable characters are removed from the file name and the use value', () => {
     const root = scratch();
     const cat = loadRetiredCatalogue(CLI_DIR);
-    const crafted = { ...cat, retired_agents: { names: [{ name: 'qa-engineer', removed_in: '1.28.0', use: 'x\u001b[2Jy\u202ez' }] } };
+    const crafted = { ...cat, retired_agents: { names: [{ name: 'qa-engineer', removed_in: '1.27.0', use: 'x\u001b[2Jy\u202ez' }] } };
     fs.mkdirSync(path.join(root, '.claude/agents'), { recursive: true });
     fs.writeFileSync(path.join(root, '.claude/agents/x\u001b[31mred\u0007.md'), 'foundry:qa-engineer\n');
     const rows = renderRetiredAgentRows(planRetiredAgents({ physicalRoot: root, catalogue: crafted }));
     assert.equal(rows.length, 1);
-    assert.equal(rows[0], '  [retired agent] .claude/agents/xred.md names foundry:qa-engineer — removed in v1.28.0; use xyz');
+    assert.equal(rows[0], '  [retired agent] .claude/agents/xred.md names foundry:qa-engineer — removed in v1.27.0; use xyz');
     assert.ok(!/[\u0000-\u001f\u007f-\u009f\u202e]/.test(rows[0]));
   });
 

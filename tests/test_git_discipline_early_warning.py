@@ -83,7 +83,7 @@ def main_repo(tmp_path):
 
 @pytest.fixture
 def release_repo(tmp_path):
-    return make_repo(tmp_path / "rel", "release/1.28.0")
+    return make_repo(tmp_path / "rel", "release/1.27.0")
 
 
 def shim(dirpath, name, body):
@@ -96,7 +96,7 @@ def shim(dirpath, name, body):
 
 # The corpus every shape check runs: blocks and admits of every clause.
 CORPUS = [
-    "git push -f origin main", "git push --force origin release/1.28.0", "git push -f",
+    "git push -f origin main", "git push --force origin release/1.27.0", "git push -f",
     "git push --force-with-lease", "git branch -D main", "git push origin :main",
     "gh pr merge 1 --admin", "gh pr merge 1 --squash", "gh pr merge 1 --auto --squash", "gh pr checks 1",
     "/usr/bin/gh pr merge 1 --admin", "git commit --no-verify -m x", "rm -rf .git", "git filter-repo",
@@ -158,7 +158,7 @@ class TestForcePush:
 
     @pytest.mark.parametrize("flag", ["-f", "--force", "--force-with-lease", "--force-with-lease=main:abc",
                                       "--force-if-includes", "--forc", "--force-w", "-uf"])
-    @pytest.mark.parametrize("branch", ["main", "release/1.28.0"])
+    @pytest.mark.parametrize("branch", ["main", "release/1.27.0"])
     def test_force_spelling_to_protected(self, flag, branch):
         assert_block(run("git push %s origin %s" % (flag, branch)))
 
@@ -226,8 +226,8 @@ class TestBranchDelete:
 
     @pytest.mark.parametrize("cmd", [
         "git branch -D main", "git branch --delete --force main", "git branch -Df main", "git branch -df main",
-        "git push --delete origin main", "git push -d origin release/1.28.0", "git push origin :main",
-        "git update-ref -d refs/heads/release/1.28.0",
+        "git push --delete origin main", "git push -d origin release/1.27.0", "git push origin :main",
+        "git update-ref -d refs/heads/release/1.27.0",
     ])
     def test_blocks(self, cmd):
         assert_block(run(cmd))
@@ -462,7 +462,7 @@ class TestDocsAndChangelog:
 
     def test_changelog_names_the_five_items(self):
         text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
-        m = re.search(r"^## [^\n]*Unreleased[^\n]*\n(.*?)(?=^## )", text, re.M | re.S)
+        m = re.search(r"^## v1\.27\.0 — [^\n]*\n(.*?)(?=^## )", text, re.M | re.S)
         assert m, "no unreleased section at the top of CHANGELOG.md"
         assert m.start() == text.index("\n## ") + 1, "the unreleased section is not the topmost section"
         sec = _flat(m.group(1))

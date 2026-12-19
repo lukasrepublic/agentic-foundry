@@ -33,7 +33,7 @@ MOVED_SKILLS = [
     "sync", "test", "validate", "verify", "sandboxed-apply", "data-tier-cutover",
     "dashboards-as-code", "decommission-gate",
 ]
-# The 1.28.0 skill consolidation removed three of the moved skills (review and test were merged into
+# The 1.27.0 skill consolidation removed three of the moved skills (review and test were merged into
 # /foundry:review and /foundry-infra:validate; sandboxed-apply never ran).
 REMOVED_IN_1_28 = {"review", "test", "sandboxed-apply"}
 SHIPPED_SKILLS = [n for n in MOVED_SKILLS if n not in REMOVED_IN_1_28]

@@ -121,7 +121,7 @@ def test_model_invocable_listing_total_is_within_the_pinned_ceiling():
 
 def test_infra_plugin_skills_are_within_the_same_rules_and_their_own_ceiling():
     skills = load_skills(INFRA_SKILLS_DIR)
-    # 22 moved in 1.21.0; the 1.28.0 skill consolidation removed review, test and sandboxed-apply
+    # 22 moved in 1.21.0; the 1.27.0 skill consolidation removed review, test and sandboxed-apply
     assert len(skills) == 19, f"expected the 19 infra skills, found {len(skills)}"
     found = violations(skills, ceiling=INFRA_LISTING_CEILING_CHARS)
     assert found == [], f"foundry-infra skills violate the listing rules: {found}"

@@ -350,9 +350,13 @@ class TestNoRemovedNames:
 
     def test_planted_match_is_found(self, tmp_path):
         dst = tmp_path / "copy"
-        shutil.copytree(REPO, dst, ignore=shutil.ignore_patterns("node_modules", "__pycache__", ".venv", "venv"), symlinks=True)
+        # The copy gets its own repository: in a git worktree `.git` is a pointer file, and a copied pointer
+        # would stage the planted file in the real checkout's index.
+        shutil.copytree(REPO, dst, ignore=shutil.ignore_patterns("node_modules", "__pycache__", ".venv", "venv", ".git"),
+                        symlinks=True)
         (dst / "docs" / "planted.md").write_text("run /foundry-infra:test first\n", encoding="utf-8")
-        subprocess.run(["git", "add", "-f", "docs/planted.md"], cwd=dst, check=True, capture_output=True)
+        for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "add", "-f", "docs/planted.md"]):
+            subprocess.run(cmd, cwd=dst, check=True, capture_output=True)
         hits, _ = _scan(str(dst), _tracked_outside_exempt(str(dst)))
         assert any(h.startswith("docs/planted.md:") for h in hits)
 
@@ -402,7 +406,7 @@ class TestRetiredCatalogue:
         got = {(v.get("namespace", "foundry"), v["name"]): v for v in names}
         for key, use in NEW_ENTRIES.items():
             assert key in got, key
-            assert got[key]["use"] == use and got[key]["removed_in"] == "1.28.0", key
+            assert got[key]["use"] == use and got[key]["removed_in"] == "1.27.0", key
             if key[0] == "foundry-infra":
                 assert got[key]["namespace"] == "foundry-infra"
 
@@ -414,7 +418,7 @@ class TestRetiredCatalogue:
     def test_other_entries_kept(self):
         names = _catalogue()["retired_verbs"]["names"]
         assert len(names) == PRE_NAMES_COUNT + len(NEW_ENTRIES)
-        old = [v for v in names if v.get("removed_in") != "1.28.0"]
+        old = [v for v in names if v.get("removed_in") != "1.27.0"]
         assert len(old) == PRE_NAMES_COUNT and all(set(v) == {"name", "removed_in", "use"} for v in old)
 
     def test_no_use_names_a_removed_skill(self):
@@ -598,7 +602,7 @@ def _sum(rows, groups, idx):
 class TestEvalBaseline:
     def test_history_table_kept(self):
         tables = _tables()
-        hist = [t for t in tables if "before 1.28.0" in t]
+        hist = [t for t in tables if "before 1.27.0" in t]
         assert len(hist) == 1
         assert "| **Total** | **25/42** | **14/14** |" in tables[hist[0]]
 
@@ -708,7 +712,7 @@ class TestDocsIndexChangelog:
 
     def test_changelog_breaking_section(self):
         text = _read("CHANGELOG.md")
-        sec = re.search(r"^## v1\.28\.0.*?(?=^## v)", text, re.S | re.M)
+        sec = re.search(r"^## v1\.27\.0.*?(?=^## v)", text, re.S | re.M)
         assert sec
         sec = sec.group(0)
         sub = re.search(r"^### [^\n]*Breaking: removed skills[^\n]*\n(.*?)(?=^### |\Z)", sec, re.S | re.M)

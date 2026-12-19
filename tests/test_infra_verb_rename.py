@@ -32,7 +32,7 @@ NEW_NAMES = RENAMED + KEPT
 OLD_NAMES = ["id-" + n for n in RENAMED[:18]] + ["infra-sandboxed-apply"] + KEPT
 # disable-model-invocation at 03d583e (true for these old names; absent for the others)
 DISABLED = {"apply", "promote", "rollback", "sandboxed-apply", "decommission-gate"}
-# The 1.28.0 skill consolidation removed three of these skills (review and test were merged into
+# The 1.27.0 skill consolidation removed three of these skills (review and test were merged into
 # /foundry:review and /foundry-infra:validate; sandboxed-apply never ran). The tree checks below read
 # the shipped set; the 1.22.0 rename facts (old -> new names) stay as recorded.
 REMOVED_IN_1_28 = {"review", "test", "sandboxed-apply"}
@@ -130,7 +130,7 @@ def test_core_forwarding_stubs_are_removed():
 
 def test_retired_verbs_list_the_22_old_names_with_new_use():
     with open(os.path.join(REPO, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
-        rows = {v["name"]: v for v in json.load(fh)["retired_verbs"]["names"] if v["removed_in"] != "1.28.0"}
+        rows = {v["name"]: v for v in json.load(fh)["retired_verbs"]["names"] if v["removed_in"] != "1.27.0"}
     assert len(rows) == 15 + 22 + 3 + 1 + 1 + 1
     new_for = dict(zip(OLD_NAMES, NEW_NAMES))
     for old, new in new_for.items():
@@ -151,7 +151,7 @@ def test_retired_verbs_list_the_22_old_names_with_new_use():
          "import {loadRetiredCatalogue} from './src/retiredArtifacts.mjs';"
          "const c=loadRetiredCatalogue('.');console.log(c.retired_verbs.names.length)"],
         cwd=os.path.join(REPO, "cli"), capture_output=True, text=True)
-    assert r.returncode == 0 and r.stdout.strip() == "50", r.stderr  # 43 + 7 from the 1.28.0 consolidation
+    assert r.returncode == 0 and r.stdout.strip() == "50", r.stderr  # 43 + 7 from the 1.27.0 consolidation
 
 
 # ------------------------------------------------------------------------------------------ AC-IVR-5
@@ -289,7 +289,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "a74fa33cce37dc82a80b481dca3b55a70140e527e727190bc3fce2f2fbf6ff6f"  # 65 rules, 31 scripts (1.28.0: the foundry-audit-prepare.py allow row became a library row)
+FLOOR_DIGEST_AT_BASE = "a74fa33cce37dc82a80b481dca3b55a70140e527e727190bc3fce2f2fbf6ff6f"  # 65 rules, 31 scripts (1.27.0: the foundry-audit-prepare.py allow row became a library row)
 
 
 def _floor_digest(path):
@@ -388,10 +388,10 @@ def test_changelog_v1_22_0_has_rename_table_and_stub_removal():
 
 # Values read at 03d583e (pinned literals; the operator's version-bump commit deletes or updates this test).
 PINNED = {
-    "core_version": "1.26.0",
-    "infra_version": "1.26.0",
-    "foundry": {"version": "1.26.0", "ref": "v1.26.0", "sha": "7390ad9cc3cafd2b49cd340a95124ae1ddf23e32"},
-    "foundry-infra": {"version": "1.26.0", "ref": "v1.26.0", "sha": "7390ad9cc3cafd2b49cd340a95124ae1ddf23e32"},
+    "core_version": "1.27.0",
+    "infra_version": "1.27.0",
+    "foundry": {"version": "1.27.0", "ref": "v1.27.0", "sha": "7390ad9cc3cafd2b49cd340a95124ae1ddf23e32"},
+    "foundry-infra": {"version": "1.27.0", "ref": "v1.27.0", "sha": "7390ad9cc3cafd2b49cd340a95124ae1ddf23e32"},
 }
 
 
@@ -424,5 +424,5 @@ def test_meta_pin_guard_convicts_a_bumped_version(tmp_path):
         shutil.copy(os.path.join(REPO, rel), tmp_path / rel)
     assert _pin_problems(str(tmp_path)) == []
     p = tmp_path / ".claude-plugin" / "plugin.json"
-    p.write_text(p.read_text(encoding="utf-8").replace("1.26.0", "9.9.9"), encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace("1.27.0", "9.9.9"), encoding="utf-8")
     assert _pin_problems(str(tmp_path)) == ["core plugin.json version"]

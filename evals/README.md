@@ -19,9 +19,9 @@ group has:
 - 1 near-miss case. The request belongs to a neighbouring skill. The grader passes when the
   forbidden skill does NOT fire (`min: 0`, `max: 0`).
 
-Since 1.28.0 some groups share a target: `foundry:verify` has six should-trigger cases (groups `v` and
+Since 1.27.0 some groups share a target: `foundry:verify` has six should-trigger cases (groups `v` and
 `dv`), `foundry:review` six (`dr` and `ir`), `foundry-infra:validate` six (`iv` and `it`), and
-`foundry:spec-review` six (`sr` and `au`). The 1.28.0 skill consolidation retargeted the graders of
+`foundry:spec-review` six (`sr` and `au`). The 1.27.0 skill consolidation retargeted the graders of
 the groups `au`, `dv`, `dr`, `ir` and `it` to the new skill names; it changed no request text. A
 near-miss whose old forbidden skill became its target forbids a sibling instead: `auN` forbids
 `foundry:intake`, `dvN` `foundry:dev-debug`, `drN` `foundry-infra:impact`, `irN` `foundry:review` and
@@ -50,7 +50,7 @@ Results go to `evals/results/<timestamp>/` (git-ignored). Count should-trigger a
 separately from the `routing, should-trigger` and `routing, near-miss` tags in
 `aggregate-result.json`.
 
-### Baseline before 1.28.0 (2026-12-19, CLI 2.1.352, model claude-opus-5-5, one run per case)
+### Baseline before 1.27.0 (2026-12-19, CLI 2.1.352, model claude-opus-5-5, one run per case)
 
 | Skill | Should-trigger | Near-miss |
 |---|---|---|
@@ -73,7 +73,7 @@ separately from the `routing, should-trigger` and `routing, near-miss` tags in
 That run cost USD 7.64 and took 95 seconds. One run per case is noisy: a single case can flip
 between runs, so compare totals, not single cases.
 
-## Acceptance comparison for the 1.28.0 skill consolidation
+## Acceptance comparison for the 1.27.0 skill consolidation
 
 Both tables come from the acceptance command (the run command above with `--runs 3` and
 `--max-cost-usd 30`), run on the same day with the same CLI version and model. Each total counts

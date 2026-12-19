@@ -303,7 +303,7 @@ class TestRetiredAgentsCatalogue:
         assert sorted(v["name"] for v in names) == sorted(REMOVED)
 
     def test_removed_in(self):
-        assert all(v["removed_in"] == "1.28.0" for v in self._names())
+        assert all(v["removed_in"] == "1.27.0" for v in self._names())
 
     def test_use_values(self):
         assert {v["name"]: v["use"] for v in self._names()} == USE
@@ -321,13 +321,13 @@ class TestDoctorCatalogueReader:
     @pytest.mark.parametrize("bad", ["Bad-Name", "-lead", "a b", "x/y", "", "q.*"])
     def test_refuses_a_bad_name(self, bad):
         doctor = _load_doctor("reader_name")
-        doc = {"retired_agents": {"names": [{"name": bad, "removed_in": "1.28.0", "use": "x"}]}}
+        doc = {"retired_agents": {"names": [{"name": bad, "removed_in": "1.27.0", "use": "x"}]}}
         with pytest.raises(ValueError):
             doctor._read_retired_agents(doc)
 
     def test_refuses_a_missing_use(self):
         doctor = _load_doctor("reader_use")
-        for entry in ({"name": "qa", "removed_in": "1.28.0"}, {"name": "qa", "removed_in": "1.28.0", "use": ""}):
+        for entry in ({"name": "qa", "removed_in": "1.27.0"}, {"name": "qa", "removed_in": "1.27.0", "use": ""}):
             with pytest.raises(ValueError):
                 doctor._read_retired_agents({"retired_agents": {"names": [entry]}})
 
@@ -513,8 +513,8 @@ class TestArchitectureDoc:
 
 def _release_section():
     text = _read("CHANGELOG.md")
-    m = re.search(r"(?m)^## v1\.28\.0\b.*$", text)
-    assert m, "no ## v1.28.0 section"
+    m = re.search(r"(?m)^## v1\.27\.0\b.*$", text)
+    assert m, "no ## v1.27.0 section"
     end = re.search(r"(?m)^## v", text[m.end():])
     return text[m.start(): m.end() + (end.start() if end else len(text))]
 
@@ -523,7 +523,7 @@ class TestReleaseNote:
     def test_section_exists_and_is_topmost(self):
         text = _read("CHANGELOG.md")
         first = re.search(r"(?m)^## v.*$", text).group(0)
-        assert first.startswith("## v1.28.0")
+        assert first.startswith("## v1.27.0")
 
     def test_breaking_heading(self):
         assert re.search(r"(?m)^#+ .*Breaking: removed agents.*$", _release_section())
