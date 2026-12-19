@@ -388,10 +388,10 @@ def test_changelog_v1_22_0_has_rename_table_and_stub_removal():
 
 # Values read at 03d583e (pinned literals; the operator's version-bump commit deletes or updates this test).
 PINNED = {
-    "core_version": "1.27.0",
-    "infra_version": "1.27.0",
-    "foundry": {"version": "1.27.0", "ref": "v1.27.0", "sha": "deaf137deaf7db77616f16df5777b87b1193da56"},
-    "foundry-infra": {"version": "1.27.0", "ref": "v1.27.0", "sha": "deaf137deaf7db77616f16df5777b87b1193da56"},
+    "core_version": "1.27.1",
+    "infra_version": "1.27.1",
+    "foundry": {"version": "1.27.1", "ref": "v1.27.1", "sha": "deaf137deaf7db77616f16df5777b87b1193da56"},
+    "foundry-infra": {"version": "1.27.1", "ref": "v1.27.1", "sha": "deaf137deaf7db77616f16df5777b87b1193da56"},
 }
 
 
@@ -424,5 +424,5 @@ def test_meta_pin_guard_convicts_a_bumped_version(tmp_path):
         shutil.copy(os.path.join(REPO, rel), tmp_path / rel)
     assert _pin_problems(str(tmp_path)) == []
     p = tmp_path / ".claude-plugin" / "plugin.json"
-    p.write_text(p.read_text(encoding="utf-8").replace("1.27.0", "9.9.9"), encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace("1.27.1", "9.9.9"), encoding="utf-8")
     assert _pin_problems(str(tmp_path)) == ["core plugin.json version"]

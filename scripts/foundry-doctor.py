@@ -819,11 +819,14 @@ _SCAN_SKIP_DIRS = {".git", "node_modules"}
 _SCAN_ABSENT = {errno.ENOENT, errno.ENOTDIR}
 
 
-def _reference_texts(pdir, rs):
+def _reference_texts(pdir, rs, release_dirs=False):
     """ER #241 mirror of cli/src/retiredArtifacts.mjs `scanReferenceTexts` — same set, same budgets,
     same fail-closed rules: a symlink, a path escaping the workspace, a non-ENOENT stat error, an
     unreadable entry or any budget exceeded → incomplete. Text is decoded with replacement, as node's
-    utf-8 read does. Returns (list of (rel, text), incomplete-reason-or-None)."""
+    utf-8 read does. With `release_dirs` (the removed-agent and removed-verb scans only, never the
+    retired-path staleness check) it also reads the `.md`/`.yaml`/`.yml` files directly inside each
+    `.foundry/releases/<id>/` whose `release.yaml` state is not `completed`. Returns (list of
+    (rel, text), incomplete-reason-or-None)."""
     texts = []
     n = {"files": 0, "dirs": 0, "bytes": 0}
     root_real = os.path.realpath(pdir)
@@ -838,6 +841,21 @@ def _reference_texts(pdir, rs):
         except OSError as e:
             return None, (None if e.errno in _SCAN_ABSENT else f"{rel} unreadable ({type(e).__name__})")
 
+    def read_counted(rel, fp, st):
+        n["files"] += 1
+        if n["files"] > rs["max_files"]:
+            return None, f"more than {rs['max_files']} files to scan"
+        if st.st_size > rs["max_bytes"]:
+            return None, f"{rel} is larger than {rs['max_bytes']} bytes"
+        n["bytes"] += st.st_size
+        if n["bytes"] > rs["max_total_bytes"]:
+            return None, f"more than {rs['max_total_bytes']} bytes to scan"
+        try:
+            with open(fp, encoding="utf-8", errors="replace") as fh:
+                return fh.read(), None
+        except OSError as e:
+            return None, f"{rel} unreadable ({type(e).__name__})"
+
     def visit(rel, tree_root):
         hit, why = stat_of(rel)
         if why or not hit:
@@ -846,19 +864,10 @@ def _reference_texts(pdir, rs):
         if stat.S_ISLNK(st.st_mode):
             return [], f"{rel} is a symlink (not followed)"
         if stat.S_ISREG(st.st_mode):
-            n["files"] += 1
-            if n["files"] > rs["max_files"]:
-                return [], f"more than {rs['max_files']} files to scan"
-            if st.st_size > rs["max_bytes"]:
-                return [], f"{rel} is larger than {rs['max_bytes']} bytes"
-            n["bytes"] += st.st_size
-            if n["bytes"] > rs["max_total_bytes"]:
-                return [], f"more than {rs['max_total_bytes']} bytes to scan"
-            try:
-                with open(fp, encoding="utf-8", errors="replace") as fh:
-                    texts.append((rel, fh.read()))
-            except OSError as e:
-                return [], f"{rel} unreadable ({type(e).__name__})"
+            text, why = read_counted(rel, fp, st)
+            if why:
+                return [], why
+            texts.append((rel, text))
             return [], None
         if not stat.S_ISDIR(st.st_mode) or not tree_root:
             return [], None
@@ -889,7 +898,106 @@ def _reference_texts(pdir, rs):
         _, why = visit(name, False)
         if why:
             return texts, why
+    if not release_dirs:
+        return texts, None
+    # 1.27.1: the text files directly inside each release dir that is not completed (a command deck's
+    # tick extension, appendix, PROGRAM.md and release.yaml dispatch agents and name verbs). Same
+    # budgets and fail-closed rules; a completed release is a record and is not read further.
+    for base in (".foundry", _RELEASES_REL):
+        hit, why = stat_of(base)
+        if why:
+            return texts, why
+        if not hit:
+            return texts, None
+        if stat.S_ISLNK(hit[1].st_mode):
+            return texts, f"{base} is a symlink (not followed)"
+        if not stat.S_ISDIR(hit[1].st_mode):
+            return texts, None
+    try:
+        release_names = sorted(os.listdir(os.path.join(pdir, _RELEASES_REL)))
+    except OSError as e:
+        return texts, f"{_RELEASES_REL} unreadable ({type(e).__name__})"
+    for rid in release_names:
+        rel = f"{_RELEASES_REL}/{rid}"
+        hit, why = stat_of(rel)
+        if why:
+            return texts, why
+        if not hit:
+            continue
+        fp, st = hit
+        if stat.S_ISLNK(st.st_mode):
+            return texts, f"{rel} is a symlink (not followed)"
+        if not stat.S_ISDIR(st.st_mode):
+            continue
+        n["dirs"] += 1
+        if n["dirs"] > rs["max_dirs"]:
+            return texts, f"more than {rs['max_dirs']} directories to scan"
+        try:
+            names = sorted(os.listdir(fp))
+        except OSError as e:
+            return texts, f"{rel} unreadable ({type(e).__name__})"
+        manifest_rel = f"{rel}/{_RELEASE_MANIFEST}"
+        manifest = None
+        m_hit, why = stat_of(manifest_rel)
+        if why:
+            return texts, why
+        if m_hit:
+            if stat.S_ISLNK(m_hit[1].st_mode):
+                return texts, f"{manifest_rel} is a symlink (not followed)"
+            if stat.S_ISREG(m_hit[1].st_mode):
+                manifest, why = read_counted(manifest_rel, m_hit[0], m_hit[1])
+                if why:
+                    return texts, why
+        if manifest is not None and _release_is_completed(manifest):
+            continue
+        for name in names:
+            if not any(name.endswith(suf) for suf in _RELEASE_TEXT_SUFFIXES):
+                continue
+            if name == _RELEASE_MANIFEST:
+                if manifest is not None:
+                    texts.append((manifest_rel, manifest))
+                continue
+            _, why = visit(f"{rel}/{name}", False)
+            if why:
+                return texts, why
     return texts, None
+
+
+_RELEASES_REL = ".foundry/releases"
+_RELEASE_MANIFEST = "release.yaml"
+_RELEASE_TEXT_SUFFIXES = (".md", ".yaml", ".yml")
+# Mirror of cli/src/retiredArtifacts.mjs RELEASE_STATE_LINE: the top-level `state:` line, read
+# line-level so the updater (no YAML parser) and the doctor read the same value. `released` and
+# `done` are the legacy names foundry_release.py reads as `completed`.
+# Lines are split on "\n" only, after "\r\n" and a lone "\r" become "\n" (never str.splitlines, which
+# also breaks on U+2028/U+2029 and would disagree with the updater); each line is matched whole.
+_RELEASE_STATE_LINE = re.compile(r"""state:[ \t]*(["']?)([A-Za-z_-]+)\1[ \t]*(?:#.*)?""", re.S)
+_RELEASE_DOC_SEPARATOR = re.compile(r"---(?:[ \t].*)?", re.S)
+_COMPLETED_STATES = {"completed", "released", "done"}
+
+
+def _release_is_completed(text):
+    """Mirror of `releaseIsCompleted`: True only when the manifest's top-level `state` reads as
+    `completed`. Not completed (the dir is read) when there is no readable state, more than one
+    column-0 `state:` line, or a `---` document separator after the first document's content
+    (security review of #410, Risk 2)."""
+    lines = re.sub(r"\r\n?", "\n", str(text)).split("\n")
+    seen_content = False
+    state_lines = 0
+    state = None
+    for line in lines:
+        if _RELEASE_DOC_SEPARATOR.fullmatch(line):
+            if seen_content:
+                return False
+            continue
+        bare = line.lstrip(" \t")
+        if bare and not bare.startswith("#"):
+            seen_content = True
+        if line.startswith("state:"):
+            state_lines += 1
+            m = _RELEASE_STATE_LINE.fullmatch(line)
+            state = m.group(2) if m else None
+    return state_lines == 1 and state is not None and state in _COMPLETED_STATES
 
 
 def _check_retired_paths(plugin_root=None, project_dir=None):
@@ -961,7 +1069,7 @@ def _retired_verb_refs(root, pdir):
     triples = _retired_verb_triples(doc)
     if not triples or not isinstance(doc.get("reference_scan"), dict):
         return [], None
-    texts, incomplete = _reference_texts(pdir, doc["reference_scan"])
+    texts, incomplete = _reference_texts(pdir, doc["reference_scan"], release_dirs=True)
     if incomplete:
         return [], incomplete
     hits = []
@@ -1020,7 +1128,7 @@ def _retired_agent_refs(root, pdir):
     names = _read_retired_agents(doc)
     if not names or not isinstance(doc.get("reference_scan"), dict):
         return [], None
-    texts, incomplete = _reference_texts(pdir, doc["reference_scan"])
+    texts, incomplete = _reference_texts(pdir, doc["reference_scan"], release_dirs=True)
     if incomplete:
         return [], incomplete
     pats = [(v, _retired_agent_pattern(v["name"])) for v in names]

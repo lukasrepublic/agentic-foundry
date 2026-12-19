@@ -8,6 +8,36 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.27.1 — 2026-12-19
+
+### Fixed
+
+- **The removed-agent and removed-verb reports now read active release dirs.** A command deck's files
+  (`tick-extension.md`, `tick-appendix.md`, `PROGRAM.md`, `release.yaml`, `deck-bootstrap.md`) live in
+  `.foundry/releases/<id>/` and dispatch agents, but the updater and `/foundry:doctor` did not read
+  `.foundry/`. A deck that named a removed agent failed at dispatch with "Agent type not found", and
+  neither tool warned. Both tools now also read the `.md`, `.yaml` and `.yml` files directly inside
+  each release dir whose `release.yaml` state is not `completed`. The same file and byte budgets apply,
+  and a symlink is refused as before. The retired-path check is unchanged: it still does not read
+  `.foundry/`.
+- **The `release/*` ruleset template no longer blocks creating a release branch.**
+  `rulesets/tier-a-merge-floor-release-branches.json` now sets `"do_not_enforce_on_create": true` on
+  its required checks. A release branch is cut from a `main` squash commit, which carries no PR
+  checks, so without the flag GitHub refused to create the branch.
+- **Residual (documented, not changed):** the `release/*` template has no `creation` rule, so a writer can
+  create a release branch at any commit, including commits that never went through an atom PR. The
+  release PR to `main` still runs the merge gate. `docs/merge-floor.md` explains how to add a `creation`
+  rule with your own bypass actors.
+- **`/foundry:intake` no longer names the retired `contract-author` step.** A full spec's acceptance
+  contract is written in the same authoring session as the spec.
+
+### Packages
+
+`create-agentic-workspace` moves to 0.27.1 with the plugin pin; its updater now also reads active release
+dirs for the removed-agent and removed-verb reports, and its permission floor follows the plugin.
+`update-agentic-workspace` moves to 0.8.1. Run `npx update-agentic-workspace@latest` from the workspace
+root, then restart Claude Code.
+
 ## v1.27.0 — 2026-12-19
 
 ### Breaking: removed agents

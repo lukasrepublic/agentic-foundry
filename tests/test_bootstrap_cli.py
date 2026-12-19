@@ -421,6 +421,7 @@ def test_the_update_package_manifest_has_no_lifecycle_scripts():
         "0.25.0": "0.6.0",  # v1.25.0 -- minor: migration playbooks, retired coherence-check and session-mode, floor rows.
         "0.27.0": "0.8.0",  # v1.27.0 -- minor: five agents, consolidated skills, release/* ruleset, hook shrunk to an early warning.
         "0.26.0": "0.7.0",  # v1.26.0 -- minor: retro stage times and adopter data, quality capture by release id, agents read adopter architecture skills.
+        "0.27.1": "0.8.1",  # v1.27.1 -- patch: removed-agent scan reads active release dirs; release ruleset allows branch create.
     }
     pin = deps["create-agentic-workspace"]
     expected_update_version = CLI_UPDATE_VERSION_BY_PIN.get(pin)
@@ -589,6 +590,7 @@ def test_the_plugin_pin_block_matches_the_marketplace_manifest():
         "1.25.0": "0.25.0",
         "1.26.0": "0.26.0",
         "1.27.0": "0.27.0",
+        "1.27.1": "0.27.1",
     }
     expected_tarball = TARBALL_VERSION_BY_PLUGIN_PIN.get(pins["plugin_version"])
     assert expected_tarball is not None, (
