@@ -46,8 +46,9 @@ Four floors are never relaxed. Each floor names exactly what it enforces:
    **git history is the ledger**.
 2. **The merge floor.** Required checks + branch protection (the merge floor) — your platform's own
    enforcement, tiered honestly (see [merge-floor.md](merge-floor.md)): required status checks where
-   your plan supports rulesets (Tier A); always-reporting checks + a fail-closed client-side
-   git-discipline hook where it does not (Tier B — *labeled* advisory, never silently overclaimed).
+   your plan supports rulesets (Tier A); always-reporting checks where it does not (Tier B —
+   *labeled* advisory, never silently overclaimed). The client-side git-discipline hook is an early
+   warning on both tiers, not enforcement; `/foundry:doctor` reports the tier.
 3. **Security review** on any diff that touches auth, secrets or supply-chain surfaces. A
    separate-context reviewer persona is routed by path (inferential). The head-pinned label is the
    approval gate (deterministic).

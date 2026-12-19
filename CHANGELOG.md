@@ -79,6 +79,38 @@ verb gives the file and the replacement; edit the file to the replacement. Permi
 (`Skill(foundry:dev-review)`) and names written without a slash are not reported: search your
 `.claude/` and runbooks for the old names once.
 
+### Git-discipline hook shrink: an early warning, not enforcement
+
+1. **The git-discipline hook is now a small early warning, not enforcement.** The server ruleset is
+   the control. `hooks/foundry-git-discipline.sh` shrinks from 1,110 lines to at most 300 and no
+   longer imports `scripts/foundry_shell_scan.py` (only the cloud-CLI guard uses it now). It starts
+   one `python3` decision step and, from it, only `git symbolic-ref` and `git config --get`; it starts
+   no `gh` process and makes no network call. It refuses a force push to or deletion of a protected
+   branch (`main`, `release/*`, and any `--protected` name), `git commit --no-verify`,
+   `git filter-repo`, `git filter-branch`, `rm -rf .git`, and, with `--strict-history`,
+   `git reset --hard` and `git rebase -i`. It does not read heredoc bodies, `bash -c` / `sh -c` /
+   `eval` strings, variable indirection, aliases, written-then-run scripts, or wrappers outside its
+   closed list.
+2. **The live-checks clause is removed.** The hook no longer runs a `gh pr checks` query before a
+   merge, and no longer refuses the `gh api` / GraphQL merge routes or `gh alias`. The refusal of
+   `gh pr merge --admin` is the only merge refusal; a plain or `--auto` merge passes, because the
+   server rulesets enforce the required checks. `/foundry:merge-when-green` stays the documented
+   merge route. The heredoc classifier and the hook's digest pin (`hook_comment_expectation` in
+   `tests/fixtures/release/cut-release-reconcile-sweep.yaml`) are removed with it.
+3. **Two new advisory doctor rows, default mode only.** `merge-floor-tier` reads the GitHub
+   branch-rules endpoint for the default branch and the newest three `release/*` branches and says
+   whether the merge-floor rules are enforced; when they are not, it names each unprotected branch
+   and both remedies. `merge-floor-token` warns when the token `gh` uses is a repository admin or a
+   ruleset bypass actor; it reads `current_user_can_bypass` from the single-ruleset GET, because the
+   rulesets list leaves that field out. Both use only bounded GET requests, one at a time, never run
+   at session start, and never change the doctor verdict.
+4. **A `release/*` ruleset template.** `rulesets/tier-a-merge-floor-release-branches.json` has the
+   same rules as `rulesets/tier-a-merge-floor.json`, targets `refs/heads/release/*`, and has no bypass
+   actors. `/foundry:init` step 5 names both files.
+
+Security review: required (hooks, merge floor).
+
+
 ## v1.26.0 — 2026-12-16
 
 ### Release notes, by impact on the delivery process

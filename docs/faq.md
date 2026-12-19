@@ -15,9 +15,10 @@ build (a Ready spec), where (an isolated worktree, scoped paths), and what "done
 means (observable checkpoints, certified against a running instance).
 
 **What happens if the agent tries to merge anyway?**
-On Tier A, GitHub refuses — required checks are server-side. On Tier B, the plugin's
-git-discipline hook refuses in-session (`--admin` always; plain merge unless checks are
-live-green). What Tier B can and cannot promise is stated plainly in
+On Tier A, GitHub refuses — required checks are server-side. On Tier B, nothing refuses a
+plain merge. The plugin's git-discipline hook is an early warning only: in a session it refuses
+`gh pr merge --admin`, and a plain or `--auto` merge passes. `/foundry:doctor` reports your tier
+in its `merge-floor-tier` row. What Tier B can and cannot promise is stated plainly in
 [merge-floor.md](merge-floor.md) — we don't overclaim client-side enforcement.
 
 **Do my specs/contracts survive if I stop using Foundry?**

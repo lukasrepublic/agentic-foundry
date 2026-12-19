@@ -7,9 +7,8 @@ today's load-bearer) or no mention at all, that the one dead step
 (`foundry-release-acceptance.py`'s wiring-pin seeding block) is removed and shown dead-at-removal,
 that behaviour is preserved (`--selftest` stays GREEN; the doctor-seeding helper still writes a
 well-shaped operator registry), that `scripts/foundry-cut-release.py`'s docstrings match the
-shipped `preflight()`, that the shipped widened deleted-module absence sweep does not regress, and
-that `hooks/foundry-git-discipline.sh`'s CONFIG SOURCE comment is honest with its executable
-content byte-unchanged (AC-CRRC-8, SECURITY-FLAGGED — `^hooks/`).
+shipped `preflight()`, and that the shipped widened deleted-module absence sweep does not regress. (AC-CRRC-8, the hook's
+digest pin, was removed by feat-foundry-git-discipline-hook-shrink.)
 
 The frozen token set, surface set, allowlist, disclosure matrix, hook-comment expectation,
 preflight expectation and operator-registry shape are NOT inlined here — they live in the single
@@ -27,7 +26,6 @@ tests/fixtures/release/cut-release-reconcile-sweep.yaml.
 from __future__ import annotations
 
 import ast
-import hashlib
 import json
 import os
 import re
@@ -109,42 +107,6 @@ def _make_candidate_tree(tmp_path):
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(src, dst)
     return tmp_path
-
-
-def exec_content(path):
-    """The file's content with full-line comments (first non-whitespace char `#`, shebang
-    retained) removed — the AC-CRRC-8 'executable content' definition."""
-    with open(path, encoding="utf-8") as f:
-        lines = f.readlines()
-    out = []
-    for i, ln in enumerate(lines):
-        stripped = ln.lstrip()
-        if i == 0 and stripped.startswith("#!"):
-            out.append(ln)
-            continue
-        if stripped.startswith("#"):
-            continue
-        out.append(ln)
-    return "".join(out)
-
-
-def _extract_comment_block(text, heading_prefix):
-    """The contiguous `#`-prefixed block starting at the first line matching `heading_prefix`,
-    ending at the next blank comment line (`#` alone) or non-comment line."""
-    lines = text.split("\n")
-    start = None
-    for i, ln in enumerate(lines):
-        if ln.startswith(heading_prefix):
-            start = i
-            break
-    if start is None:
-        return ""
-    block = [lines[start]]
-    for ln in lines[start + 1:]:
-        if ln.strip() == "#" or not ln.startswith("#"):
-            break
-        block.append(ln)
-    return "\n".join(block)
 
 
 # ==================================================================== AC-CRRC-1 =================
@@ -445,29 +407,4 @@ def test_subtraction_sweep_stays_clean_and_no_allowlist_entry_goes_vacuous(row):
             "(no matching occurrence left) — this atom must not leave a dead allowlist entry behind"
         )
 
-
-# ==================================================================== AC-CRRC-8 =================
-
-@pytest.mark.parametrize("row", ["forbidden-absent", "coverage-present", "byte-unchanged"])
-def test_git_discipline_config_comment_is_honest_and_body_byte_unchanged(row):
-    hook_path = REPO_ROOT_PATH / "hooks" / "foundry-git-discipline.sh"
-    text = hook_path.read_text(encoding="utf-8")
-    expected = FIXTURE["hook_comment_expectation"]
-
-    if row == "forbidden-absent":
-        for frag in expected["forbidden_claim_fragments"]:
-            assert frag not in text, f"the hook still carries the false claim fragment {frag!r}"
-        return
-
-    if row == "coverage-present":
-        config_block = _extract_comment_block(text, "# CONFIG SOURCE")
-        assert config_block, "could not locate the CONFIG SOURCE comment block — locator drifted"
-        for frag in expected["required_coverage_fragments"]:
-            assert frag in config_block, f"CONFIG SOURCE comment missing required coverage fragment {frag!r}"
-        return
-
-    # row == "byte-unchanged": the executable content digest matches the pre-change fixture value.
-    digest = hashlib.sha256(exec_content(hook_path).encode("utf-8")).hexdigest()
-    assert digest == expected["executable_content_sha256"], (
-        "hooks/foundry-git-discipline.sh's EXECUTABLE content changed — this must be a comment-only edit"
-    )
+# AC-CRRC-8 (the hook comment and digest pin) was removed by feat-foundry-git-discipline-hook-shrink.

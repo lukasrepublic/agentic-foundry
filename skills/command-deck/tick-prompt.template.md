@@ -106,7 +106,7 @@ LANDING
   disk is not a finished deliverable.
 - Wait for a PR's checks via `/foundry:merge-when-green <pr> --release <id> --watch`, never a
   hand-rolled sleep-then-poll loop re-running `gh pr checks` yourself. Arm a native `Monitor` on it
-  and let it notify this session on the next state change; it merges via the same already-permitted
+  and let it notify this session on the next state change; it merges via the same plain
   `gh pr merge <pr> --squash` the instant every check is green, and escalates once with evidence
   rather than spinning forever when no check will ever report. `--release <id>` is auto-derived
   when omitted, but name the tick's own release explicitly.

@@ -208,9 +208,10 @@ This section is the single record of who may merge. Other skills cite it and do 
 
 - **The operator merges, or the driver merges through `/foundry:merge-when-green <pr> --release <id>`**
   (`skills/merge-when-green/SKILL.md`). That command polls the live checks and issues a plain
-  `gh pr merge <pr> --squash`. The git-discipline hook (`hooks/foundry-git-discipline.sh`) admits
-  that command only when `gh pr checks <pr>` reports every check passing.
-- **`--admin` is blocked outright**, on every path. Branch protection and the required checks bound what
+  `gh pr merge <pr> --squash`. The server ruleset enforces the required checks; the git-discipline
+  hook (`hooks/foundry-git-discipline.sh`) is an early warning that refuses only `--admin`.
+- **Never use `--admin`.** The hook refuses `gh pr merge --admin`; the `gh api` merge route and aliases
+  are not read, and the doctor row `merge-floor-token` reports a token that can bypass. Branch protection and the required checks bound what
   can merge. They do not decide who merges.
 - **Land only when `foundry_command_deck.may_land(<conclusion>)` returns true.** It returns true only for
   `success`, the forge's affirmative conclusion for the head commit. An absent, empty, pending, `neutral`

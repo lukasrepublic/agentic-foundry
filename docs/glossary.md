@@ -34,8 +34,9 @@ The Agile terms (Story, Epic, Definition of Ready and others) are defined in
 - **The floor** — the four never-relaxed invariants that hold for every change:
   Definition of Ready, the merge floor, security review on sensitive paths, typed contracts +
   git discipline.
-- **The merge floor** — required checks + branch protection (the merge floor), plus the
-  git-discipline hook in the session. It is the tiered enforcement between a PR and `main`.
+- **The merge floor** — required checks + branch protection (the merge floor). It is the tiered
+  enforcement between a PR and `main`. The git-discipline hook in the session is an early warning,
+  not part of the enforcement.
   Not a bespoke gate. See
   [merge-floor.md](merge-floor.md).
 - **Tier A / Tier B** — server-enforced required checks vs always-reporting advisory

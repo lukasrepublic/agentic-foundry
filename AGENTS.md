@@ -17,9 +17,6 @@ tests in `tests/`, templates in `context/`, stack profiles in `packs/`.
   (must print `DOCTOR-GREEN` — run from this repo as the session root; run from a hosting
   workspace it reports the control-plane RED by design). Both must be green locally before
   the first push of a branch.
-- **The hook's executable content is digest-pinned** in
-  `tests/fixtures/release/cut-release-reconcile-sweep.yaml`; a deliberate change to
-  `hooks/foundry-git-discipline.sh` advances the pin with a numbered ledger entry there.
 - **Never weaken an assertion to make a test pass.** Fix the code or flag the test.
 - **No claim beyond shipped enforcement**: docs and skill prose must never describe
   guarantees the code doesn't provide. When you change behavior, change the prose in the
@@ -28,15 +25,16 @@ tests in `tests/`, templates in `context/`, stack profiles in `packs/`.
   frontmatter with `name` and `description`; the doctor checks all of them.
 - **Versions are pinned**: GitHub Actions by 40-char SHA; dependency changes go through the
   standing-versions discipline — don't float anything.
-- **Git discipline**: branch per change, PR-then-merge, no force-push to `main`. The repo's
-  own PreToolUse hook (`hooks/foundry-git-discipline.sh`) refuses force-pushes to a protected
-  branch, `gh pr merge --admin`, and any merge ahead of green checks — by design, not a bug
-  to work around. Atoms PR into `release/<version>`; `main` receives one PR per release;
+- **Git discipline**: branch per change, PR-then-merge, no force-push to `main`. The server
+  rulesets on `main` and `release/*` are the control. The repo's PreToolUse hook
+  (`hooks/foundry-git-discipline.sh`) is an early warning, not enforcement: it refuses a force
+  push to a protected branch, deletion of a protected branch, `gh pr merge --admin`,
+  `git commit --no-verify`, `git filter-repo` / `filter-branch` and `rm -rf .git`. A plain or
+  `--auto` merge passes; `/foundry:merge-when-green` is the documented merge route.
+  Atoms PR into `release/<version>`; `main` receives one PR per release;
   `hotfix/<id>` → `main` is the one exception. See `docs/how-to/branching-and-cleanup.md`.
-- **Prefer Write/Edit for text that names a guarded command.** The hook allows a heredoc
-  whose body goes to an inert sink (`cat > file`, `tee file`, a `-F -` / `--body-file -`
-  body) and refuses one it cannot classify (`python3 - <<PY`, `bash <<EOF`). An inline
-  `-m "…"` is fine. See `docs/merge-floor.md`.
+- **The hook does not read heredoc bodies.** Text in a heredoc body, or in an inline `-m "…"`,
+  that names a guarded command is not refused. See `docs/merge-floor.md`.
 - **The environment-tool token fails CI.** `ci.yml` greps the whole tree, case-insensitive,
   for the three-letter name of a banned environment tool (the one that starts with `c`
   and ends with `x`); any occurrence in any file — code, comment, doc, fixture — is red.

@@ -228,10 +228,11 @@ into every session in every repo on your machine — there is no supported way t
 environment variable, no config flag, and no reduced-ceremony install that turns it off. At
 minimum, three guards are wired:
 
-- **`hooks/foundry-git-discipline.sh`** — a `PreToolUse` guard on `gh pr merge`: refuses
-  `--admin` (a server-side-check bypass) outright, admits `--auto` (the platform's required
-  checks enforce the wait), and admits any other merge only after a live `gh pr checks` query
-  returns all-green. Fail-closed on any error, pending row, or unknown state.
+- **`hooks/foundry-git-discipline.sh`** — a `PreToolUse` early warning, not enforcement (the
+  server ruleset is the control): it refuses a force push to or deletion of a protected branch
+  (`main`, `release/*`), `gh pr merge --admin` (the only merge refusal; a plain or `--auto`
+  merge passes), `git commit --no-verify`, `git filter-repo` / `filter-branch` and `rm -rf .git`.
+  It makes no network call. Fail-closed when its own decision step fails.
 - **`hooks/foundry-cloud-cli-exec-guard.sh`** — blocks a bare invocation of a guarded cloud/IaC
   CLI (`aws`, `kubectl`, `tofu`, `terraform`, `helm`, `argocd`) at any command position unless
   it's routed through a configured wrapper; it activates once you set one in
@@ -250,8 +251,9 @@ operator decision** — it does not ship today, and this document promises nothi
 The PR merges when **your repo's checks** are green, per your tier:
 
 - **Tier A** (rulesets available): required status checks on `main` — server-enforced.
-- **Tier B** (plans without rulesets): the same checks always-reporting, plus the
-  git-discipline guard above.
+- **Tier B** (plans without rulesets): the same checks always-reporting. Nothing enforces
+  them; the git-discipline guard above only warns, and `/foundry:doctor` says so in its
+  `merge-floor-tier` row.
 
 Details + exact hook behavior: [merge-floor.md](merge-floor.md).
 

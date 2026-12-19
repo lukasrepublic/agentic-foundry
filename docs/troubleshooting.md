@@ -131,15 +131,12 @@ that merely shares a number, which could admit a red merge. See
 
 ## The merge was refused
 
-The git-discipline hook blocked `gh pr merge`. This is the floor working, not breaking:
-
-- **`--admin` refused** — always, no network call. There is no supported bypass; if the
-  checks are wrong, fix the checks.
-- **Plain merge refused with a named check** — a check is failing, pending, or unreadable.
-  `gh pr checks <n>` shows you the same list the hook saw. Fix the red check; a *pending*
-  check means wait, not force.
-- **Refused with an API error** — the hook fails closed on any error. Check `gh auth status`
-  and network, re-run.
+- **The git-discipline hook refused `gh pr merge --admin`** — with no network call.
+  This is its only merge refusal. An admin merge is an operator action, from the operator's own
+  terminal or the GitHub web interface. Otherwise use `/foundry:merge-when-green <pr>`.
+- **GitHub refused a plain merge** — on Tier A, the server ruleset refuses a merge while a
+  required check is failing or pending. `gh pr checks <n>` lists them. Fix the red check; a
+  *pending* check means wait, not force. The hook itself does not query checks.
 
 To act around the hook deliberately, run the command yourself in your own terminal — that
 human step is exactly the boundary the hook exists to draw
