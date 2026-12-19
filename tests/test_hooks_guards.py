@@ -1084,6 +1084,19 @@ def test_review_cwd_enforce_message_has_one_prefix_and_the_raw_path(repo_with_wo
     assert 'block("foundry-cwd-enforce:' not in hook, "the shell already prints the prefix"
 
 
+def test_review_cwd_enforce_message_escapes_control_characters(repo_with_worktrees):
+    """PR #403 security review: printing the raw path let a file name add lines to the
+    message or send terminal escapes. Control characters are escaped as \\xNN; the block
+    decision is unchanged."""
+    r = repo_with_worktrees
+    target = r["sib"] / "evil\nforged line \x1b[31mred\x85.txt"
+    p = _cwd_enforce(target, cwd=r["wt"])
+    assert p.returncode == 2, p.stdout + p.stderr
+    assert p.stderr.count("\n") == 1, repr(p.stderr)
+    assert "\x1b" not in p.stderr and "\x85" not in p.stderr, repr(p.stderr)
+    assert "\\x0a" in p.stderr and "\\x1b" in p.stderr and "\\x85" in p.stderr, repr(p.stderr)
+
+
 def test_v118b1_shared_git_dir_and_traversal_blocked(repo_with_worktrees):
     r = repo_with_worktrees
     for t in (r["main"] / ".git" / "config",

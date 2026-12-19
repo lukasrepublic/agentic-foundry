@@ -136,6 +136,9 @@ def block(msg):
     # Plain text, not JSON-escaped: the shell prints it to stderr for the agent to read. The shell
     # adds the "foundry-cwd-enforce: " prefix, so no message here carries it. A path is written as
     # its own bytes (surrogateescape), so an undecodable or non-ASCII name cannot crash the print.
+    # Control characters (C0, DEL, C1) are escaped as \xNN, so a file name cannot add lines to the
+    # message or send terminal escape sequences; other non-ASCII text is kept.
+    msg = "".join("\\x%02x" % ord(c) if (ord(c) < 0x20 or 0x7f <= ord(c) <= 0x9f) else c for c in msg)
     sys.stdout.buffer.write(("BLOCK " + msg + "\n").encode("utf-8", "surrogateescape"))
     sys.stdout.flush()
     sys.exit(0)

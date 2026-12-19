@@ -69,8 +69,11 @@
 #     written with `gh config set aliases.<name> …` or by editing gh's config file, still runs.
 #   * the REST ref endpoint is not refused: `gh api -X PATCH repos/o/r/git/refs/heads/<branch>
 #     -F sha=<sha> -F force=true` rewrites a branch through the API.
+#   * the GraphQL `updateRef` check reads `force: true` on one line only: a query that splits it
+#     across lines, or passes force as a variable (`force: $f` with `-F f=true`) or a nested field
+#     (`-F 'input[force]=true'`), is not refused.
 #
-# Server-side branch protection bounds the last two as well: it refuses a merge with red checks
+# Server-side branch protection (rulesets on `main` and `release/*`) bounds the last three as well: it refuses a merge with red checks
 # and a forced ref update on a protected branch, whatever client sends it.
 #
 # CONFIG SOURCE (load-bearing) — the protected-branch list + the strict_history_ops opt-in
