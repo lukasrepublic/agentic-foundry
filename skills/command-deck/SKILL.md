@@ -440,7 +440,7 @@ messaging, no persistent identity. It becomes a **teammate** only when all of th
 
 When those hold, the deck names its workers so they launch as teammates: `builder-<atom>` for the
 implementer, `reviewer-<atom>` for its reviewer, drawn from the shipped `agents/*.md` definitions
-(`agents/framework-engineer.md`, `agents/pr-reviewer.md`, and so on) exactly as an unnamed dispatch
+(`agents/app-engineer.md`, `agents/pr-reviewer.md`, and so on) exactly as an unnamed dispatch
 would use them (the infra engineer comes from `plugins/foundry-infra/agents/`, and only when `foundry-infra` is enabled) — naming changes the launch primitive, not the brief. **Otherwise, every worker
 stays an ordinary subagent** — unnamed, exactly like `workflows/release-wave.js`'s own fan-out (see
 that file's own comment on `agent(...)` never carrying `name:`, and

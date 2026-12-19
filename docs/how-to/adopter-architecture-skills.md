@@ -1,9 +1,9 @@
 # Write architecture skills for the Foundry agents
 
-An adopter can write its architecture rules as Agent Skills in a hosted repo. Seven Foundry agents read them.
-The agents are `app-engineer`, `qa-engineer`, `spec-author`, `spec-reviewer`, `pr-reviewer`,
-`security-reviewer` and `infra-engineer`. The agent `framework-engineer` builds the plugin itself and does not
-read them.
+An adopter can write its architecture rules as Agent Skills in a hosted repo. All five Foundry agents read them.
+The agents are `app-engineer`, `spec-reviewer`, `pr-reviewer`, `security-reviewer` and `infra-engineer`.
+`/foundry:intake` also reads them when it drafts a spec, through its reference
+`skills/intake/references/spec-author.md`.
 
 ## Skill layout
 
@@ -33,7 +33,7 @@ skill. A record states the context, the decision and the result. Link each recor
 
 ## What each agent does
 
-Each of the seven agents holds the same step, "Architecture skills step". The agent does the step for every
+Each of the five agents, and the intake reference, holds the same step, "Architecture skills step". The agent does the step for every
 task, also for a one-line change. The agent does these actions:
 
 1. It uses one recursive Glob with the pattern `**/.claude/skills/*/SKILL.md` from its working directory. It

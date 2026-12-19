@@ -45,7 +45,56 @@ export function loadRetiredCatalogue(pkgDir) {
       throw new Error('retired-artifacts.json: retired_verbs malformed');
     }
   }
+  const ra = doc.retired_agents;
+  if (ra !== undefined) {
+    if (!ra || !Array.isArray(ra.names) || !ra.names.every((v) => v && typeof v.name === 'string'
+      && /^[a-z0-9][a-z0-9-]*$/.test(v.name) && typeof v.removed_in === 'string'
+      && typeof v.use === 'string' && v.use.length > 0)) {
+      throw new Error('retired-artifacts.json: retired_agents malformed');
+    }
+  }
   return doc;
+}
+
+/** Remove every non-printable character (ANSI escape sequences first, then control, format,
+ * separator other than the space, surrogate, private-use and unassigned code points) from text a
+ * report row prints, so a crafted file name or catalogue value cannot drive the terminal. */
+export function stripNonPrintable(s) {
+  return String(s)
+    .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]|\x1b[@-Z\\-_]/g, '')
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}]|(?! )\p{Zs}/gu, '');
+}
+
+/** The agent-name pattern for a removed agent `<name>`: `foundry:<name>` not preceded by a word
+ * character, `/` or `-` (so `/foundry:<name>` and `foundry-infra:<name>` do not match) and not
+ * followed by a word character or `-`. `name` is validated by `loadRetiredCatalogue`. */
+export function retiredAgentPattern(name) {
+  return new RegExp(`(?<![A-Za-z0-9_/-])foundry:${name}(?![A-Za-z0-9_-])`);
+}
+
+/** feat-foundry-agents-roster-trim: the removed plugin agents a workspace file still names. Report-only
+ * — nothing is ever removed or rewritten. Returns `{ rows: [{ name, removed_in, use, ref }], incomplete }`
+ * with one row per matching file and agent; `incomplete` (the reference scan could not finish) means
+ * "unknown", never "none". */
+export function planRetiredAgents({ physicalRoot, catalogue }) {
+  const names = (catalogue.retired_agents && catalogue.retired_agents.names) || [];
+  if (names.length === 0) return { rows: [], incomplete: null };
+  const refs = scanReferenceTexts(physicalRoot, catalogue.reference_scan);
+  if (refs.incomplete) return { rows: [], incomplete: refs.incomplete };
+  const rows = [];
+  for (const [rel, text] of refs.texts) {
+    for (const v of names) {
+      if (retiredAgentPattern(v.name).test(text)) rows.push({ name: v.name, removed_in: v.removed_in, use: v.use, ref: rel });
+    }
+  }
+  return { rows, incomplete: null };
+}
+
+/** One `[retired agent]` row per matching file and agent; one `[unknown]` row when the scan could not
+ * finish. The file name and the `use` value are printed with non-printable characters removed. */
+export function renderRetiredAgentRows(plan) {
+  if (plan.incomplete) return [`  [unknown] retired agents — the reference scan could not finish (${stripNonPrintable(plan.incomplete)})`];
+  return plan.rows.map((r) => `  [retired agent] ${stripNonPrintable(r.ref)} names foundry:${r.name} — removed in v${stripNonPrintable(r.removed_in)}; use ${stripNonPrintable(r.use)}`);
 }
 
 /** context-diet-r1 D4: the removed plugin verbs a workspace file still names. Report-only — nothing is

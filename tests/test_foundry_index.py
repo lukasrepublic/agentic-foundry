@@ -26,12 +26,12 @@ def plugin(tmp_path):
     r = str(tmp_path)
     _w(f"{r}/skills/spec-review/SKILL.md",
        '---\nname: spec-review\ndescription: Gate. Trigger when the operator says "review <spec>" or "check it".\n---\n'
-       "# spec-review\nSee /foundry:verify and scripts/tool.py. Ask qa-engineer.\n")
+       "# spec-review\nSee /foundry:verify and scripts/tool.py. Ask test-runner.\n")
     _w(f"{r}/skills/verify/SKILL.md", "---\nname: verify\ndescription: Verify things.\n---\nCalls /foundry:spec-review.\n")
     _w(f"{r}/skills/oddball/SKILL.md", "---\nname: oddball\ndescription: Not in the map.\n---\nbody\n")
     _w(f"{r}/skills/index/SKILL.md",
        "---\nname: index\ndescription: Renamed to /foundry:help. Use that.\n---\n\nRenamed to /foundry:help. Use that.\n")
-    _w(f"{r}/agents/qa-engineer.md", "---\nname: qa-engineer\ndescription: Tests.\ntools: Read, Bash\nmodel: haiku\n---\n")
+    _w(f"{r}/agents/test-runner.md", "---\nname: test-runner\ndescription: Tests.\ntools: Read, Bash\nmodel: haiku\n---\n")
     _w(f"{r}/hooks/hooks.json", json.dumps({"hooks": {
         "PreToolUse": [{"matcher": "Bash", "hooks": [
             {"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/guard.sh"},
@@ -62,7 +62,7 @@ def test_nm10_1_full_catalogue_sections(plugin):
     steps = {i["name"]: i["step"] for i in cat["skills"]}
     assert steps["spec-review"] == "specify" and steps["oddball"] == "other"
     assert "review <spec>" in text
-    qa = next(a for a in cat["agents"] if a["name"] == "qa-engineer")
+    qa = next(a for a in cat["agents"] if a["name"] == "test-runner")
     assert qa["tools"] == "Read, Bash" and qa["model"] == "haiku"
     assert "tools: Read, Bash; model: haiku" in text
     guard = next(h for h in cat["hooks"] if h["name"] == "guard.sh")
@@ -81,7 +81,7 @@ def test_nm10_2_detail_view(plugin):
     called = next(l for l in text.splitlines() if l.startswith("Called by:"))
     assert "skills/verify/SKILL.md" in called
     calls = next(l for l in text.splitlines() if l.startswith("Calls:"))
-    assert "/foundry:verify" in calls and "scripts/tool.py" in calls and "agent qa-engineer" in calls
+    assert "/foundry:verify" in calls and "scripts/tool.py" in calls and "agent test-runner" in calls
 
 
 def test_nm10_2_topic_and_unknown(plugin):

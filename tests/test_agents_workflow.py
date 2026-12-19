@@ -6,7 +6,7 @@ are pure (frontmatter `model:` extraction, alias-only hygiene, tool-allowlist eq
 exercised BOTH over throwaway fixtures (isolated negative controls) and over the REAL shipped
 `.claude-plugin/plugin.json` + `agents/*.md` + `workflows/*.js` (the acceptance evidence that
 actually matters: this governs which model powers every dispatched persona, including the
-framework-engineer persona this very test suite was authored under).
+implementer persona this very test suite was authored under).
 """
 from __future__ import annotations
 

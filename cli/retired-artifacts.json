@@ -59,6 +59,14 @@
     { "name": "mode-interactive", "removed_in": "1.23.0", "use": "/foundry:dispatch (see `skills/dispatch/SKILL.md`, \"Implement in the main session\")" }
     ]
   },
+  "retired_agents": {
+    "_comment": "feat-foundry-agents-roster-trim: plugin agents removed from the shipped plugin. Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set) that still names `foundry:<name>` (not preceded by a word character, `/` or `-`), so the operator can repoint it. `.claude/agents` and operator files are never touched.",
+    "names": [
+    { "name": "spec-author", "removed_in": "1.28.0", "use": "`/foundry:intake` (writes the spec in your session)" },
+    { "name": "qa-engineer", "removed_in": "1.28.0", "use": "`foundry:app-engineer` (it runs the contract's tests)" },
+    { "name": "framework-engineer", "removed_in": "1.28.0", "use": "`foundry:app-engineer`" }
+    ]
+  },
   "entries": [
     { "path": ".foundry/wiring-hash.pin", "kind": "file", "retired_in": "0.24.0", "reason": "the wiring-hash auto-heal and its pin were removed with the live-seam merge gate" },
     { "path": ".foundry/active-workflow.json", "kind": "file", "retired_in": "0.5.0", "reason": "the macro-workflow engine's active-workflow pointer; the engine was retired" },

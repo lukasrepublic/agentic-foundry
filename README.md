@@ -41,7 +41,7 @@ intake ─▶ spec-review ─▶ READY ─▶ build ─▶ review ─▶ done �
 
 | Stage | Command | Agentic pattern | Control type |
 |---|---|---|---|
-| intake | `/foundry:intake` | Routing to a planner (`spec-author` subagent) | Guide (feedforward) |
+| intake | `/foundry:intake` | Interactive spec authoring in the main session (reference `skills/intake/references/spec-author.md`) | Guide (feedforward) |
 | spec-review | `/foundry:spec-review` | Evaluator-optimizer; LLM-as-judge in separate contexts | Inferential — advises |
 | Ready | commit the reviewed spec + contract | Approval gate (Definition of Ready) | Deterministic — `WorktreeCreate` and `TaskCreated` hooks refuse a Story that is not Ready |
 | build | `/foundry:dispatch`, `/foundry:command-deck` | Orchestrator-workers; worktree isolation | Deterministic guardrails — `PreToolUse` hooks |

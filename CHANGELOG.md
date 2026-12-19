@@ -8,6 +8,31 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.28.0 — Unreleased
+
+### Breaking: removed agents
+
+The agents `foundry:spec-author`, `foundry:qa-engineer` and `foundry:framework-engineer` are removed.
+A call to a removed agent by name no longer reaches a Foundry agent.
+Use `foundry:app-engineer` for framework and test work, and `/foundry:intake` to write a spec; `/foundry:doctor` lists the workspace files that still name a removed agent.
+
+- The plugin now ships five agents: `pr-reviewer`, `security-reviewer`, `spec-reviewer` and
+  `app-engineer` in `foundry`, and `infra-engineer` in `foundry-infra`. Each has a reason to be a
+  subagent: independent review with read-only tools, or the single writer of a Story in an isolated
+  worktree (feat-foundry-agents-roster-trim).
+- `/foundry:intake` drafts the spec in your session. It reads the reference
+  `skills/intake/references/spec-author.md`, which holds the template shape, the authoring scope and
+  the architecture skills step.
+- `app-engineer` takes over the framework rules: it runs every `cli:` and `test:` item of the
+  contract's `done_when`, never edits the contract and never bumps a version. `/foundry:dispatch`
+  selects `foundry:app-engineer` for every atom without an infra surface.
+- The retired catalogue (`cli/retired-artifacts.json`) gains `retired_agents`. The doctor (default
+  mode) and the updater report each workspace file that still names `foundry:<removed agent>`. They
+  change no file.
+- Security review: required (agent registry and implementer instructions). Spec authoring now runs
+  with the main session's tools, by operator decision of 2026-12-19; no kept agent gains a tool or a
+  write path.
+
 ## v1.26.0 — 2026-12-16
 
 ### Release notes, by impact on the delivery process
