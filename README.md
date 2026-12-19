@@ -11,7 +11,7 @@ the running app, and your sign-off.
 > to earn its keep. A gate ships only if it names the observed failure it prevents; the
 > operator's own judgment is what the automation serves, never what it replaces.
 
-**Status: v1.26.0.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
+**Status: v1.27.0.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
 you can install was itself specced, Ready-gated, floor-gated, and acceptance-tested through it.
 
 ## The model
@@ -41,11 +41,11 @@ intake ─▶ spec-review ─▶ READY ─▶ build ─▶ review ─▶ done �
 
 | Stage | Command | Agentic pattern | Control type |
 |---|---|---|---|
-| intake | `/foundry:intake` | Routing to a planner (`spec-author` subagent) | Guide (feedforward) |
+| intake | `/foundry:intake` | Interactive spec authoring in the main session (reference `skills/intake/references/spec-author.md`) | Guide (feedforward) |
 | spec-review | `/foundry:spec-review` | Evaluator-optimizer; LLM-as-judge in separate contexts | Inferential — advises |
 | Ready | commit the reviewed spec + contract | Approval gate (Definition of Ready) | Deterministic — `WorktreeCreate` and `TaskCreated` hooks refuse a Story that is not Ready |
 | build | `/foundry:dispatch`, `/foundry:command-deck` | Orchestrator-workers; worktree isolation | Deterministic guardrails — `PreToolUse` hooks |
-| review | `pr-reviewer`, `security-reviewer` subagents | Evaluator (LLM-as-judge, separate context) | Inferential — advises |
+| review | `/foundry:review` (`pr-reviewer`, `security-reviewer` subagents) | Evaluator (LLM-as-judge, separate context) | Inferential — advises |
 | done | `TaskCompleted` hook, `/foundry:verify` | Verification loop | Deterministic sensor — `done_when` evidence |
 | merge | `/foundry:merge-when-green` | Approval gate | Deterministic — required checks + branch protection |
 | acceptance | `/foundry:certify-local`, `/foundry:certify-staging` | Acceptance testing (outcome evals against the running app) | Deterministic sensor — the test runner's own output |
@@ -142,7 +142,7 @@ are your platform's own enforcement, honestly labeled:
 | Tier | What enforces it | Who gets it |
 |---|---|---|
 | **A — enforced** | Branch protection / rulesets: required status checks on `main` | Public repos on any plan; private repos on paid plans |
-| **B — advisory, labeled** | The same CI checks, always-reporting + the plugin's client-side git-discipline hook (refuses `--admin` bypass; admits plain merge only on live all-green checks; fail-closed on any error) | Private repos on plans without rulesets |
+| **B — advisory, labeled** | The same CI checks, always-reporting + the plugin's client-side git-discipline hook, an early warning (refuses `gh pr merge --admin`; does not check the required checks itself) | Private repos on plans without rulesets |
 
 No tier is silently overclaimed: the `spec-link-base`, `security-path-base` and `shell-parse-bash32` gate jobs label their
 tier in every summary. Why the
@@ -237,7 +237,7 @@ claude plugin install foundry-infra@agentic-foundry
 Both plugins ship from one commit and carry one version.
 
 **Namespace.** These verbs live under `/foundry-infra:<name>`:
-`/foundry-infra:apply`, `/foundry-infra:architect`, `/foundry-infra:baseline`, `/foundry-infra:discover`, `/foundry-infra:document`, `/foundry-infra:drift`, `/foundry-infra:impact`, `/foundry-infra:implement`, `/foundry-infra:import`, `/foundry-infra:plan`, `/foundry-infra:promote`, `/foundry-infra:review`, `/foundry-infra:rollback`, `/foundry-infra:simulate`, `/foundry-infra:sync`, `/foundry-infra:test`, `/foundry-infra:validate`, `/foundry-infra:verify`, `/foundry-infra:sandboxed-apply`, `/foundry-infra:data-tier-cutover`, `/foundry-infra:dashboards-as-code`, `/foundry-infra:decommission-gate`.
+`/foundry-infra:apply`, `/foundry-infra:architect`, `/foundry-infra:baseline`, `/foundry-infra:discover`, `/foundry-infra:document`, `/foundry-infra:drift`, `/foundry-infra:impact`, `/foundry-infra:implement`, `/foundry-infra:import`, `/foundry-infra:plan`, `/foundry-infra:promote`, `/foundry-infra:rollback`, `/foundry-infra:simulate`, `/foundry-infra:sync`, `/foundry-infra:validate`, `/foundry-infra:verify`, `/foundry-infra:data-tier-cutover`, `/foundry-infra:dashboards-as-code`, `/foundry-infra:decommission-gate`.
 The agent is `foundry-infra:infra-engineer`.
 
 **Set up an infra adopter.**
@@ -268,7 +268,7 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That is the whole discipline. The other ~33 skills are an **optional catalog** — release-wave
+That is the whole discipline. The other ~30 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`foundry-infra`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
 fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
 need them. A small change uses a one-page charter, not the full spec

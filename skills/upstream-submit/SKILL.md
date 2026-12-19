@@ -5,7 +5,7 @@ description: Submit a triaged learning upstream as a GitHub enhancement-request 
 
 # /foundry:upstream-submit
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Submit a triaged learning UPSTREAM to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh ISSUE. The ER is a REQUEST (a new /foundry:intake source), never a contribution to foundry main, so Definition of Ready is preserved. Trigger when a `proposal-due` learning item would benefit EVERY adopter, not just this product.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Submit a triaged learning upstream to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh issue. The ER is a REQUEST (a new /foundry:intake source), never a contribution to foundry main, so Definition of Ready is preserved. Trigger when a `proposal-due` learning item would benefit every adopter, not just this product.
 
 The cross-repo promotion stage of the self-improvement loop. The within-repo loop
 (`/foundry:retro`) turns outcome-ledger failures into learning items, and an item seen three times
@@ -18,7 +18,7 @@ boundary** without leaking proprietary context and without bypassing the both-mo
 
 - "submit this upstream", "/foundry:upstream-submit", "file a framework enhancement request".
 - After `/foundry:retro` marks an item `proposal-due` and the item passes the **triage filters** below.
-- NEVER for adopter-local specifics (seed data, infra naming, version locks, cost figures).
+- Never for adopter-local specifics (seed data, infra naming, version locks, cost figures).
 
 ## Triage first — does this belong upstream? (apply filters in order)
 
@@ -27,7 +27,7 @@ boundary** without leaking proprietary context and without bypassing the both-mo
 | **(a) Generalizability** — would a *different* product on a *different* stack hit this? | **No → adopter-local.** The item stays in `.foundry/learning-items.json`. This is the default; most learnings are local. |
 | **(b) Native-first** — does a native Claude Code primitive already do this? | **Yes → don't request a build.** Adopt the primitive; at most a thin seam. |
 | **(c) Build-on-substrate** — does it touch an L1 substrate (memory, sessions, model tiers)? | **Yes → request template *guidance*, not a new primitive.** |
-| **(d) Shipped-surface** — does it fix a false-green / silent-failure / inert check in a SHIPPED foundry gate/verb/script/hook? | **Yes → `core-plugin`, HIGH.** The highest-value request. |
+| **(d) Shipped-surface** — does it fix a false-green / silent-failure / inert check in a shipped foundry gate/verb/script/hook? | **Yes → `core-plugin`, HIGH.** The highest-value request. |
 | **(e) Otherwise** — a generalizable capability/convention every adopter would want. | **`core-plugin`** (verb/script/hook/skill) or **`handbook-template`** (workspace-shape convention). |
 
 Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` never does.
@@ -83,7 +83,7 @@ Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` n
    hyphen, max 39 chars) — the verb makes **zero** `gh` calls and exits `4` (see below) rather than
    silently falling back to your ambient identity. This composition applies to **every** `gh`
    invocation the verb makes, including the read-only label probe above — it is a `gh` call like
-   any other, and it always runs AFTER the leak scan, never before.
+   any other, and it always runs after the leak scan, never before.
 5. **That's it on the adopter side.** The maintainer triages the issue and, if accepted, runs it
    through `/foundry:intake → spec-review → commit the Ready spec → build` — the ER is just a new intake source.
    You'll see it land in a foundry version bump (the CHANGELOG entry cites its `ER #<n>`

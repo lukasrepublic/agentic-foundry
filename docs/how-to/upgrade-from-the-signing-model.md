@@ -24,7 +24,7 @@ A workspace that already runs the new plugin but still has signing-model files: 
 | **Legacy preconditions can block Ready** | A blocking `dependency-merged` precondition with no `spec_ref` makes the Ready check return DRAFT ("prerequisite uncheckable"). A `spec-authorized` precondition with no `spec_ref` does not block. | See "Legacy preconditions" |
 | **One delivery process** | The session modes (`factory`, `noninteractive`, `interactive`) and the stage mode (`lean`, `scale`) are gone, with `/foundry:mode`, `/foundry:mode-autonomous` and `/foundry:mode-interactive`. The fork policy is `fork_policy` in `.claude/foundry-project.json` (default `park`). | See "Living docs" |
 | **Infrastructure verbs moved to the `foundry-infra` plugin** | `/foundry:id-*` and the other infra verbs are now `/foundry-infra:<name>` (for example `/foundry-infra:plan`). | See "Infrastructure" |
-| **Renamed and removed verbs** | `sd-*` is `dev-*`, `learn-distill` is `retro`, `index` is `help`. `/foundry:citation-graph`, `/foundry:retro-capture` and the session-learnings hooks are gone. | See "Living docs" |
+| **Renamed and removed verbs** | `sd-*` is `dev-*`, `learn-distill` is `retro`, `index` is `help`. `/foundry:citation-graph`, `/foundry:retro-capture` and the session-learnings hooks are gone. A later release merged three of the `dev-*` verbs: `sd-verify` and `dev-verify` are now `/foundry:verify static`, `sd-test` and `dev-test` are `/foundry:verify tests`, and `sd-review` and `dev-review` are `/foundry:review` (see the changelog). | See "Living docs" |
 | **Permission floor deny rows** (new if you come from 1.17 or earlier) | The updater writes the floor's deny rows into `.claude/settings.json` on each run: `gh pr merge --admin`, `docker system prune`, `tofu destroy -auto-approve`. | Keep them. Remove any test or rule of your own that says the settings hold no deny rows. |
 | **Template docs are not synced** | The root `README.md`, `CONTRIBUTING.md` and `WORKFLOW.md` of a workspace made from the handbook template are copies. No tool updates them. | See "Living docs" |
 | **New: outcome ledger, quality metrics, retros** | Scripts record outcomes in `.foundry/outcomes.jsonl` (local, gitignored). | Optional: [Measure the factory and improve it](measure-and-improve.md) |
@@ -122,6 +122,9 @@ claude plugin install foundry-infra@agentic-foundry --scope project
 ```
 
 Rename `/foundry:id-<verb>` to `/foundry-infra:<verb>` in your docs and scheduled prompts.
+Three infra verbs were later removed: use `/foundry:review` for `id-review`, `/foundry-infra:validate`
+for `id-test`. `infra-sandboxed-apply` has no replacement: it never ran. `/foundry-infra:apply` is the apply
+verb, and it changes live infrastructure.
 `/foundry:doctor` prints an `infra-plugin` advisory when a locked stack profile needs the plugin and it
 is not enabled.
 

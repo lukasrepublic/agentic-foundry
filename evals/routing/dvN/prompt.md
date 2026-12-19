@@ -1,0 +1,13 @@
+---
+name: routing-dvN
+description: "Near-miss for foundry:dev-debug: the request belongs to foundry:verify, so foundry:dev-debug must not fire."
+tags: [routing, near-miss, foundry-dev-debug]
+# Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
+# foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
+plugins: [../../.., ../../../plugins/foundry-infra]
+runs: 1
+max_turns: 2
+timeout_seconds: 120
+---
+
+run the unit tests

@@ -195,20 +195,13 @@ def test_protected_branch_widening_still_applies_to_path_forms():
 
 # ------------------------------------------------------------------------------- AC-VPR-2
 def test_single_shared_matcher():
-    """The match must live in ONE helper both clause loops call, so a future guarded verb needs no
-    per-clause edit and no clause can silently be left behind."""
+    """The verb match lives in ONE place: the command word's final path segment, lowercased, is
+    compared once per clause, so a future guarded verb needs no per-clause edit
+    (feat-foundry-git-discipline-hook-shrink kept this rule)."""
     src = open(HOOK, encoding="utf-8").read()
-    assert "def _is_verb" in src, "no shared verb matcher found"
-    # Every clause loop must route through the helper. Asserting only the ABSENCE of `!= "git"`
-    # would pass for a future clause written in the positive form (`if t == "gh":`) or for a
-    # fourth guarded verb, so pin the correspondence directly: one `_is_verb` guard per loop.
-    loops = re.findall(r"^for i, t in enumerate\(low\):\n(.*)$", src, re.MULTILINE)
-    assert len(loops) == 3, f"expected 3 clause loops, found {len(loops)}"
-    for body in loops:
-        assert "_is_verb(" in body, (
-            f"a clause loop does not route its verb match through the shared helper: {body.strip()!r}")
-    for pat in ('!= "git"', '!= "gh"', '!= "rm"', '== "git"', '== "gh"'):
-        assert pat not in src, f"a clause still compares the verb by exact equality ({pat})"
+    assert len(re.findall(r'rsplit\("/", 1\)\[-1\]\.lower\(\)', src)) == 1, "no single shared verb matcher"
+    for pat in ('t != "git"', 't != "gh"', 't == "git"', 't == "gh"'):
+        assert pat not in src, f"a clause still compares a raw token by exact equality ({pat})"
 
 
 # ------------------------------------------------------------------------------- AC-VPR-7/-8
@@ -223,7 +216,7 @@ def test_indirection_remains_a_declared_residual():
     """Shell indirection is NOT closed by this atom and must still be declared, not quietly
     implied away. The behaviour and the claim must agree."""
     src = open(HOOK, encoding="utf-8").read()
-    assert "bash -c" in src and "RESIDUAL" in src.upper(), (
+    assert "`bash -c`" in src and "unread" in src.lower(), (
         "the indirection residual is no longer declared in the hook")
     # ...and it genuinely still escapes — the claim matches reality.
     assert run_hook('bash -c "git push --force origin main"') == ADMIT, (

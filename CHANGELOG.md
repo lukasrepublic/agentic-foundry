@@ -8,6 +8,139 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.27.0 — 2026-12-19
+
+### Breaking: removed agents
+
+The agents `foundry:spec-author`, `foundry:qa-engineer` and `foundry:framework-engineer` are removed.
+A call to a removed agent by name no longer reaches a Foundry agent.
+Use `foundry:app-engineer` for framework and test work, and `/foundry:intake` to write a spec; `/foundry:doctor` lists the workspace files that still name a removed agent.
+
+- The plugin now ships five agents: `pr-reviewer`, `security-reviewer`, `spec-reviewer` and
+  `app-engineer` in `foundry`, and `infra-engineer` in `foundry-infra`. Each has a reason to be a
+  subagent: independent review with read-only tools, or the single writer of a Story in an isolated
+  worktree (feat-foundry-agents-roster-trim).
+- `/foundry:intake` drafts the spec in your session. It reads the reference
+  `skills/intake/references/spec-author.md`, which holds the template shape, the authoring scope and
+  the architecture skills step.
+- `app-engineer` takes over the framework rules: it runs every `cli:` and `test:` item of the
+  contract's `done_when`, never edits the contract and never bumps a version. `/foundry:dispatch`
+  selects `foundry:app-engineer` for every atom without an infra surface.
+- The retired catalogue (`cli/retired-artifacts.json`) gains `retired_agents`. The doctor (default
+  mode) and the updater report each workspace file that still names `foundry:<removed agent>`. They
+  change no file.
+- Security review: required (agent registry and implementer instructions). Spec authoring now runs
+  with the main session's tools, by operator decision of 2026-12-19; no kept agent gains a tool or a
+  write path.
+
+### Breaking: removed skills
+
+Seven skills and one workflow are merged into others or retired, so that no two skills compete for
+the same request. The core plugin now lists 35 skills, `foundry-infra` 19, and `workflows/` holds
+only `release-wave.js`.
+
+| Removed | Use instead |
+|---|---|
+| `/foundry:dev-verify` | `/foundry:verify static` |
+| `/foundry:dev-test` | `/foundry:verify tests` |
+| `/foundry:dev-review` | `/foundry:review` |
+| `/foundry:audit` | `/foundry:spec-review` |
+| `/foundry-infra:review` | `/foundry:review` |
+| `/foundry-infra:test` | `/foundry-infra:validate` |
+| `/foundry-infra:sandboxed-apply` | no replacement: it never ran; `/foundry-infra:apply` is the apply verb |
+| `workflows/spec-audit.js` (`foundry-spec-audit`) | `/foundry:spec-review` |
+
+A removed skill name no longer runs; `/foundry:doctor` lists the workspace files that still name one as `/foundry:<name>` or `/foundry-infra:<name>`.
+
+- **`/foundry:verify` takes a scope.** `static` runs only the format, lint, typecheck and build
+  recipes; `tests` runs only the unit, integration and e2e recipes and surfaces the coverage gate; no
+  argument runs both. Any other argument is a failure. A missing recipe is a failure; a missing
+  stack-profile lock stays a named skip.
+- **`/foundry:review` is the one code review.** It reviews app code and IaC alike: `pr-reviewer`
+  always, `security-reviewer` when the change touches auth and IAM, secrets and credentials, or the
+  supply chain (now including provider and module versions). It reads a `foundry-infra` plan review
+  artifact only when the artifact records the change's head commit, keeps the
+  `policy:high-blast-ack` note and the outcome-ledger record, and runs without `foundry-infra`.
+- **`/foundry-infra:validate` also runs the policy tests** (conftest/OPA) that the infra `test`
+  skill ran; it already ran `tofu validate`, so nothing is lost.
+- **The retired catalogue knows plugin namespaces.** An entry in `cli/retired-artifacts.json`
+  `retired_verbs` may carry `namespace` (default `foundry`). The doctor and the updater report
+  `/foundry-infra:<name>` as well as `/foundry:<name>`, and both refuse a `namespace` or `name`
+  outside `^[a-z0-9][a-z0-9-]*$`. The older redirects (`sd-review`, `sd-test`, `sd-verify`,
+  `id-review`, `id-test`, `infra-sandboxed-apply`) now point at the new names.
+- **Permission floor.** The allow row for `foundry-audit-prepare.py` is removed (no skill runs it
+  directly; the spec lint still imports it). The `foundry-audit-record.py` row now names
+  `/foundry:spec-review`.
+- **Routing eval.** The cases of the changed skills now grade the new names; no request text
+  changed. `evals/README.md` records the same-day before and after scores.
+
+**Adopter migration.** Run `/foundry:doctor`. Each `retired-artifacts` advisory that names a removed
+verb gives the file and the replacement; edit the file to the replacement. Permission strings
+(`Skill(foundry:dev-review)`) and names written without a slash are not reported: search your
+`.claude/` and runbooks for the old names once.
+
+### Git-discipline hook shrink: an early warning, not enforcement
+
+1. **The git-discipline hook is now a small early warning, not enforcement.** The server ruleset is
+   the control. `hooks/foundry-git-discipline.sh` shrinks from 1,110 lines to at most 300 and no
+   longer imports `scripts/foundry_shell_scan.py` (only the cloud-CLI guard uses it now). It starts
+   one `python3` decision step and, from it, only `git symbolic-ref` and `git config --get`; it starts
+   no `gh` process and makes no network call. It refuses a force push to or deletion of a protected
+   branch (`main`, `release/*`, and any `--protected` name), `git commit --no-verify`,
+   `git filter-repo`, `git filter-branch`, `rm -rf .git`, and, with `--strict-history`,
+   `git reset --hard` and `git rebase -i`. It does not read heredoc bodies, `bash -c` / `sh -c` /
+   `eval` strings, variable indirection, aliases, written-then-run scripts, or wrappers outside its
+   closed list.
+2. **The live-checks clause is removed.** The hook no longer runs a `gh pr checks` query before a
+   merge, and no longer refuses the `gh api` / GraphQL merge routes or `gh alias`. The refusal of
+   `gh pr merge --admin` is the only merge refusal; a plain or `--auto` merge passes, because the
+   server rulesets enforce the required checks. `/foundry:merge-when-green` stays the documented
+   merge route. The heredoc classifier and the hook's digest pin (`hook_comment_expectation` in
+   `tests/fixtures/release/cut-release-reconcile-sweep.yaml`) are removed with it.
+3. **Two new advisory doctor rows, default mode only.** `merge-floor-tier` reads the GitHub
+   branch-rules endpoint for the default branch and the newest three `release/*` branches and says
+   whether the merge-floor rules are enforced; when they are not, it names each unprotected branch
+   and both remedies. `merge-floor-token` warns when the token `gh` uses is a repository admin or a
+   ruleset bypass actor; it reads `current_user_can_bypass` from the single-ruleset GET, because the
+   rulesets list leaves that field out. Both use only bounded GET requests, one at a time, never run
+   at session start, and never change the doctor verdict.
+4. **A `release/*` ruleset template.** `rulesets/tier-a-merge-floor-release-branches.json` has the
+   same rules as `rulesets/tier-a-merge-floor.json`, targets `refs/heads/release/*`, and has no bypass
+   actors. `/foundry:init` step 5 names both files.
+
+Security review: required (hooks, merge floor).
+
+### Fixes and other changes
+
+- **Skill descriptions carry their trigger phrases** (#400). The model picks a skill from its
+  frontmatter description only. Twenty descriptions (13 core, 7 `foundry-infra`) now say what the
+  skill does, then "Use for …" with the trigger phrases, then the neighbouring skill to use instead.
+  Each description is at most 280 characters.
+- **Plain-case emphasis** (#401). Skills, the files they load and the agents use normal case for
+  emphasis; names, status values and a few safety lines keep their capitals. No rule, number, path
+  or command changed. The command-deck tick prompt is rewritten in sentence case, and the tick
+  report sections are now Done / Next / Impediments.
+- **Skill routing eval suite** (#402). `evals/routing/` holds 56 `claude plugin eval` cases, three
+  should-trigger and one near-miss for each of 14 easily confused skills, each with one free
+  deterministic grader. `evals/README.md` gives the command and the scores.
+- **`workflows/release-wave.js` takes the caller's base commit** (#398, #403). `args` may be
+  `{ atoms: [...], base_sha }` or `{ waves: [[...], ...], base_sha }`. A valid 40- or 64-hex
+  `base_sha` is recorded as the dispatch base and no probe agent runs; an invalid one is logged by
+  length and the probe runs.
+- **Audit fixes** (#398, #403). `/foundry:dispatch` points to the *Merge authority* section of
+  `skills/command-deck/SKILL.md` for who merges, and the wave's implement brief carries the
+  return-pointers-only rule and the `release/<version>` PR target. `hooks/foundry-cwd-enforce.sh`
+  writes its block reason to stderr, the stream Claude Code shows to the model.
+- **The plugin repo's merge floor covers release branches.** A server ruleset protects `release/*`
+  with a pull request rule, the same required checks as `main`, and no bypass actors, so a
+  release branch reports Tier A. The ruleset also refuses deletion of a release branch.
+
+### Packages
+
+`create-agentic-workspace` moves to 0.27.0 with the plugin pin; its retired-artifacts catalogue lists the
+removed agents and skills, and its permission floor follows the plugin. `update-agentic-workspace` moves to
+0.8.0. Run `npx update-agentic-workspace@latest` from the workspace root, then restart Claude Code.
+
 ## v1.26.0 — 2026-12-16
 
 ### Release notes, by impact on the delivery process

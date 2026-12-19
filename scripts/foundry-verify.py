@@ -47,6 +47,7 @@ LOADER_NAME = "foundry-stack-profile.py"
 # ordered, schema-shaped recipe: 4 static-validation then 3 test-recipe command-string fields.
 STATIC_KEYS = ("format", "lint", "typecheck", "build")
 TEST_KEYS = ("unit", "integration", "e2e")
+SCOPES = ("static", "tests", "all")  # --scope: which phases run (1.27.0 skill consolidation)
 DEFAULT_TIMEOUT = 1800  # seconds per command (sequential declared-order dispatch; richer policy deferred)
 
 
@@ -88,7 +89,7 @@ def _dispatch(command, *, cwd, env, timeout):
     return proc.returncode, proc.stdout or "", proc.stderr or "", proc.returncode == 0
 
 
-def run_verify(*, project_dir=None, plugin_root=None, root=None, timeout=DEFAULT_TIMEOUT):
+def run_verify(*, project_dir=None, plugin_root=None, root=None, timeout=DEFAULT_TIMEOUT, scope="all"):
     """Resolve the ACTIVE stack profile and DISPATCH its declared static_validation + test_recipe command
     set, fail-closed. Exposes the computed result as DATA:
 
@@ -101,8 +102,14 @@ def run_verify(*, project_dir=None, plugin_root=None, root=None, timeout=DEFAULT
         }
 
     Fail-closed contract (see module docstring): no lock => skip; resolution error / zero / >1 profiles
-    => fail; exactly-one profile => dispatch the seven command strings, pass iff every record passed.
+    => fail; exactly-one profile => dispatch the command strings in `scope`, pass iff every record passed.
+
+    `scope` selects the phases: "static" = the four static_validation commands only; "tests" = the three
+    test_recipe commands only (plus the coverage_gate check); "all" (default) = both, static first. The
+    skip / fail rules above are the same for every scope. An unknown scope is a VerifyError (hard FAIL).
     """
+    if scope not in SCOPES:
+        raise VerifyError(f"unknown scope {scope!r} (expected one of {', '.join(SCOPES)})")
     pr = plugin_root or plugin_root_default(plugin_root)
     sp = load_loader(pr)
     rt = root if root is not None else pr
@@ -147,8 +154,11 @@ def run_verify(*, project_dir=None, plugin_root=None, root=None, timeout=DEFAULT
 
     # ordered command set read BY NAME from the resolved profile (dispatch, not redefinition):
     # 4 static_validation fields then 3 test_recipe fields.
-    plan = [("static_validation", k, static.get(k)) for k in STATIC_KEYS] + \
-           [("test_recipe", k, tests.get(k)) for k in TEST_KEYS]
+    plan = []
+    if scope in ("static", "all"):
+        plan += [("static_validation", k, static.get(k)) for k in STATIC_KEYS]
+    if scope in ("tests", "all"):
+        plan += [("test_recipe", k, tests.get(k)) for k in TEST_KEYS]
 
     for phase, key, command in plan:
         if not isinstance(command, str) or not command:
@@ -163,11 +173,22 @@ def run_verify(*, project_dir=None, plugin_root=None, root=None, timeout=DEFAULT
                         "exit_code": code, "passed": passed, "stdout": out, "stderr": err})
         overall_pass = overall_pass and passed
 
+    if scope in ("tests", "all") and (isinstance(coverage_gate, bool) or not isinstance(coverage_gate, (int, float))):
+        # the coverage gate is surfaced, not dispatched, but a missing one is never green
+        records.append({"phase": "test_recipe", "key": "coverage_gate", "command": None,
+                        "exit_code": None, "passed": False, "stdout": "",
+                        "stderr": "[verify] missing/non-numeric test_recipe.coverage_gate"})
+        overall_pass = False
+
     verdict = "pass" if overall_pass else "fail"
-    reason = ("all static_validation + test_recipe commands passed"
+    reason = (f"all {scope_label(scope)} commands passed"
               if overall_pass else "one or more dispatched commands failed (fail-closed)")
     return {"verdict": verdict, "reason": reason, "profile_id": profile.get("id"),
             "coverage_gate": coverage_gate, "records": records}
+
+
+def scope_label(scope):
+    return {"static": "static_validation", "tests": "test_recipe", "all": "static_validation + test_recipe"}[scope]
 
 
 def plugin_root_default(plugin_root=None):
@@ -189,9 +210,13 @@ def main(argv=None):
     ap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT,
                     help="per-command timeout in seconds")
     ap.add_argument("--json", action="store_true", help="emit the run record as JSON")
+    ap.add_argument("--scope", choices=SCOPES, default="all",
+                    help="static = format/lint/typecheck/build only; tests = unit/integration/e2e + the "
+                         "coverage gate only; all (default) = both. Exit codes are the same for every "
+                         "scope: pass 0, fail 1, skip (no lock) 3; an unknown scope exits 2")
     args = ap.parse_args(argv)
     try:
-        result = run_verify(project_dir=args.project_dir, timeout=args.timeout)
+        result = run_verify(project_dir=args.project_dir, timeout=args.timeout, scope=args.scope)
     except VerifyError as e:
         # a setup failure (e.g. the loader is absent) is a hard FAIL, never a silent pass.
         print(f"verify error (fail-closed): {e}", file=sys.stderr)
@@ -205,7 +230,7 @@ def main(argv=None):
         print(json.dumps(printable, indent=2))
     else:
         verdict = result["verdict"].upper()
-        print(f"foundry-verify: {verdict} — {result['reason']}")
+        print(f"foundry-verify ({args.scope}): {verdict} — {result['reason']}")
         if result.get("profile_id"):
             print(f"  active profile: {result['profile_id']}  "
                   f"(coverage_gate={result['coverage_gate']})")

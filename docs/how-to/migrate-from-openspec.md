@@ -28,7 +28,7 @@ terms, a [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`) waiting for a 
 
 ## What you gain over archive-on-merge
 
-OpenSpec's merge-time archive records *that* a change landed. Foundry's freeze records
-*what was approved* (hash-bound, operator-signed, before implementation) and certification
+OpenSpec's merge-time archive records *that* a change landed. Foundry's Definition of Ready records
+*what was approved* (a reviewed spec and contract, committed before implementation) and certification
 records *that the merged thing works against a running instance*. The delta-spec authoring
 model you like is untouched — it's the after-the-document seam that changes.

@@ -5,9 +5,9 @@ description: Emit the staging certification checklist for a release (/foundry:ce
 
 # /foundry:certify-staging `<release>`
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Emit the staging certification checklist for a release (/foundry:certify-staging <release>, CONSTITUTION.md §V certify step). Fills context/staging-checklist-template.md from the release manifest + the staging binding in .claude/foundry-project.json, observes deploy state via the kept /foundry:deploy-status surface, and STOPS — promotion stays CD-owned and operator-gated. REFUSES naming the missing prerequisite when no `staging` binding exists in .claude/foundry-project.json. Trigger after certify-local + operator acceptance, before any staging→production promotion decision. Glossary term Release review evidence. Also trigger on "prepare the release review".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Emit the staging certification checklist for a release (/foundry:certify-staging <release>, CONSTITUTION.md §V certify step). Fills context/staging-checklist-template.md from the release manifest + the staging binding in .claude/foundry-project.json, observes deploy state via the kept /foundry:deploy-status surface, and stops — promotion stays CD-owned and operator-gated. Refuses naming the missing prerequisite when no `staging` binding exists in .claude/foundry-project.json. Trigger after certify-local + operator acceptance, before any staging→production promotion decision. Glossary term Release review evidence. Also trigger on "prepare the release review".
 
-The release train's LAST certification step before promotion (CONSTITUTION.md §V `factory` mode:
+The release train's last certification step before promotion (CONSTITUTION.md §V `factory` mode:
 … → certify locally → operator acceptance → **staging**). A thin procedure that emits a
 checklist + an observation, then stops — it never promotes anything.
 
@@ -34,7 +34,7 @@ checklist + an observation, then stops — it never promotes anything.
    This is adopter-config, the same convention `self_host_code_repo`/`repos` already use in this
    file — Foundry ships the checklist + the shape, never a hardcoded staging URL.
 2. **Resolve the release manifest** (`scripts/foundry_release.py`'s `load_release`) for its
-   description + per-atom `journeys[]` tags — the SAME manifest `/foundry:certify-local` reads.
+   description + per-atom `journeys[]` tags — the same manifest `/foundry:certify-local` reads.
 3. **Observe deploy state** via the kept, unmodified `/foundry:deploy-status` surface
    (`skills/deploy-status/SKILL.md`) against the staging target — sync + health + the
    deployed-artifact identity cross-check. Read-only; never trigger a deploy or sync.
@@ -42,7 +42,7 @@ checklist + an observation, then stops — it never promotes anything.
    placeholder from steps 1–3: the staging binding, the deploy-status observation (§1), one row
    per atom naming its journey tags for a staging re-run (§2), rollback readiness (§3), and a
    blank sign-off line (§4) for the operator to complete.
-5. **STOP.** Hand the filled checklist to the operator. This skill does not re-run the journey
+5. **Stop.** Hand the filled checklist to the operator. This skill does not re-run the journey
    suite against staging itself (the app's own Playwright config would need a staging
    project/baseURL binding Foundry does not assume or inject — see the template's §2 note), does
    not record an acceptance verdict on the operator's behalf, and does not promote.

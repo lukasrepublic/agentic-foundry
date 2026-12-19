@@ -653,8 +653,8 @@ class TestIdApplyGate:
             elif current is not None:
                 sections[current].append(line)
         injection_section = "\n".join(sections.get("Prompt-injection discipline (load-bearing)", []))
-        assert "classify_gitops" in injection_section and "RE-DERIVED" in injection_section
-        assert "FROZEN" in injection_section and "infra_binding.apply" in injection_section
+        assert "classify_gitops" in injection_section and "re-derived" in injection_section.lower()
+        assert "frozen" in injection_section.lower() and "infra_binding.apply" in injection_section
         procedure_text = "\n".join(sections.get("The procedure", []))
         assert "AWS" in procedure_text or "IAM" in procedure_text or "iam" in body.lower()
         assert "iam restrictions" in body.lower()

@@ -5,7 +5,7 @@ description: 'Release lifecycle (/foundry:release): shape release.yaml, advance 
 
 # /foundry:release
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and CLOSE it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/command-deck (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The release lifecycle operator surface (/foundry:release, release-manager). Shape a release (release.yaml manifest + dependency graph), drive its backlog→planned→active→completed state machine, and close it through the evidence-derived closure gate (refused on assertion; re-derived per atom from Ready (`foundry_authz.is_ready`, Definition of Ready met and committed) + merged-on-main, fail-closed). Trigger to create/inspect a release, advance its state, or close it. Complements the release plan check (gate-in) and release-wave/command-deck (wave). Glossary term Release / Release plan. Also trigger on "plan the release", "shape the Release plan".
 
 The release shaping (RA) + closure (RD) surface over `scripts/foundry_release.py`. A **release is foundry's
 default operating unit** (atoms are driven as a release; a single feature is a release of N=1). Foundry ships
@@ -14,9 +14,9 @@ the middle — **RB** the Ready check on every atom + **RC** the wave (`release-
 This skill never re-implements the schema/loader/state-machine/closure — it drives `foundry_release.py`.
 
 **Closure is re-derived, never asserted.** `active → completed` is **refused on operator assertion / no
-`--force`**: it re-derives a per-atom CLOSED verdict from the SAME evidence a landed PR requires
+`--force`**: it re-derives a per-atom CLOSED verdict from the same evidence a landed PR requires
 (Ready via `foundry_authz.is_ready` + merged-on-main — which subsumes the full per-atom floor, since nothing
-reaches `main` without clearing the merge floor's checks) and closes only if EVERY
+reaches `main` without clearing the merge floor's checks) and closes only if every
 atom is CLOSED (else fail-closed naming
 the unclosed atoms). This is the gate-enforcement-point principle — it holds for the trusted operator (it
 prevents an honest "I think it's done" mistake from closing a release that isn't).
@@ -32,9 +32,9 @@ The manifest lives at `$CLAUDE_PROJECT_DIR/.foundry/releases/<id>/release.yaml` 
 optional free-text programme fields `program`, `version`, `target_repo`, `target_version`,
 `depends_on_release`, `value`, `subtraction`, `lane`, `gate_before_authorize`, `supersedes_atoms`,
 `exit` are accepted and never read by the state machine — an unknown top-level field outside this set
-is still refused by name. Each atom is EITHER a **full spec** (`spec_ref` + `contract_ref`, the
-frozen spec+contract pair) OR a **charter** (`charter_ref` — a committed charter file, no frozen
-contract; Ready iff the file exists under the project dir AND is committed, `git log -1 --
+is still refused by name. Each atom is either a **full spec** (`spec_ref` + `contract_ref`, the
+frozen spec+contract pair) or a **charter** (`charter_ref` — a committed charter file, no frozen
+contract; Ready iff the file exists under the project dir and is committed, `git log -1 --
 <charter_ref>` non-empty); an atom carrying neither shape is refused by name. Optional atom fields
 `kind` (free text), `lane` (`charter`|`factory`), `security` (bool), `paths`, `journeys` are accepted
 on either shape. `state: proposed` reads as a synonym of `planned` (written manifests are never
@@ -52,13 +52,13 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_release.py" ...   # (driven via t
   operator sees exactly what closure would re-derive.
 - **`plan <id>`** — `backlog → planned`: re-derives that the graph is acyclic + every atom's spec + contract
   exist.
-- **`activate <id>`** — `planned → active`: re-derives that **every atom is READY** (`foundry_authz.is_ready`: Definition of Ready met and committed), fail-closed otherwise. The JSON field `authorized` keeps its name and means Ready.
+- **`activate <id>`** — `planned → active`: re-derives that **every atom is Ready** (`foundry_authz.is_ready`: Definition of Ready met and committed), fail-closed otherwise. The JSON field `authorized` keeps its name and means Ready.
   Hand off to `/foundry:command-deck` (wave) for the atoms.
 - **`close <id>`** — `active → completed`: the **evidence-derived closure gate** (above). No assertion path.
 - **`run-state <id> [--summary] [--strict]`** — a per-atom, **machine-derived run ledger** (advisory;
   replaces hand-carried run-notes). Emits one YAML object per manifest atom —
   `{id, state, authorized, superseded, dispatched, pr, merged_on_main, walk_verdict, runnable,
-  blocked_reason, probe_error}` — every field re-derived at call time from the SAME primitives
+  blocked_reason, probe_error}` — every field re-derived at call time from the same primitives
   `close` already uses (Ready check, merged-on-main contract-sha history match),
   plus supersession-as-state, the process-spawn dispatch-claim surface, and the dependency-gated
   `runnable` flag. `state` is exactly one of `{superseded, merged, dispatched, unauthorized,
@@ -70,9 +70,9 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_release.py" ...   # (driven via t
   provenance/the manifest, and it never gates anything itself (the closure gate and
   `activate`/`close` above are untouched consumers of the same primitives).
 - **`accept <id> --operator <op> --verdict {accepted|rejected} [--note "…"]`** — append a
-  one-line PRACTICE acceptance record `{date, operator, verdict, note}` to the manifest's
+  one-line practice acceptance record `{date, operator, verdict, note}` to the manifest's
   optional `acceptance:` list (see the Certification tail section below). A
-  **PRACTICE record, never a gate**: it does not participate in `close`/`derive_closure`/any
+  **practice record, never a gate**: it does not participate in `close`/`derive_closure`/any
   floor primitive above. Idempotent per `(operator, date, verdict)`; refuses an unknown release
   and a non-terminal verdict (the closed 2-value enum `accepted`/`rejected`).
 
@@ -82,8 +82,8 @@ Illegal transitions (skip a state / go backward) are fail-closed.
 
 The manifest (`release.yaml`) is **the one planning surface** (CONSTITUTION.md §10) — every other
 view of a release's plan (the wave grouping, the operator-visible Task graph) is a **generated
-view REGENERATED from it**, never a second source of truth. Drive it in three steps, after
-`activate` (every atom READY):
+view regenerated from it**, never a second source of truth. Drive it in three steps, after
+`activate` (every atom Ready):
 
 1. **Compute the wave plan.** Run the deterministic, pure planner over the manifest:
    ```bash
@@ -98,11 +98,11 @@ view REGENERATED from it**, never a second source of truth. Drive it in three st
    dependency cycle is a **hard error naming the cycle** — fix the manifest, re-run; there is no
    partial/best-effort plan.
 
-2. **Materialize the native Task graph FROM the wave plan.** For each atom in the plan's `atoms`
-   map, `TaskCreate` one task: `blockedBy` = the atom's OWN Task ids for each name in its
+2. **Materialize the native Task graph from the wave plan.** For each atom in the plan's `atoms`
+   map, `TaskCreate` one task: `blockedBy` = the atom's own Task ids for each name in its
    `depends_on` (the wave plan's DAG edges, carried over verbatim — never re-derived by hand), and
    `metadata = {spec: atom.spec_ref, wave: atom.wave, journeys: atom.journeys}`. The harness renders
-   the graph; **`TaskUpdate` transitions ARE the run state** — there is no separate hand-carried
+   the graph; **`TaskUpdate` transitions are the run state** — there is no separate hand-carried
    ledger to keep in sync (the machine-derived `run-state` verb above already covers the
    Ready/merge evidence view; the Task graph covers the in-flight dispatch view). Because
    the manifest is the durable source, **re-running step 1 and re-materializing the graph is always
@@ -111,30 +111,30 @@ view REGENERATED from it**, never a second source of truth. Drive it in three st
 
    **Gated on `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`** (task-tool-instruction-fix, AC-TTI-3): the
    native `TaskCreate`/`TaskUpdate`/`TaskList` tools this step names exist only in a session with
-   that flag set to `1`. Without it, skip this step — the manifest IS the queue: work directly
+   that flag set to `1`. Without it, skip this step — the manifest is the queue: work directly
    from `plan.atoms` (the wave plan's own output) and the release's `state.yaml`, with no native
    Task graph to materialize or keep in sync.
 
 3. **Dispatch via `release-wave.js`, wave-barriered.** `release-wave.js`'s impl/verify prompts
-   need each wave element to be an **atom SPEC PATH** (the same shape its original flat-array
-   arg always required — `"Implement the READY atom ${atom} against its
+   need each wave element to be an **atom spec PATH** (the same shape its original flat-array
+   arg always required — `"Implement the Ready atom ${atom} against its
    acceptance-contract.yaml"` only makes sense given a path). The wave plan's `waves` are **atom
    IDS**, not paths — **map every id through `plan.atoms[id].spec_ref` before passing them as
-   `args`**; do NOT pass `plan.waves` straight through (a bare id is not a valid dispatch target
-   and `release-wave.js` now REJECTS it fail-closed — see below):
+   `args`**; do not pass `plan.waves` straight through (a bare id is not a valid dispatch target
+   and `release-wave.js` now rejects it fail-closed — see below):
    ```js
    const argWaves = plan.waves.map(wave => wave.map(id => plan.atoms[id].spec_ref))
    Workflow({ scriptPath: "workflows/release-wave.js", args: { waves: argWaves } })
    ```
    `release-wave.js` now accepts this explicit wave-list shape (an array of arrays
    of atom **spec paths**) alongside its original flat atom-spec-path-array shape: every atom in
-   wave *N* completes (implement → self-gate → verify) before wave *N+1* is dispatched — the ONE
+   wave *N* completes (implement → self-gate → verify) before wave *N+1* is dispatched — the one
    property a flat fan-out never had (a later wave's worker can never race a same-path
    earlier-wave worker still landing its PR). Within a wave, atoms still fan out via the same
    native `pipeline()` fan-out the flat shape always used — no new fan-out mechanism, just a
    sequential barrier between wave-scoped `pipeline()` calls. `release-wave.js` validates every
    wave element fail-closed (a path-shaped string — `^[A-Za-z0-9._/-]+$`, no `..` segment,
-   contains `/`, ends `.md`) and REJECTS (logs the offending element, drops it from that wave's
+   contains `/`, ends `.md`) and rejects (logs the offending element, drops it from that wave's
    dispatch) anything that isn't — a bare atom id, an injected shell fragment, or any other
    non-path string is refused, never silently dispatched. A flat array (no `waves` key) still
    runs exactly as before (unchanged, byte-for-byte) for a caller that has no wave plan to hand.
@@ -145,8 +145,8 @@ Once every atom in the release is merged (`close` re-derives CLOSED), drive the 
 CONSTITUTION.md §V names: **certify locally → operator acceptance → staging.** Five steps, thin procedure + templates over native primitives — no verdict engine,
 no evidence ledger this section re-invents:
 
-1. **`/foundry:certify-local <id>`** (`skills/certify-local/SKILL.md`) — deploy the release ONCE
-   locally via the active stack profile's boot recipe, run the FULL tagged journey suite (plain
+1. **`/foundry:certify-local <id>`** (`skills/certify-local/SKILL.md`) — deploy the release once
+   locally via the active stack profile's boot recipe, run the full tagged journey suite (plain
    `npx playwright test --grep` over every atom's `journeys[]`) against that one instance, get
    per-atom pass/fail with the runner's own output as evidence. Refuses (never a vacuous pass)
    naming the missing prerequisite when there is no journey suite or no boot recipe.
@@ -161,14 +161,14 @@ no evidence ledger this section re-invents:
    is not a gate and it writes no file. After the release is tagged, `/foundry:retro` runs the
    fixed-window retro (see `skills/cut-release/SKILL.md`).
 4. **`/foundry:release accept <id> --operator <op> --verdict accepted --note "…"`** — once the
-   operator has run their OWN test pass (the constitution's "operator sign-off is the terminal gate" principle — context/constitution-template.md §I.5, "Delivery sign-off — operator-held, the
+   operator has run their own test pass (the constitution's "operator sign-off is the terminal gate" principle — context/constitution-template.md §I.5, "Delivery sign-off — operator-held, the
    terminal step" — the certify-local evidence feeds this judgement, it does not substitute for
-   it) and is satisfied, record it: a one-line PRACTICE acceptance note appended to the manifest
+   it) and is satisfied, record it: a one-line practice acceptance note appended to the manifest
    (see the `accept` verb above). Never a gate — nothing above re-checks it, nothing downstream
    requires it to exist.
 5. **`/foundry:certify-staging <id>`** (`skills/certify-staging/SKILL.md`) — emit the staging
    certification checklist (`context/staging-checklist-template.md`), observe deploy state via
-   the kept `/foundry:deploy-status` surface, and STOP. Promotion beyond staging stays CD-owned
+   the kept `/foundry:deploy-status` surface, and stop. Promotion beyond staging stays CD-owned
    and operator-gated — this tail never triggers it.
 
 ## Pre-cut acceptance gate (HARD-STOP)
@@ -177,7 +177,7 @@ Before cutting a release (the local `claude plugin tag --push` / marketplace re-
 acceptance-gate** over the to-be-released artifact and **refuse to cut on a `fail` verdict** — a **pre-cut
 HARD-STOP**, the binding enforcement that sits between "cut" and "all clients update" (the CI `release-acceptance`
 job is the earlier advisory signal). The gate validates the artifact the way a fresh client receives it, using
-the tool's OWN first-party validators (NOT a re-implementation):
+the tool's own first-party validators (not a re-implementation):
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-release-acceptance.py" --tree <release-checkout>
@@ -185,7 +185,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-release-acceptance.py" --tree <re
 
 It runs `claude plugin validate --strict` + `claude plugin tag --dry-run` (manifest + marketplace +
 plugin↔marketplace version agreement + strict skill-frontmatter), asserts every `hooks.json` script is
-executable (`os.X_OK`; it does NOT execute the hooks — they are fail-closed, side-effecting gates), and
+executable (`os.X_OK`; it does not execute the hooks — they are fail-closed, side-effecting gates), and
 requires the candidate tree's own `/foundry:doctor` to be `DOCTOR-GREEN`. A non-`pass` verdict ⇒ **do not cut**;
 fix the surfaced defect first. (Recent releases shipped broken to all clients precisely because nothing
 validated the artifact with the tool's own validators before the cut.)
@@ -195,7 +195,7 @@ validated the artifact with the tool's own validators before the cut.)
 The version-bound wiring pin (`.foundry/wiring-hash.pin`), the wiring manifest
 (`.claude-plugin/wiring-manifest.json`), `foundry-wiring-hash.py`, its drop-in doctor check, and
 the sibling auto-heal were all retired — none of that machinery ships,
-and the current thin doctor carries no wiring check. There is NO wiring step at cut time anymore:
+and the current thin doctor carries no wiring check. There is no wiring step at cut time anymore:
 the cut ordering is simply land the wave → bump `plugin.json` + `marketplace.json` (version +
 `source.ref`) → tag → re-pin `source.sha` to the tag commit (see `skills/cut-release/SKILL.md`).
 This heading is kept as a tombstone so older references land on the honest disposition instead of

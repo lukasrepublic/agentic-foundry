@@ -1,6 +1,8 @@
 """tests/test_arch_skills_agents.py - feat-foundry-adoption-adopter-architecture-corpus.
 
 AC-ARC-1 (tool lists), AC-ARC-2 (step block shape), AC-ARC-3 (step sentences), AC-ARC-4 (fixture).
+feat-foundry-agents-roster-trim AC-ART-12: the five kept agents and the intake reference each hold the
+step block exactly once, byte-equal across the six files (TestStepBlockShape).
 """
 from __future__ import annotations
 
@@ -12,29 +14,26 @@ from conftest import REPO_ROOT
 import support_agent_hardening as hard
 import support_agents_workflow as wf
 
-SEVEN = (
+AGENTS = (
     "agents/app-engineer.md",
-    "agents/qa-engineer.md",
-    "agents/spec-author.md",
     "agents/spec-reviewer.md",
     "agents/pr-reviewer.md",
     "agents/security-reviewer.md",
     "plugins/foundry-infra/agents/infra-engineer.md",
 )
-EIGHT = SEVEN + ("agents/framework-engineer.md",)
+REFERENCE = "skills/intake/references/spec-author.md"
+# The files that hold the step block: the five kept agents and the intake reference (AC-ART-12).
+SIX = AGENTS + (REFERENCE,)
 OPEN = "<!-- foundry:architecture-skills-step v1 -->"
 CLOSE = "<!-- /foundry:architecture-skills-step v1 -->"
 
 # Pinned from the pre-change tree.
 PRE_CHANGE_TOOLS = {
     "agents/app-engineer.md": {"Read", "Grep", "Glob", "Edit", "Write", "Bash"},
-    "agents/qa-engineer.md": {"Read", "Grep", "Glob", "Edit", "Write", "Bash"},
-    "agents/spec-author.md": {"Read", "Grep", "Glob", "Write", "Edit"},
     "agents/spec-reviewer.md": {"Read", "Grep", "Glob"},
     "agents/pr-reviewer.md": {"Read", "Grep", "Glob"},
     "agents/security-reviewer.md": {"Read", "Grep", "Glob"},
     "plugins/foundry-infra/agents/infra-engineer.md": {"Read", "Grep", "Glob", "Edit", "Write", "Bash"},
-    "agents/framework-engineer.md": {"Read", "Grep", "Glob", "Edit", "Write", "Bash"},
 }
 
 LEAD = "**Architecture skills step.**"
@@ -76,41 +75,41 @@ def _block_text(rel):
 
 class TestAgentToolLists:
     def test_tool_sets_equal_pre_change(self):
-        for rel in EIGHT:
+        for rel in AGENTS:
             assert hard.parse_tools(_read(rel).decode()) == frozenset(PRE_CHANGE_TOOLS[rel]), rel
 
     def test_no_agent_lists_skill(self):
-        for rel in EIGHT:
+        for rel in AGENTS:
             assert "Skill" not in hard.parse_tools(_read(rel).decode()), rel
 
     def test_role_tools_equal_live_tools(self):
-        for rel in EIGHT:
+        for rel in AGENTS:
             name = os.path.basename(rel)[:-3]
             assert wf.ROLE_TOOLS[name] == hard.parse_tools(_read(rel).decode()), rel
 
 
 class TestStepBlockShape:
     def test_one_open_one_close_marker_open_first(self):
-        for rel in SEVEN:
+        for rel in SIX:
             data = _read(rel)
             assert data.count(OPEN.encode()) == 1, rel
             assert data.count(CLOSE.encode()) == 1, rel
             assert data.index(OPEN.encode()) < data.index(CLOSE.encode()), rel
 
     def test_block_at_most_8_lines(self):
-        for rel in SEVEN:
+        for rel in SIX:
             assert len(_block_lines(rel)) <= 8, rel
 
     def test_block_is_lead_plus_seven_lines(self):
-        for rel in SEVEN:
+        for rel in SIX:
             assert _block_lines(rel) == [LEAD] + list(SENTENCES), rel
 
     def test_blocks_byte_equal(self):
-        blocks = {"\n".join(_block_lines(rel)) for rel in SEVEN}
+        blocks = {"\n".join(_block_lines(rel)) for rel in SIX}
         assert len(blocks) == 1
 
     def test_no_code_fence_or_html_comment(self):
-        for rel in SEVEN:
+        for rel in SIX:
             body = "\n".join(_block_lines(rel))
             assert "```" not in body and "~~~" not in body, rel
             assert "<!--" not in body and "-->" not in body, rel
@@ -118,7 +117,7 @@ class TestStepBlockShape:
     def test_block_outside_hardening_regions(self):
         regions = ((hard.BASELINE_START, hard.BASELINE_END), (hard.ADDENDUM_START, hard.ADDENDUM_END),
                    (hard.WRITE_SCOPE_START, hard.WRITE_SCOPE_END))
-        for rel in SEVEN:
+        for rel in SIX:
             data = _read(rel)
             a, b = data.index(OPEN.encode()), data.index(CLOSE.encode()) + len(CLOSE)
             for start, end in regions:
@@ -128,9 +127,16 @@ class TestStepBlockShape:
                 e = data.find(end) + len(end)
                 assert b <= s or a >= e, f"{rel}: step block overlaps {start!r}"
 
-    def test_framework_engineer_has_no_marker(self):
-        data = _read("agents/framework-engineer.md")
-        assert b"architecture-skills-step" not in data
+    def test_six_files_hold_the_block(self):
+        assert len(SIX) == 6 and len(set(SIX)) == 6
+        for rel in SIX:
+            assert os.path.isfile(os.path.join(REPO_ROOT, rel)), rel
+
+    def test_blocks_byte_equal_including_markers(self):
+        def span(rel):
+            data = _read(rel)
+            return data[data.index(OPEN.encode()):data.index(CLOSE.encode()) + len(CLOSE)]
+        assert len({span(rel) for rel in SIX}) == 1
 
     def test_hardening_flags_all_true(self):
         res = hard.evaluate_agent_hardening(REPO_ROOT)
@@ -141,12 +147,12 @@ class TestStepBlockShape:
 
 class TestStepSentences:
     def test_block_equals_lead_plus_sentences(self):
-        for rel in SEVEN:
+        for rel in SIX:
             assert _block_text(rel) == FULL, rel
 
     @pytest.mark.parametrize("n,sentence", list(enumerate(SENTENCES, 1)))
     def test_sentence_present(self, n, sentence):
-        for rel in SEVEN:
+        for rel in SIX:
             assert sentence in _block_text(rel), f"{rel}: S{n} missing"
 
 

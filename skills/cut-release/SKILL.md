@@ -6,14 +6,14 @@ disable-model-invocation: true
 
 # /foundry:cut-release — the cut-release playbook
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Cut an agentic-foundry release as a guarded playbook (/foundry:cut-release). Encodes the hand-run cut procedure as a loop whose EXIT GATE is the existing acceptance verdict — verifies the ordered preconditions (plugin.json version, CHANGELOG section, clean tree, and the candidate tree's own test suite; note the preflight TOLERATES a marketplace.json catalogue version left at the preceding release but the acceptance gate HARD-STOPS on it, so the catalogue bumps in R and only source.sha defers to the re-pin commit R2), refuses to emit any publish plan until run_acceptance returns pass, and only afterward emits the gotcha-correct publish plan (re-pin marketplace source.sha to the release commit → annotated tag on the re-pin commit → machine-verify the tag → push, never force) WITHOUT pushing. Trigger when the operator is cutting/releasing a version — "cut a release", "release v0.6.1", "/foundry:cut-release", "ship the release". Glossary term Increment release. Also trigger on "release the Increment".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Cut an agentic-foundry release as a guarded playbook (/foundry:cut-release). Encodes the hand-run cut procedure as a loop whose exit gate is the existing acceptance verdict — verifies the ordered preconditions (plugin.json version, CHANGELOG section, clean tree, and the candidate tree's own test suite; note the preflight tolerates a marketplace.json catalogue version left at the preceding release but the acceptance gate hard-stops on it, so the catalogue bumps in R and only source.sha defers to the re-pin commit R2), refuses to emit any publish plan until run_acceptance returns pass, and only afterward emits the gotcha-correct publish plan (re-pin marketplace source.sha to the release commit → annotated tag on the re-pin commit → machine-verify the tag → push, never force) without pushing. Trigger when the operator is cutting/releasing a version — "cut a release", "release v0.6.1", "/foundry:cut-release", "ship the release". Glossary term Increment release. Also trigger on "release the Increment".
 
-The FIRST foundry **playbook** (a guarded, looping skill — task-triggered, loop held by an
-**EXIT GATE**, floors orthogonal; see `docs/TERMINOLOGY.md`). It turns the release-cut procedure — which lived only as memory-prose
+The first foundry **playbook** (a guarded, looping skill — task-triggered, loop held by an
+**exit gate**, floors orthogonal; see `docs/TERMINOLOGY.md`). It turns the release-cut procedure — which lived only as memory-prose
 and was hand-run ~6× (every recurring gotcha was that procedure failing) — into a self-contained,
 gated loop driven by `scripts/foundry-cut-release.py`.
 
-Its EXIT GATE is the **EXISTING acceptance verdict** (`foundry-release-acceptance.run_acceptance`) — the
+Its exit gate is the **existing acceptance verdict** (`foundry-release-acceptance.run_acceptance`) — the
 only gate this script invokes; it reimplements no gate logic. The closure derivation
 (`foundry_release.py`) is **upstream prep the operator runs before the cut**, not invoked here. It
 adds **no new floor** and **never runs `git tag` / `git push`** — it emits the publish plan as
@@ -24,16 +24,16 @@ data and the operator executes it.
 > `scripts/foundry-wiring-hash.py`, the `.foundry/wiring-hash.pin` file, and the doctor's wiring-hash
 > check — was retired; the current `foundry-doctor.py` (a thin 5-check
 > probe, `skills/doctor/SKILL.md`) carries no wiring-hash check to re-check. What carries the load
-> today is the `foundry-release-acceptance` gate (`run_acceptance`) this loop's EXIT GATE already
+> today is the `foundry-release-acceptance` gate (`run_acceptance`) this loop's exit gate already
 > calls. See `skills/release/SKILL.md`'s "Gate-wiring pin & manifest" tombstone for the fuller history.
 
 ## The playbook shape (the standard template — see docs/TERMINOLOGY.md §6)
 
 - **TRIGGER** — the operator is cutting/shipping a release (description-matched; no global pointer).
 - **ENGINE** — `deterministic-seam-drive`: ordered prep-check → machine gate → emit plan.
-- **EXIT GATE** — `foundry-release-acceptance.py run_acceptance(tree) == pass` (the artifact-sha-bound
-  verdict). The loop is NOT "done" until the gate is green; nothing reaches tag/push before that.
-- **FLOORS TOUCHED** — **none new.** The orthogonal floors (Definition of Ready, the per-atom merge floor,
+- **Exit gate** — `foundry-release-acceptance.py run_acceptance(tree) == pass` (the artifact-sha-bound
+  verdict). The loop is not "done" until the gate is green; nothing reaches tag/push before that.
+- **Floors touched** — **none new.** The orthogonal floors (Definition of Ready, the per-atom merge floor,
   the acceptance HARD-STOP) already fired upstream; cut-release only
   sequences and refuses-until-green. It never folds a floor into a step.
 
@@ -52,11 +52,11 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
 ## Procedure
 
 1. **Pick the version** (the operator picks it — there is no inference) and make sure the prep is staged:
-   bump `plugin.json` alone → bump the **install pin's remaining binding** (below) → **stage BOTH npm
+   bump `plugin.json` alone → bump the **install pin's remaining binding** (below) → **stage both npm
    packages** (next paragraph) → write the `## vX.Y.Z` CHANGELOG section → commit (the release
    commit **R**).
 
-   > **TWO npm packages ship on a `v*` tag, not one.** `npm-publish.yml` runs two sequential jobs:
+   > **two npm packages ship on a `v*` tag, not one.** `npm-publish.yml` runs two sequential jobs:
    > `publish-cli` (`cli/` → **create-agentic-workspace**, the scaffolder) and then
    > `publish-cli-update` (`cli-update/` → **update-agentic-workspace**, the upgrader), the second
    > `needs:` the first and polls the registry for its dependency before installing. Staging a
@@ -66,15 +66,15 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    > |---|---|---|---|
    > | `.claude-plugin/plugin.json` | `version` | **R** | the plugin version itself |
    > | `.claude-plugin/marketplace.json` | `version`, `source.ref` | **R** | **not R2** — see the trap below |
-   > | `.claude-plugin/marketplace.json` | `source.sha` | **R2** | the ONLY field that defers; it names R, which does not exist yet |
+   > | `.claude-plugin/marketplace.json` | `source.sha` | **R2** | the only field that defers; it names R, which does not exist yet |
    > | `docs/` + `cli/permission-floor.json` | `generated_for_plugin_version` | **R** | both, byte-identical |
    > | `README.md` | the `**Status: vX.Y.Z.**` line | **R** | asserted equal to `plugin.json`'s version |
-   > | `cli/package.json` | `foundry.plugin_version` | **R** | asserted EQUAL to `marketplace.json`'s `version`, so it follows the catalogue |
+   > | `cli/package.json` | `foundry.plugin_version` | **R** | asserted equal to `marketplace.json`'s `version`, so it follows the catalogue |
    > | `cli/package.json` | `version` | **R** | the scaffolder tarball; a row in `TARBALL_VERSION_BY_PLUGIN_PIN`, keyed by `plugin_version` |
    > | `cli-update/package.json` | `dependencies.create-agentic-workspace` | **R** | **exactly** `cli/package.json`'s new `version` |
-   > | `cli-update/package.json` | `version` | **R** | must ALSO move; a row in `CLI_UPDATE_VERSION_BY_PIN` |
+   > | `cli-update/package.json` | `version` | **R** | must also move; a row in `CLI_UPDATE_VERSION_BY_PIN` |
    >
-   > ### ⚠ THE TRAP: the preflight and the acceptance gate disagree about the catalogue bump
+   > ### ⚠ the trap: the preflight and the acceptance gate disagree about the catalogue bump
    >
    > Read this before staging anything, because two of this playbook's own gates give opposite
    > answers and only one of them is a HARD-STOP.
@@ -82,7 +82,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    > - The **preflight** *tolerates* `marketplace.json` sitting at the immediately-preceding release
    >   and says in as many words that "the bump may be deferred to the re-pin commit R2".
    > - The **acceptance gate** — `claude plugin tag --dry-run`, run inside `run_acceptance` — then
-   >   **REFUSES** exactly that state: *"Version mismatch: plugin.json says X but
+   >   **refuses** exactly that state: *"Version mismatch: plugin.json says X but
    >   .claude-plugin/marketplace.json plugins[0].version says Y … update the marketplace entry
    >   before tagging."* That is a HARD-STOP; the cut cannot reach `READY`.
    >
@@ -97,13 +97,13 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    > The v1.10.0 cut lost two full preflight runs (~12 minutes each) rediscovering this: first by
    > staging the CLI pins in R against the deferred catalogue (suite red), then by deferring the
    > catalogue as this playbook said (acceptance HARD-STOP). Stage as the table says and neither
-   > **State the trade honestly: deferring `source.sha` does NOT preserve AC-ILU-11's property — it
+   > **State the trade honestly: deferring `source.sha` does not preserve AC-ILU-11's property — it
    > is the field that breaks it.** What it preserves is only the weaker, unavoidable "never pin a
    > commit that does not exist yet", since `source.sha` names R. Between R and R2, `main`'s
-   > catalogue advertises the new version while pinning the PREVIOUS release's tree, so an adopter
+   > catalogue advertises the new version while pinning the previous release's tree, so an adopter
    > resolving tagless in that window installs the previous code labelled as the new version — and
    > `sha` outranks `ref` in resolution. It is sticky: R2 moves only `sha`, and `manifestRefreshed`
-   > needs BOTH `version` and `sha` to move, so their next refresh reports `already current`.
+   > needs both `version` and `sha` to move, so their next refresh reports `already current`.
    > **`main`'s `ci` is RED for the whole window** — `foundry_main_catalogue.py` runs on push-to-main
    > and exists to convict exactly this state; the workflow scopes it to push-only *because* the
    > window is legitimate. That red is the window reporting itself, not a defect to fix in the gate.
@@ -123,7 +123,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    > preflight suite names this rather than trusting you to remember it. Add each row deliberately,
    > with the one-line reason — that is the point of a table over a diff.
 
-   > **RETIRED — this paragraph used to say `marketplace.json` does not bump in R.** It claimed the
+   > **retired — this paragraph used to say `marketplace.json` does not bump in R.** It claimed the
    > `version` and `source.ref` bump moved to R2 alongside `source.sha`, on the AC-ILU-11 reasoning
    > that the default branch must never advertise a version its own pinned commit does not carry.
    > **No cut has ever done that**, because the acceptance gate refuses it (the trap above), and
@@ -131,9 +131,9 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    > exactly what step 1's table now prescribes. The text is kept as a tombstone because it is
    > quotable and was believed; do not restore it. `test_manifests_agree`
    > (`tests/test_docs_claims.py`) tolerates the R-to-R2 lag and still refuses a `marketplace.json`
-   > that gets AHEAD of `plugin.json` or whose `source.ref` names a version it does not itself carry.
+   > that gets ahead of `plugin.json` or whose `source.ref` names a version it does not itself carry.
 
-   > ⚠️ **The install pin's remaining binding is NOT covered by this playbook's preflight.**
+   > ⚠️ **The install pin's remaining binding is not covered by this playbook's preflight.**
    > The `REFUSED` checks below cover `plugin.json` and the CHANGELOG section — not:
    > 1. `DEFAULT_MARKETPLACE_REF` in `scripts/foundry-bootstrap.sh` — the installer's own default
    >    pin, a separate code-level binding carried by the sibling `feat-foundry-installer-unpinning`;
@@ -142,7 +142,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    >    now lands in R2 rather than R (above), this comparison is only expected to agree once R2
    >    lands, not at R itself.
    >
-   > **The documented marketplace-add install lines are NOT a per-release binding any more.**
+   > **The documented marketplace-add install lines are not a per-release binding any more.**
    > `README.md`, `docs/QUICKSTART.md`, `docs/troubleshooting.md`,
    > `docs/how-to/adopt-on-an-existing-codebase.md`, and this file's own "Downstream" section carry
    > **no version literal at all** — there is nothing on them to bump on a cut
@@ -150,8 +150,8 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    > `claude plugin update foundry@agentic-foundry`; see **"Downstream"** below for why, and for the
    > one-time migration an existing tag-pinned adopter still needs.
    >
-   > Those live in the **pytest** suite. **Since `feat-foundry-release-suite-gate`, the preflight RUNS that
-   > suite and REFUSES the cut on any failure** — so a stale pin can no longer reach a tag, and this list is
+   > Those live in the **pytest** suite. **Since `feat-foundry-release-suite-gate`, the preflight runs that
+   > suite and refuses the cut on any failure** — so a stale pin can no longer reach a tag, and this list is
    > guidance for *staging the bump*, not a checklist you must remember. It is here because knowing the
    > remaining binding makes the refusal instantly actionable, not because you are the control.
    >
@@ -174,10 +174,10 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
      Expect the metadata-clean path to take a few minutes: that cost is bought once per release, and the
      alternative is a permanently wrong published tag.
    - `GATED` (exit 2) — `run_acceptance` returned FAIL; the candidate tree's own doctor / validate /
-     hooks-executable check is red. Fix the defect (NOT the gate) and re-run.
+     hooks-executable check is red. Fix the defect (not the gate) and re-run.
    - `READY` (exit 0) — preconditions ok ∧ acceptance `pass`. The **publish plan** is printed.
-3. **Execute the emitted publish plan yourself** (cut-release never pushes). **RE-PIN FIRST, TAG
-   SECOND** — this order is the whole point, and the previous order shipped the wrong code twice:
+3. **Execute the emitted publish plan yourself** (cut-release never pushes). **Re-pin first, tag
+   second** — this order is the whole point, and the previous order shipped the wrong code twice:
 
    1. `git status --porcelain` — **must be empty.** The re-pin commit is created *after* the
       acceptance verdict and the tag lands on it, so any uncommitted edit would ship under the
@@ -185,13 +185,13 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    2. `CONTENT=$(git rev-parse HEAD)` — the release commit **R**, the code being shipped.
    3. Edit `.claude-plugin/marketplace.json`: **`source.sha = $CONTENT` — that field alone.**
       `version` and `source.ref` already moved in R (step 1's table and its trap: the acceptance
-      gate's `plugin tag --dry-run` HARD-STOPS on a catalogue version that disagrees with
+      gate's `plugin tag --dry-run` hard-stops on a catalogue version that disagrees with
       `plugin.json`, so deferring them cannot reach `READY`). Deferring `source.sha` is what
       preserves AC-ILU-11's property: the pinned commit is R, which did not exist until R was
       committed.
    4. Commit it **path-scoped**: `git commit -m '…' -- .claude-plugin/marketplace.json`. Never
       `commit -am`, which sweeps every modified tracked file into the tagged commit.  → **R2**
-   5. `git tag -a vX.Y.Z` — on **R2**, the commit that CARRIES the pin.
+   5. `git tag -a vX.Y.Z` — on **R2**, the commit that carries the pin.
    6. `python3 scripts/foundry-cut-release.py --tree <repo> --version X.Y.Z --verify-tag` — the
       machine re-check. **Must print `TAG-PIN-COHERENT`.** Do not push until it does.
    7. `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" capture --scope release --commit vX.Y.Z --version X.Y.Z`
@@ -205,16 +205,17 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
       <path>`. It reads the ledger and writes only the learning-item store and the analysis file. It
       never blocks the push.
    9. `push origin main` + `push origin vX.Y.Z`, **never force-push** (if a parallel push rejects,
-      reconcile by MERGE).
+      reconcile by merge).
 
-      **On a protected `main`, `push origin main` is REJECTED — even for the operator.** This
-      repo's `main` is Tier A (required contexts + `enforce_admins`), so R2 cannot be pushed
+      **On a protected `main`, `push origin main` is rejected — even for the operator.** This
+      repo's `main` is Tier A (required contexts + `enforce_admins`), and a ruleset with the same
+      required checks as `main` and no bypass actors protects `release/*`, so R2 cannot be pushed
       directly; the tag pushes fine. Result: the tag lands and verifies while `main`
-      stays a commit behind, leaving `main`'s `marketplace.json` naming the PREVIOUS release's
+      stays a commit behind, leaving `main`'s `marketplace.json` naming the previous release's
       sha. The published artifact is unaffected (adopters resolve at the tag), but the unstable
       `--ref main` install path subsequently serves the previous version and the next cut starts
-      from a wrong baseline. So **create R and R2 on a BRANCH and PR them from the start** — two
-      PRs, the bump followed by the re-pin, because `source.sha` must name the commit AS IT LANDS on `main` and a
+      from a wrong baseline. So **create R and R2 on a branch and PR them from the start** — two
+      PRs, the bump followed by the re-pin, because `source.sha` must name the commit as it lands on `main` and a
       squash merge does not preserve a branch commit's SHA. Read main's HEAD after the bump PR
       merges; that is the sha the re-pin PR pins. Tag only once R2 is on `main`.
 
@@ -233,7 +234,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    backstop section below — and afterward execute the ones that apply. Closing an already-closed ER is
    a harmless no-op.
 5. **Downstream** — the documented install line registers the marketplace **tagless**
-   (`feat-foundry-install-line-unpinning`), so the complete adopter upgrade, forever, is ONE
+   (`feat-foundry-install-line-unpinning`), so the complete adopter upgrade, forever, is one
    command:
 
    ```
@@ -255,7 +256,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
      affected scope**, that scope's other settings preserved. This is the one-time migration written
      out by hand further down; the tool finds the affected scopes instead of the operator guessing.
      It reads the **marketplace catalogue manifest** before and after, and reports `changed` only
-     when BOTH `version` and `source.sha` moved — so an R2 that moves only `source.sha` reports
+     when both `version` and `source.sha` moved — so an R2 that moves only `source.sha` reports
      `already current` despite real delivery.
    - **Phase 2** — `plugin update` in **every scope whose settings enable it**, from the
      pre-migration snapshot. ⚠ **Phase 2 verifies nothing per scope.** `runPluginUpdate`'s result is
@@ -283,12 +284,12 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    **Landing R2 on the default branch is delivery-critical, precisely because of that.** A tagless
    registration resolves the catalogue from the default branch itself, never from a tag — so until
    R2 (the commit carrying the new `version` / `source.ref` / `source.sha`, step 3) actually lands
-   there, `plugin update` keeps reporting *"already at the latest version"*, naming the PREVIOUS
+   there, `plugin update` keeps reporting *"already at the latest version"*, naming the previous
    release, truthfully. Publishing a tag is not delivery; landing R2 on the default branch is. There
    is no install line to bump on this side and no per-release step to forget: the whole upgrade path
    is this one command, every time.
 
-   **One-time migration for an adopter still tag-pinned from BEFORE this change.** `npx
+   **One-time migration for an adopter still tag-pinned from before this change.** `npx
    update-agentic-workspace` (above) performs exactly this as its Phase 1, in every affected scope,
    and that is the way to do it. What follows is the same procedure by hand — read it to understand
    why each step is there, or run it when npm is not available:
@@ -296,7 +297,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    Their
    registration is `<owner>/<repo>#<old-tag>`, and `marketplace update` alone is a no-op against it
    — it refreshes the cache **at the ref already declared**, which is the frozen old tag, forever.
-   Re-running `marketplace add <repo>` tagless does not fix it either: it **REFUSES** outright,
+   Re-running `marketplace add <repo>` tagless does not fix it either: it **refuses** outright,
    because a different ref is already declared for that marketplace in `settings.json` (the CLI's
    own message: *"its network source differs from the one declared for it in settings"*). The actual
    fix is `marketplace remove` → tagless `marketplace add` → **`plugin install`, not `plugin
@@ -319,12 +320,12 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    claude plugin install foundry@agentic-foundry --scope project
    ```
 
-   Do this ONCE per affected scope. Every cut after that resolves automatically via the one-line
+   Do this once per affected scope. Every cut after that resolves automatically via the one-line
    `plugin update` upgrade above.
 
-   Verify by READING the refreshed cache — `~/.claude/plugins/marketplaces/<marketplace>/.claude-plugin/marketplace.json`
-   must show the new `version` AND the new `source.sha`; the CLI's own "success" line does not prove
-   the ref moved. **`npx update-agentic-workspace@latest` does NOT do this for you.** Its read-back covers the
+   Verify by reading the refreshed cache — `~/.claude/plugins/marketplaces/<marketplace>/.claude-plugin/marketplace.json`
+   must show the new `version` and the new `source.sha`; the CLI's own "success" line does not prove
+   the ref moved. **`npx update-agentic-workspace@latest` does not do this for you.** Its read-back covers the
    marketplace catalogue only, in Phase 1; nothing reads back per-scope install state, so the
    both-scopes check in this paragraph is still yours to run. This is the v1.4.1 scar, and it is
    exactly the shape that produced it: a stale project row shadows a fresh user one, the tool prints
@@ -333,7 +334,7 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
    tree actually loaded by a version-unique path, never by process start time. A plugin can sit at the old version through several "successful" update runs. For this repo's own adopters
    that is `claude plugin marketplace update agentic-foundry` → `claude plugin update foundry@agentic-foundry`
    (`claude plugin list` prints the qualified id if you are unsure).
-   Afterward, **verify the SHIPPED artifact, not the source tree** — run `/foundry:doctor` and any atom's
+   Afterward, **verify the shipped artifact, not the source tree** — run `/foundry:doctor` and any atom's
    `--selftest` against `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/`. A green source tree
    does not prove the published one is green. (When invoking a cached script by hand, set
    `CLAUDE_PROJECT_DIR` — without it, `stack-profile-lock` reports a misleading "not applicable".)
@@ -352,13 +353,13 @@ and emits their closes.
   **only the explicit `ER #<digits>` marker** — never a bare `#NNN` — because the CHANGELOG cites the ER
   (e.g. `ER #<n>`) and its implementing PR (e.g. `(#<n>)`) in the same `#NNN` namespace; a bare match would
   try to `gh issue close` a pull request. An unmarked number is not an ER.
-- **Emitted, never executed.** Like the tag/push plan, the `gh issue close` steps are DATA the operator
+- **Emitted, never executed.** Like the tag/push plan, the `gh issue close` steps are data the operator
   runs — cut-release never touches `gh`. They are appended **after** the push steps so an ER only closes
   once its release is on `main`.
 - **The OPEN-ER advisory.** When `gh` is reachable, `READY` prints which traced ERs are still **OPEN** at
   cut time (the ones the reconciliation targets). Offline, the check is skipped and the plan steps are
   still emitted (fail-safe: an unknown ER is never reported closed).
-- **REVIEW before running (the load-bearing caveat).** The prose trace is deliberately broad and cannot
+- **Review before running (the load-bearing caveat).** The prose trace is deliberately broad and cannot
   distinguish *"closes ER #N"* from a mere reference — e.g. a *"split to ER #N"* / *"deferred to ER #N"*
   follow-up mention traces `#N` too (a CHANGELOG section can reference a deferred ER this way). Drop any
   such referenced-but-not-closed ER from the plan before executing; close only the ones the release
@@ -367,45 +368,49 @@ and emits their closes.
 ## Release-branch flow (branch-and-worktree-discipline, AC-BWD-4)
 
 `context/branch-discipline.md` is the full discipline (cited, never copied); this is where it
-lands in the cut-release playbook specifically — for the plugin's own repo AND for an adopter's.
+lands in the cut-release playbook specifically — for the plugin's own repo and for an adopter's.
 
-- `skills/intake/SKILL.md` creates `release/<version>` from `main` as its LAST step and records it
+- `skills/intake/SKILL.md` creates `release/<version>` from `main` as its last step and records it
   in the release manifest as `integration_branch` (`scripts/foundry_release.py`'s optional field).
 - Every atom's own PR targets `release/<version>`, not `main` — `/foundry:merge-when-green`
   refuses the wrong base when `--release <id>` is passed (`skills/merge-when-green/SKILL.md`).
-- The R / R2 cut-release commits described above land ON `release/<version>`, exactly as before —
-  this playbook's own procedure is unchanged; only the branch they land on moves.
-- **The ONE PR to `main`** is `release/<version>` → `main`, opened once every atom in the release
+- The R / R2 cut-release commits described above land on `release/<version>`, exactly as before —
+  this playbook's own procedure is unchanged; only the branch they land on moves. In the plugin's
+  own repo a ruleset requires a pull request and `main`'s required checks on `release/*`, so R and
+  R2 reach the release branch through PRs, never a direct push.
+- **The one PR to `main`** is `release/<version>` → `main`, opened once every atom in the release
   has landed on the release branch and this playbook's `READY` plan is in hand. It is what makes a
   per-merge deploy trigger fire once per release instead of once per atom (the charter's own
   observed failure).
 - **After the tag exists** on the resulting `main` commit, the release branch itself is deleted —
-  the same "delete after `origin` contains the merge, never before" rule as any atom branch. Run
+  the same "delete after `origin` contains the merge, never before" rule as any atom branch. (In the
+  plugin's own repo the `release/*` ruleset also refuses deletion, so the remote release branch stays
+  and the sweep below lists it under `failed`.) Run
   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-worktree-gc.py" --dry-run --repo <dir>` (add `--include '<prefix>/*'` for any branch prefix outside the built-in set; check `filtered_out_refs`; after `--apply`, read `status` — `partial` lists every deletion that did not happen in `failed`, while the exit code stays 0) first
-  (mode flag BEFORE `--repo` — the permission-floor row is an argv prefix rule), then `--apply
+  (mode flag before `--repo` — the permission-floor row is an argv prefix rule), then `--apply
   --repo <dir>` to sweep every already-merged atom/release branch and its worktree in one pass
   (see `context/branch-discipline.md`'s own recipe).
 - A **hotfix** never uses a release branch at all: `hotfix/<id>` → `main` directly, stated in the
   hotfix PR's own body.
 
-## What it does NOT do
+## What it does not do
 
 - **It never tags, pushes, or closes issues.** It emits the plan — including the ER-reconciliation
   `gh issue close` steps — as data; the operator runs it. (The selftest proves zero side effects over a
   temp tree; the ER-state check is read-only and fail-safe.)
-- **It reimplements no gate.** The exit gate IS `foundry-release-acceptance.py`; a non-`pass` verdict is a
+- **It reimplements no gate.** The exit gate is `foundry-release-acceptance.py`; a non-`pass` verdict is a
   HARD-STOP, not something cut-release re-derives or can override.
 - **No version inference, no signing.** The operator picks the version; release-time signing/provenance
   (Sigstore/SLSA) is a typed, dormant seam gated to the first **public** release.
 
-## The install pin: what `source.sha` is, and why it names the tag's PARENT
+## The install pin: what `source.sha` is, and why it names the tag's parent
 
 **Decided 2026-08-07 (operator).** This was an open design question — drop `source.sha` and let
 `ref` plus tag protection carry the integrity claim, or keep it and document what it names. It is
 **kept**, and the reasoning is recorded here so the next reader does not re-open it, or worse,
 "fix" the parent relationship into a loop.
 
-**`sha` is not decorative — it OUTRANKS `ref`.** Per the Claude Code plugin-marketplace docs
+**`sha` is not decorative — it outranks `ref`.** Per the Claude Code plugin-marketplace docs
 (verified 2026-08-07), a github/git/url plugin source takes `ref` (*"Optional. Git branch or tag"*)
 and `sha` (*"Optional. Full 40-character git commit SHA to pin to an exact version"*), and when both
 are present **the pinned commit is what gets installed**. Since Claude Code v2.1.141 a *deleted*
@@ -416,7 +421,7 @@ upstream ref does not even block the install, as long as the pinned commit is st
 | the **marketplace** catalogue | read at the **ref** — marketplace sources support `ref` only |
 | the **plugin** itself | installed at **`sha`** — `ref` is the label and the fallback |
 
-**Therefore `source.sha` at tag `vX.Y.Z` names the tag commit's FIRST PARENT, and that is
+**Therefore `source.sha` at tag `vX.Y.Z` names the tag commit's first parent, and that is
 structurally necessary rather than a defect.** A commit cannot contain its own hash, so the pin
 names the content commit **R** while the tag sits on the re-pin commit **R2**. `tag_pin_coherence`
 enforces the adjacency (`sha ∈ {tag commit, first parent}`), so a pin reaching further back than
@@ -436,7 +441,7 @@ artifact. Claude Code's same-repo catalogue is what forces the self-reference he
 catalogue into its own repo would dissolve it structurally and remains the only clean alternative,
 at a cost far above this decision.
 
-> **KNOWN AND HARMLESS: the installed tree carries a stale `source.sha`.** Because `sha` outranks
+> **Known and harmless: the installed tree carries a stale `source.sha`.** Because `sha` outranks
 > `ref`, what an adopter installs is **R** — and R's own `.claude-plugin/marketplace.json` still
 > carries the *previous* release's sha, since the correcting value only lands in R2. This is inert:
 > the catalogue an adopter resolves is read **at the ref (R2)**, never from the installed tree, so
@@ -458,7 +463,7 @@ at a cost far above this decision.
 - **Pinning `source.sha` to an annotated-tag object, a branch name, or an abbreviated hash** — it
   must be a full 40-character commit id. A ref name is a *mutable* pin: what an adopter resolves
   changes as the ref moves. And since `sha` outranks `ref` at install time, a bad value here is not
-  softened by a correct tag — it IS what ships.
+  softened by a correct tag — it is what ships.
 - **"Correcting" `source.sha` at the tag so it names the tag commit.** It cannot: a commit cannot
   contain its own hash. The parent relationship is the design (see *The install pin* above), and
   every attempt to close it produces a new commit that needs a new pin, forever.

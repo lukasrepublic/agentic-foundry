@@ -34,8 +34,9 @@ The Agile terms (Story, Epic, Definition of Ready and others) are defined in
 - **The floor** — the four never-relaxed invariants that hold for every change:
   Definition of Ready, the merge floor, security review on sensitive paths, typed contracts +
   git discipline.
-- **The merge floor** — required checks + branch protection (the merge floor), plus the
-  git-discipline hook in the session. It is the tiered enforcement between a PR and `main`.
+- **The merge floor** — required checks + branch protection (the merge floor). It is the tiered
+  enforcement between a PR and `main`. The git-discipline hook in the session is an early warning,
+  not part of the enforcement.
   Not a bespoke gate. See
   [merge-floor.md](merge-floor.md).
 - **Tier A / Tier B** — server-enforced required checks vs always-reporting advisory
@@ -54,9 +55,8 @@ The Agile terms (Story, Epic, Definition of Ready and others) are defined in
 - **Intake** — the front door: fuzzy ask → interactive discovery → atomic spec + contract.
 - **Spec-review** — the single-pass default review: deterministic pre-lints, three
   fresh-context reviewer questions, at most two remediation rounds, recorded content-bound.
-- **Deep spec audit** — the multi-pass adversarial engine (`/foundry:audit`). Dormant,
-  opt-in only — measured, multi-pass review does not out-find single-pass, so single-pass
-  is the default.
+- **Deep spec audit** — the retired multi-pass adversarial engine (removed in 1.27.0).
+  Measured, multi-pass review did not out-find single-pass; spec-review is the one review.
 - **Provenance (build-provenance)** — the record pinning a built atom to the exact
   workspace commit it was Ready against (multi-repo adopters).
 - **"§8" / `btb-gates`** — internal code names that survive in shipped strings ("§8" in the

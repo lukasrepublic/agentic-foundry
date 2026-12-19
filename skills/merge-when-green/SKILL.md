@@ -5,7 +5,7 @@ description: 'Wait for a PR''s checks and merge it the moment all pass and the s
 
 # /foundry:merge-when-green
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The one primitive that replaces sleep-then-poll around a merge (/foundry:merge-when-green <pr>). Polls `gh pr checks <pr>` and `gh pr view <pr> --json mergeStateStatus` and merges via the single already-permitted `gh pr merge <pr> --squash` shape the instant every check has concluded pass AND mergeStateStatus is CLEAN; blocks naming a failing check or a behind-main state (remediation `git rebase origin/main`); escalates ONCE with evidence when no check will ever report at all. Trigger instead of a hand-rolled sleep-then-retry loop, whenever a PR's checks need to be waited on before merging — "wait for PR <n> to go green and merge it", "/foundry:merge-when-green <pr>", or a driver about to land an atom whose checks are still pending.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The one primitive that replaces sleep-then-poll around a merge (/foundry:merge-when-green <pr>). Polls `gh pr checks <pr>` and `gh pr view <pr> --json mergeStateStatus` and merges via the single plain `gh pr merge <pr> --squash` shape the instant every check has concluded pass and mergeStateStatus is CLEAN; blocks naming a failing check or a behind-main state (remediation `git rebase origin/main`); escalates once with evidence when no check will ever report at all. Trigger instead of a hand-rolled sleep-then-retry loop, whenever a PR's checks need to be waited on before merging — "wait for PR <n> to go green and merge it", "/foundry:merge-when-green <pr>", or a driver about to land an atom whose checks are still pending.
 
 The mechanical half is `scripts/foundry-merge-when-green.py`. It is the primitive
 `skills/command-deck/SKILL.md` (*Merge authority*) and `skills/command-deck/tick-prompt.template.md`'s LANDING
@@ -18,10 +18,10 @@ single release, plus one permanent deadlock where no check ever reported at all.
 - "wait for PR `<n>` to go green and merge it", "/foundry:merge-when-green `<pr>`".
 - A driver (a command-deck tick) is about to land an atom whose PR
   has checks still pending, rather than reasoning about polling itself.
-- **Never** as a substitute for `hooks/foundry-git-discipline.sh`'s own `gh pr merge` clause —
-  this CLI's merge call is the SAME plain, already-permitted shape that clause admits on a
-  checks-green query (`gh pr merge <pr> --squash`, never `--admin`). It grants nothing the clause
-  did not already allow; it only waits correctly before asking.
+- It is the documented merge route, not the only one. The server ruleset enforces the required
+  checks; `hooks/foundry-git-discipline.sh` refuses only `gh pr merge --admin`. This CLI's merge
+  call is the plain `gh pr merge <pr> --squash`, never `--admin`. It grants nothing; it only waits
+  correctly before asking.
 
 ## Procedure
 
@@ -61,10 +61,10 @@ single release, plus one permanent deadlock where no check ever reported at all.
   the discipline hook's own refusal of an ambient PR selector).
 - `--release <id>` (branch-and-worktree-discipline, AC-BWD-5; optional) — enforces the
   release manifest's `integration_branch` (`context/branch-discipline.md`, rule 3): if release
-  `<id>`'s manifest names one AND this PR's real base (`gh pr view <pr> --json baseRefName`) is
-  literally `main` instead of it, refuses BEFORE polling — `blocked` (exit 3), `remediation: "gh pr
+  `<id>`'s manifest names one and this PR's real base (`gh pr view <pr> --json baseRefName`) is
+  literally `main` instead of it, refuses before polling — `blocked` (exit 3), `remediation: "gh pr
   edit <pr> --base <integration_branch>"`. **Auto-derived when omitted** (round-2 review finding
-  4): the SINGLE `.foundry/releases/*/release.yaml` manifest whose `state == "active"` AND whose
+  4): the single `.foundry/releases/*/release.yaml` manifest whose `state == "active"` and whose
   `integration_branch` is set — so the autonomous callers above, which never pass `--release`
   explicitly in their own LANDING guidance, still get the refusal. Zero or more than one active
   candidate is not a refusal, just a derivation miss (one line to stderr saying why, never onto
@@ -112,8 +112,8 @@ fail-closed by design: no CI reporting at all means there is no merge floor to h
 
 ## See also
 
-- `hooks/foundry-git-discipline.sh` — the `gh pr merge` clause this CLI's own merge call is
-  admitted by; never a new exemption.
+- `hooks/foundry-git-discipline.sh` — the early-warning hook; it refuses only `gh pr merge --admin`
+  and never needs an exemption for this CLI's plain merge.
 - `skills/command-deck/SKILL.md` — the *Merge authority* record; the driver's LANDING guidance points
   here instead of a hand-rolled poll.
 - `skills/command-deck/tick-prompt.template.md` — the tick's own LANDING section, same pointer.

@@ -116,12 +116,12 @@ def render(rows):
 # Small mapping table: skill name -> SDLC step. Anything not listed falls into "other". This is a grouping hint only; the catalogue itself is derived at run time.
 SDLC_STEPS = ["specify", "build", "verify", "release", "operate", "learn", "setup", "other"]
 _SDLC_MAP = {
-    "intake": "specify", "extract-spec": "specify", "spec-review": "specify", "audit": "specify",
+    "intake": "specify", "extract-spec": "specify", "spec-review": "specify",
     "research-first": "specify", "research-capture": "specify", "context": "specify",
-    "dispatch": "build", "command-deck": "build", "work-isolation": "build", "sandboxed-apply": "build",
+    "dispatch": "build", "command-deck": "build", "work-isolation": "build",
     "merge-when-green": "build", "revert": "build", "repos": "build", "fleet": "build",
-    "dev-debug": "build", "dev-document": "build", "dev-plan-tests": "build", "dev-test": "build",
-    "dev-review": "verify", "dev-verify": "verify", "dev-discover": "specify",
+    "dev-debug": "build", "dev-document": "build", "dev-plan-tests": "build",
+    "review": "verify", "dev-discover": "specify",
     "verify": "verify", "certify-local": "verify", "certify-staging": "verify",
     "grounding-conformance": "verify",
     "release": "release", "cut-release": "release", "upgrade": "release", "post-upgrade": "release",

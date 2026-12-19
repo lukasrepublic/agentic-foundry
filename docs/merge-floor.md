@@ -20,13 +20,13 @@ the original, minus the platform's tamper resistance — see [DESIGN.md](DESIGN.
                 │  server-side  │   │   advisory at the server,   │
                 │   REQUIRED    │   │   LABELED as advisory —     │
                 │ status checks │   │   the git-discipline hook   │
-                │  on `main`    │   │   carries in-session blocking│
+                │  on `main`    │   │   is an early warning only  │
                 └───────────────┘   └─────────────────────────────┘
                         │                  │
                         ▼                  ▼
                 "nothing merges      "the server does not enforce;
-                 without green        the hook blocks inside Claude
-                 checks" — GitHub's   Code sessions; a human with
+                 without green        the hook only warns inside
+                 checks" — GitHub's   Claude Code sessions; a human with
                  guarantee, not ours  push rights can still merge
                                       from their own terminal.
                                       We say so."
@@ -42,7 +42,7 @@ apply the ruleset template and find out which tier your plan actually supports:
 | Tier | Mechanism | Enforcement class |
 |---|---|---|
 | **A** | Branch protection / rulesets: your CI checks are **required status checks** on `main` | Server-side. An agent (or a human) cannot merge around it; there is nothing local to edit. |
-| **B** | The same checks, always-reporting, **not** marked required (plans without rulesets: private repos on GitHub Free) | Advisory at the server — and **labeled advisory everywhere it appears**. The local git-discipline hook (below) carries the blocking behavior for work done through Claude Code sessions. |
+| **B** | The same checks, always-reporting, **not** marked required (plans without rulesets: private repos on GitHub Free) | Advisory at the server — and **labeled advisory everywhere it appears**. The local git-discipline hook (below) is an early warning inside Claude Code sessions, not enforcement. |
 
 `scripts/foundry_tier_preflight.py` applies the shipped create-shape ruleset template
 (`rulesets/tier-a-merge-floor.json`) and then answers, from evidence and evidence alone,
@@ -103,81 +103,57 @@ the light lane from your copy of the workflow — it is four lines of shell.
 
 ### The git-discipline hook
 
-3. **The git-discipline hook** (`hooks/foundry-git-discipline.sh`, PreToolUse) — governs
-   what an agent can do *from inside a Claude Code session*, fail-closed:
+3. **The git-discipline hook** (`hooks/foundry-git-discipline.sh`, PreToolUse) — fast feedback
+   to an agent inside a Claude Code session, before the server refuses.
 
-   **Structured observations, not string-scan blindness** (feat-foundry-guards-guard-structured-
-   observations). Both this hook and its sibling `hooks/foundry-cloud-cli-exec-guard.sh` tokenize
-   the command with `scripts/foundry_shell_scan.py` — a small, stdlib-only, heredoc-aware scanner
-   — before scanning it: a guarded verb mentioned only in *prose* inside a provably inert-sink
-   heredoc body (`cat > <path>`, `cat >> <path>`, `tee <path>`, `git commit -F -`,
-   `gh pr create --body-file -`, `gh issue create --body-file -`, with no other consumer and no
-   collision with any other clause's mention of the same path) is admitted rather than blocked —
-   a commit message, doc, spec, or fixture that merely *names* `git push --force` is not false-
-   blocked. Only what text a clause rule scans is narrowed; the closed
-   sink set convicts on any doubt (an unterminated heredoc, an unbalanced quote, a heredoc fed to
-   `bash`/`sh`/`eval`/`source`/`python3 -`, multiple heredocs on one clause, a variable/expansion
-   redirect target, CRLF line endings — all still block). When either hook blocks, it now
-   `exit`s with code `2` **and** prints one JSON object on stdout (`hookSpecificOutput.permissionDecision: "deny"` +
-   an `observation` naming the guard, the offending evidence, whether the block is `retryable`,
-   and an executable `remediation` — e.g. `/foundry:merge-when-green <pr>` for an unverifiable or
-   non-green `gh pr merge`, or the exact wrapped form for a bare cloud-CLI invocation); the
-   stderr line is the reason followed by that remediation, replacing the old blanket "run the
-   command yourself outside the agent" sentence.
-   - `gh pr merge --admin` (a server-side-check bypass) → **refused outright**, no
-     network call.
-   - `gh pr merge --auto` (any merge method) → **admitted without a query** (v1.18): it hands
-     the merge to the platform, which merges only once the branch's **required** checks pass.
-     On a Tier B repo with no required checks the platform merges at once — there, `--auto` is
-     no stronger than the repo's own protection, so apply Tier A.
-   - plain `gh pr merge` → admitted **only** after a live `gh pr checks` query returns
-     all-green; a failing row, a pending row, a nonexistent PR, an API error, or an
-     unrecognized verdict all **block**.
-   - **The merge must name the PR explicitly.** `gh` resolves a PR from ambient state — the
-     working directory's remote, `GH_CONFIG_DIR`/`GH_HOST`, the current branch — so the guard
-     pins its verification query to the coordinates in your command (`--repo`, a `cd` target,
-     inline `VAR=value` assignments) rather than inheriting its own. When those coordinates
-     cannot be resolved, it **refuses** instead of falling back to an ambient lookup:
+   This hook is an early warning, not enforcement. The server ruleset is the control.
+   On Tier A, GitHub refuses a force push, a branch deletion and a merge without green required
+   checks, from any client. On Tier B nothing refuses them; `/foundry:doctor` says so in its
+   `merge-floor-tier` row. Its `merge-floor-token` row warns when the token `gh` uses is a
+   repository admin or a ruleset bypass actor, because such a token can bypass the rules.
 
-     | Command | Result |
-     |---|---|
-     | `gh pr merge <pr> --repo owner/name` | verified against that PR in `owner/name` |
-     | `gh pr merge https://github.com/owner/name/pull/<pr>` | verified — the URL is self-contained |
-     | `cd /abs/path/svc && gh pr merge <pr>` | verified in that directory |
-     | `gh pr merge --squash` *(no selector)* | **refused** — would grade whatever PR the current branch points at |
-     | `cd "$DIR" && gh pr merge <pr>` | **refused** — the target directory is not a literal path |
-     | `cd svc && gh pr merge <pr>` | **refused** — a relative path this guard cannot resolve against the shell's own cwd |
-     | `pushd … ` / `(cd … && gh …)` | **refused** — directory changes the scan does not model |
+   **What it refuses.** Each clause of the command (split on `;`, `&&`, `||`, `|`, `&` and
+   newlines outside quotes) is read at its command position, after `NAME=value` assignments and
+   the closed wrapper list `env`, `command`, `builtin`, `exec`, `nohup`, `time`, `sudo` and
+   `xargs`. A path-qualified verb (`/usr/bin/git`) counts as the verb.
+   - a force push to a protected branch (`main`, `release/*`, and any name added with the hook
+     argument `--protected`); a force push with `--all` or `--mirror`; a force push that names no
+     destination when the current branch or its upstream is protected or cannot be read, or when
+     `-C`, `--git-dir`, `--work-tree` or `GIT_DIR=` points it at another repository;
+   - deletion of a protected branch (`git branch -D`, `git push --delete` or `:<branch>`,
+     `git update-ref -d`);
+   - `gh pr merge --admin`. This is the only merge refusal. A plain or `--auto` merge passes,
+     because the server rulesets enforce the required checks. `/foundry:merge-when-green <pr>`
+     stays the documented merge route; an admin merge is an operator action, from the operator's
+     own terminal or the GitHub web interface;
+   - `git commit --no-verify` (or `-n`), `git filter-repo`, `git filter-branch`, and `rm -rf` on a
+     `.git` path;
+   - with the hook argument `--strict-history` only: `git reset --hard` and `git rebase -i`.
 
-     All five `--repo` spellings are recognised (`--repo V`, `--repo=V`, `-R V`, `-RV`, `-R=V`);
-     an unrecognised repo-selector token refuses rather than being ignored. Inline environment
-     assignments are carried only for an explicit GitHub-identity allowlist (`GH_TOKEN`,
-     `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`, `GH_HOST`, `GH_REPO`,
-     `GH_CONFIG_DIR`); anything else refuses, because variables like `GH_PAGER`/`GH_BROWSER` are
-     programs `gh` executes and `PATH` would let a planted `gh` forge a green verdict.
+   A refusal exits with code `2` and prints one JSON object on stdout
+   (`hookSpecificOutput.permissionDecision: "deny"` and an `observation` with `guard`,
+   `evidence`, `retryable` and `remediation`) and one line on stderr.
 
-     **What a green verdict covers.** `gh pr checks` reports **CI check runs only**. It does
-     not report required reviews, CODEOWNERS approval, or merge-queue eligibility, so an admit
-     means "CI is green", never "this PR is mergeable". Those rules are the server's to enforce
-     (Tier A); on Tier B nothing enforces them.
+   **What it does not read** (unread; documented, not chased): heredoc bodies; `bash -c`,
+   `sh -c` and `eval` strings; variable indirection; aliases; scripts that the command writes
+   and then runs; and wrappers outside the closed list (for example `ssh`, `watch`,
+   `find -exec`, `parallel`). A bypass report that uses one of these is closed as "by design".
+   Text in a heredoc body, or in a quoted `-m "…"` message, that names a guarded command is
+   therefore not refused.
 
-     The refusal names the argument that resolves it and is worded distinctly from a
-     check-failure refusal. **This costs explicitness**: a bare `gh pr merge --squash`, which
-     older versions admitted, now requires a PR number or URL. That is deliberate — an unpinned
-     query is not a weaker check, it is a check of a *different pull request*, and in a
-     multi-repo workspace a same-numbered PR elsewhere could admit a merge whose own checks
-     were red.
-   - force-push to a protected branch → refused.
-   - The hook has **no in-session off-switch**. To act around it, a human runs the
-     command themselves in their own terminal — which is exactly the boundary it exists
-     to draw.
+   **How it fails.** A payload with no command passes. Once a command is recovered, a decision
+   step that fails, runs past ten seconds or reaches no verdict is refused. The hook starts one
+   `python3` process; from it, only `git symbolic-ref` and `git config --get` (five seconds each,
+   every `GIT_*` variable removed). It starts no `gh` process and makes no network call.
+   Configuration comes only from its arguments in `hooks/hooks.json`, and an argument can only
+   widen the protected set. The hook has no in-session off-switch.
 
 ## What this floor does and does not claim
 
 - On **Tier A**, "nothing merges without green required checks" is a *platform*
   guarantee — the strongest claim we make, and it's GitHub making it, not us.
-- On **Tier B**, the server does not enforce; the hook enforces *within sessions*, and a
-  human with push rights can still merge from their own terminal. We say so. A tool that
+- On **Tier B**, the server does not enforce. The hook warns *within sessions* but does not
+  enforce, and a human with push rights can still merge from their own terminal. We say so. A tool that
   claims fail-closed enforcement from purely client-side machinery is overclaiming — the
   trust model ([DESIGN.md](DESIGN.md)) is built on not doing that.
 - **`spec-link-base` green does not mean "Ready".** It means a lane was declared, and

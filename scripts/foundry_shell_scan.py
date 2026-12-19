@@ -145,6 +145,9 @@ def _find_heredoc_end(cmd: str, body_start: int, delim: str, strip_tabs: bool) -
 
 _FD_DUP_RE = re.compile(r"^\d*[<>]&\d*$")
 
+# Characters that end a shell word after a heredoc delimiter (bash metacharacters + newline).
+_WORD_END = " \t\n;&|<>()"
+
 
 def _scan(cmd: str, emit_words: bool):
     """The single shared scan loop. If `emit_words` is False, returns only the heredoc region
@@ -165,6 +168,7 @@ def _scan(cmd: str, emit_words: bool):
 
     hard_clause_start = 0
     cur_other_consumer = False
+    odd_delim_seen = False
     # AC-GSO-6 "# starts a comment" fix (PR #178 security review round 2): `not buf` is true
     # right after an EMPTY quoted string too (`echo ''#x` closes `''` with nothing appended),
     # which wrongly treated the `#` as a fresh word boundary — in real bash `''#x` is the single
@@ -317,8 +321,25 @@ def _scan(cmd: str, emit_words: bool):
                 i = n
                 break
             strip_tabs, delim, j = parsed
+            # bash's delimiter is the WHOLE shell word after `<<`, up to the next metacharacter;
+            # this scanner keeps only a word-character run or one quoted string. When more of
+            # the word follows (`<<EOF-X`, `<<'EOF'X`, `<<E"OF"`), bash ends the body at a line
+            # this scanner does not look for, so every boundary it finds from here on is
+            # untrustworthy: the live command between bash's real terminator and the scanner's
+            # was blanked as `data` (a confirmed bypass). Convict on doubt — mark the whole
+            # command so NO heredoc body in it is classified `data`.
+            if j < n and cmd[j] not in _WORD_END:
+                odd_delim_seen = True
+            if cmd[j - 1:j] in ("'", '"') and any(c in delim for c in "\\\n\r"):
+                # A QUOTED delimiter keeps its text verbatim here, but bash removes a backslash
+                # before `\`, `$`, `` ` ``, `"` inside double quotes (`<<"E\\OF"` ends at the line
+                # `E\OF`), and a line break can never be matched as one line. This scanner does
+                # not model either, so the same whole-command doubt applies.
+                odd_delim_seen = True
             if " " in delim or "\t" in delim:
                 # AC-GSO-6: a quoted terminator containing spaces is not treated as an opener.
+                # bash DOES treat it as one, so the same whole-command doubt applies.
+                odd_delim_seen = True
                 buf.append(cmd[open_pos:j])
                 token_started = True
                 i = j
@@ -403,6 +424,11 @@ def _scan(cmd: str, emit_words: bool):
                 "other_consumer": cur_other_consumer, "unresolved": True,
                 "same_line_count": len(pending),
             })
+
+    if odd_delim_seen:
+        # Whole-command doubt (see the opener branch): every region is `code`.
+        for r in heredoc_regions:
+            r["odd_delim"] = True
 
     return words, heredoc_regions, clause_index
 
@@ -540,7 +566,7 @@ def _mentions_elsewhere(cmd: str, all_regions: List[Dict], region: Dict, path: s
 
 
 def _classify_region(cmd: str, region: Dict, all_regions: List[Dict], has_crlf: bool) -> bool:
-    if has_crlf or region["unresolved"]:
+    if has_crlf or region["unresolved"] or region.get("odd_delim"):
         return False
     if region.get("same_line_count", 1) > 1:
         # AC-GSO-6 "nested heredocs" — more than one heredoc opener on the same clause/line is

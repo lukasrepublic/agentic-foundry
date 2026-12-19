@@ -35,7 +35,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:help` | Lists every shipped skill, agent, hook, workflow, script and MCP server in depth (`/foundry:help <name>` for one item), derived on demand so it cannot drift. |
 | `/foundry:skill-authoring` | Walks through drafting a new skill to the shipped skill-authoring shape |
 
-## Authorize and build
+## Build and merge
 
 | Verb | What it produces |
 |---|---|
@@ -52,8 +52,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 |---|---|
 | `/foundry:certify-local` | Deploys a release once locally and runs every atom's tagged journeys against it |
 | `/foundry:certify-staging` | Runs the same journey suite against a shared staging deployment |
-| `/foundry:verify` | Runs your stack's static validation and tests — the format/lint/typecheck/build and test recipes the active stack profile declares. Skips when no stack profile is locked |
-| `/foundry:audit` | **Dormant — not the default review.** The exceptional multi-pass deep spec audit; `/foundry:spec-review` is the verb you want |
+| `/foundry:verify` | Runs your stack's static validation and tests — the format/lint/typecheck/build and test recipes the active stack profile declares. `/foundry:verify static` runs only the checks, `/foundry:verify tests` only the tests. Skips when no stack profile is locked |
 | `/foundry:release` | Shapes a release (manifest + dependency graph) and drives its backlog→planned→active→completed state machine. Closure is re-derived from per-atom evidence and **refused on assertion** — it will not take your word for it |
 | `/foundry:cut-release` | Verifies the release preconditions you staged (both manifests bumped, the changelog section written), refuses until the acceptance gate is green, then emits a publish plan **for you to run** — it never tags or pushes |
 | `/foundry:upstream-submit` | Prepares a change for submission back to an upstream project |
@@ -68,13 +67,10 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry-infra:plan` | Produces the change plan an infra delivery will apply |
 | `/foundry-infra:simulate` | Dry-runs a plan against the target so its effect is known before it applies |
 | `/foundry-infra:impact` | Reports what a plan would change before anyone approves it |
-| `/foundry-infra:review` | Routes an infra plan through reviewer scrutiny before it applies |
-| `/foundry-infra:validate` | Checks a plan against policy and schema before it is allowed to apply |
+| `/foundry-infra:validate` | Checks an infra change offline: `tofu validate`, `tofu fmt` check and the policy tests (conftest/OPA) |
 | `/foundry-infra:implement` | Writes the infra-as-code that carries out an approved plan |
 | `/foundry-infra:apply` | Applies an approved infra plan to the target environment |
-| `/foundry-infra:sandboxed-apply` | Applies a plan inside a sandboxed target before touching anything real |
 | `/foundry-infra:verify` | Confirms an applied change matches what the plan said would happen |
-| `/foundry-infra:test` | Runs the infra-delivery lane's own test suite against a change |
 | `/foundry-infra:document` | Writes the record of what an infra delivery changed and why |
 | `/foundry-infra:promote` | Moves a verified infra change from one environment tier to the next |
 | `/foundry-infra:drift` | Detects where a live environment has drifted from its declared plan |
@@ -94,9 +90,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:dev-plan-tests` | Plans the test coverage a craft-lane change will need before it is written |
 | `/foundry:dev-debug` | Walks a reproduction-first debugging pass through the craft lane |
 | `/foundry:dev-document` | Writes up what a craft-lane change did and why, for the next reader |
-| `/foundry:dev-review` | Routes a craft-lane change through reviewer scrutiny before it merges |
-| `/foundry:dev-test` | Runs the craft lane's own test suite against a change |
-| `/foundry:dev-verify` | Confirms a craft-lane change behaves the way its plan said it would |
+| `/foundry:review` | Two-lens advisory review of a change, app code or IaC: `pr-reviewer` always, `security-reviewer` on auth, secrets or supply chain |
 
 ## Fleet, learning and upstream
 

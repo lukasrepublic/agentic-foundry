@@ -5,9 +5,9 @@ description: 'Advisory sweep that classifies every frozen acceptance contract as
 
 # /foundry:grounding-conformance
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Advisory grounding-conformance backfill sweep — classifies every frozen acceptance-contract.yaml in the corpus as GROUNDED / UNGROUNDED / STALE against the current system-state snapshot (from the system-state snapshot tool), reusing the system_grounding contract block's structural AND consistency validators (the system_grounding validators), and emits a deterministic backfill worklist naming every non-conformant atom. ADVISORY, NOT a merge gate — not part of the merge floor (ci.yml + btb-gates), is not a branch-protection required status, never rewrites a frozen contract. Trigger to measure how much of the AUTHORIZED corpus is reality-grounded and to surface the atoms still needing a system_grounding block backfilled or re-audited. Glossary term Grounding conformance. Also trigger on "check spec grounding".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Advisory grounding-conformance backfill sweep — classifies every frozen acceptance-contract.yaml in the corpus as GROUNDED / UNGROUNDED / STALE against the current system-state snapshot (from the system-state snapshot tool), reusing the system_grounding contract block's structural and consistency validators (the system_grounding validators), and emits a deterministic backfill worklist naming every non-conformant atom. Advisory, not a merge gate — not part of the merge floor (ci.yml + btb-gates), is not a branch-protection required status, never rewrites a frozen contract. Trigger to measure how much of the authorized corpus is reality-grounded and to surface the atoms still needing a system_grounding block backfilled or re-audited. Glossary term Grounding conformance. Also trigger on "check spec grounding".
 
-An operator/agent **ADVISORY** sweep that answers **"how much of the frozen corpus is reality-grounded,
+An operator/agent **advisory** sweep that answers **"how much of the frozen corpus is reality-grounded,
 and which atoms are not?"** — the **coverage** analogue of the retired drift-sweep (a batch sweep, which answered
 a *delta* question: "did a schema change just invalidate frozen specs?"). This atom closes the
 reality-grounding gate's **retroactive gap**: atoms specified **before** the gate existed (the
@@ -21,7 +21,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry_grounding_conformance.py" \
                                            # default: build a fresh one host-side against --corpus-root
 ```
 
-## Input — the current system-state snapshot (host-side, HOW obtained is a wiring concern)
+## Input — the current system-state snapshot (host-side, how obtained is a wiring concern)
 
 The engine entrypoint, `foundry_grounding_conformance.classify_corpus(corpus_root, snapshot)`, takes
 an **already-built** snapshot from the system-state snapshot tool (`foundry_system_snapshot.build_system_snapshot()` — `{schema_
@@ -36,7 +36,7 @@ For every **frozen** contract (carries a legacy `authorized:` trailer — `found
 against the current snapshot:
 
 - **GROUNDED** — carries a `system_grounding` block that passes **structural** validation
-  (`_system_grounding_structural_errors`, zero errors) AND **consistency** validation
+  (`_system_grounding_structural_errors`, zero errors) and **consistency** validation
   (`system_grounding_errors`, zero errors vs. the snapshot). A well-formed **empty**
   `artifacts: []` block is GROUNDED (conformant — nothing to ground).
 - **UNGROUNDED** — carries **no** `system_grounding` block at all (a pre-gate atom).
@@ -70,14 +70,14 @@ message(s) (empty for UNGROUNDED; never empty for a malformed-block STALE entry)
 **ascending by `spec_ref`**. `summary` is internally consistent with the worklist:
 `ungrounded + stale == len(worklist)` and `total == grounded + ungrounded + stale`.
 
-## Tri-state, fail-CLOSED exit (LOAD-BEARING)
+## Tri-state, fail-CLOSED exit (load-bearing)
 
 - **`0`** — ran, **zero** non-conformant atoms.
-- **`1`** — ran, **≥1** non-conformant atom. This is **ADVISORY only** — a backfill worklist /
+- **`1`** — ran, **≥1** non-conformant atom. This is **advisory only** — a backfill worklist /
   re-audit nudge, never a veto.
 - **`2`** — **operational failure**: a malformed/unreadable snapshot input, a missing/mis-resolved
   corpus root, or the corpus walk **raising** — including an **unreadable/corrupt frozen contract
-  encountered mid-walk**. A scan error is a **HARD stop**, never a silent skip to a partial `0`/`1`
+  encountered mid-walk**. A scan error is a **hard stop**, never a silent skip to a partial `0`/`1`
   worklist.
 
 ## Unconfigured no-op
@@ -86,14 +86,14 @@ When the snapshot's `grounding_configured` is **false** (no schema/module surfac
 sweep classifies **every** atom **GROUNDED**, emits an **empty** worklist, and exits `0` — no adopter
 without a schema source configured is ever told their corpus is non-conformant.
 
-## Venue boundary — ADVISORY, NOT a merge gate
+## Venue boundary — advisory, not a merge gate
 
-This sweep is **NOT** part of the merge floor:
+This sweep is **not** part of the merge floor:
 
-- It does **NOT** run as part of the merge floor (`.github/workflows/ci.yml` + `btb-gates` —
+- It does **not** run as part of the merge floor (`.github/workflows/ci.yml` + `btb-gates` —
   the boundary principle holds for whatever embodies the floor).
-- It is **NOT** a branch-protection required status.
-- It emits a coverage report / backfill worklist — it does **NOT** rewrite frozen contracts or
+- It is **not** a branch-protection required status.
+- It emits a coverage report / backfill worklist — it does **not** rewrite frozen contracts or
   auto-add `system_grounding` blocks.
 
 **No unattended backfill.** The worklist names the gap; closing it flows through the **normal

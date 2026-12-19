@@ -367,7 +367,7 @@ def test_multiline_probe_field_discarded_in_full(project, stub_bin, home, tmp_pa
 # just name/email) on that extra line, so the exact-string login-match rejects it independently,
 # with the IDENTICAL generic "could not resolve a commit identity" message either way. This was
 # verified empirically (both with and without the one-line clause, byte-identical stdout/stderr/
-# exit code/artifact-state) — see the framework-engineer report for the worked payloads. The test
+# exit code/artifact-state) — see the implementer report for the worked payloads. The test
 # below is retained as real regression coverage for the raw-newline shape (closing the "zero
 # coverage" gap), but it does NOT independently convict the one-line guard's removal; only the
 # combination of it + the tab-count guard + the login-match is what's load-bearing here.

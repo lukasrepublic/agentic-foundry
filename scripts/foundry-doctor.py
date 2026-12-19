@@ -46,8 +46,9 @@ What this probe checks, every run, cheaply:
 
 Fails CLOSED for the operator-invoked check (exit non-zero on any hard failure). The
 --session-start cadence is ADVISORY (exits 0 so it never wedges a session) — the real merge-side
-enforcement is the native floor (`ci.yml` + `btb-gates`, Tier B advisory) plus
-`hooks/foundry-git-discipline.sh`'s deterministic `gh` clause. --heal stays the Phase-2b no-op
+enforcement is the server ruleset (Tier A); `hooks/foundry-git-discipline.sh` is an early warning
+only. In default mode the advisory rows `merge-floor-tier` and `merge-floor-token` read that server
+evidence with bounded GET requests through `gh api`; they never change the verdict. --heal stays the Phase-2b no-op
 (the SessionStart hook still calls it unconditionally; the wiring auto-heal machinery it used to
 back is retired).
 
@@ -952,23 +953,122 @@ def _check_retired_paths(plugin_root=None, project_dir=None):
 def _retired_verb_refs(root, pdir):
     """context-diet-r1 D4 mirror of cli/src/retiredArtifacts.mjs `planRetiredVerbs`: the removed
     plugin verbs (`retired_verbs.names` in the catalogue) that a workspace file in the reference_scan
-    set still names as `/foundry:<name>`. Returns (list of (name, use, first-ref)), incomplete-or-None).
+    set still names as `/<namespace>:<name>`. Returns (list of ("/<namespace>:<name>", use, first-ref)),
+    incomplete-or-None).
     Report-only; never writes."""
     with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
         doc = json.load(fh)
-    names = (doc.get("retired_verbs") or {}).get("names") or []
-    if not names or not isinstance(doc.get("reference_scan"), dict):
+    triples = _retired_verb_triples(doc)
+    if not triples or not isinstance(doc.get("reference_scan"), dict):
         return [], None
     texts, incomplete = _reference_texts(pdir, doc["reference_scan"])
     if incomplete:
         return [], incomplete
     hits = []
-    for v in names:
-        rx = re.compile(r"/foundry:" + re.escape(v["name"]) + r"(?![A-Za-z0-9_-])")
+    for namespace, name, use in triples:
+        rx = re.compile("/" + re.escape(namespace) + ":" + re.escape(name) + r"(?![A-Za-z0-9_-])")
         by = [rel for rel, text in texts if rx.search(text)]
         if by:
-            hits.append((v["name"], v.get("use", ""), by[0]))
+            hits.append((f"/{namespace}:{name}", use, by[0]))
     return hits, None
+
+
+_RETIRED_AGENT_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_ANSI_SEQ_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[@-Z\\-_]")
+
+
+def _strip_nonprintable(s):
+    """Mirror of cli/src/retiredArtifacts.mjs `stripNonPrintable`: drop ANSI escape sequences, then
+    every character `str.isprintable()` rejects except the plain space."""
+    s = _ANSI_SEQ_RE.sub("", str(s))
+    return "".join(c for c in s if c == " " or c.isprintable())
+
+
+def _read_retired_agents(doc):
+    """feat-foundry-agents-roster-trim (AC-ART-8): the doctor's reader of `retired_agents` in the
+    catalogue. Returns the validated list of entries (empty when the key is absent). Raises
+    ValueError on a malformed block: a `name` outside `^[a-z0-9][a-z0-9-]*$`, or no `use`."""
+    ra = doc.get("retired_agents")
+    if ra is None:
+        return []
+    names = ra.get("names") if isinstance(ra, dict) else None
+    if not isinstance(names, list):
+        raise ValueError("retired_agents malformed: no names list")
+    for v in names:
+        if not isinstance(v, dict) or not isinstance(v.get("name"), str) \
+                or not _RETIRED_AGENT_NAME_RE.match(v["name"]):
+            raise ValueError("retired_agents malformed: bad name")
+        if not isinstance(v.get("use"), str) or not v["use"]:
+            raise ValueError("retired_agents malformed: no use")
+        if not isinstance(v.get("removed_in"), str):
+            raise ValueError("retired_agents malformed: no removed_in")
+    return names
+
+
+def _retired_agent_pattern(name):
+    """The agent-name pattern for a removed agent: `foundry:<name>` not preceded by a word character,
+    `/` or `-`, and not followed by a word character or `-`."""
+    return re.compile(r"(?<![A-Za-z0-9_/-])foundry:" + re.escape(name) + r"(?![A-Za-z0-9_-])")
+
+
+def _retired_agent_refs(root, pdir):
+    """Mirror of cli/src/retiredArtifacts.mjs `planRetiredAgents`: one (rel, name, use, removed_in) per
+    workspace file in the reference_scan set and removed agent it names. Returns (hits, incomplete).
+    Report-only; never writes."""
+    with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
+        doc = json.load(fh)
+    names = _read_retired_agents(doc)
+    if not names or not isinstance(doc.get("reference_scan"), dict):
+        return [], None
+    texts, incomplete = _reference_texts(pdir, doc["reference_scan"])
+    if incomplete:
+        return [], incomplete
+    pats = [(v, _retired_agent_pattern(v["name"])) for v in names]
+    hits = []
+    for rel, text in texts:
+        for v, rx in pats:
+            if rx.search(text):
+                hits.append((rel, v["name"], v["use"], v["removed_in"]))
+    return hits, None
+
+
+def check_retired_agents(plugin_root=None, project_dir=None):
+    """The `retired-agent` advisory lines: one (ADVISORY, detail) per workspace file and removed agent
+    it names as `foundry:<name>`. Never RED, never writes; a reader that raises gives one line that
+    says the scan failed."""
+    root = plugin_root or PLUGIN_ROOT
+    pdir = project_dir or _project_dir()
+    try:
+        hits, incomplete = _retired_agent_refs(root, pdir)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
+        return [(ADVISORY, _sanitize_detail(f"scan failed ({type(e).__name__}: {e})", cap=300))]
+    if incomplete:
+        return [(ADVISORY, _sanitize_detail(f"scan failed (reference scan incomplete: {incomplete})", cap=300))]
+    return [(ADVISORY, f"{_strip_nonprintable(rel)} names foundry:{name} — removed in "
+                       f"v{_strip_nonprintable(rin)}; use {_strip_nonprintable(use)}")
+            for rel, name, use, rin in hits]
+
+
+_VERB_TOKEN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def _retired_verb_triples(doc):
+    """1.27.0 mirror of cli/src/retiredArtifacts.mjs `retiredVerbTriples` + its loader validation: the
+    `(namespace, name, use)` triples of `retired_verbs.names`, an absent `namespace` read as `foundry`.
+    Refuses (ValueError) a catalogue whose `namespace` or `name` is outside ^[a-z0-9][a-z0-9-]*$,
+    before any of them is built into a match pattern."""
+    names = (doc.get("retired_verbs") or {}).get("names") or []
+    out = []
+    for v in names:
+        if not isinstance(v, dict):
+            raise ValueError("retired_verbs malformed")
+        namespace = v.get("namespace", "foundry")
+        name = v.get("name")
+        if not (isinstance(namespace, str) and _VERB_TOKEN.match(namespace)
+                and isinstance(name, str) and _VERB_TOKEN.match(name)):
+            raise ValueError("retired_verbs malformed")
+        out.append((namespace, name, v.get("use", "")))
+    return out
 
 
 def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True):
@@ -989,7 +1089,7 @@ def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True)
         return ok, _sanitize_detail(f"{detail}; retired verbs unknown (reference scan incomplete: {incomplete})", cap=300)
     if not hits:
         return ok, detail
-    shown = ", ".join(f"/foundry:{n} in {ref} (use {use})" for n, use, ref in hits[:3]) + (" …" if len(hits) > 3 else "")
+    shown = ", ".join(f"{verb} in {ref} (use {use})" for verb, use, ref in hits[:3]) + (" …" if len(hits) > 3 else "")
     return ADVISORY, _sanitize_detail(f"{detail}; {len(hits)} removed verb(s) still named: {shown}", cap=300)
 
 
@@ -1270,6 +1370,169 @@ def check_architecture_skills(project_dir=None):
 # --------------------------------------------------------------------------------------- #
 # main
 # --------------------------------------------------------------------------------------- #
+# ---- merge-floor-tier / merge-floor-token (feat-foundry-git-discipline-hook-shrink, AC-GDS-11/12) ----
+# Two advisory rows, default mode only. They read the server's evidence with GET requests through
+# `gh api`, one at a time, each bounded to 10 seconds. They never change the doctor verdict: each
+# returns ADVISORY or True, never False, and any failure renders as "unknown".
+_FLOOR_EARLY = "the git-discipline hook is an early warning, not enforcement"
+_FLOOR_REMEDIES = ("remedies: apply the shipped rulesets (rulesets/tier-a-merge-floor.json and "
+                   "rulesets/tier-a-merge-floor-release-branches.json), or move the repo to a plan or "
+                   "visibility where rulesets are enforced")
+_FLOOR_GH_TIMEOUT = 10
+_FLOOR_API_VERSION = "2026-03-10"          # the same pin as scripts/foundry_tier_preflight.py
+_FLOOR_PLACEHOLDER = "<MERGE-GATE-CONTEXT>"
+_FLOOR_REPO_RE = re.compile(r"^[\w.-]+/[\w.-]+$")
+_FLOOR_PAGE = 100
+
+
+class _FloorUnknown(Exception):
+    """A gh request failed, timed out, or returned something the row cannot read."""
+
+
+def _floor_text(s, cap=120):
+    return re.sub(r"[^\x20-\x7e]", "", str(s))[:cap]
+
+
+def _floor_git(project_dir, *args):
+    import subprocess
+    try:
+        p = subprocess.run(["git", "-C", project_dir] + list(args), capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return p.stdout.strip() if p.returncode == 0 else ""
+
+
+def _floor_local_inputs(project_dir):
+    """(owner/repo or None, default branch, newest three release/* remote-tracking branches); no fetch."""
+    url = _floor_git(project_dir, "config", "--get", "remote.origin.url")
+    m = re.search(r"github\.com[:/]+([^/\s]+/[^/\s]+?)(?:\.git)?/?$", url)
+    repo = m.group(1) if m else None
+    head = _floor_git(project_dir, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
+    default = head[len("refs/remotes/origin/"):] if head.startswith("refs/remotes/origin/") else "main"
+    refs = _floor_git(project_dir, "for-each-ref", "--sort=-committerdate", "--count=3",
+                      "--format=%(refname)", "refs/remotes/origin/release/")
+    releases = [r[len("refs/remotes/origin/"):] for r in refs.splitlines() if r.startswith("refs/remotes/origin/")]
+    return repo, default or "main", releases
+
+
+def _floor_get(path):
+    """One GET request through `gh api` (no -X), bounded to 10 seconds; returns the parsed JSON."""
+    import subprocess
+    try:
+        p = subprocess.run(["gh", "api", "-H", f"X-GitHub-Api-Version: {_FLOOR_API_VERSION}", path],
+                           capture_output=True, text=True, timeout=_FLOOR_GH_TIMEOUT)
+    except FileNotFoundError:
+        raise _FloorUnknown("gh is not installed")
+    except subprocess.TimeoutExpired:
+        raise _FloorUnknown(f"gh timed out after {_FLOOR_GH_TIMEOUT} s")
+    except OSError as e:
+        raise _FloorUnknown(f"gh could not run: {type(e).__name__}")
+    if p.returncode != 0:
+        first = next((ln for ln in (p.stderr or p.stdout or "").splitlines() if ln.strip()), "no output")
+        raise _FloorUnknown(f"gh api {path.split('?')[0]} failed: {first}")
+    try:
+        return json.loads(p.stdout)
+    except ValueError:
+        raise _FloorUnknown(f"gh api {path.split('?')[0]} returned a response that is not JSON")
+
+
+def _floor_branch_protected(repo, branch):
+    from urllib.parse import quote
+    rules = _floor_get(f"repos/{repo}/rules/branches/{quote(branch, safe='')}")
+    if not isinstance(rules, list) or not all(isinstance(r, dict) and "type" in r for r in rules):
+        raise _FloorUnknown("the branch-rules response lacks the rule types")
+    types = {r["type"] for r in rules}
+    contexts = set()
+    for r in rules:
+        if r["type"] == "required_status_checks":
+            for c in ((r.get("parameters") or {}).get("required_status_checks") or []):
+                contexts.add(c.get("context") if isinstance(c, dict) else None)
+    if {"pull_request", "non_fast_forward", "required_status_checks"} <= types and \
+            _FLOOR_PLACEHOLDER not in contexts:
+        return "rules"
+    # The rules endpoint does not report classic branch protection (seen 2026-12-19 on a repo whose
+    # main has classic protection only). Classic protection with required status checks also binds
+    # the merge, so read the branch itself before calling the branch unprotected.
+    body = _floor_get(f"repos/{repo}/branches/{quote(branch, safe='')}")
+    if not isinstance(body, dict) or not isinstance(body.get("protected"), bool):
+        raise _FloorUnknown("the branch response lacks the protected flag")
+    if not body["protected"]:
+        return False
+    rsc = (body.get("protection") or {}).get("required_status_checks") or {}
+    classic = [c for c in (rsc.get("contexts") or []) if isinstance(c, str) and c != _FLOOR_PLACEHOLDER]
+    return "classic" if rsc.get("enforcement_level") != "off" and classic else False
+
+
+def check_merge_floor_tier(project_dir=None):
+    """`merge-floor-tier` row (AC-GDS-11/12): are the merge-floor rules enforced on the default branch and the
+    newest three release/* branches?"""
+    repo, default, releases = _floor_local_inputs(project_dir or _project_dir())
+    try:
+        if not repo or not _FLOOR_REPO_RE.match(repo):
+            raise _FloorUnknown("no GitHub owner/repo in the origin remote URL")
+        branches = [default] + [b for b in releases if b != default]
+        kinds = {b: _floor_branch_protected(repo, b) for b in branches}
+        unprotected = [b for b in branches if not kinds[b]]
+        classic = [b for b in branches if kinds[b] == "classic"]
+    except _FloorUnknown as e:
+        return ADVISORY, f"tier unknown ({_floor_text(e, 160)}); {_FLOOR_EARLY}"
+    names = lambda bs: ", ".join(_floor_text(b, 80) for b in bs)  # noqa: E731
+    note = "" if releases else "; no release branch checked"
+    if classic:
+        note += (f"; {names(classic)}: classic protection with required checks, its force-push and "
+                 f"pull-request settings not read")
+    if not unprotected:
+        return True, (f"rules present on {names(branches)}; they bind the agent only if its token cannot "
+                      f"bypass them{note}")
+    return ADVISORY, f"{_FLOOR_EARLY}; unprotected: {names(unprotected)}{note}; {_FLOOR_REMEDIES}"
+
+
+def check_merge_floor_token(project_dir=None):
+    """`merge-floor-token` row (AC-GDS-11/12): can the token gh uses bypass the merge floor?"""
+    repo = _floor_local_inputs(project_dir or _project_dir())[0]
+    reasons = []
+    try:
+        if not repo or not _FLOOR_REPO_RE.match(repo):
+            raise _FloorUnknown("no GitHub owner/repo in the origin remote URL")
+        info = _floor_get(f"repos/{repo}")
+        admin = (info.get("permissions") or {}).get("admin") if isinstance(info, dict) else None
+        if not isinstance(admin, bool):
+            raise _FloorUnknown("the repository response lacks permissions.admin")
+        if admin:
+            reasons.append("it is a repository admin")
+        page = 1
+        while True:
+            items = _floor_get(f"repos/{repo}/rulesets?includes_parents=true&per_page={_FLOOR_PAGE}&page={page}")
+            if not isinstance(items, list):
+                raise _FloorUnknown("the rulesets response is not a list")
+            for rs in items:
+                if not isinstance(rs, dict) or "enforcement" not in rs:
+                    raise _FloorUnknown("a ruleset lacks enforcement")
+                if rs["enforcement"] != "active":
+                    continue
+                if "current_user_can_bypass" not in rs:
+                    # The list response leaves this field out (seen 2026-12-19); the single-ruleset GET
+                    # carries it, so read that, one request at a time.
+                    if not isinstance(rs.get("id"), int):
+                        raise _FloorUnknown("a ruleset lacks its id")
+                    rs = _floor_get(f"repos/{repo}/rulesets/{rs['id']}?includes_parents=true")
+                    if not isinstance(rs, dict) or "current_user_can_bypass" not in rs:
+                        raise _FloorUnknown("a ruleset lacks current_user_can_bypass")
+                if rs["current_user_can_bypass"] != "never":
+                    reasons.append(f"ruleset {_floor_text(rs.get('name', '?'), 60)!r} reports bypass "
+                                   f"{_floor_text(rs['current_user_can_bypass'], 30)}")
+            if len(items) < _FLOOR_PAGE:
+                break
+            page += 1
+    except _FloorUnknown as e:
+        if reasons:          # permissions.admin was true: the bypass finding stands
+            return ADVISORY, f"the token gh uses can bypass the merge floor: {'; '.join(reasons)}"
+        return ADVISORY, f"token bypass unknown ({_floor_text(e, 160)})"
+    if reasons:
+        return ADVISORY, _floor_text("the token gh uses can bypass the merge floor: " + "; ".join(reasons), 400)
+    return True, "the token gh uses is not a repository admin and not a ruleset bypass actor"
+
+
 def main():
     ap = argparse.ArgumentParser(description="foundry-doctor — thin health probe")
     ap.add_argument("--session-start", action="store_true",
@@ -1378,6 +1641,12 @@ def main():
     # never RED — it names what the updater's sweep would remove, from the shipped catalogue.
     ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir, scan_verbs=not args.session_start)
     _render_row("retired-artifacts", ra_ok, ra_detail)
+    # `retired-agent` (feat-foundry-agents-roster-trim, AC-ART-9): one advisory line per workspace
+    # file and removed agent it still names, outside the `_run("...")` probe count, never RED. Like
+    # the retired-verb scan it is skipped at --session-start (it reads up to 5,000 files).
+    if not args.session_start:
+        for rag_ok, rag_detail in check_retired_agents(project_dir=project_dir):
+            _render_row("retired-agent", rag_ok, rag_detail)
 
     # `infra-plugin` (AC-FIS-10) is rendered the SAME way: an advisory line outside the `_run("...")`
     # probe count, never RED.
@@ -1395,6 +1664,19 @@ def main():
     if arch is not None:
         _render_row("architecture-skills", arch[0], arch[1])
 
+    # `merge-floor-tier` and `merge-floor-token` (AC-GDS-11/12) are rendered the SAME way: advisory
+    # rows outside the `_run("...")` probe count, never RED, default mode only (they make network
+    # requests, and session-start time was cut on purpose). A crash renders as "unknown".
+    if not args.session_start:
+        for row_name, fn, unknown in (
+                ("merge-floor-tier", check_merge_floor_tier, f"tier unknown (probe crashed); {_FLOOR_EARLY}"),
+                ("merge-floor-token", check_merge_floor_token, "token bypass unknown (probe crashed)")):
+            try:
+                row_ok, row_detail = fn(project_dir=project_dir)
+            except Exception:  # noqa: BLE001 — the rows never change the verdict
+                row_ok, row_detail = ADVISORY, unknown
+            _render_row(row_name, row_ok, row_detail)
+
     header = "foundry doctor" + (" (session-start advisory)" if args.session_start else "")
     body = header + "\n" + "\n".join(out_lines)
 
@@ -1404,7 +1686,7 @@ def main():
         # would otherwise print nothing when the only signal is a permission-floor advisory.
         if hard_fail or any_advisory:
             print("WARNING: foundry doctor found problems (advisory; the real merge-side floor "
-                  "is ci.yml + btb-gates + hooks/foundry-git-discipline.sh):", file=sys.stderr)
+                  "is the server ruleset over ci.yml + btb-gates):", file=sys.stderr)
             print(body, file=sys.stderr)
         sys.exit(0)
 

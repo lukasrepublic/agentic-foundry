@@ -5,7 +5,8 @@
 # (cwd isolation ≠ write-jail). This hook closes that delta: in a linked worktree,
 # write-tool targets are canonicalized and a target inside ANOTHER checkout of the same
 # repository (the main checkout, a sibling linked worktree, the shared git dir) is a HARD
-# STOP (exit 2, fail-closed). Writes outside every checkout of the repository ($HOME/.claude,
+# STOP (exit 2, fail-closed; the reason goes to stderr, the only stream Claude Code feeds back
+# to the agent on exit 2 — stdout is ignored then). Writes outside every checkout of the repository ($HOME/.claude,
 # the temp dirs, unrelated paths) are ordinary work and are admitted (v1.18, AC-V118B-1).
 #
 # Native-compatible worker detection: a linked worktree has --git-dir != --git-common-dir
@@ -36,7 +37,7 @@ case "$commondir" in /*) : ;; *) commondir="$(cd "$cwd" && cd "$(dirname "$commo
 # --- Worker context (linked worktree). The jail is now load-bearing: fail CLOSED. ---
 wt_root="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || true)"
 if [ -z "$wt_root" ]; then
-  printf '{"decision":"block","reason":"foundry-cwd-enforce: worker worktree root unresolved; fail-closed."}'; exit 2
+  printf '%s\n' "foundry-cwd-enforce: worker worktree root unresolved; fail-closed." >&2; exit 2
 fi
 
 # python3 parses the tool payload. In worker context it must be present AND actually
@@ -44,7 +45,7 @@ fi
 # but errors would pass presence yet fail the parse, falling back open. Probe that it
 # round-trips stdin; on absence OR non-zero exit, fail CLOSED.
 if ! printf 'x' | python3 -c 'import sys; sys.exit(0 if sys.stdin.read()=="x" else 1)' >/dev/null 2>&1; then
-  printf '{"decision":"block","reason":"foundry-cwd-enforce: python3 unavailable or non-functional in worker context; cannot parse tool payload to enforce the write-jail; fail-closed."}'; exit 2
+  printf '%s\n' "foundry-cwd-enforce: python3 unavailable or non-functional in worker context; cannot parse tool payload to enforce the write-jail; fail-closed." >&2; exit 2
 fi
 
 tool="$(printf '%s' "$payload" | python3 -c 'import sys,json
@@ -82,7 +83,7 @@ except Exception: print("")' 2>/dev/null || true)"
 # bash-3.2 parse compat: the heredoc lives inside a function body, never inside `$(...)`.
 _cwd_enforce_decide() {
   TARGET="$target" WT_ROOT="$wt_root" COMMON_DIR="$commondir" CWD="$cwd" python3 - <<'PY'
-import json, os, subprocess, sys
+import os, subprocess, sys
 
 def canon(p):
     return os.path.realpath(os.path.join(os.environ["CWD"], os.path.expanduser(p)))
@@ -132,16 +133,23 @@ def depth_in(path, root):
     return ids.index(rid) if rid in ids else None
 
 def block(msg):
-    print("BLOCK " + json.dumps(msg)[1:-1])
+    # Plain text, not JSON-escaped: the shell prints it to stderr for the agent to read. The shell
+    # adds the "foundry-cwd-enforce: " prefix, so no message here carries it. A path is written as
+    # its own bytes (surrogateescape), so an undecodable or non-ASCII name cannot crash the print.
+    # Control characters (C0, DEL, C1) are escaped as \xNN, so a file name cannot add lines to the
+    # message or send terminal escape sequences; other non-ASCII text is kept.
+    msg = "".join("\\x%02x" % ord(c) if (ord(c) < 0x20 or 0x7f <= ord(c) <= 0x9f) else c for c in msg)
+    sys.stdout.buffer.write(("BLOCK " + msg + "\n").encode("utf-8", "surrogateescape"))
+    sys.stdout.flush()
     sys.exit(0)
 
 try:
     target = canon(os.environ["TARGET"])
     own = canon(os.environ["WT_ROOT"])
 except Exception:
-    block("foundry-cwd-enforce: target/worktree canonicalization failed in worker context; fail-closed.")
+    block("target/worktree canonicalization failed in worker context; fail-closed.")
 if not target or not own:
-    block("foundry-cwd-enforce: target/worktree canonicalization failed in worker context; fail-closed.")
+    block("target/worktree canonicalization failed in worker context; fail-closed.")
 
 # The repository's worktrees (main checkout first) + its shared git dir.
 roots, enumerated = [], False
@@ -193,7 +201,7 @@ verdict="$(_cwd_enforce_decide 2>/dev/null || true)"
 case "$verdict" in
   ALLOW) exit 0 ;;
   "BLOCK "*)
-    printf '{"decision":"block","reason":"%s"}' "${verdict#BLOCK }"; exit 2 ;;
+    printf 'foundry-cwd-enforce: %s\n' "${verdict#BLOCK }" >&2; exit 2 ;;
   *)
-    printf '{"decision":"block","reason":"foundry-cwd-enforce: write-jail evaluator produced no verdict in worker context; fail-closed."}'; exit 2 ;;
+    printf '%s\n' "foundry-cwd-enforce: write-jail evaluator produced no verdict in worker context; fail-closed." >&2; exit 2 ;;
 esac

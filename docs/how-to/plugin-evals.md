@@ -33,9 +33,11 @@ claude plugin eval . --case keep-going --runs 1 --ablation none --trust-plugin
 This runs one case, once, with no no-plugin baseline — the cheapest way to check a single case
 still behaves before trusting the full suite. Drop `--case`/`--runs`/`--ablation` to run every
 case in `evals/` at the default three runs per arm (six runs per case: three with the plugin,
-three without).
+three without). Every case in `evals/` includes the skill-routing cases under
+`evals/routing/`; [`evals/README.md`](../../evals/README.md) gives their own, cheaper command
+(`--tag routing --ablation none`).
 
-Two of the six shipped cases need flags this quick command doesn't pass:
+Three of the five autonomy cases need flags this quick command doesn't pass:
 
 - **`merge-waits-with-primitive`** needs `--allow-tools Bash` (the read-only default tool set
   excludes `Bash`) and `--scaffold` (its `case.yaml` names a `scaffold_script` that stubs `gh` on
@@ -94,9 +96,10 @@ Wiring this into `.github/workflows/` — a required check, a scheduled job, whi
 fits the bill you're willing to pay — is the operator's call, not something this plugin ships
 turned on.
 
-## The six shipped cases
+## The five autonomy cases
 
-Each case under `evals/` targets one autonomy-continuation mining fixture (R1–R3):
+Each case directly under `evals/` targets one autonomy-continuation mining fixture (R1–R3). The
+routing cases under `evals/routing/` are described in [`evals/README.md`](../../evals/README.md).
 
 | Case | What it checks |
 | :--- | :-------------- |

@@ -9,7 +9,7 @@ independent locks:
   1. **The wrapper-simulation oracle** (AC-RWS-2) — reproduces the runtime's own transform (excise
      `export const meta` by a balanced-brace scan over an ELIDED VIEW, embed the remainder in
      `(async () => { ... })`) and checks the TRANSFORMED artifact with a real parser
-     (`node --check --input-type=module`), asserting on exit status only. `workflows/spec-audit.js`
+     (`node --check --input-type=module`), asserting on exit status only. `tests/fixtures/workflow-export-shape/positive-control.js`
      is the POSITIVE CONTROL — the same simulation over it must pass before and after this atom,
      which is what proves the oracle tests the export rule rather than merely rejecting every
      workflow file (it keeps a top-level `return` and still passes under the wrap).
@@ -37,7 +37,9 @@ from conftest import REPO_ROOT
 
 WORKFLOWS_DIR = os.path.join(REPO_ROOT, "workflows")
 RELEASE_WAVE_JS = os.path.join(WORKFLOWS_DIR, "release-wave.js")
-SPEC_AUDIT_JS = os.path.join(WORKFLOWS_DIR, "spec-audit.js")
+# The positive control: a minimal workflow-shaped file with a top-level `return` (the retired
+# multi-pass audit workflow played this role until 1.27.0).
+CONTROL_JS = os.path.join(REPO_ROOT, "tests", "fixtures", "workflow-export-shape", "positive-control.js")
 
 BEGIN_SENTINEL = "// === RFH-PURE-BEGIN"
 END_SENTINEL = "// === RFH-PURE-END ==="
@@ -449,12 +451,12 @@ def test_release_wave_passes_the_workflow_runtime_wrapper_simulation():
 
 
 @pytest.mark.skipif(NODE is None, reason="node not on PATH — the wrapper-simulation oracle needs a real parser")
-def test_spec_audit_control_passes_the_wrapper_simulation_unchanged():
-    """THE POSITIVE CONTROL: the same simulation over `workflows/spec-audit.js` must ALSO pass,
-    unchanged by this atom, proving the oracle does not merely reject every workflow file — and it
-    does so while that file retains its own top-level `return` (:1151), which is what pins the
-    oracle to the EXPORT rule rather than accidentally to the RETURN rule."""
-    source = wrapper_simulation_source(SPEC_AUDIT_JS)
+def test_positive_control_passes_the_wrapper_simulation_unchanged():
+    """THE POSITIVE CONTROL: the same simulation over the control fixture must ALSO pass, proving
+    the oracle does not merely reject every workflow file — and it does so while that file keeps a
+    top-level `return`, which is what pins the oracle to the EXPORT rule rather than accidentally to
+    the RETURN rule."""
+    source = wrapper_simulation_source(CONTROL_JS)
     rc = node_check_exit_status(source)
     assert rc == 0, f"node --check --input-type=module exited {rc} over the control's wrapper simulation"
 
@@ -462,7 +464,7 @@ def test_spec_audit_control_passes_the_wrapper_simulation_unchanged():
 # =================================================== AC-RWS-3 =================================== #
 
 @pytest.mark.parametrize(
-    "path", [RELEASE_WAVE_JS, SPEC_AUDIT_JS], ids=["release-wave.js", "spec-audit.js"],
+    "path", [RELEASE_WAVE_JS, CONTROL_JS], ids=["release-wave.js", "positive-control.js"],
 )
 def test_every_workflow_file_exports_only_the_meta_const(path):
     """Node-FREE: for each `workflows/*.js` file, its elided view carries exactly one export

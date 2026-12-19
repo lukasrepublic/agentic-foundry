@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: 'Foundry health check (/foundry:doctor): plugin manifest, hooks, skill frontmatter, stack-profile lock, operator registry, control-plane preflight, plus advisory lines. Use for "foundry health check" or when a session looks unhealthy.'
+description: 'Foundry health check: plugin manifest, hooks, skill frontmatter, stack-profile lock, operator registry, control-plane preflight. Use for "is Foundry healthy?", "why does my session look off?", "foundry health check". To list what foundry offers: help.'
 ---
 
 # /foundry:doctor
@@ -11,7 +11,7 @@ The Foundry self-diagnostic — a **thin, seven-check probe** (one file). The
 load-bearing behavioral assertions live in the **one pytest suite** (`tests/`), run by CI on every PR —
 `foundry-doctor.py` is a cheap, fast, every-session-safe probe, not the enforcement floor. The
 **real merge-side enforcement** is the native floor (`.github/workflows/ci.yml` + the `btb-gates`
-lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s deterministic `gh` clause.
+lane signal — Tier B advisory) and the server rules; `hooks/foundry-git-discipline.sh` is an early warning.
 `doctor` is a mistake-catcher for the operator, not a merge gate.
 
 ## When to trigger
@@ -39,7 +39,7 @@ lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s determ
       colon-in-a-plain-scalar defect class that is cheap to catch here, expensive live).
    4. **`stack-profile-lock`** — `.foundry/stack-profile.lock` (if present) resolves against the
       shipped `packs/` tree; absent lock is `ok` ("not applicable"), not a failure. A lock whose
-      ONLY difference is an OLDER version of the same profile id this installed plugin ships (the
+      only difference is an older version of the same profile id this installed plugin ships (the
       normal state right after a plugin update) is **ADVISORY** — `lock behind the profile version
       this plugin ships (<id> <old>→<new>) — run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-stack-profile.py" --relock``
       (AC-V118C-6). Any other mismatch — an id the plugin does not ship, a downgrade, a same-version
@@ -58,8 +58,8 @@ lane signal — Tier B advisory) plus `hooks/foundry-git-discipline.sh`'s determ
    - **`permissions-policy`** (feat-foundry-authorization-capability-preflight-at-dispatch,
      AC-CPD-4 — replaces the R1 drift-only advisory, feat-foundry-authorization-standing-grants-
      as-policy AC-SGP-6) — runs `scripts/foundry-capability-preflight.py` over every atom of every
-     ACTIVE release under `.foundry/releases/*/release.yaml`, printing `preflight over <n> active
-     atom(s): <d> denied[, <c> not pre-granted]` — only a capability a DENY rule would refuse is a
+     active release under `.foundry/releases/*/release.yaml`, printing `preflight over <n> active
+     atom(s): <d> denied[, <c> not pre-granted]` — only a capability a deny rule would refuse is a
      blocker; not pre-granted means the session's permission mode decides at run time — followed by
      `; policy absent|in-sync|drift (<k>) (.foundry/permissions.yaml vs .claude/settings.json)`, the
      same derivation `foundry-permissions-compile.py --check` runs, naming the two files compared.

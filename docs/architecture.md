@@ -25,7 +25,7 @@ is more precise than the last:
 
 ```
 human-readable intent           ← PRDs, user stories, requirements (human ↔ human)
-        │  (intake · spec-author · spec-review)
+        │  (intake · spec-review)
         ▼
 atomic functional specs         ← stable AC-IDs, designs and design assets —
    + designs                       the instruction set, written FOR the agent
@@ -71,18 +71,18 @@ and [Böckeler: harness engineering](https://martinfowler.com/articles/harness-e
 
 | Pattern | Foundry component | Mechanism |
 |---|---|---|
-| Agent harness (extension) | The `foundry` plugin | Eight subagents in `agents/`, about eighty skills in `skills/`, hook handlers in `hooks/`, two workflow scripts in `workflows/`, a statusline (`scripts/foundry-statusline.sh`) |
+| Agent harness (extension) | The `foundry` plugin | Four subagents in `agents/` (the fifth, `infra-engineer`, ships in `plugins/foundry-infra/`), the core skills in `skills/` (the infra skills ship in `plugins/foundry-infra/`), hook handlers in `hooks/`, one workflow script (`workflows/release-wave.js`), a statusline (`scripts/foundry-statusline.sh`) |
 | System of record (control plane) | The workspace repo | Specs, the operator registry, the repo manifest; hosted code repos are gitignored siblings |
 | Orchestrator-workers (long-running) | `/foundry:command-deck` | The session is the orchestrator. A scheduled task (cron) wakes it. Each tick re-reads state from disk, dispatches workers and lands their results |
 | Plan-and-execute | `/foundry:command-deck` | Drives one release wave by wave from a dependency graph (`scripts/foundry-wave-plan.py`) |
 | Parallelization (sectioning) + worktree isolation | `workflows/release-wave.js`, `/foundry:dispatch` | A dynamic workflow fans out one worker per Story; each worker gets its own git worktree (`hooks/foundry-worktree-create.sh`) |
-| Routing / planner | `/foundry:intake` | Routes a fuzzy ask to the `spec-author` subagent; selects the spec size and the implementer persona |
-| Specialised workers | `app-engineer`, `framework-engineer`, `infra-engineer`, `qa-engineer` | Subagents with confined tools and paths |
-| Evaluators (LLM-as-judge, separate context) | `spec-reviewer`, `pr-reviewer`, `security-reviewer` | Read-only subagents that return Block / Risk / Nit findings. They advise. They never approve or merge |
-| Evaluator-optimizer | `/foundry:spec-review`; build → review → fix | Three reviewer lenses, at most two remediation rounds; `workflows/spec-audit.js` is an optional multi-pass audit |
+| Interactive spec authoring | `/foundry:intake` | Runs in the main session with the operator and Reads the reference `skills/intake/references/spec-author.md` before it drafts; selects the spec size and the implementer agent |
+| Specialised workers | `app-engineer`, `infra-engineer` | Single writer, isolated worktree: one subagent per Story, with confined tools and paths |
+| Evaluators (LLM-as-judge, separate context) | `spec-reviewer`, `pr-reviewer`, `security-reviewer` | Independent review, read-only tools: subagents that return Block / Risk / Nit findings. They advise. They never approve or merge |
+| Evaluator-optimizer | `/foundry:spec-review`; build → review → fix | Three reviewer lenses, at most two remediation rounds |
 | Approval gate (Definition of Ready) | `scripts/foundry_authz.py` (`is_ready`) | Every AC is covered by a checkpoint, `done_when` is well-formed, spec + contract are committed, its named prerequisites are met. The `WorktreeCreate` hook and `hooks/foundry-task-created.py` refuse a Story that is not Ready |
 | Verification loop / feedback sensors | `hooks/foundry-task-completed.py`, `/foundry:verify`, `/foundry:merge-when-green`, CI | The `TaskCompleted` hook refuses completion without `done_when` evidence. CI jobs: `selftests`, `spec-link-base`, `security-path-base`, `shell-parse-bash32` |
-| Deterministic tool guardrails | `PreToolUse` hooks | `hooks/foundry-git-discipline.sh` (no force-push, no admin merge, no merge ahead of green checks), `hooks/foundry-cwd-enforce.sh` (the write-jail), `hooks/foundry-cloud-cli-exec-guard.sh` |
+| Deterministic tool guardrails | `PreToolUse` hooks | `hooks/foundry-git-discipline.sh` (an early warning: no force-push or deletion of a protected branch, no admin merge; the server ruleset is the control), `hooks/foundry-cwd-enforce.sh` (the write-jail), `hooks/foundry-cloud-cli-exec-guard.sh` |
 | Least privilege / policy-as-code | The permission floor and standing grants | `docs/permission-floor.json` becomes settings deny rules; the workspace's `.foundry/permissions.yaml` compiles to policy (`scripts/foundry-permissions-compile.py`) |
 | Risk-tiered human oversight | Required checks, security label, sign-off | Tier A/B required checks; a head-pinned security-review label on security paths; operator sign-off last |
 | Acceptance testing / evals | `/foundry:certify-local`, `/foundry:certify-staging`, `evals/` | Playwright journeys against one deploy; a staging checklist; behaviour evals of the plugin itself |

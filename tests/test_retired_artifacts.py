@@ -22,6 +22,8 @@ _IVR_NAMES = (
     | {"infra-sandboxed-apply", "data-tier-cutover", "dashboards-as-code", "decommission-gate"}
     | {"mode", "mode-autonomous", "mode-interactive", "citation-graph"}
 )
+# 1.27.0 skill consolidation: the merged and retired skills (three of them in the foundry-infra namespace)
+_SKC_NAMES = {"dev-verify", "dev-test", "dev-review", "audit", "review", "test", "sandboxed-apply"}
 
 
 def _doctor_line(project_dir):
@@ -112,7 +114,7 @@ def test_doctor_names_a_removed_verb_still_referenced(tmp_path):
         names = {v["name"] for v in json.load(fh)["retired_verbs"]["names"]}
     assert {"index", "amend", "authorize", "authorize-release", "drift-sweep", "learn-capture", "learn-distill",
             "report-citation-graph", "retro-capture", "coherence-check", "sd-debug", "sd-discover", "sd-document", "sd-plan-tests", "sd-review",
-            "sd-test", "sd-verify"} | _IVR_NAMES == names
+            "sd-test", "sd-verify"} | _IVR_NAMES | _SKC_NAMES == names
     ws = tmp_path / "ws"
     (ws / ".claude").mkdir(parents=True)
     (ws / ".claude" / "settings.json").write_text("{}", encoding="utf-8")

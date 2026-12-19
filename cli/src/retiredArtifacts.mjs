@@ -40,16 +40,78 @@ export function loadRetiredCatalogue(pkgDir) {
   }
   const rv = doc.retired_verbs;
   if (rv !== undefined) {
+    // 1.27.0: an optional `namespace` (absent = `foundry`) names the plugin; both it and `name` are
+    // validated BEFORE any of them is built into a match pattern.
     if (!rv || !Array.isArray(rv.names) || !rv.names.every((v) => v && typeof v.name === 'string'
-      && /^[a-z0-9][a-z0-9-]*$/.test(v.name) && typeof v.removed_in === 'string' && typeof v.use === 'string')) {
+      && VERB_TOKEN.test(v.name) && (v.namespace === undefined || (typeof v.namespace === 'string' && VERB_TOKEN.test(v.namespace)))
+      && typeof v.removed_in === 'string' && typeof v.use === 'string')) {
       throw new Error('retired-artifacts.json: retired_verbs malformed');
+    }
+  }
+  const ra = doc.retired_agents;
+  if (ra !== undefined) {
+    if (!ra || !Array.isArray(ra.names) || !ra.names.every((v) => v && typeof v.name === 'string'
+      && /^[a-z0-9][a-z0-9-]*$/.test(v.name) && typeof v.removed_in === 'string'
+      && typeof v.use === 'string' && v.use.length > 0)) {
+      throw new Error('retired-artifacts.json: retired_agents malformed');
     }
   }
   return doc;
 }
 
+/** Remove every non-printable character (ANSI escape sequences first, then control, format,
+ * separator other than the space, surrogate, private-use and unassigned code points) from text a
+ * report row prints, so a crafted file name or catalogue value cannot drive the terminal. */
+export function stripNonPrintable(s) {
+  return String(s)
+    .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]|\x1b[@-Z\\-_]/g, '')
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}]|(?! )\p{Zs}/gu, '');
+}
+
+/** The agent-name pattern for a removed agent `<name>`: `foundry:<name>` not preceded by a word
+ * character, `/` or `-` (so `/foundry:<name>` and `foundry-infra:<name>` do not match) and not
+ * followed by a word character or `-`. `name` is validated by `loadRetiredCatalogue`. */
+export function retiredAgentPattern(name) {
+  return new RegExp(`(?<![A-Za-z0-9_/-])foundry:${name}(?![A-Za-z0-9_-])`);
+}
+
+/** feat-foundry-agents-roster-trim: the removed plugin agents a workspace file still names. Report-only
+ * — nothing is ever removed or rewritten. Returns `{ rows: [{ name, removed_in, use, ref }], incomplete }`
+ * with one row per matching file and agent; `incomplete` (the reference scan could not finish) means
+ * "unknown", never "none". */
+export function planRetiredAgents({ physicalRoot, catalogue }) {
+  const names = (catalogue.retired_agents && catalogue.retired_agents.names) || [];
+  if (names.length === 0) return { rows: [], incomplete: null };
+  const refs = scanReferenceTexts(physicalRoot, catalogue.reference_scan);
+  if (refs.incomplete) return { rows: [], incomplete: refs.incomplete };
+  const rows = [];
+  for (const [rel, text] of refs.texts) {
+    for (const v of names) {
+      if (retiredAgentPattern(v.name).test(text)) rows.push({ name: v.name, removed_in: v.removed_in, use: v.use, ref: rel });
+    }
+  }
+  return { rows, incomplete: null };
+}
+
+/** One `[retired agent]` row per matching file and agent; one `[unknown]` row when the scan could not
+ * finish. The file name and the `use` value are printed with non-printable characters removed. */
+export function renderRetiredAgentRows(plan) {
+  if (plan.incomplete) return [`  [unknown] retired agents — the reference scan could not finish (${stripNonPrintable(plan.incomplete)})`];
+  return plan.rows.map((r) => `  [retired agent] ${stripNonPrintable(r.ref)} names foundry:${r.name} — removed in v${stripNonPrintable(r.removed_in)}; use ${stripNonPrintable(r.use)}`);
+}
+
+const VERB_TOKEN = /^[a-z0-9][a-z0-9-]*$/;
+export const DEFAULT_VERB_NAMESPACE = 'foundry';
+
+/** The `(namespace, name, use)` triples of the catalogue's retired verbs, an absent namespace read as
+ * `foundry` (the doctor's `_retired_verb_triples` returns the same list). */
+export function retiredVerbTriples(catalogue) {
+  const names = (catalogue.retired_verbs && catalogue.retired_verbs.names) || [];
+  return names.map((v) => [v.namespace === undefined ? DEFAULT_VERB_NAMESPACE : v.namespace, v.name, v.use]);
+}
+
 /** context-diet-r1 D4: the removed plugin verbs a workspace file still names. Report-only — nothing is
- * ever removed or rewritten. Returns `{ rows: [{ name, removed_in, use, refs }], incomplete }`;
+ * ever removed or rewritten. Returns `{ rows: [{ namespace, name, removed_in, use, refs }], incomplete }`;
  * `incomplete` (the reference scan could not finish) means "unknown", never "none". */
 export function planRetiredVerbs({ physicalRoot, catalogue }) {
   const names = (catalogue.retired_verbs && catalogue.retired_verbs.names) || [];
@@ -58,9 +120,11 @@ export function planRetiredVerbs({ physicalRoot, catalogue }) {
   if (refs.incomplete) return { rows: [], incomplete: refs.incomplete };
   const rows = [];
   for (const v of names) {
-    const re = new RegExp(`/foundry:${v.name}(?![A-Za-z0-9_-])`);
+    const namespace = v.namespace === undefined ? DEFAULT_VERB_NAMESPACE : v.namespace;
+    if (!VERB_TOKEN.test(namespace) || !VERB_TOKEN.test(v.name)) throw new Error('retired-artifacts.json: retired_verbs malformed');
+    const re = new RegExp(`/${namespace}:${v.name}(?![A-Za-z0-9_-])`);
     const by = refs.texts.filter(([, text]) => re.test(text)).map(([rel]) => rel);
-    if (by.length > 0) rows.push({ name: v.name, removed_in: v.removed_in, use: v.use, refs: by });
+    if (by.length > 0) rows.push({ namespace, name: v.name, removed_in: v.removed_in, use: v.use, refs: by });
   }
   return { rows, incomplete: null };
 }
@@ -68,8 +132,10 @@ export function planRetiredVerbs({ physicalRoot, catalogue }) {
 /** One `[retired verb]` row per removed verb a workspace file still names; one `[unknown]` row when
  * the scan could not finish. Empty when nothing names a removed verb. */
 export function renderRetiredVerbRows(plan) {
-  if (plan.incomplete) return [`  [unknown] retired verbs — the reference scan could not finish (${plan.incomplete})`];
-  return plan.rows.map((r) => `  [retired verb] /foundry:${r.name} — removed in v${r.removed_in}; use ${r.use} — named by ${r.refs.slice(0, 3).join(', ')}${r.refs.length > 3 ? ' …' : ''}`);
+  // The file names, `removed_in` and `use` are printed with non-printable characters removed, as the
+  // retired-agent rows are (security review of #405); namespace and name are validated tokens.
+  if (plan.incomplete) return [`  [unknown] retired verbs — the reference scan could not finish (${stripNonPrintable(plan.incomplete)})`];
+  return plan.rows.map((r) => `  [retired verb] /${r.namespace || DEFAULT_VERB_NAMESPACE}:${r.name} — removed in v${stripNonPrintable(r.removed_in)}; use ${stripNonPrintable(r.use)} — named by ${r.refs.slice(0, 3).map(stripNonPrintable).join(', ')}${r.refs.length > 3 ? ' …' : ''}`);
 }
 
 /** Expand an entry to concrete relative paths present on disk: the path itself, or, for a

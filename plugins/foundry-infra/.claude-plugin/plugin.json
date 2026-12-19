@@ -1,8 +1,8 @@
 {
   "name": "foundry-infra",
   "displayName": "Agentic Foundry - Infrastructure",
-  "version": "1.26.0",
-  "description": "Optional infrastructure-delivery verbs for Agentic Foundry: the infra-delivery lane, sandboxed apply, data-tier cutover, dashboards-as-code, the decommission gate and the infra engineer. Needs the core foundry plugin.",
+  "version": "1.27.0",
+  "description": "Optional infrastructure-delivery verbs for Agentic Foundry: the infra-delivery lane, data-tier cutover, dashboards-as-code, the decommission gate and the infra engineer. Needs the core foundry plugin.",
   "author": {
     "name": "Lukas Sliwka",
     "url": "https://github.com/lukasrepublic/agentic-foundry"

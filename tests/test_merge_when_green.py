@@ -244,9 +244,9 @@ def test_admin_never_appears_in_any_scenario(tmp_path):
 
 
 # ==================================================================== AC-MWG-4 ==================
-# the merge this CLI issues is admitted by the SAME live-checks query the discipline hook already
-# runs -- no new exemption. Drives the real hook, over the SAME stub, for the exact command shape
-# this CLI's own `gh_pr_merge` constructs.
+# the merge this CLI issues is not refused by the git-discipline hook, which refuses only
+# `gh pr merge --admin` (feat-foundry-git-discipline-hook-shrink) -- no exemption. Drives the real
+# hook for the exact command shape this CLI's own `gh_pr_merge` constructs.
 
 
 def _discipline(cmd, extra_env=None):
