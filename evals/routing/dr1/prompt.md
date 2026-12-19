@@ -1,7 +1,7 @@
 ---
 name: routing-dr1
-description: "Should-trigger: this vague request should route to foundry:dev-review."
-tags: [routing, should-trigger, foundry-dev-review]
+description: "Should-trigger: this vague request should route to foundry:review."
+tags: [routing, should-trigger, foundry-review]
 # Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
 # foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
 plugins: [../../.., ../../../plugins/foundry-infra]

@@ -155,7 +155,7 @@ blindly**.
 
 ## Outputs (the named hand-offs)
 
-- **The incident-revert + realization report** — the human/`/foundry-infra:review`-readable incident report: the
+- **The incident-revert + realization report** — the human/`/foundry:review`-readable incident report: the
   reverted commit (the `candidate_sha` reverted-commit pin), the reconcile target (the reverted
   IaC), the post-revert empty-plan re-check against the reverted IaC, both ArgoCD axes
   (`sync_status` + `health_status`), and the deployed-artifact-identity observation.

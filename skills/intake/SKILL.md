@@ -11,9 +11,8 @@ Phase 0 — the front of the pipeline. Turns fuzzy inputs into a sized atom: a o
 (a small change) or a deterministic atomic **spec** (the full spec, for the security set — see
 "Spec size" below). Both sizes use one process. The pipeline is CLOSED: `intake →
 spec-review (the single-pass review default) → commit (Ready) → release-shape → implement →
-certification run → the merge floor → closeout → deploy-observe`. (`/foundry:audit`'s
-multi-pass engine stays dormant-invocable for an exceptional deep audit — see
-`skills/audit/SKILL.md` — it is never the default step here.) A charter takes the same path with a one-page document in place of
+certification run → the merge floor → closeout → deploy-observe`. (The multi-pass deep
+audit was retired in 1.28.0; spec-review is the one review step.) A charter takes the same path with a one-page document in place of
 the full spec and contract; see "Spec size" below.
 
 ## When to trigger

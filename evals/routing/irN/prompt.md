@@ -1,7 +1,7 @@
 ---
 name: routing-irN
-description: "Near-miss for foundry-infra:review: the request belongs to foundry-infra:impact, so foundry-infra:review must not fire."
-tags: [routing, near-miss, foundry-infra-review]
+description: "Near-miss for foundry:review: the request belongs to foundry-infra:impact, so foundry:review must not fire."
+tags: [routing, near-miss, foundry-review]
 # Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
 # foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
 plugins: [../../.., ../../../plugins/foundry-infra]

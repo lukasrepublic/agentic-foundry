@@ -100,7 +100,7 @@ MEASUREMENT_PATHS = (
     "scripts/foundry-retro*",
     "schema/outcome-event*",
     "skills/spec-review/**",
-    "skills/dev-review/**",
+    "skills/review/**",
 )
 
 ITEM_KEYS = (

@@ -32,6 +32,17 @@ NEW_NAMES = RENAMED + KEPT
 OLD_NAMES = ["id-" + n for n in RENAMED[:18]] + ["infra-sandboxed-apply"] + KEPT
 # disable-model-invocation at 03d583e (true for these old names; absent for the others)
 DISABLED = {"apply", "promote", "rollback", "sandboxed-apply", "decommission-gate"}
+# The 1.28.0 skill consolidation removed three of these skills (review and test were merged into
+# /foundry:review and /foundry-infra:validate; sandboxed-apply never ran). The tree checks below read
+# the shipped set; the 1.22.0 rename facts (old -> new names) stay as recorded.
+REMOVED_IN_1_28 = {"review", "test", "sandboxed-apply"}
+SHIPPED = [n for n in NEW_NAMES if n not in REMOVED_IN_1_28]
+SHIPPED_RENAMED = [n for n in RENAMED if n not in REMOVED_IN_1_28]
+REDIRECT_1_28 = {
+    "id-review": "/foundry:review",
+    "id-test": "/foundry-infra:validate (plugin foundry-infra@agentic-foundry)",
+    "infra-sandboxed-apply": "no replacement: it never ran; /foundry-infra:apply is the apply verb",
+}
 
 _FM = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
@@ -52,7 +63,7 @@ def _read(rel):
 
 def test_infra_skills_are_the_22_new_names_with_unchanged_invocation_flags():
     dirs = sorted(d for d in os.listdir(INFRA_SKILLS) if os.path.isdir(os.path.join(INFRA_SKILLS, d)))
-    assert dirs == sorted(NEW_NAMES) and len(dirs) == 22
+    assert dirs == sorted(SHIPPED) and len(dirs) == 19
     for d in dirs:
         fm = _fm(os.path.join(INFRA_SKILLS, d, "SKILL.md"))
         assert fm["name"] == d, d
@@ -74,6 +85,8 @@ def _description_problems(skills):
     """skills: {name: frontmatter}. Return a list of rule violations for the 19 renamed skills."""
     out = []
     for n in RENAMED:
+        if n not in skills:
+            continue
         desc = skills[n].get("description") or ""
         if desc.split()[:1] != ["Infra"]:
             out.append((n, "first-token"))
@@ -89,7 +102,7 @@ def _description_problems(skills):
 
 
 def test_renamed_descriptions_are_infra_first_phase_named_and_within_ceiling():
-    skills = {d: _fm(os.path.join(INFRA_SKILLS, d, "SKILL.md")) for d in NEW_NAMES}
+    skills = {d: _fm(os.path.join(INFRA_SKILLS, d, "SKILL.md")) for d in SHIPPED}
     assert _description_problems(skills) == []
     total = sum(len(fm.get("description") or "") for fm in skills.values()
                 if fm.get("disable-model-invocation") is not True)
@@ -117,12 +130,15 @@ def test_core_forwarding_stubs_are_removed():
 
 def test_retired_verbs_list_the_22_old_names_with_new_use():
     with open(os.path.join(REPO, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
-        rows = {v["name"]: v for v in json.load(fh)["retired_verbs"]["names"]}
+        rows = {v["name"]: v for v in json.load(fh)["retired_verbs"]["names"] if v["removed_in"] != "1.28.0"}
     assert len(rows) == 15 + 22 + 3 + 1 + 1 + 1
     new_for = dict(zip(OLD_NAMES, NEW_NAMES))
     for old, new in new_for.items():
         row = rows[old]
         assert row["removed_in"] == "1.22.0", old
+        if old in REDIRECT_1_28:
+            assert row["use"] == REDIRECT_1_28[old], old
+            continue
         assert row["use"].startswith(f"/foundry-infra:{new}"), old
         assert "foundry-infra@agentic-foundry" in row["use"], old
     assert {n for n, r in rows.items() if r["removed_in"] == "1.21.0"} == {
@@ -135,7 +151,7 @@ def test_retired_verbs_list_the_22_old_names_with_new_use():
          "import {loadRetiredCatalogue} from './src/retiredArtifacts.mjs';"
          "const c=loadRetiredCatalogue('.');console.log(c.retired_verbs.names.length)"],
         cwd=os.path.join(REPO, "cli"), capture_output=True, text=True)
-    assert r.returncode == 0 and r.stdout.strip() == "43", r.stderr
+    assert r.returncode == 0 and r.stdout.strip() == "50", r.stderr  # 43 + 7 from the 1.28.0 consolidation
 
 
 # ------------------------------------------------------------------------------------------ AC-IVR-5
@@ -273,7 +289,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "f6641cc454f9e55838d3f59df38bbe0315b929e47079c8c86b0a73b2052a4512"  # 66 rules, 30 scripts (one allow row: foundry-migrations.py; one library row: foundry_merge_events.py)
+FLOOR_DIGEST_AT_BASE = "a74fa33cce37dc82a80b481dca3b55a70140e527e727190bc3fce2f2fbf6ff6f"  # 65 rules, 31 scripts (1.28.0: the foundry-audit-prepare.py allow row became a library row)
 
 
 def _floor_digest(path):
@@ -281,7 +297,7 @@ def _floor_digest(path):
         d = json.load(fh)
     rules = sorted(e["rule"] for e in d["entries"])
     scripts = sorted(e["script"] for e in d["not_invoked"])
-    assert (len(rules), len(scripts)) == (66, 30)
+    assert (len(rules), len(scripts)) == (65, 31)
     return hashlib.sha256(json.dumps([rules, scripts]).encode()).hexdigest()
 
 
@@ -328,7 +344,7 @@ def _ns_problems():
 
 
 def test_every_namespaced_reference_names_an_existing_skill():
-    assert set(os.listdir(INFRA_SKILLS)) == set(NEW_NAMES), "the referent set is the renamed skill set"
+    assert set(os.listdir(INFRA_SKILLS)) == set(SHIPPED), "the referent set is the shipped skill set"
     assert _ns_problems() == []
 
 
@@ -340,14 +356,14 @@ def test_quick_ref_readme_and_terminology_use_new_names():
     sec = re.split(r"(?m)^## ", readme)
     sec = [s for s in sec if s.startswith("Optional plugin: `foundry-infra`")]
     assert len(sec) == 1
-    for n in NEW_NAMES:
+    for n in SHIPPED:
         assert f"`/foundry-infra:{n}`" in ref, n
         assert f"`/foundry-infra:{n}`" in sec[0], n
     assert not re.search(r"forwarding stub (names|exists)|is a forwarding stub", sec[0])
     assert "forwarding stubs are removed" not in sec[0] or "no stub" in sec[0]
     term = _read("docs/TERMINOLOGY.md")
     assert "the `id-*` skills become `infra-*`" not in term
-    for n in RENAMED:
+    for n in SHIPPED_RENAMED:
         assert f"`{n}`" in term, n
     assert "`foundry-infra` skills" in term
 

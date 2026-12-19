@@ -158,7 +158,6 @@ def test_wrapper_reference_examples_use_the_generic_placeholder():
 
 @pytest.mark.parametrize("relpath,heading_needle", [
     ("plugins/foundry-infra/skills/validate/SKILL.md", "Offline (no-guarded-exec) mode"),
-    ("plugins/foundry-infra/skills/test/SKILL.md", "Offline (no-guarded-exec) mode"),
     ("plugins/foundry-infra/skills/simulate/SKILL.md", "OFFLINE"),
     ("plugins/foundry-infra/skills/architect/SKILL.md", None),
 ])
@@ -184,7 +183,8 @@ def test_id_validate_and_id_test_heading_is_the_frozen_AC_IDOFF_1_marker_verbati
     """Supersession clause: the exact literal `## Offline (no-guarded-exec) mode` marker
     (AC-IDOFF-1, frozen) must survive byte-for-byte — this atom supersedes only the session framing
     inside the section, never the heading itself."""
-    for relpath in ("plugins/foundry-infra/skills/validate/SKILL.md", "plugins/foundry-infra/skills/test/SKILL.md"):
+    # the infra test skill was merged into validate in 1.28.0 (skill consolidation, AC-SKC-5)
+    for relpath in ("plugins/foundry-infra/skills/validate/SKILL.md",):
         text = _read(relpath)
         assert "## Offline (no-guarded-exec) mode" in text, relpath
 
@@ -243,7 +243,6 @@ SURFACE_FILES = [
     "plugins/foundry-infra/skills/apply/SKILL.md",
     "plugins/foundry-infra/skills/promote/SKILL.md",
     "plugins/foundry-infra/skills/simulate/SKILL.md",
-    "plugins/foundry-infra/skills/test/SKILL.md",
     "plugins/foundry-infra/skills/validate/SKILL.md",
     "plugins/foundry-infra/skills/drift/SKILL.md",
     "plugins/foundry-infra/skills/architect/SKILL.md",
@@ -255,7 +254,6 @@ SURFACE_FILES = [
     "plugins/foundry-infra/skills/implement/SKILL.md",
     "plugins/foundry-infra/skills/baseline/SKILL.md",
     "plugins/foundry-infra/skills/sync/SKILL.md",
-    "plugins/foundry-infra/skills/sandboxed-apply/SKILL.md",
     "skills/fleet/SKILL.md",
     "plugins/foundry-infra/agents/infra-engineer.md",
     "docs/glossary.md",

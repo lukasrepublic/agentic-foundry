@@ -1,7 +1,7 @@
 ---
 name: routing-it3
-description: "Should-trigger: this vague request should route to foundry-infra:test."
-tags: [routing, should-trigger, foundry-infra-test]
+description: "Should-trigger: this vague request should route to foundry-infra:validate."
+tags: [routing, should-trigger, foundry-infra-validate]
 # Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
 # foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
 plugins: [../../.., ../../../plugins/foundry-infra]

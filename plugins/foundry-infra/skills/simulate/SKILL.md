@@ -3,17 +3,17 @@ name: simulate
 description: 'Infra offline simulation of IaC: apply OpenTofu modules against LocalStack and reconcile the GitOps tree on a throwaway kind/k3d cluster. No cloud, no credentials.'
 ---
 
-# simulate — OFFLINE local-simulation craft (infra-delivery step, between `/foundry-infra:test` and `/foundry-infra:plan`)
+# simulate — OFFLINE local-simulation craft (infra-delivery step, between `/foundry-infra:validate` and `/foundry-infra:plan`)
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The infra-delivery OFFLINE local-simulation step (the new `simulate` step, between `/foundry-infra:test` and `/foundry-infra:plan`) — a procedure skill the generic agent runs entirely OFFLINE (no live cloud, no credentials) to author-and-prove the IaC corpus before the live pre-merge plan. Layer 1: `apply` the profile's existing primitive OpenTofu modules against LocalStack via `tflocal` (or a provider-endpoint override) — proving they apply, not merely validate, honest about the CE-vs-Pro coverage boundary. Layer 2: stand up an ephemeral `kind`/`k3d` cluster, install ArgoCD, and reconcile the app-of-apps with Karpenter-`kwok` + ESO-fake — proving the GitOps structure reconciles. It records the local-sim observation as a `.foundry/`-partitioned STEP-REPORT NOTE (`.foundry/id-simulate-report`). Advisory — it surfaces the observation; it does not gate, approve, or merge (the merge floor, branch protection + CI checks, see docs/merge-floor.md, is the merge authority), and (running no `tofu plan` against live state) it records a STEP-REPORT NOTE, not walk-evidence — the bespoke `emit_infra_walk_evidence` recorder this note is contrasted against does not ship and does not exist in scripts/. OFFLINE — every Layer-1 `apply` is against the LocalStack endpoint (never a real AWS account); every Layer-2 `apply`/reconcile is against a throwaway local `kind`/`k3d` (never the guarded live cluster); it issues no live mutation and never runs `infra_binding.apply`.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The infra-delivery OFFLINE local-simulation step (the new `simulate` step, between `/foundry-infra:validate` and `/foundry-infra:plan`) — a procedure skill the generic agent runs entirely OFFLINE (no live cloud, no credentials) to author-and-prove the IaC corpus before the live pre-merge plan. Layer 1: `apply` the profile's existing primitive OpenTofu modules against LocalStack via `tflocal` (or a provider-endpoint override) — proving they apply, not merely validate, honest about the CE-vs-Pro coverage boundary. Layer 2: stand up an ephemeral `kind`/`k3d` cluster, install ArgoCD, and reconcile the app-of-apps with Karpenter-`kwok` + ESO-fake — proving the GitOps structure reconciles. It records the local-sim observation as a `.foundry/`-partitioned STEP-REPORT NOTE (`.foundry/id-simulate-report`). Advisory — it surfaces the observation; it does not gate, approve, or merge (the merge floor, branch protection + CI checks, see docs/merge-floor.md, is the merge authority), and (running no `tofu plan` against live state) it records a STEP-REPORT NOTE, not walk-evidence — the bespoke `emit_infra_walk_evidence` recorder this note is contrasted against does not ship and does not exist in scripts/. OFFLINE — every Layer-1 `apply` is against the LocalStack endpoint (never a real AWS account); every Layer-2 `apply`/reconcile is against a throwaway local `kind`/`k3d` (never the guarded live cluster); it issues no live mutation and never runs `infra_binding.apply`.
 
 The `infra-delivery` step sequence (a documented procedure this skill family forms — no workflow engine or state-machine file ships) drives an infra change → merge. The **`simulate`** step runs **after**
-`/foundry-infra:test` (the Layer-0 policy/contract test) and **before** `/foundry-infra:plan` (the read-only pre-merge
+`/foundry-infra:validate` (the Layer-0 static and policy/contract tests) and **before** `/foundry-infra:plan` (the read-only pre-merge
 plan/diff seam). It is the **offline local-simulation** layer: a procedure skill the generic agent
 runs **entirely offline — with no live cloud and no credentials** — to **author-and-prove the whole
 IaC corpus before the live pre-merge plan**.
 
-The Layer-0 steps (`/foundry-infra:validate` fmt/lint/render + `/foundry-infra:test` policy/contract tests) prove the change
+The Layer-0 steps (`/foundry-infra:validate` fmt/lint/render and policy/contract tests) prove the change
 *validates* and *renders / policy-passes*; they **cannot** prove the primitive modules *apply* or that
 the GitOps structure *reconciles*. `/foundry-infra:simulate` closes that gap with the two offline layers — short
 of live cloud, the highest-value signal an adopter can get — by driving the profile's **existing** IaC
@@ -31,7 +31,7 @@ cluster — **never** the guarded live cluster. Because everything is local-only
 no mutating command** against either. (Layer 2 does stand up a throwaway *local* `kind`/`k3d`
 cluster — that is the local simulator itself, never a live cluster or credentials of any kind.) It
 is the offline complement to the read-only
-`/foundry-infra:validate`/`/foundry-infra:test`: those never mutate *anything*; `/foundry-infra:simulate` mutates only *local simulators*,
+`/foundry-infra:validate`: it never mutate *anything*; `/foundry-infra:simulate` mutates only *local simulators*,
 never live state.
 
 ## Advisory — not a gate, records a step-report NOTE (not walk-evidence)
@@ -127,7 +127,7 @@ throwaway `kind`/`k3d` cluster); **nothing** here touches live cloud, the guarde
   **never** a machine-adjudicated GREEN verdict.
 - **The `.foundry/`-partitioned STEP-REPORT NOTE.** Record the local-sim observation to
   **`.foundry/id-simulate-report`** in the *code* repo. This is a `.foundry/` runtime / work partition —
-  a sibling of `.foundry/id-validate-report` / `.foundry/id-test-report` — **not** under
+  a sibling of `.foundry/id-validate-report` — **not** under
   the citation-scope roots (`docs/`, `foundry/`, `specs/`), so it sits **outside the citation gate's CANONICAL_SCOPE** by construction
   (advisory per-run runtime output, not part of the corpus). It is a **STEP-REPORT NOTE**, **not**
   walk-evidence — it feeds the operator + downstream steps, not an automated PASS.

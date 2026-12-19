@@ -11,12 +11,21 @@ right foundry skill? There are 56 cases, one per request. The request texts were
 skill description was changed, and they must not be edited, so that scores stay comparable across
 description changes.
 
-The set covers 14 skills that are easy to confuse with each other. Each skill has:
+The set covers skills that are easy to confuse with each other, in 14 groups of four cases. Each
+group has:
 
 - 3 should-trigger cases. The grader passes when the expected skill fires through the `Skill` tool
   (`type: tool_used`, `tool: Skill`, `input_match` on the skill name, `min: 1`).
-- 1 near-miss case. The request belongs to a neighbouring skill. The grader passes when the target
-  skill does NOT fire (`min: 0`, `max: 0`).
+- 1 near-miss case. The request belongs to a neighbouring skill. The grader passes when the
+  forbidden skill does NOT fire (`min: 0`, `max: 0`).
+
+Since 1.28.0 some groups share a target: `foundry:verify` has six should-trigger cases (groups `v` and
+`dv`), `foundry:review` six (`dr` and `ir`), `foundry-infra:validate` six (`iv` and `it`), and
+`foundry:spec-review` six (`sr` and `au`). The 1.28.0 skill consolidation retargeted the graders of
+the groups `au`, `dv`, `dr`, `ir` and `it` to the new skill names; it changed no request text. A
+near-miss whose old forbidden skill became its target forbids a sibling instead: `auN` forbids
+`foundry:intake`, `dvN` `foundry:dev-debug`, `drN` `foundry-infra:impact`, `irN` `foundry:review` and
+`itN` `foundry-infra:validate`. The `dvN` case is a weak near-miss, because no close sibling remains.
 
 All graders are deterministic and free; no LLM judge runs. Each case loads both plugins (`foundry`
 and `foundry-infra`) through its own `plugins:` list, because a `plugins:` list replaces the target
@@ -41,7 +50,7 @@ Results go to `evals/results/<timestamp>/` (git-ignored). Count should-trigger a
 separately from the `routing, should-trigger` and `routing, near-miss` tags in
 `aggregate-result.json`.
 
-### Baseline (2026-12-19, CLI 2.1.352, model claude-opus-5-5, one run per case)
+### Baseline before 1.28.0 (2026-12-19, CLI 2.1.352, model claude-opus-5-5, one run per case)
 
 | Skill | Should-trigger | Near-miss |
 |---|---|---|
@@ -63,3 +72,35 @@ separately from the `routing, should-trigger` and `routing, near-miss` tags in
 
 That run cost USD 7.64 and took 95 seconds. One run per case is noisy: a single case can flip
 between runs, so compare totals, not single cases.
+
+## Acceptance comparison for the 1.28.0 skill consolidation
+
+Both tables come from the acceptance command (the run command above with `--runs 3` and
+`--max-cost-usd 30`), run on the same day with the same CLI version and model. Each total counts
+passing runs: should-trigger out of 126, near-miss out of 42. The unchanged groups are `v`, `iv`, `iy`,
+`sr`, `di`, `rf`, `rc`, `do` and `he`; the changed groups are `au`, `dv`, `dr`, `ir` and `it`. The
+built-branch totals must be at least the pre-change totals (a regression guard, not proof of
+improvement).
+
+### Acceptance, pre-change tree (`release/1.27.0` at `d7e3634`) (2026-12-19, CLI 2.1.352, model claude-opus-5-5, three runs per case)
+
+| Group | Skill | Should-trigger | Near-miss |
+|---|---|---|---|
+| `v` | `foundry:verify` | 9/9 | 3/3 |
+| `iv` | `foundry-infra:validate` | 6/9 | 3/3 |
+| `iy` | `foundry-infra:verify` | 9/9 | 3/3 |
+| `sr` | `foundry:spec-review` | 2/9 | 3/3 |
+| `di` | `foundry:dispatch` | 3/9 | 3/3 |
+| `rf` | `foundry:research-first` | 6/9 | 3/3 |
+| `rc` | `foundry:research-capture` | 3/9 | 3/3 |
+| `do` | `foundry:doctor` | 9/9 | 3/3 |
+| `he` | `foundry:help` | 6/9 | 3/3 |
+| `au` | `foundry:audit` | 0/9 | 3/3 |
+| `dv` | `foundry:dev-verify` | 6/9 | 3/3 |
+| `dr` | `foundry:dev-review` | 6/9 | 3/3 |
+| `ir` | `foundry-infra:review` | 9/9 | 3/3 |
+| `it` | `foundry-infra:test` | 9/9 | 3/3 |
+| **Total** | | **83/126** | **42/42** |
+
+Unchanged groups: 53/81 should-trigger. Changed groups: 30/45 should-trigger. The run cost USD 23.19 and took 270 seconds.
+

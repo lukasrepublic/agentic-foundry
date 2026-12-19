@@ -115,7 +115,7 @@ over**.
 
 ## Outputs (the named hand-offs)
 
-- **The reconcile/realization report** — the human/`/foundry-infra:review`-readable post-merge report: the
+- **The reconcile/realization report** — the human/`/foundry:review`-readable post-merge report: the
   reconcile target (the merged `candidate_sha`), the empty-plan re-check, both ArgoCD axes
   (`sync_status` + `health_status`), and the deployed-artifact-identity observation.
 - **The `.foundry/`-partitioned realization-evidence** — the realization shape emitted by

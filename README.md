@@ -237,7 +237,7 @@ claude plugin install foundry-infra@agentic-foundry
 Both plugins ship from one commit and carry one version.
 
 **Namespace.** These verbs live under `/foundry-infra:<name>`:
-`/foundry-infra:apply`, `/foundry-infra:architect`, `/foundry-infra:baseline`, `/foundry-infra:discover`, `/foundry-infra:document`, `/foundry-infra:drift`, `/foundry-infra:impact`, `/foundry-infra:implement`, `/foundry-infra:import`, `/foundry-infra:plan`, `/foundry-infra:promote`, `/foundry-infra:review`, `/foundry-infra:rollback`, `/foundry-infra:simulate`, `/foundry-infra:sync`, `/foundry-infra:test`, `/foundry-infra:validate`, `/foundry-infra:verify`, `/foundry-infra:sandboxed-apply`, `/foundry-infra:data-tier-cutover`, `/foundry-infra:dashboards-as-code`, `/foundry-infra:decommission-gate`.
+`/foundry-infra:apply`, `/foundry-infra:architect`, `/foundry-infra:baseline`, `/foundry-infra:discover`, `/foundry-infra:document`, `/foundry-infra:drift`, `/foundry-infra:impact`, `/foundry-infra:implement`, `/foundry-infra:import`, `/foundry-infra:plan`, `/foundry-infra:promote`, `/foundry-infra:rollback`, `/foundry-infra:simulate`, `/foundry-infra:sync`, `/foundry-infra:validate`, `/foundry-infra:verify`, `/foundry-infra:data-tier-cutover`, `/foundry-infra:dashboards-as-code`, `/foundry-infra:decommission-gate`.
 The agent is `foundry-infra:infra-engineer`.
 
 **Set up an infra adopter.**
@@ -268,7 +268,7 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 `intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
-That is the whole discipline. The other ~33 skills are an **optional catalog** — release-wave
+That is the whole discipline. The other ~30 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`foundry-infra`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
 fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
 need them. A small change uses a one-page charter, not the full spec

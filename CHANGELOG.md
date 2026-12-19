@@ -33,6 +33,52 @@ Use `foundry:app-engineer` for framework and test work, and `/foundry:intake` to
   with the main session's tools, by operator decision of 2026-12-19; no kept agent gains a tool or a
   write path.
 
+### Breaking: removed skills
+
+Seven skills and one workflow are merged into others or retired, so that no two skills compete for
+the same request. The core plugin now lists 35 skills, `foundry-infra` 19, and `workflows/` holds
+only `release-wave.js`.
+
+| Removed | Use instead |
+|---|---|
+| `/foundry:dev-verify` | `/foundry:verify static` |
+| `/foundry:dev-test` | `/foundry:verify tests` |
+| `/foundry:dev-review` | `/foundry:review` |
+| `/foundry:audit` | `/foundry:spec-review` |
+| `/foundry-infra:review` | `/foundry:review` |
+| `/foundry-infra:test` | `/foundry-infra:validate` |
+| `/foundry-infra:sandboxed-apply` | no replacement: it never ran; `/foundry-infra:apply` is the apply verb |
+| `workflows/spec-audit.js` (`foundry-spec-audit`) | `/foundry:spec-review` |
+
+A removed skill name no longer runs; `/foundry:doctor` lists the workspace files that still name one as `/foundry:<name>` or `/foundry-infra:<name>`.
+
+- **`/foundry:verify` takes a scope.** `static` runs only the format, lint, typecheck and build
+  recipes; `tests` runs only the unit, integration and e2e recipes and surfaces the coverage gate; no
+  argument runs both. Any other argument is a failure. A missing recipe is a failure; a missing
+  stack-profile lock stays a named skip.
+- **`/foundry:review` is the one code review.** It reviews app code and IaC alike: `pr-reviewer`
+  always, `security-reviewer` when the change touches auth and IAM, secrets and credentials, or the
+  supply chain (now including provider and module versions). It reads a `foundry-infra` plan review
+  artifact only when the artifact records the change's head commit, keeps the
+  `policy:high-blast-ack` note and the outcome-ledger record, and runs without `foundry-infra`.
+- **`/foundry-infra:validate` also runs the policy tests** (conftest/OPA) that the infra `test`
+  skill ran; it already ran `tofu validate`, so nothing is lost.
+- **The retired catalogue knows plugin namespaces.** An entry in `cli/retired-artifacts.json`
+  `retired_verbs` may carry `namespace` (default `foundry`). The doctor and the updater report
+  `/foundry-infra:<name>` as well as `/foundry:<name>`, and both refuse a `namespace` or `name`
+  outside `^[a-z0-9][a-z0-9-]*$`. The older redirects (`sd-review`, `sd-test`, `sd-verify`,
+  `id-review`, `id-test`, `infra-sandboxed-apply`) now point at the new names.
+- **Permission floor.** The allow row for `foundry-audit-prepare.py` is removed (no skill runs it
+  directly; the spec lint still imports it). The `foundry-audit-record.py` row now names
+  `/foundry:spec-review`.
+- **Routing eval.** The cases of the changed skills now grade the new names; no request text
+  changed. `evals/README.md` records the same-day before and after scores.
+
+**Adopter migration.** Run `/foundry:doctor`. Each `retired-artifacts` advisory that names a removed
+verb gives the file and the replacement; edit the file to the replacement. Permission strings
+(`Skill(foundry:dev-review)`) and names written without a slash are not reported: search your
+`.claude/` and runbooks for the old names once.
+
 ## v1.26.0 — 2026-12-16
 
 ### Release notes, by impact on the delivery process

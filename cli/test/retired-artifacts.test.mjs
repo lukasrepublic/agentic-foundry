@@ -191,7 +191,7 @@ test('context-diet-r1 D4: a workspace file naming a removed verb is reported, ne
     assert.ok(cat.retired_verbs.names.some((v) => v.name === n), n);
   }
   assert.deepEqual(planRetiredVerbs({ physicalRoot: root, catalogue: cat }).rows, []);
-  const body = 'Run /foundry:sd-debug first, then /foundry:dev-test and /foundry:authorize-release.\n';
+  const body = 'Run /foundry:sd-debug first, then /foundry:dev-debug and /foundry:authorize-release.\n';
   fs.writeFileSync(path.join(root, 'CLAUDE.md'), body);
   const plan = planRetiredVerbs({ physicalRoot: root, catalogue: cat });
   const names = plan.rows.map((r) => r.name).sort();

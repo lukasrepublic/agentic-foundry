@@ -1,7 +1,7 @@
 ---
 name: routing-dv2
-description: "Should-trigger: this vague request should route to foundry:dev-verify."
-tags: [routing, should-trigger, foundry-dev-verify]
+description: "Should-trigger: this vague request should route to foundry:verify."
+tags: [routing, should-trigger, foundry-verify]
 # Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
 # foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
 plugins: [../../.., ../../../plugins/foundry-infra]

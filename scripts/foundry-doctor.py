@@ -952,22 +952,23 @@ def _check_retired_paths(plugin_root=None, project_dir=None):
 def _retired_verb_refs(root, pdir):
     """context-diet-r1 D4 mirror of cli/src/retiredArtifacts.mjs `planRetiredVerbs`: the removed
     plugin verbs (`retired_verbs.names` in the catalogue) that a workspace file in the reference_scan
-    set still names as `/foundry:<name>`. Returns (list of (name, use, first-ref)), incomplete-or-None).
+    set still names as `/<namespace>:<name>`. Returns (list of ("/<namespace>:<name>", use, first-ref)),
+    incomplete-or-None).
     Report-only; never writes."""
     with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
         doc = json.load(fh)
-    names = (doc.get("retired_verbs") or {}).get("names") or []
-    if not names or not isinstance(doc.get("reference_scan"), dict):
+    triples = _retired_verb_triples(doc)
+    if not triples or not isinstance(doc.get("reference_scan"), dict):
         return [], None
     texts, incomplete = _reference_texts(pdir, doc["reference_scan"])
     if incomplete:
         return [], incomplete
     hits = []
-    for v in names:
-        rx = re.compile(r"/foundry:" + re.escape(v["name"]) + r"(?![A-Za-z0-9_-])")
+    for namespace, name, use in triples:
+        rx = re.compile("/" + re.escape(namespace) + ":" + re.escape(name) + r"(?![A-Za-z0-9_-])")
         by = [rel for rel, text in texts if rx.search(text)]
         if by:
-            hits.append((v["name"], v.get("use", ""), by[0]))
+            hits.append((f"/{namespace}:{name}", use, by[0]))
     return hits, None
 
 
@@ -1047,6 +1048,28 @@ def check_retired_agents(plugin_root=None, project_dir=None):
             for rel, name, use, rin in hits]
 
 
+_VERB_TOKEN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def _retired_verb_triples(doc):
+    """1.28.0 mirror of cli/src/retiredArtifacts.mjs `retiredVerbTriples` + its loader validation: the
+    `(namespace, name, use)` triples of `retired_verbs.names`, an absent `namespace` read as `foundry`.
+    Refuses (ValueError) a catalogue whose `namespace` or `name` is outside ^[a-z0-9][a-z0-9-]*$,
+    before any of them is built into a match pattern."""
+    names = (doc.get("retired_verbs") or {}).get("names") or []
+    out = []
+    for v in names:
+        if not isinstance(v, dict):
+            raise ValueError("retired_verbs malformed")
+        namespace = v.get("namespace", "foundry")
+        name = v.get("name")
+        if not (isinstance(namespace, str) and _VERB_TOKEN.match(namespace)
+                and isinstance(name, str) and _VERB_TOKEN.match(name)):
+            raise ValueError("retired_verbs malformed")
+        out.append((namespace, name, v.get("use", "")))
+    return out
+
+
 def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True):
     """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`) plus
     (context-diet-r1 D4) any workspace file that still names a removed plugin verb. NEVER RED."""
@@ -1065,7 +1088,7 @@ def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True)
         return ok, _sanitize_detail(f"{detail}; retired verbs unknown (reference scan incomplete: {incomplete})", cap=300)
     if not hits:
         return ok, detail
-    shown = ", ".join(f"/foundry:{n} in {ref} (use {use})" for n, use, ref in hits[:3]) + (" …" if len(hits) > 3 else "")
+    shown = ", ".join(f"{verb} in {ref} (use {use})" for verb, use, ref in hits[:3]) + (" …" if len(hits) > 3 else "")
     return ADVISORY, _sanitize_detail(f"{detail}; {len(hits)} removed verb(s) still named: {shown}", cap=300)
 
 
