@@ -1,6 +1,6 @@
 ---
 name: research-capture
-description: 'Persist the full claim-level research trail (verified and refuted) and an ADR with a refuted-evidence section. Use after a deep-research run feeds a design decision, or to "record the spike".'
+description: 'Persist the full claim-level research trail (verified and refuted) and an ADR with a refuted-evidence section. Use for "record the spike" or after a deep-research run feeds a design decision. To do the research itself: research-first.'
 ---
 
 # /foundry:research-capture — durably persist the research gate's full evidence trail

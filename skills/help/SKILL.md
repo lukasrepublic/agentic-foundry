@@ -1,6 +1,6 @@
 ---
 name: help
-description: 'Show all foundry machinery (/foundry:help [name|topic]): skills, agents, hooks, workflows, scripts and MCP servers by SDLC step, derived at run time. Use for "help", "what can I run", "what does <skill> do".'
+description: 'Show all foundry machinery (skills, agents, hooks, workflows, scripts, MCP servers) by SDLC step, derived at run time. Use for "help", "what can I run", "what does <skill> do", "what hooks are installed". To check the install is healthy: doctor.'
 ---
 
 # /foundry:help — the machinery catalogue

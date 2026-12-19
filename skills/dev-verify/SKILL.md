@@ -1,6 +1,6 @@
 ---
 name: dev-verify
-description: 'Run and read the stack profile''s static validation (/foundry:dev-verify): format, lint, typecheck, build, fail-closed. Use at the verify step of a change.'
+description: 'Run the stack profile''s static checks (format, lint, typecheck, build) and read the verdict, fail-closed; no tests. Use for "run the static-validation gate", "verify the build", or the verify step before tests. Tests only: dev-test; checks plus tests: verify.'
 ---
 
 # /foundry:dev-verify — the static-validation gate (drive the executor, read the static records, surface fail-closed)

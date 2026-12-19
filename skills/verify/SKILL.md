@@ -1,6 +1,6 @@
 ---
 name: verify
-description: 'Run the active stack profile''s static validation and test recipes fail-closed (/foundry:verify, SDLC steps 7 and 8). Use to run the verification loop or "check the Definition of Done".'
+description: 'Run the whole verification loop: the stack profile''s static checks and test recipes together, fail-closed (SDLC steps 7 and 8). Use for "run the static-validation + tests", "check the Definition of Done", or before a PR. Infra post-apply: foundry-infra:verify.'
 ---
 
 # /foundry:verify

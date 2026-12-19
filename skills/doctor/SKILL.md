@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: 'Foundry health check (/foundry:doctor): plugin manifest, hooks, skill frontmatter, stack-profile lock, operator registry, control-plane preflight, plus advisory lines. Use for "foundry health check" or when a session looks unhealthy.'
+description: 'Foundry health check: plugin manifest, hooks, skill frontmatter, stack-profile lock, operator registry, control-plane preflight. Use for "is Foundry healthy?", "why does my session look off?", "foundry health check". To list what foundry offers: help.'
 ---
 
 # /foundry:doctor

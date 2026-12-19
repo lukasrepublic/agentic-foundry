@@ -1,6 +1,6 @@
 ---
 name: sync
-description: 'Infra post-merge GitOps reconcile and observe (step 13): sync ArgoCD pinned to the merged commit, then record LANDED or NOT-LANDED. Never force-sync, prune or apply.'
+description: 'Infra post-merge GitOps reconcile and observe (step 13): sync ArgoCD pinned to the merged commit, then record LANDED or NOT-LANDED. Use right after merge. Never force-sync, prune or apply. Post-apply check: verify.'
 ---
 
 # sync — the POST-MERGE GitOps reconcile-and-observe driver (infra-delivery step 13)

@@ -1,6 +1,6 @@
 ---
 name: validate
-description: 'Infra pre-merge static validation of a change (step 6): tofu validate, fmt check and the policy slot, offline and read-only. Not the post-merge verify step.'
+description: 'Infra pre-merge static validation of an IaC change (step 6): tofu validate, fmt check and the policy slot, offline, read-only, never fixes. Use to statically validate an infra change before test and plan. Policy tests: test. Post-apply check: verify.'
 ---
 
 # validate — read-only static VALIDATION of the change (infra-delivery step 6, RO)

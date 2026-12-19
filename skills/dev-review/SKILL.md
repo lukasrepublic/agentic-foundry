@@ -1,6 +1,6 @@
 ---
 name: dev-review
-description: 'Two-lens advisory review (/foundry:dev-review): dispatches pr-reviewer always and security-reviewer when auth, secrets or supply chain change, then collates findings. Use at the review step of a change.'
+description: 'Two-lens advisory code review of a change: pr-reviewer always, plus security-reviewer when auth, secrets or supply chain change; collates findings. Use for "review this change" or at the review step before merge. For an IaC change use foundry-infra:review.'
 ---
 
 # /foundry:dev-review — the two-lens advisory review procedure (general always + security on high-risk)
