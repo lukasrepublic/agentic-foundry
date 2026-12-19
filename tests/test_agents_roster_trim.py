@@ -669,9 +669,10 @@ def _release_section():
 class TestReleaseNote:
     def test_section_exists_and_is_topmost(self):
         text = _read("CHANGELOG.md")
-        # the topmost released (dated) section; a `— Unreleased` patch section may sit above it
-        first = re.search(r"(?m)^## v(?!.*— Unreleased$).*$", text).group(0)
-        assert first.startswith("## v1.27.0")
+        # a later release section may sit above it; it must sit above every earlier release
+        here = re.search(r"(?m)^## v1\.27\.0\b", text)
+        assert here, "no ## v1.27.0 section"
+        assert here.start() < re.search(r"(?m)^## v1\.26\.0\b", text).start()
 
     def test_breaking_heading(self):
         assert re.search(r"(?m)^#+ .*Breaking: removed agents.*$", _release_section())

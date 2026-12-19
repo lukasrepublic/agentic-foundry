@@ -8,7 +8,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## v1.27.1 — Unreleased
+## v1.27.1 — 2026-12-19
 
 ### Fixed
 
@@ -28,6 +28,15 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   create a release branch at any commit, including commits that never went through an atom PR. The
   release PR to `main` still runs the merge gate. `docs/merge-floor.md` explains how to add a `creation`
   rule with your own bypass actors.
+- **`/foundry:intake` no longer names the retired `contract-author` step.** A full spec's acceptance
+  contract is written in the same authoring session as the spec.
+
+### Packages
+
+`create-agentic-workspace` moves to 0.27.1 with the plugin pin; its updater now also reads active release
+dirs for the removed-agent and removed-verb reports, and its permission floor follows the plugin.
+`update-agentic-workspace` moves to 0.8.1. Run `npx update-agentic-workspace@latest` from the workspace
+root, then restart Claude Code.
 
 ## v1.27.0 — 2026-12-19
 

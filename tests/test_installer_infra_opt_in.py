@@ -154,9 +154,9 @@ def test_readmes_document_opt_in_and_update_rule():
 
 
 # AC-IIO-14 pinned values (release tripwire; see the module docstring).
-PINNED_CLI_VERSION = "0.27.0"
-PINNED_UPDATER_VERSION = "0.8.0"
-PINNED_PLUGIN_VERSION = "1.27.0"
+PINNED_CLI_VERSION = "0.27.1"
+PINNED_UPDATER_VERSION = "0.8.1"
+PINNED_PLUGIN_VERSION = "1.27.1"
 
 
 def test_versions_and_plugin_manifests_unchanged_vs_merge_base():
