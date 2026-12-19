@@ -1,6 +1,6 @@
 ---
 name: plan
-description: 'Infra pre-merge plan (step 8): run the profile infra_binding.plan read-only (tofu plan, kubectl dry-run, argocd diff) and produce the review artifact. Use before merging.'
+description: 'Infra pre-merge plan (step 8): run the profile infra_binding.plan read-only (tofu plan, kubectl dry-run, argocd diff) and produce the review artifact. Use for "plan this infra change read-only" before merging.'
 ---
 
 # /foundry-infra:plan — the read-only PRE-MERGE seam (plan/diff → review artifact + step-report note)

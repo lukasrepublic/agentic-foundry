@@ -1,6 +1,6 @@
 ---
 name: intake
-description: 'Turn a fuzzy ask (prose, PRD, design export, connector) into an atomic spec through interactive discovery (/foundry:intake). Use for a new feature, "add to the backlog", "new Story", "new Epic".'
+description: 'Turn a fuzzy ask (prose, PRD, design export, connector) into an atomic spec through interactive discovery. Use for a new feature, "add to the backlog", "new Story", "new Epic". To review an existing spec: spec-review.'
 ---
 
 # /foundry:intake

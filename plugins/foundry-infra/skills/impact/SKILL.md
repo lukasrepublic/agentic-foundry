@@ -1,6 +1,6 @@
 ---
 name: impact
-description: 'Infra pre-merge advisory read of a change: policy-risk findings and a LOW/MEDIUM/HIGH blast-radius tier hint. Use before merging an infra change.'
+description: 'Infra pre-merge advisory read of a change: policy-risk findings and a LOW/MEDIUM/HIGH blast-radius tier hint. Use to weigh an infra change''s risk before merging. Full review: review.'
 ---
 
 # impact — two advisory pre-merge reads (policy-risk findings + the KEPT blast-radius tier hint)

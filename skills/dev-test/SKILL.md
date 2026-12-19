@@ -1,6 +1,6 @@
 ---
 name: dev-test
-description: 'Run and read the stack profile''s test recipes (/foundry:dev-test): unit, integration, e2e and coverage gate, fail-closed. Use at the test step of a change.'
+description: 'Run the stack profile''s test recipes (unit, integration, e2e, coverage gate) and read the verdict, fail-closed. Use for "run the tests", "read the test verdict", or the test step of a change. Lint, typecheck, build: dev-verify; both: verify.'
 ---
 
 # /foundry:dev-test — the test-recipe gate (run the executor, read the test_recipe phase, surface the coverage gate, reach a fail-closed verdict)

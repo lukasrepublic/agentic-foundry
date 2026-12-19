@@ -1,6 +1,6 @@
 ---
 name: dispatch
-description: 'Dispatch one Ready atom''s implementation to a worker in an isolated worktree via the native Agent tool (/foundry:dispatch). Use to implement a Ready atom; see workflows/release-wave.js for multi-atom fan-out.'
+description: 'Dispatch one Ready atom''s implementation to a worker in an isolated worktree via the native Agent tool. Use for "implement <atom>", "dispatch the worker for <atom>". For several Ready atoms at once use the foundry-release-wave workflow.'
 ---
 
 # /foundry:dispatch

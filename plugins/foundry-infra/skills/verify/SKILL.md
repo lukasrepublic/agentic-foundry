@@ -1,6 +1,6 @@
 ---
 name: verify
-description: 'Infra post-merge read-only check that an applied change LANDED and is stable (step 14): runs infra_binding.verify and the empty-plan re-check. Not the core /foundry:verify.'
+description: 'Infra post-merge read-only check that an applied change LANDED and is stable (step 14): infra_binding.verify plus the empty-plan re-check. Use after apply or ArgoCD reconcile. Not the core /foundry:verify; ongoing drift: drift.'
 ---
 
 # verify — the read-only POST-MERGE seam (infra-delivery step 14)

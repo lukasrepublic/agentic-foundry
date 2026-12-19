@@ -1,6 +1,6 @@
 ---
 name: deploy-status
-description: Observe deploy sync, health and deployed-artifact identity against the merged commit (/foundry:deploy-status). Observe-only; never triggers a deploy. Use to check what is deployed or whether a merged commit rolled out.
+description: 'Observe deploy sync, health and deployed-artifact identity against the merged commit; observe-only, never deploys. Use to check what is deployed or whether a merged commit rolled out. IaC post-apply check: foundry-infra:verify.'
 ---
 
 # /foundry:deploy-status

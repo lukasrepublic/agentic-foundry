@@ -1,6 +1,6 @@
 ---
 name: research-first
-description: 'Research industry best practice first at any design fork with ambiguity, adopt the consensus, escalate only on genuine no-consensus. Use before designing something non-obvious, or to "run a spike" (research-first <question>).'
+description: 'Research industry best practice first at a design fork with ambiguity, adopt the consensus, escalate only on genuine no-consensus. Use for "how should we do X", "run a spike", or before building something non-obvious. To save findings: research-capture.'
 ---
 
 # /research-first — industry-best-practice research before building the non-obvious

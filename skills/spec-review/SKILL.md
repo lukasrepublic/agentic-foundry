@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: 'Single-pass spec review (/foundry:spec-review), the default before Definition of Ready: deterministic pre-lints, then three fresh-context reviewer questions and at most two remediation rounds. Use to review or "refine this Story".'
+description: 'Default single-pass review of a spec before Definition of Ready: pre-lints, three fresh-context reviewer questions, at most two fix rounds. Use for "review this spec", "is this spec Ready", "refine this Story". Exceptional multi-pass audit: audit.'
 ---
 
 # /foundry:spec-review — the single-pass review (THE default before Ready)
