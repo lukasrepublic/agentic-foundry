@@ -71,7 +71,7 @@ and [Böckeler: harness engineering](https://martinfowler.com/articles/harness-e
 
 | Pattern | Foundry component | Mechanism |
 |---|---|---|
-| Agent harness (extension) | The `foundry` plugin | Four subagents in `agents/` (the fifth, `infra-engineer`, ships in `plugins/foundry-infra/`), about eighty skills in `skills/`, hook handlers in `hooks/`, two workflow scripts in `workflows/`, a statusline (`scripts/foundry-statusline.sh`) |
+| Agent harness (extension) | The `foundry` plugin | Four subagents in `agents/` (the fifth, `infra-engineer`, ships in `plugins/foundry-infra/`), the core skills in `skills/` (the infra skills ship in `plugins/foundry-infra/`), hook handlers in `hooks/`, one workflow script (`workflows/release-wave.js`), a statusline (`scripts/foundry-statusline.sh`) |
 | System of record (control plane) | The workspace repo | Specs, the operator registry, the repo manifest; hosted code repos are gitignored siblings |
 | Orchestrator-workers (long-running) | `/foundry:command-deck` | The session is the orchestrator. A scheduled task (cron) wakes it. Each tick re-reads state from disk, dispatches workers and lands their results |
 | Plan-and-execute | `/foundry:command-deck` | Drives one release wave by wave from a dependency graph (`scripts/foundry-wave-plan.py`) |

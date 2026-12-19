@@ -110,6 +110,30 @@ verb gives the file and the replacement; edit the file to the replacement. Permi
 
 Security review: required (hooks, merge floor).
 
+### Fixes and other changes
+
+- **Skill descriptions carry their trigger phrases** (#400). The model picks a skill from its
+  frontmatter description only. Twenty descriptions (13 core, 7 `foundry-infra`) now say what the
+  skill does, then "Use for …" with the trigger phrases, then the neighbouring skill to use instead.
+  Each description is at most 280 characters.
+- **Plain-case emphasis** (#401). Skills, the files they load and the agents use normal case for
+  emphasis; names, status values and a few safety lines keep their capitals. No rule, number, path
+  or command changed. The command-deck tick prompt is rewritten in sentence case, and the tick
+  report sections are now Done / Next / Impediments.
+- **Skill routing eval suite** (#402). `evals/routing/` holds 56 `claude plugin eval` cases, three
+  should-trigger and one near-miss for each of 14 easily confused skills, each with one free
+  deterministic grader. `evals/README.md` gives the command and the scores.
+- **`workflows/release-wave.js` takes the caller's base commit** (#398, #403). `args` may be
+  `{ atoms: [...], base_sha }` or `{ waves: [[...], ...], base_sha }`. A valid 40- or 64-hex
+  `base_sha` is recorded as the dispatch base and no probe agent runs; an invalid one is logged by
+  length and the probe runs.
+- **Audit fixes** (#398, #403). `/foundry:dispatch` points to the *Merge authority* section of
+  `skills/command-deck/SKILL.md` for who merges, and the wave's implement brief carries the
+  return-pointers-only rule and the `release/<version>` PR target. `hooks/foundry-cwd-enforce.sh`
+  writes its block reason to stderr, the stream Claude Code shows to the model.
+- **The plugin repo's merge floor covers release branches.** A server ruleset protects `release/*`
+  with a pull request rule, the same required checks as `main`, and no bypass actors, so a
+  release branch reports Tier A. The ruleset also refuses deletion of a release branch.
 
 ## v1.26.0 — 2026-12-16
 

@@ -22,7 +22,7 @@ merged without a design change that justifies it:
    See "Testing" below for where a new behavioral test belongs.
 2. **Fail-closed by default.** Gates block on missing/ambiguous/INDETERMINATE input;
    they never "skip to pass". New checks must default to BLOCK.
-3. **Front-authorization is unconditional** — no skip path in the factory flow. Review
+3. **The Definition of Ready is unconditional** — no skip path in the factory flow. Review
    skips are operator-only and recorded.
 4. **No claim beyond shipped enforcement.** Docs and skill prose never describe a
    guarantee the code doesn't provide; the merge floor's tier labeling
@@ -54,7 +54,7 @@ keeps it — `tests/` may wrap it with a subprocess call rather than re-implemen
 - Open a PR with a clear description + the test output; code-change PRs carry a `Spec:`
   trailer naming the authorizing spec. CI runs the floor.
 - **Dogfood rule: features to Foundry go through Foundry** — non-trivial changes get a
-  spec + review + authorization through the tool itself. The git history doubling as a
+  spec + review + Definition of Ready through the tool itself. The git history doubling as a
   worked example is a feature.
 - **AI-generated code is welcome** when it arrives tested, reviewed by you, and with the
   model credited in the PR description — the same bar as any other code, stated openly.

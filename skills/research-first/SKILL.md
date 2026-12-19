@@ -9,11 +9,11 @@ description: 'Research industry best practice first at a design fork with ambigu
 
 The reusable primitive for the **Research-First Discipline** — the foundational floor requiring deep
 industry-best-practice research before designing or building anything non-obvious, at every
-design/decision fork with ambiguity. Intake loads it as its pre-design research gate; the deep spec audit
-loads it for the prior-art lens; any decision fork (or the operator) can invoke it. **One procedure, reused —
-not re-implemented per primitive.** This is the *proactive* complement to the adversarial-reactive deep spec
-audit: the audit finds holes *within* an approach; research-first asks whether the approach *itself* is
-standard.
+design/decision fork with ambiguity. Intake loads it as its pre-design research gate; the prior-art question of
+`/foundry:spec-review` checks the grounding it produced; any decision fork (or the operator) can invoke it.
+**One procedure, reused — not re-implemented per primitive.** This is the *proactive* complement to the
+adversarial question of `/foundry:spec-review`: the review finds holes *within* an approach; research-first
+asks whether the approach *itself* is standard.
 
 ## When to run — the threshold is approach-ambiguity, not mechanical work
 
