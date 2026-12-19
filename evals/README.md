@@ -104,3 +104,29 @@ improvement).
 
 Unchanged groups: 53/81 should-trigger. Changed groups: 30/45 should-trigger. The run cost USD 23.19 and took 270 seconds.
 
+
+### Acceptance, built branch (`feat/skill-consolidation`) (2026-12-19, CLI 2.1.352, model claude-opus-5-5, three runs per case)
+
+| Group | Skill | Should-trigger | Near-miss |
+|---|---|---|---|
+| `v` | `foundry:verify` | 9/9 | 3/3 |
+| `iv` | `foundry-infra:validate` | 7/9 | 3/3 |
+| `iy` | `foundry-infra:verify` | 9/9 | 3/3 |
+| `sr` | `foundry:spec-review` | 7/9 | 3/3 |
+| `di` | `foundry:dispatch` | 3/9 | 3/3 |
+| `rf` | `foundry:research-first` | 6/9 | 3/3 |
+| `rc` | `foundry:research-capture` | 3/9 | 3/3 |
+| `do` | `foundry:doctor` | 9/9 | 3/3 |
+| `he` | `foundry:help` | 6/9 | 3/3 |
+| `au` | `foundry:spec-review` | 9/9 | 3/3 |
+| `dv` | `foundry:verify` | 6/9 | 3/3 |
+| `dr` | `foundry:review` | 9/9 | 3/3 |
+| `ir` | `foundry:review` | 9/9 | 3/3 |
+| `it` | `foundry-infra:validate` | 9/9 | 3/3 |
+| **Total** | | **101/126** | **42/42** |
+
+Unchanged groups: 59/81 should-trigger. Changed groups: 42/45 should-trigger. The run cost USD 22.86 and took 258 seconds.
+
+The built branch scores 101/126 against 83/126 should-trigger (unchanged groups 59/81 against 53/81,
+changed groups 42/45 against 30/45) and 42/42 near-miss on both sides. The two runs cost USD 46.05
+together.

@@ -425,7 +425,8 @@ def test_floor_gains_exactly_one_allow_row_and_is_byte_identical():
     tiers = {e["rule"]: e["tier"] for e in cur["entries"]}
     assert tiers[NEW_RULE] == "allow"
     assert {r: tiers[r] for r in base["rules"] if r != PREPARE_RULE} == {r: t for r, t in base["tiers"].items() if r != PREPARE_RULE}
-    assert sorted(e["script"] for e in cur["not_invoked"]) == base["not_invoked"]
+    # ... and moved foundry-audit-prepare.py to a library row
+    assert sorted(e["script"] for e in cur["not_invoked"] if e["script"] != "foundry-audit-prepare.py") == base["not_invoked"]
     assert open(os.path.join(REPO, "cli", "permission-floor.json"), "rb").read() == \
         open(os.path.join(REPO, "docs", "permission-floor.json"), "rb").read()
 
