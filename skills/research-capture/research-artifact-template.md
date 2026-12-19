@@ -1,14 +1,14 @@
 # Research artifact: <run-id> — <slug>
 
-> Durable, claim-level evidence trail for a **deep-research-bearing** research-first gate. Authored FROM
+> Durable, claim-level evidence trail for a **deep-research-bearing** research-first gate. Authored from
 > this template by the session that ran the gate — there is **no code emitter** and **no byte-identity /
 > determinism requirement** (a prose narrative is not a machine attestation). Persist it at the
 > **configured governance-record research location** — `governance.research_path` in
 > `.claude/foundry-project.json` (defaults to **`.foundry/research/`**) — as `<run-id>-<slug>.md` (the
 > `<run-id>-<slug>` is **path-safe** — `[a-z0-9._-]` only).
 >
-> **The one load-bearing rule:** the **`## Refuted / disconfirming evidence`** section is **ALWAYS
-> present** (even if `(none)`) — the disconfirming / killed claims are **NEVER dropped**. A conclusion
+> **The one load-bearing rule:** the **`## Refuted / disconfirming evidence`** section is **always
+> present** (even if `(none)`) — the disconfirming / killed claims are **never dropped**. A conclusion
 > retains its disconfirming evidence (the scientific-provenance principle; Nygard ADR *Consequences*).
 
 ## Run
@@ -35,7 +35,7 @@
 
 ## Refuted / disconfirming evidence
 
-<!-- REQUIRED — present even if "(none)". The refuted / killed / disconfirming claims are NEVER dropped:
+<!-- required — present even if "(none)". The refuted / killed / disconfirming claims are never dropped:
      this section is the whole reason the artifact exists beyond the distilled decision record. -->
 
 1. <refuted / killed claim> — <why refuted, e.g. 0/3, contradicted by …> — <source ref(s)>

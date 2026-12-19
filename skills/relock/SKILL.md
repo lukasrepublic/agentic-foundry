@@ -11,8 +11,8 @@ disable-model-invocation: true
 The stack-profile re-lock operator surface (feat-foundry-stack-profile-relock). `.foundry/stack-profile.lock`
 pins each adopted profile as `{id, version, sha256, blueprints_sha256}`. When the plugin ships a new
 profile *version*, the locked `version`/`sha256` no longer match the profile now in `packs/` →
-`resolve_lock` fail-closes. When the ONLY difference is that the installed plugin ships a NEWER
-version of the same locked id(s), `/foundry:doctor`'s `stack-profile-lock` row is **ADVISORY** (not
+`resolve_lock` fail-closes. When the only difference is that the installed plugin ships a NEWER
+version of the same locked id(s), `/foundry:doctor`'s `stack-profile-lock` row is **advisory** (not
 RED — AC-V118C-6) and names the exact command below; any other mismatch (an id the
 plugin does not ship, a downgrade, same-version content drift) is still **DOCTOR-RED**. This verb is the
 missing re-lock — the npm `update` / `terraform init -upgrade` / `/foundry:upgrade` (now a no-op pointer) "the
@@ -23,7 +23,7 @@ trusted action re-pins the lock" pattern, for the stack-profile lock.
 ("nothing to relock") and never adds/removes a profile. To **adopt** a profile for the first time —
 when there is no `.foundry/stack-profile.lock` yet — run
 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-stack-profile.py" --lock <id>[,<id>…]` instead (or
-let `/foundry:init` drive it). The two verbs share the SAME entry-builder and the SAME
+let `/foundry:init` drive it). The two verbs share the same entry-builder and the same
 trusted-resolve guardrails (schema-valid, present in `packs/`, `requires_core` satisfied, no
 core-plugin `skills/` bundle leak) so a lock either verb writes always resolves the same way; they
 stay separate operations so `--lock` never silently re-points an adopter's existing lock and
@@ -60,7 +60,7 @@ stay separate operations so `--lock` never silently re-points an adopter's exist
    Expect `DOCTOR-GREEN`. If `--relock` refused, the drift is **not** a clean trusted advance — read the
    error (downgrade / core-incompatible / absent) and investigate before forcing anything.
 
-## What it does NOT do
+## What it does not do
 
 - **It re-locks only the profiles already in the lock** — it never adds or removes a profile. To adopt a
   *new* profile, run `--lock <id>` (a fresh workspace) or hand-edit + re-run for an id-set change; never

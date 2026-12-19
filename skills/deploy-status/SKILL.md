@@ -5,16 +5,16 @@ description: 'Observe deploy sync, health and deployed-artifact identity against
 
 # /foundry:deploy-status
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Observe-only deploy status (/foundry:deploy-status). Deploy is CD-owned (ArgoCD App-of-Apps, GitOps); Foundry OBSERVES sync + health AND cross-checks deployed-artifact identity vs the expected merged commit (STALE/NOT-ROLLED), it does not push deploys. Production deploy is operator-gated under BOTH modes. Trigger to check what's deployed / sync+health / whether the merged commit actually rolled, never to trigger a deploy.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Observe-only deploy status (/foundry:deploy-status). Deploy is CD-owned (ArgoCD App-of-Apps, GitOps); Foundry observes sync + health and cross-checks deployed-artifact identity vs the expected merged commit (STALE/NOT-ROLLED), it does not push deploys. Production deploy is operator-gated under both modes. Trigger to check what's deployed / sync+health / whether the merged commit actually rolled, never to trigger a deploy.
 
 Observe-only. Deploy = **CD** (ArgoCD App-of-Apps, GitOps from the infra
-repo); Foundry does NOT own the deploy action — it observes. Production deploy is
-**operator-gated under BOTH modes**; there is no autonomous prod-deploy.
+repo); Foundry does not own the deploy action — it observes. Production deploy is
+**operator-gated under both modes**; there is no autonomous prod-deploy.
 
 ## When to trigger
 
 - "deploy status", "/foundry:deploy-status", "what's synced/healthy in `<env>`?".
-- NEVER to initiate a deploy (that's the operator + CD).
+- Never to initiate a deploy (that's the operator + CD).
 
 ## Procedure
 
@@ -40,7 +40,7 @@ repo); Foundry does NOT own the deploy action — it observes. Production deploy
    `argocd app list` / `argocd app get <app>` (or the `gh`/`kubectl` read equivalents).
    Report per-app sync status (Synced/OutOfSync) + health (Healthy/Degraded/Progressing).
 2. **Correlate** a merged atom to its rollout (the marker's `model_pin`/`built_at` aid
-   incident forensics) — but do NOT mutate cluster state.
+   incident forensics) — but do not mutate cluster state.
 3. **Escalate** a `STALE/NOT-ROLLED`, Degraded, or OutOfSync prod app by notifying the
    operator; resolution is forward-fix (re-trigger the build / merge) or
    `/foundry:revert` — never a silent cluster edit.
@@ -48,7 +48,7 @@ repo); Foundry does NOT own the deploy action — it observes. Production deploy
 ## Boundary
 
 Infra provisioning is governed via the `<project>-infra` repo pattern; the autonomous
-pipeline's deploy role is DISTINCT from (and cannot mutate) the governance/gate-config
+pipeline's deploy role is distinct from (and cannot mutate) the governance/gate-config
 lane. Foundry observes; it does not provision or deploy.
 
 ## Anti-patterns

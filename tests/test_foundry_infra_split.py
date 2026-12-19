@@ -740,7 +740,7 @@ def test_dispatch_stops_and_names_install_when_infra_agent_missing():
     assert rule, "dispatch must carry the infra-engineer stop rule"
     body = " ".join(rule.group(1).split())
     assert "foundry-infra:infra-engineer" in body and "not an available agent type" in body
-    assert "STOP before you start a worker" in body
+    assert "stop before you start a worker" in body.lower()
     assert INSTALL_CMD in body
-    assert "Do NOT start another engineer agent in its place" in body
+    assert "do not start another engineer agent in its place" in body.lower()
     assert flat.count(INSTALL_CMD) >= 1

@@ -5,21 +5,21 @@ description: 'Migrate hand-built monitoring dashboards into version-controlled c
 
 # dashboards-as-code — migrate hand-authored dashboards to code, provably lossless
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Migrate a fleet of hand-built monitoring dashboards into version-controlled code with a MACHINE-CHECKED equivalence proof. The five-part harness: immutable golden originals → a typed emitter with a generic panel factory whose unknown-kind fallback FLAGS (never silently guesses) → a renderer back to platform JSON → a semantic-signature extractor → ONE shared definition of MATCH used by both the per-dashboard convert self-verify AND the fleet gate (scripts/foundry-dashboard-fidelity.py: N/N MATCH fail-closed). Platform-generic (a Grafana-style schemaVersioned export is the illustration). Carries the path-scoped CI wiring, the restricted-PSA job hardening, and the CSI-before-stateful-metrics-store + sidecar-egress ordering prerequisites. Trigger: "port the dashboards to code", "dashboards as code", "prove the dashboard migration is lossless", "/foundry-infra:dashboards-as-code".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Migrate a fleet of hand-built monitoring dashboards into version-controlled code with a machine-checked equivalence proof. The five-part harness: immutable golden originals → a typed emitter with a generic panel factory whose unknown-kind fallback flags (never silently guesses) → a renderer back to platform JSON → a semantic-signature extractor → one shared definition of MATCH used by both the per-dashboard convert self-verify and the fleet gate (scripts/foundry-dashboard-fidelity.py: N/N MATCH fail-closed). Platform-generic (a Grafana-style schemaVersioned export is the illustration). Carries the path-scoped CI wiring, the restricted-PSA job hardening, and the CSI-before-stateful-metrics-store + sidecar-egress ordering prerequisites. Trigger: "port the dashboards to code", "dashboards as code", "prove the dashboard migration is lossless", "/foundry-infra:dashboards-as-code".
 
 A hand-port of a dashboard fleet is silently lossy by default; nobody notices the dropped panel
 until an on-call engineer opens it mid-incident. This skill drives the migration through a
-round-trip fidelity gate so an as-code migration CANNOT land unless it is provably lossless.
+round-trip fidelity gate so an as-code migration cannot land unless it is provably lossless.
 
 ## The five-part harness
 
-- **Golden originals are IMMUTABLE — never hand-edited.** One JSON export per dashboard,
+- **Golden originals are immutable — never hand-edited.** One JSON export per dashboard,
   extracted from the running platform, is the diff oracle for the whole migration. Fixing a diff
   by editing the golden is falsifying the oracle.
-- **The emitter uses a generic panel factory, and its unknown-kind fallback FLAGS — never
+- **The emitter uses a generic panel factory, and its unknown-kind fallback flags — never
   silently guesses.** Common panel kinds (time-series, stat, gauge, table, logs, pie, bar) map
   through one factory; rows, template variables, and library-panel references are first-class. A
-  panel kind the factory does not know routes to a default kind WITH the `x_foundry_unverified`
+  panel kind the factory does not know routes to a default kind with the `x_foundry_unverified`
   flag set — the gate then refuses green on it, so it becomes a human-review item instead of a
   silent guess. A dashboard too irregular to emit cleanly may be hand-authored — it still goes
   through the same gate.
@@ -30,14 +30,14 @@ round-trip fidelity gate so an as-code migration CANNOT land unless it is provab
   is useless (a newer builder SDK emits a different schemaVersion and injects defaults the old
   export lacks); the signature is the symmetric normalization. **Layout is enforced** — the right
   panels in the wrong places still fails.
-- **ONE shared definition of MATCH, two call sites.** The `signature()` predicate in
-  `scripts/foundry-dashboard-fidelity.py` is invoked by BOTH the per-dashboard convert
-  self-verify (emit → compile → render → round-trip vs golden in one command) AND the fleet gate
+- **One shared definition of MATCH, two call sites.** The `signature()` predicate in
+  `scripts/foundry-dashboard-fidelity.py` is invoked by both the per-dashboard convert
+  self-verify (emit → compile → render → round-trip vs golden in one command) and the fleet gate
   (`gate --golden <dir> --rendered <dir>` → **N/N MATCH**, fail-closed on any mismatch, missing
   pair, flagged panel, or zero pairs). A converter can never self-certify green under a looser
   rule than the merge gate enforces.
 
-## Named symmetric normalizations (registered for BOTH sides, by construction)
+## Named symmetric normalizations (registered for both sides, by construction)
 
 - **Schema-version / injected-defaults noise** never enters the comparison (the signature
   projects parity-bearing fields only).
@@ -58,7 +58,7 @@ round-trip fidelity gate so an as-code migration CANNOT land unless it is provab
 
 ## Ordering prerequisites (they wedge the migration if skipped)
 
-- **Install the CSI driver + a default storage class BEFORE the stateful metrics store.** Modern
+- **Install the CSI driver + a default storage class before the stateful metrics store.** Modern
   Kubernetes removed the in-tree volume provisioner; the metrics store and the dashboard platform
   both need persistent volumes, and the stateful workload silently fails to bind storage without
   the CSI step.

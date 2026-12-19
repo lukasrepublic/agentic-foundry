@@ -8,7 +8,7 @@ description: 'Show and tear down this session''s own ephemeral dev/test resource
 > **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Environment-isolation-hygiene — own-scoped ephemeral-env lifecycle + teardown (/foundry:env-hygiene). Status of this session's owned dev/test resources (containers, kind/k3d/minikube clusters, LocalStack, dev servers) + the shared runtime daemon; on-demand own-scoped teardown; the reuse-before-start / label-what-you-start / pair-setup-with-teardown / never-stop-the-shared-runtime directive. Trigger to check what this session left running, tear down own resources, or learn the hygiene lifecycle.
 
 The environment-isolation-hygiene lifecycle. Agents that spin up ephemeral dev/test
-RESOURCES must bring them DOWN when the work is done — no stacking, no leaks. The enforcement
+resources must bring them down when the work is done — no stacking, no leaks. The enforcement
 for the *forgetful* agent is automatic (a SessionEnd reaper); this skill is the on-demand
 `status` + `teardown` surface plus the discipline.
 
@@ -16,7 +16,7 @@ for the *forgetful* agent is automatic (a SessionEnd reaper); this skill is the 
 
 - **Reuse before start.** Check whether a suitable resource is already running before firing
   up a new one (reference-counting spirit) — don't stack a second Colima/kind/dev-server.
-- **LABEL what you start with the session id.** Stamp ownership at create-time so the reaper
+- **Label what you start with the session id.** Stamp ownership at create-time so the reaper
   can identify your resources (and only yours):
   - containers: `docker run --label foundry.session=$CLAUDE_SESSION_ID …`
   - clusters: name it `foundry-$CLAUDE_SESSION_ID` (`kind create cluster --name foundry-$CLAUDE_SESSION_ID`)
@@ -32,8 +32,8 @@ for the *forgetful* agent is automatic (a SessionEnd reaper); this skill is the 
 
 | action | what it does |
 |---|---|
-| **status** | Lists this session's **owned** resources (reaped on SessionEnd); the shared **runtime daemon** shown *running but NEVER auto-brought-down*; and any **foundry-labelled orphan** from a prior/non-current session as a **manual-clear candidate**. |
-| **teardown** | On-demand own-scoped reap — brings down THIS session's owned resources now (same decision core the SessionEnd hook uses). |
+| **status** | Lists this session's **owned** resources (reaped on SessionEnd); the shared **runtime daemon** shown *running but never auto-brought-down*; and any **foundry-labelled orphan** from a prior/non-current session as a **manual-clear candidate**. |
+| **teardown** | On-demand own-scoped reap — brings down this session's owned resources now (same decision core the SessionEnd hook uses). |
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/foundry-env-hygiene.py status
@@ -44,7 +44,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}"/scripts/foundry-env-hygiene.py reap    # on-dema
 
 A hook on the native **`SessionEnd`** event (`hooks/foundry-env-reap.sh`) invokes the
 own-scoped reap when the session ends — the `trap`/`finally` happy-path class. It brings down
-ONLY resources carrying **this** session's ownership marker (`foundry.session=<id>` label,
+only resources carrying **this** session's ownership marker (`foundry.session=<id>` label,
 `foundry-<id>` cluster name, or a recorded dev-server pid whose live identity matches its
 signature), reconciled from **live reality**, idempotently. It **never** brings down the shared
 runtime daemon or a tunnel, **never** reaps another session's or an unlabelled resource, and
@@ -59,7 +59,7 @@ for both fixes (see its module docstring for the full design + industry-groundin
 
 - **Per-worker port isolation (AC-PWE-1).** `allocate_ephemeral_port()` claims a port via
   **OS-assigned dynamic (ephemeral) port allocation** (`socket.bind((host, 0))`) — the dominant
-  CI-parallelism practice. The kernel's `bind(2)` IS the atomic claim; there is no client-side
+  CI-parallelism practice. The kernel's `bind(2)` is the atomic claim; there is no client-side
   read-then-bind window, so concurrently-starting workers structurally cannot collide. Propagate
   the allocated port into the worker's compose/dev-server config (an `env-hygiene`
   implementation concern — this seam only allocates + tracks the claim).
@@ -67,27 +67,27 @@ for both fixes (see its module docstring for the full design + industry-groundin
   socket is HELD OPEN — the `close()` → real-service-`bind()` hand-off is itself a TOCTOU window
   (another process could grab the just-freed port between the two). Consumers should either keep
   the foundry socket open until the real service successfully binds (close it only after), or
-  hand off via `SO_REUSEPORT` / fd-passing to the real service. Do NOT overclaim "no
+  hand off via `SO_REUSEPORT` / fd-passing to the real service. Do not overclaim "no
   read-then-bind window" for that external hand-off — the guarantee is scoped to the allocation
   itself, not to what happens after `close()`.
 - **Conductor mutex (AC-PWE-2).** `acquire_conductor_mutex(release_id, blocking=False)` takes an
   `fcntl.flock(LOCK_EX|LOCK_NB)` on a sidecar lock file keyed by the release id's CANONICALIZED
   form (so `"v0.19.0"` and `" V0.19.0 "` — and `"v 0.19.0"`, v + whitespace — all contend for the
-  SAME lock; whitespace is collapsed BEFORE the leading-`v` strip so a v+whitespace spelling
+  same lock; whitespace is collapsed before the leading-`v` strip so a v+whitespace spelling
   isn't missed) — the same kernel-held advisory-lock primitive as `scripts/foundry_id_alloc.py`.
-  **FAIL-CLOSED:** a driver that cannot immediately acquire gets `None` and MUST NOT proceed to
-  drive the release. The staleness signal is the KERNEL-HELD LOCK ITSELF (not a PID-liveness/TTL
+  **FAIL-CLOSED:** a driver that cannot immediately acquire gets `None` and must not proceed to
+  drive the release. The staleness signal is the KERNEL-HELD lock itself (not a PID-liveness/TTL
   side record) — a dead holder's lock auto-releases at process exit (including SIGKILL), so
   detect-stale -> reclaim -> re-acquire is one atomic `flock()` syscall, never a non-atomic
   client race.
 - **Allocation reaper (AC-PWE-3).** `record_allocation()`/`release_allocation()` track a
   worker's port claim (ownership stamped with the holder pid's live process-identity signature).
   `hooks/foundry-env-reap.sh` (SessionEnd) also invokes `reap_stale_allocations()` — it reclaims
-  ONLY an allocation whose holder pid is confirmed no-longer-live; it NEVER reaps a live
+  only an allocation whose holder pid is confirmed no-longer-live; it never reaps a live
   concurrent worker's allocation. Hardened past a straight port (security review):
-  preservation anchors on the holder's LIVE START-TIME alone (`command` is advisory-only, since a
+  preservation anchors on the holder's live start-time alone (`command` is advisory-only, since a
   live worker that `exec()`s into its real service changes argv but keeps its pid+start-time); a
-  `ps`-probe FAILURE (not a confirmed "no such pid") is treated as INCONCLUSIVE and PRESERVES
+  `ps`-probe FAILURE (not a confirmed "no such pid") is treated as INCONCLUSIVE and preserves
   (never convicts on uncertainty — a transient probe failure must never mass-reap live workers);
   and `worker_id` is hashed into the on-disk record filename (mirrors the mutex's release-id
   hashing) so an external `worker_id` can never path-traverse out of the allocations directory.
@@ -101,7 +101,7 @@ Live-seam: `python3 -m pytest tests/test_env_isolation.py -q`.
 
 - **In scope:** containers, kind/k3d/minikube clusters, LocalStack, dev servers / background
   processes — the per-task resources that stack.
-- **NOT auto-reaped:** the shared container-runtime daemon/host (status-only), tunnels/VPN
+- **Not auto-reaped:** the shared container-runtime daemon/host (status-only), tunnels/VPN
   (status-only), and **hard-crash orphans** (a SIGKILL/OOM session never runs its SessionEnd
   reaper — its orphan is surfaced by `status` for manual clearing, not auto-reaped; true
   crash-survival = the deferred external reaper).

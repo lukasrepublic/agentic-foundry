@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /foundry:init
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Adopter scaffolder (/foundry:init). Stands up a new adopting project's Foundry wiring — operator registry, per-project gh identity isolation (multi-account machines), the app-exercise binding (the live-seam driver map, the generic analog of `make dev`), env/identity mapping — then fail-closes via /foundry:doctor. Branch-protection-as-CODE is retired pending a Rulesets-API rebuild; Tier A itself is NOT retired — it is applied by hand and is live on this framework's own main. An adopter who has not applied it is on Tier B advisory (ci.yml + btb-gates) + the git-discipline gh clause. Trigger when onboarding a new repo to Foundry, or extracting Foundry to a standalone plugin repo.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Adopter scaffolder (/foundry:init). Stands up a new adopting project's Foundry wiring — operator registry, per-project gh identity isolation (multi-account machines), the app-exercise binding (the live-seam driver map, the generic analog of `make dev`), env/identity mapping — then fail-closes via /foundry:doctor. Branch-protection-as-CODE is retired pending a Rulesets-API rebuild; Tier A itself is not retired — it is applied by hand and is live on this framework's own main. An adopter who has not applied it is on Tier B advisory (ci.yml + btb-gates) + the git-discipline gh clause. Trigger when onboarding a new repo to Foundry, or extracting Foundry to a standalone plugin repo.
 
 The adopter onboarding + extraction scaffolder. Foundry is the framework; the
 adopting project is the example. `/foundry:init` wires a new adopter (or the extracted
@@ -20,10 +20,10 @@ standalone plugin repo) so the gates are live + fail-closed.
 
 ## Procedure (fail-closed at the end)
 
-1. **Control-plane preflight — run this FIRST, before any step below writes anything.**
+1. **Control-plane preflight — run this first, before any step below writes anything.**
    `/foundry:init` itself can be run from the wrong root (a hosted repo instead of the control
    plane above it — see `docs/how-to/multi-repo-control-plane.md`), and every step after this
-   one writes a file. Run the scripted preflight and **STOP if it exits non-zero**: read the
+   one writes a file. Run the scripted preflight and **stop if it exits non-zero**: read the
    finding, `cd` to the named control plane, and re-run `/foundry:init` there instead.
 
    ```sh
@@ -57,7 +57,7 @@ standalone plugin repo) so the gates are live + fail-closed.
    (committed — operator-held steps such as release sign-off resolve `operator_id` against this
    registry; absent registry fails closed).
 4. **GitHub identity isolation (multi-account machines) — VERIFY-ONLY.** `gh`'s active account
-   is a single GLOBAL setting, so on a machine with >1 authenticated account an adopter
+   is a single global setting, so on a machine with >1 authenticated account an adopter
    onboarded without declaring the repo-owning account silently runs `gh` (PR create/merge,
    API) as whatever account is globally active — invisibly, since `git push` can still succeed
    via an SSH host alias, until an admin-scoped call 404s. **Inspect `gh auth status`:**
@@ -77,7 +77,7 @@ standalone plugin repo) so the gates are live + fail-closed.
    git -C <target> config user.email                              # read back the resolved commit identity
    ```
 
-   (NOT `gh auth status` — it can read the shared keyring and would print something even for a
+   (Not `gh auth status` — it can read the shared keyring and would print something even for a
    stale ambient credential.)
 
    **Disposition, one row per artifact — none of the three is written by this step:**
@@ -92,7 +92,7 @@ standalone plugin repo) so the gates are live + fail-closed.
    verdict and continue.
    <!-- /foundry:init-verify-only:git-identity -->
 
-   - **Two layers.** Identity isolation has a gh-token layer (above) AND a git-transport
+   - **Two layers.** Identity isolation has a gh-token layer (above) and a git-transport
      layer: the repo's git remote must use that account's **SSH host alias**
      (`git@<alias>:owner/repo.git`), never a bare `github.com` URL, or pushes use the
      default key. **Cross-account/private template:** if the workspace was seeded from a
@@ -112,18 +112,18 @@ standalone plugin repo) so the gates are live + fail-closed.
    ```
 
    Read-only without `--apply` (reports the current tier); `--apply` installs the ruleset first.
-   It accepts only ONE kind of evidence for `TIER-A` — a post-apply read of the branch-rules
-   probe, the endpoint that reports what is actually ENFORCED. A created ruleset is not evidence:
+   It accepts only one kind of evidence for `TIER-A` — a post-apply read of the branch-rules
+   probe, the endpoint that reports what is actually enforced. A created ruleset is not evidence:
    a private repo on a plan without ruleset enforcement will store one, return success, and
    enforce nothing.
 
-   **Tier A itself is NOT retired — only its as-code applier is.** Read the preflight's verdict
+   **Tier A itself is not retired — only its as-code applier is.** Read the preflight's verdict
    precisely, because one of them is not a floor statement:
 
    - `TIER-A` — enforced and verified. Nothing further.
-   - `TIER-B (classic-protection)` — **some protection IS active** on the branch, applied as
-     CLASSIC branch protection, which the branch-rules probe cannot see. The verdict means
-     "unverifiable from a read-only token", NOT "advisory". It does NOT prove the protection is
+   - `TIER-B (classic-protection)` — **some protection is active** on the branch, applied as
+     classic branch protection, which the branch-rules probe cannot see. The verdict means
+     "unverifiable from a read-only token", not "advisory". It does not prove the protection is
      adequate: the probe reads only `protected: true`, which is equally true of a protection
      requiring no checks at all. Enumerate what is actually required by hand — the admin-only
      `gh api repos/<owner>/<repo>/branches/main/protection`.
@@ -131,7 +131,7 @@ standalone plugin repo) so the gates are live + fail-closed.
 
    **If you migrate to a ruleset, do not lose contexts on the way.** `--apply` requires the
    required contexts as `--context` arguments and installs only those; the example above passes
-   two because two is enough to demonstrate the flag, NOT because two is a floor. Enumerate the
+   two because two is enough to demonstrate the flag, not because two is a floor. Enumerate the
    currently-required set from the admin endpoint first and pass **every** one, and keep classic
    protection in place until the probe reports `TIER-A` over that full set. Removing classic
    protection in favour of a thinner ruleset lowers a live floor.
@@ -139,21 +139,21 @@ standalone plugin repo) so the gates are live + fail-closed.
    **Carry the non-context properties across too — `--context` does not.** Three of them map
    cleanly (`enforce_admins: true` → `bypass_actors: []`; `allow_force_pushes: false` → the
    `non_fast_forward` rule; required reviews 0 → `required_approving_review_count: 0`). One does
-   NOT: the shipped template sets `strict_required_status_checks_policy: false`, so a branch on
+   not: the shipped template sets `strict_required_status_checks_policy: false`, so a branch on
    classic `strict: true` silently loses the up-to-date-branch requirement unless you set it true
    in the applied ruleset. That is the migration's sharpest edge — a full context list is not
-   sufficient to preserve the floor. Those four mirror what THIS repo carries, and are not the
+   sufficient to preserve the floor. Those four mirror what this repo carries, and are not the
    whole surface: read the admin endpoint's full response and treat any field not named here
    (`restrictions`, `required_linear_history`, `required_conversation_resolution`, `lock_branch`,
    `block_creations`) the same way. One asymmetry runs the other direction and owes no
-   disclosure: the template's `pull_request` rule MANDATES a PR, where classic protection with no
+   disclosure: the template's `pull_request` rule mandates a PR, where classic protection with no
    required reviews still gates a direct push by status checks alone — that migration adds a
    requirement rather than losing one.
 
    This framework's own `main` is in the second state — verified 2026-08-08 against the admin
    endpoint: classic protection requiring `selftests`, `secret-scan`, `release-acceptance`,
    `shell-parse-bash32`, `spec-link-base` and `security-path-base`, with `strict: true`,
-   `enforce_admins: true`, `allow_force_pushes: false`, and NO required reviews (a solo operator
+   `enforce_admins: true`, `allow_force_pushes: false`, and no required reviews (a solo operator
    cannot supply a distinct approving principal, so the checks are the gate). Re-read it rather
    than trusting this list, which is a point-in-time observation. **`enforce_admins: true` is
    what makes the floor real**: it is why `gh pr merge --admin` is dead here rather than merely
@@ -161,7 +161,7 @@ standalone plugin repo) so the gates are live + fail-closed.
 
    **An adopter with no protection applied is on Tier B (advisory) only** — the `ci.yml` command
    battery + `btb-gates`' always-reporting `spec-link`/`security-path` checks report on every PR
-   but are NOT a server-enforced required status, and `hooks/foundry-git-discipline.sh`'s `gh`
+   but are not a server-enforced required status, and `hooks/foundry-git-discipline.sh`'s `gh`
    clause blocks a Foundry-session `gh pr merge --admin` outright and requires `gh pr checks`
    all-green for a plain `gh pr merge` — but a human `git push` / the web UI / the REST API are
    not gated. Applying Tier A is the step that closes those three.
@@ -169,7 +169,7 @@ standalone plugin repo) so the gates are live + fail-closed.
 6. **App-exercise binding (the live-seam driver).** Declare the adopter's boot
    command (the generic analog of `make dev`) + the `surface → how-to-exercise` map
    (`ui:`/`api:`/`cli:`/`pipeline:`/`binary:`/…). A contract surface with no usable driver
-   surfaces at certification time — `/foundry:certify-local` REFUSES naming it (the thin
+   surfaces at certification time — `/foundry:certify-local` refuses naming it (the thin
    doctor carries no driver check).
 7. **Env/identity mapping.** Map the adopter's own vars onto `FOUNDRY_*` (Foundry owns
    the `FOUNDRY_*` namespace; never bake a project-specific var into a primitive).
@@ -179,8 +179,8 @@ standalone plugin repo) so the gates are live + fail-closed.
 9. **Stack-profile lock (opt-in adoption, `feat-foundry-stack-profile-lock-create`, AC-SPLC-7).**
    Foundry ships four stack profiles under `packs/stack-profiles/` (`aws-eks-karpenter`, `node-web`,
    `python-uv-lib`, `python-uv-service`) — `/foundry:verify`, `/foundry:certify-local`, and the
-   infra-delivery lane's `infra_binding` all gate on an ACTIVE `.foundry/stack-profile.lock`. Offer the
-   operator a choice of the shipped ids (or "none"). **On a choice**, invoke the SCRIPTED create
+   infra-delivery lane's `infra_binding` all gate on an active `.foundry/stack-profile.lock`. Offer the
+   operator a choice of the shipped ids (or "none"). **On a choice**, invoke the scripted create
    path below — never hand-write a lock in prose (a hand-written lock skips the trusted-resolve
    guardrails `resolve_lock()` enforces and can strand the adopter on the very first `/foundry:doctor`
    run). **On "none"**, complete this step with no lock — a lockless workspace is a fully-supported,
@@ -203,7 +203,7 @@ standalone plugin repo) so the gates are live + fail-closed.
    `skills/doctor/SKILL.md` — carries no wiring-hash check, so there is nothing left to pin.)
 11. **Status lines (opt-in, additive — isolation-first) — VERIFY-ONLY.** A wired native
    `statusLine` surfaces the highest-value ambient signals every prompt (isolation state,
-   current task, context-window headroom) — fail-open, opt-in, and for the ROOT session in a
+   current task, context-window headroom) — fail-open, opt-in, and for the root session in a
    visual terminal only (the `subagentStatusLine` key is never set — it runs once per
    subagent per refresh and feeds a process storm); this step's verdict does not affect
    `DOCTOR-GREEN`.
@@ -275,13 +275,13 @@ standalone plugin repo) so the gates are live + fail-closed.
     clean; see the script's own `--help` for its remote/known-bad-SHA options.
 
 14. **Guided first atom (the hello-loop).** Close onboarding by walking the operator through
-    ONE small, throwaway atom end-to-end, so the first real run of the loop happens before you
+    one small, throwaway atom end-to-end, so the first real run of the loop happens before you
     need it for something that matters:
 
     - **`/foundry:intake`** — describe one trivial capability (e.g. "print a greeting") and let
       it produce a spec + acceptance contract under `specs/**`.
     - **`/foundry:spec-review`** — get that spec reviewed and recorded.
-    - **commit the Ready spec** — fix the spec-review findings, then commit the spec AND its
+    - **commit the Ready spec** — fix the spec-review findings, then commit the spec and its
       acceptance-contract. `is_ready` checks the structure (ACs covered, `done_when` well-formed) and
       that both files are committed; spec-review itself is a practice, not a machine check.
     - **`/foundry:dispatch`** — an implementer builds the toy atom on its own branch.

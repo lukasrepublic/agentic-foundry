@@ -5,23 +5,23 @@ description: 'Dispatch one Ready atom''s implementation to a worker in an isolat
 
 # /foundry:dispatch
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Dispatch one Ready atom's implementation to a worker via the NATIVE Agent tool (/foundry:dispatch). The lean replacement for the bespoke dispatch-queue + dispatch-agent stack — no queue/flock/manifest for SINGLE-REPO adopters. A MULTI-REPO adopter (workspace ⟷ product-clone) adds a minimal target_repo manifest + WorktreeCreate redirect + foundry-wt. Trigger to implement a Ready atom (one that meets the Definition of Ready) in an isolated worktree, or point at workflows/release-wave.js for single-repo multi-atom fan-out.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Dispatch one Ready atom's implementation to a worker via the native Agent tool (/foundry:dispatch). The lean replacement for the bespoke dispatch-queue + dispatch-agent stack — no queue/flock/manifest for SINGLE-REPO adopters. A MULTI-REPO adopter (workspace ⟷ product-clone) adds a minimal target_repo manifest + WorktreeCreate redirect + foundry-wt. Trigger to implement a Ready atom (one that meets the Definition of Ready) in an isolated worktree, or point at workflows/release-wave.js for single-repo multi-atom fan-out.
 
-The lean dispatch path — a native-primitive REPLACEMENT for the bespoke dispatch stack. Worker spawn = the native **`Agent` tool**
+The lean dispatch path — a native-primitive replacement for the bespoke dispatch stack. Worker spawn = the native **`Agent` tool**
 (`isolation: "worktree"`, structured return); multi-atom fan-out = the native
 **`Workflow` tool** (`workflows/release-wave.js`). For a **single-repo** adopter
-this REPLACES the bespoke `dispatch-agent` + `.claude/dispatch-queue/` machinery (queue
+this replaces the bespoke `dispatch-agent` + `.claude/dispatch-queue/` machinery (queue
 manifests, flock, `wt claim`, WorktreeCreate prereqs, `result.json` polling, fan-out
 hygiene) — native primitives subsume it.
 
 > **Single-repo only.** Native `isolation:worktree` worktrees the **session repo** (the
-> workspace). It CANNOT reach a separate gitignored **product clone**, so a **multi-repo**
+> workspace). It cannot reach a separate gitignored **product clone**, so a **multi-repo**
 > adopter (workspace ⟷ product-repo, e.g. acme-app, or self-hosting `agentic-foundry/`)
 > still needs a re-extracted minimum: an explicit **`target_repo`** (a committed
 > contract field of a Ready spec), a per-spawn **dispatch manifest**, the **`WorktreeCreate` hook**
 > (`foundry-worktree-create.sh`) that redirects the worktree to the named product repo via
 > **`foundry-wt`**, and worktree-time binding of the worker to that named repo (so its PR can only
-> land there). See *Multi-repo dispatch* below. This is NOT the heavyweight bespoke queue — it is
+> land there). See *Multi-repo dispatch* below. This is not the heavyweight bespoke queue — it is
 > the one fact native isolation cannot provide (which repo to worktree).
 
 ## Native default vs. the deprecated bespoke fallback (feat-foundry-dispatch-on-native-workflow, AC-DNW-1..4)
@@ -32,23 +32,23 @@ dispatches via the native `Agent` tool (below); a multi-atom wave dispatches via
 through the bespoke `dispatch-queue`/process-spawn machinery by default.
 
 The bespoke process-spawn path (`foundry-fanout` / `foundry-spawn-worker` + the
-`FOUNDRY_DISPATCH=bespoke` opt-in switch) went through deprecate-then-remove and was **REMOVED** — neither script ships and nothing consumes the switch. Native
+`FOUNDRY_DISPATCH=bespoke` opt-in switch) went through deprecate-then-remove and was **removed** — neither script ships and nothing consumes the switch. Native
 `Agent`/`Workflow` dispatch is the only path (`workflows/release-wave.js` for single-repo
 multi-atom fan-out).
 
 ## When to trigger
 
 - "implement `<atom>`", "/foundry:dispatch `<atom>`", "dispatch the worker for `<atom>`".
-- For a release WAVE (N atoms): use `workflows/release-wave.js` via the `Workflow` tool, not N serial dispatches.
+- For a release wave (N atoms): use `workflows/release-wave.js` via the `Workflow` tool, not N serial dispatches.
 
 ## Preconditions (fail-closed)
 
-1. **READY.** The atom's spec and `acceptance-contract.yaml` must be READY
+1. **Ready.** The atom's spec and `acceptance-contract.yaml` must be Ready
    (`foundry_authz.is_ready`: Definition of Ready passes and the current content of both files
    is committed). A DRAFT atom is never dispatched. Refuse otherwise: "atom `<x>` is not Ready:
    <reasons>; fix it to the Definition of Ready and commit the spec."
 2. **Spawn context.** The `Agent` tool's worktree-isolated worker must run from a
-   context whose worker writes are not hook-blocked (a real dispatcher session, NOT a
+   context whose worker writes are not hook-blocked (a real dispatcher session, not a
    plain operator `claude -n` session — there, `worker-cwd-enforcement` fail-closes a
    non-null-`agent_id` subagent that has no `assignment.json`; do the work inline
    instead).
@@ -64,20 +64,20 @@ multi-atom fan-out).
 2. **Invoke the native `Agent` tool** — no queue, no manifest:
    - `subagent_type`: the engineer agent (`foundry:app-engineer` / `foundry-infra:infra-engineer` / `foundry:framework-engineer` per the atom's surface).
    - **Infra engineer needs `foundry-infra`.** When the atom's surface selects the infra engineer and
-     `foundry-infra:infra-engineer` is not an available agent type in this session, STOP before you
+     `foundry-infra:infra-engineer` is not an available agent type in this session, stop before you
      start a worker. Tell the operator to run `claude plugin install foundry-infra@agentic-foundry`.
-     Do NOT start another engineer agent in its place.
+     Do not start another engineer agent in its place.
    - `isolation: "worktree"` — native worktree (auto-cleaned if unchanged). The
      `foundry-cwd-enforce` write-jail composes on top.
-   - `schema`: the structured result (below) — REPLACES reading `.agent/result.json`.
+   - `schema`: the structured result (below) — replaces reading `.agent/result.json`.
    - `prompt`: the worker contract — a **claim check** (AC-WCD-1), not an inline payload:
-     > Implement the Ready atom whose spec + committed `acceptance-contract.yaml` are BY PATH
+     > Implement the Ready atom whose spec + committed `acceptance-contract.yaml` are by PATH
      > under `$CLAUDE_PROJECT_DIR/specs/features/…` — resolve and Read them in your own
      > context; do not expect either inlined here beyond a per-artifact cap of `<N>` chars
      > (`$CLAUDE_PROJECT_DIR/.foundry/dispatch-inline-cap`, default 2048 — a short quoted
      > checkpoint is fine, the whole normative region or the whole contract is not). Any
      > code-repo evidence artifact you produce (walk-evidence, test/build logs) resolves
-     > relative to your OWN worktree root — never `$CLAUDE_PROJECT_DIR`. Do NOT weaken any
+     > relative to your own worktree root — never `$CLAUDE_PROJECT_DIR`. Do not weaken any
      > committed acceptance-contract checkpoint. Run the live-seam walk (real boot + Chrome
      > MCP / real seam) against each committed checkpoint's locator. Follow
      > `context/branch-discipline.md` — build on `atom/<id>` cut from the release's integration
@@ -116,7 +116,7 @@ fields below), never its body.
  "evidence": ["<path — walk-evidence / test / build artifact, never the artifact's body>"]}
 ```
 
-`status` is a closed enum (`ready|failed`); `evidence` and `files_touched` are PATHS, never inlined
+`status` is a closed enum (`ready|failed`); `evidence` and `files_touched` are paths, never inlined
 bodies (the claim-check rule above).
 
 ## Multi-atom fan-out
@@ -134,32 +134,32 @@ bespoke fan-out-hygiene checklist + the durable queue for the in-session case.
 Concurrent fan-out (up to the native Workflow concurrency cap) means N workers may each bring
 up an ephemeral dev/test environment at once — a recorded design gap (a design-partner): identical fixed-port
 compose services collided and forced live-seam walks to serialize, and a duplicate-conductor
-race let two sessions drive the SAME release onto shared worktrees concurrently.
+race let two sessions drive the same release onto shared worktrees concurrently.
 `scripts/foundry_env_isolation.py` fixes both:
 
 - **Non-colliding port/namespace per worker (AC-PWE-1).** Each worker's ephemeral env claims
   its port via `allocate_ephemeral_port()` — **OS-assigned dynamic (ephemeral) ports**
-  (`socket.bind((host, 0))`). The kernel's atomic `bind(2)` IS the coordination: concurrently
-  STARTING workers cannot be handed the same port (no unsynchronized read-then-bind). **Hand-off
+  (`socket.bind((host, 0))`). The kernel's atomic `bind(2)` is the coordination: concurrently
+  starting workers cannot be handed the same port (no unsynchronized read-then-bind). **Hand-off
   caveat:** that atomicity holds only while the socket is HELD OPEN — the `close()` →
   real-service-`bind()` hand-off is its own TOCTOU window, so a worker should keep the foundry
   socket open until its real service binds (or hand off via `SO_REUSEPORT`/fd-passing), never
   `close()` then assume the port is still reserved.
 - **Conductor mutex — one driver per release (AC-PWE-2).** Before a driver (a `/foundry:dispatch`
-  loop or `release-wave.js` orchestrator) starts DRIVING a release wave, it acquires
+  loop or `release-wave.js` orchestrator) starts driving a release wave, it acquires
   `acquire_conductor_mutex(release_id, blocking=False)` — `fcntl.flock(LOCK_EX|LOCK_NB)` keyed
   by the release id's CANONICALIZED form, so differently-spelled invocations of the same release
-  (including a `v`+whitespace spelling, e.g. `"v 0.19.0"` — whitespace is collapsed BEFORE the
-  leading-`v` strip) contend for the SAME lock. **FAIL-CLOSED**: acquisition failure means the
-  driver MUST NOT proceed. A dead holder's lock is reclaimable without a separate staleness check
-  — the kernel auto-releases a flock at process exit/SIGKILL, so reclaim is the SAME atomic
+  (including a `v`+whitespace spelling, e.g. `"v 0.19.0"` — whitespace is collapsed before the
+  leading-`v` strip) contend for the same lock. **FAIL-CLOSED**: acquisition failure means the
+  driver must not proceed. A dead holder's lock is reclaimable without a separate staleness check
+  — the kernel auto-releases a flock at process exit/SIGKILL, so reclaim is the same atomic
   `flock()` call, never a racy two-step client protocol.
 - **Reaped on worker death (AC-PWE-3).** `hooks/foundry-env-reap.sh` (SessionEnd) also reclaims
   a worker's port allocation if it died abnormally (crash/SIGKILL) without releasing —
-  preservation anchors on the holder's LIVE START-TIME alone (`command` is advisory-only: a live
+  preservation anchors on the holder's live start-time alone (`command` is advisory-only: a live
   worker that `exec()`s into its real service changes argv but keeps its pid+start-time), and a
-  `ps`-probe FAILURE is treated as inconclusive and PRESERVES rather than convicting a live
-  worker — so it NEVER reclaims a still-live concurrent worker's allocation, including under a
+  `ps`-probe FAILURE is treated as inconclusive and preserves rather than convicting a live
+  worker — so it never reclaims a still-live concurrent worker's allocation, including under a
   transient probe error.
 - **Single-worker path is unchanged (AC-PWE-4).** A lone dispatch acquires the conductor mutex
   without contention and the existing `env-hygiene` teardown lifecycle is untouched.
@@ -177,34 +177,34 @@ between the dispatch-recorded base sha and the worktree HEAD):
 
 What the shipped probe actually runs (its fixed prompt in `workflows/release-wave.js`): the
 ci.yml command battery locally against the candidate branch, every committed `checkpoints[]`
-locator (against the candidate AND against the dispatch-recorded base sha), and a check that
-the PR carries its btb-gates lane signal. The dispatch-recorded base sha is captured ONCE, up
-front, BEFORE any implement worker starts: from the caller's `base_sha` argument when given, else by a
+locator (against the candidate and against the dispatch-recorded base sha), and a check that
+the PR carries its btb-gates lane signal. The dispatch-recorded base sha is captured once, up
+front, before any implement worker starts: from the caller's `base_sha` argument when given, else by a
 fixed framework-authored probe. (The
 originating spec also designed allowed-paths diff-subset and `git merge-base` equality checks
 — those are design intent not yet in the shipped probe prompt; the `security-path` CI gate and
 reviewer pass cover scope today.)
 
-**Mechanized, not trust-the-worker (AC-WDG-1).** The invocation is a SEPARATE, hardcoded `agent()` step
+**Mechanized, not trust-the-worker (AC-WDG-1).** The invocation is a separate, hardcoded `agent()` step
 `release-wave.js` always spawns between the implement worker's return and the Verify stage — its prompt
 is fixed framework content, never assembled from anything the implement worker said, so a worker cannot
-silently skip it. **Result semantics:** if the gate RAN and >=1 check failed, `release-wave.js` marks
+silently skip it. **Result semantics:** if the gate ran and >=1 check failed, `release-wave.js` marks
 the impl `status: 'failed'` with the typed failing-check ids (a non-empty subset of `allowed-paths` /
-`checkpoint` / `base-sha`) and a human reason, and SKIPS the Verify stage (AC-WDG-2). If the gate could
-NOT be run to a verdict — script errors/absent/crashes/never invoked, DISTINCT from ran-and-failed — it
+`checkpoint` / `base-sha`) and a human reason, and skips the Verify stage (AC-WDG-2). If the gate could
+not be run to a verdict — script errors/absent/crashes/never invoked, distinct from ran-and-failed — it
 is treated as a fail-closed `gate-unrunnable` not-ready result; an unrunnable or un-invoked gate is
-NEVER a pass (AC-WDG-4, enforced independently by both the script's own exit code and
+never a pass (AC-WDG-4, enforced independently by both the script's own exit code and
 `normalizeSelfGateResult()`'s pure-compute floor in `release-wave.js`).
 
 **Anti-spoof (AC-WDG-1 mechanization).** There is no bespoke merge-gate module for a worker to shadow —
 `scripts/foundry_merge_gate.py` does not exist (it does not exist). The spoof-resistance
-instead comes from invocation shape: the self-gate step is a SEPARATE, framework-authored `agent()` call
-with a FIXED prompt (`release-wave.js`, never assembled from anything the implement worker said), so a
+instead comes from invocation shape: the self-gate step is a separate, framework-authored `agent()` call
+with a fixed prompt (`release-wave.js`, never assembled from anything the implement worker said), so a
 worker cannot talk its way past it, and `normalizeSelfGateResult()` treats any malformed/absent/never-
 produced return as `gate-unrunnable` (fail-closed) rather than a silent pass.
 
-**NOT a trust boundary or security control.** A best-effort producer-side shift-left optimization only
-— its sole claim is catching a deterministically-BLOCK-destined worker early. It has NO merge
+**Not a trust boundary or security control.** A best-effort producer-side shift-left optimization only
+— its sole claim is catching a deterministically-BLOCK-destined worker early. It has no merge
 authority: the native merge floor (`docs/merge-floor.md` — branch protection / required CI checks, plus
 `hooks/foundry-git-discipline.sh` within sessions) re-derives its own checks independently and cannot be
 bypassed by anything this self-gate reports; a worker that tampers with local state to pass the
@@ -240,14 +240,14 @@ function); merging other than as the *Merge authority* section of `skills/comman
 
 ## Multi-repo dispatch
 
-When the atom's Ready contract carries a **`target_repo`** that is a product-repo KEY
+When the atom's Ready contract carries a **`target_repo`** that is a product-repo key
 (not `workspace`), dispatch is **main-loop only** and adds a minimal hand-off (the
 `Workflow` sandbox cannot write files, so `release-wave.js` cannot drive multi-repo —
 dispatch per-atom from `/foundry:dispatch` on the command-deck tick):
 
 1. **Write the manifest** to `<workspace>/.foundry/dispatch-queue/<task>.json` *before* the
    `Agent` spawn: `{target_repo, task, agent, dispatcher_session_id, contract_ref}`
-   (atomic temp+rename). `target_repo` MUST equal the Ready contract's `target_repo`.
+   (atomic temp+rename). `target_repo` must equal the Ready contract's `target_repo`.
 2. **Spawn** the worker (`Agent`, `isolation: "worktree"`). The `WorktreeCreate` hook
    (`foundry-worktree-create.sh`) consumes the oldest manifest, runs `foundry-wt bind-check`
    (manifest == contract `target_repo`, fail-closed) + `foundry-wt claim <target_repo> …`,
@@ -260,7 +260,7 @@ dispatch per-atom from `/foundry:dispatch` on the command-deck tick):
    preflight failure hard-fails the spawn instead (typed diagnostic in `.foundry/dispatch.log`,
    no stdout path). The write-jail then jails to the product worktree (unchanged).
 3. **The merge venue.** Steps 1-2 already bind the worker's worktree to the Ready contract's `target_repo`
-   (manifest bind-check + spec/contract preflight) — the worker's PR is cut FROM that worktree, so it
+   (manifest bind-check + spec/contract preflight) — the worker's PR is cut from that worktree, so it
    can only land against its own repo. The merge floor (`docs/merge-floor.md` — branch protection /
    required CI checks, plus `hooks/foundry-git-discipline.sh` within sessions) then governs admission
    in that repo the same way it does for single-repo dispatch.
@@ -281,12 +281,12 @@ Residuals). This section documents the levers foundry controls vs. the levers it
 regression is checkable against that number:
 
 - **foundry-owned (this atom + AC-WCD-1/-2/-3):** the claim-check I/O rule — dispatch prompts
-  reference specs/contracts/evidence BY PATH (never inlined beyond the per-artifact cap), and workers
+  reference specs/contracts/evidence by PATH (never inlined beyond the per-artifact cap), and workers
   return pointers + structured fields, never full artifact bodies. This is the transport cost per
   dispatch/fan-out, and it is what a growing corpus scales with if left unchecked (the 0.9.1
   large-spec-inlined-into-args defect re-bought the same 39K-token spec 5× per audit pass before the
   0.9.2 path-based Claim Check fixed that call site).
-- **harness-owned, OUTSIDE foundry's control (documented + upstreamable, not reimplemented here):**
+- **harness-owned, outside foundry's control (documented + upstreamable, not reimplemented here):**
   **deferred tool/skill loading** — the full plugin surface (skills, tool schemas) is loaded into a
   worker's preamble whether or not the dispatched task needs it; and **preamble/system-prompt size**
   more generally — the fixed 67,891-token READY cost is paid before any tool call. Where a measured
@@ -297,24 +297,24 @@ Regression check: if a fresh READY-probe measurement (same harness version) dive
 67,891 tokens, treat it as a context-economy regression signal, not noise — re-baseline and record the
 harness version with the new number.
 
-## What is REPLACED vs retained
+## What is replaced vs retained
 
-- **REPLACED by native (SINGLE-REPO):** queue manifests, `.lock` flock, `wt claim`,
+- **Replaced by native (SINGLE-REPO):** queue manifests, `.lock` flock, `wt claim`,
   WorktreeCreate prereqs, `result.json` polling, fan-out hygiene, deferred-cleanup — subsumed
-  by `Agent`/`Workflow` **only when the product code IS the session repo**.
-- **RE-EXTRACTED for MULTI-REPO:** the `WorktreeCreate` hook + per-spawn manifest +
-  `foundry-wt` (KEY→`repos.<key>.path`) + worktree-time repo binding — the irreducible minimum
+  by `Agent`/`Workflow` **only when the product code is the session repo**.
+- **Re-extracted for MULTI-REPO:** the `WorktreeCreate` hook + per-spawn manifest +
+  `foundry-wt` (key→`repos.<key>.path`) + worktree-time repo binding — the irreducible minimum
   native isolation cannot provide. Generalized over `.claude/foundry-project.json` (no
   hardcoded repo names), validated by running (the source blueprint).
-- **Retained as thin CUSTOM seam — SCALE ONLY:** a durable cross-session queue +
+- **Retained as thin custom seam — scale only:** a durable cross-session queue +
   `.agent/{assignment,result}` artifact contract, because `Workflow` `resumeFromRunId`
-  is SAME-SESSION only. The lean single-repo default needs neither.
+  is same-session only. The lean single-repo default needs neither.
 
 ## Anti-patterns
 
 - **Re-introducing a queue/flock/manifest for the SINGLE-REPO lean case.** Native worktree
   isolation + structured return already do this; the durable queue is scale-only. (The
-  minimal `target_repo` manifest is REQUIRED for multi-repo — that is not the bespoke queue.)
+  minimal `target_repo` manifest is required for multi-repo — that is not the bespoke queue.)
 - **Driving a MULTI-REPO wave through `release-wave.js`** (the `Workflow` sandbox can't write
   the manifest) — dispatch per-atom from the main loop instead.
 - **Dispatching an atom that is not Ready.** Definition of Ready is unconditional.
