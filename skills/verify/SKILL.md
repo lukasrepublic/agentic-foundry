@@ -27,6 +27,20 @@ or test runner of its own. Every command it runs is a profile-declared string fr
 | *(none)* | both, `static_validation` first, then `test_recipe` | `/foundry:verify` |
 | anything else | nothing: stop and report a **FAIL** naming the unknown argument | |
 
+**The executor.** The procedure below is implemented by `scripts/foundry-verify.py`; run it, do not
+re-implement it:
+
+```sh
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-verify.py" --scope static   # /foundry:verify static
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-verify.py" --scope tests    # /foundry:verify tests
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-verify.py" --scope all      # /foundry:verify (the default)
+```
+
+Its exit code is the verdict, the same for every scope: `0` pass, `1` fail, `3` skip (no
+stack-profile lock), `2` an unknown `--scope` (refused, nothing runs). Report the exit code and the
+per-record lines it prints; never report a non-zero exit as green. Map any other argument of
+`/foundry:verify` to a FAIL without running the executor.
+
 Pick the scope from the request: "is the lint clean", "does it compile", "check types before tests"
 is `static`; "run the unit tests" is `tests`; "run everything", "am I done", "before the PR" is no
 argument.
@@ -37,6 +51,9 @@ argument.
   tests", or before cutting a PR / at the `software-delivery` **verify** and **test** steps.
 
 ## Procedure (advisory, ordered)
+
+Steps 2 to 5 are what `scripts/foundry-verify.py --scope <scope>` does; they are stated here so the
+verdict can be read and checked.
 
 1. **Read the argument.** `static`, `tests` or none. Any other argument => **FAIL** at once, naming
    the argument; run nothing.
@@ -59,7 +76,7 @@ argument.
    is a **number**: **surface** it in the run record (the declared threshold); do not dispatch it as a
    command. The test commands enforce the threshold themselves (e.g. `pytest --cov-fail-under=N`),
    and `verify` catches their non-zero exit; a missing `coverage_gate` is a **FAIL**.
-4. **Dispatch in declared order.** Run each command string in scope under a shell, `cwd` = the
+4. **Dispatch in declared order** (the executor does this). Run each command string in scope under a shell, `cwd` = the
    project/repo dir, full utf-8 stdout/stderr capture, with a timeout. Any **non-zero exit or launch
    failure** => that record's `passed=False`. Commands out of scope are not run.
 5. **Report the verdict (fail-closed).** Return the scope, the ordered

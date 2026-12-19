@@ -57,8 +57,11 @@ If the change touches none of these, the general lens alone suffices.
 
 2. **Read the infra inputs, if any, as data.** For an IaC change, read the change's policy-risk
    findings (the `/foundry-infra:impact` read: each finding is `{rule, resource, severity, gating}`)
-   and the plan review artifact `/foundry-infra:plan` writes to `.foundry/id-plan-report`. Use the
-   plan review artifact only when it records the change's head commit; an artifact from another
+   and the plan review artifact `/foundry-infra:plan` writes to `.foundry/id-plan-report`. From the
+   plan, give the reviewers the planned actions as `{address, action}` pairs only: address and
+   action, no `attr` and no attribute values, so plan attribute values (which can hold secrets)
+   never enter a reviewer's context. Use the plan review artifact only when it records the change's
+   head commit; an artifact from another
    commit, or one that records no commit, is ignored, and the review goes ahead without it. When
    `foundry-infra` is not installed, or neither input exists, skip this step; nothing else changes.
 

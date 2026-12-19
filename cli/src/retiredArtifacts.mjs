@@ -132,8 +132,10 @@ export function planRetiredVerbs({ physicalRoot, catalogue }) {
 /** One `[retired verb]` row per removed verb a workspace file still names; one `[unknown]` row when
  * the scan could not finish. Empty when nothing names a removed verb. */
 export function renderRetiredVerbRows(plan) {
-  if (plan.incomplete) return [`  [unknown] retired verbs — the reference scan could not finish (${plan.incomplete})`];
-  return plan.rows.map((r) => `  [retired verb] /${r.namespace || DEFAULT_VERB_NAMESPACE}:${r.name} — removed in v${r.removed_in}; use ${r.use} — named by ${r.refs.slice(0, 3).join(', ')}${r.refs.length > 3 ? ' …' : ''}`);
+  // The file names, `removed_in` and `use` are printed with non-printable characters removed, as the
+  // retired-agent rows are (security review of #405); namespace and name are validated tokens.
+  if (plan.incomplete) return [`  [unknown] retired verbs — the reference scan could not finish (${stripNonPrintable(plan.incomplete)})`];
+  return plan.rows.map((r) => `  [retired verb] /${r.namespace || DEFAULT_VERB_NAMESPACE}:${r.name} — removed in v${stripNonPrintable(r.removed_in)}; use ${stripNonPrintable(r.use)} — named by ${r.refs.slice(0, 3).map(stripNonPrintable).join(', ')}${r.refs.length > 3 ? ' …' : ''}`);
 }
 
 /** Expand an entry to concrete relative paths present on disk: the path itself, or, for a

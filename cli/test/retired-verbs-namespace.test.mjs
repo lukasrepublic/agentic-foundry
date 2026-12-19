@@ -108,6 +108,16 @@ describe('updater retired-verb scan', () => {
     for (const [rel, body] of Object.entries(files)) assert.equal(fs.readFileSync(path.join(root, rel), 'utf-8'), body);
   });
 
+  test('rows strip non-printable characters from file names, removed_in and use', () => {
+    const plan = { incomplete: null, rows: [{ namespace: 'foundry-infra', name: 'test', removed_in: '1.28.0\x1b[2J',
+      use: '/foundry-infra:validate\x1b]0;owned\x07\u202e', refs: ['run\x1b[31mbook\r.md'] }] };
+    const [row] = renderRetiredVerbRows(plan);
+    assert.equal(row, '  [retired verb] /foundry-infra:test — removed in v1.28.0; use /foundry-infra:validate0;owned — named by runbook.md'); // the escape bytes go; printable residue stays inert
+    assert.ok(!/[\x00-\x1f\x7f]/.test(row));
+    const [unk] = renderRetiredVerbRows({ incomplete: 'budget\x1b[2J', rows: [] });
+    assert.ok(!unk.includes('\x1b'));
+  });
+
   test('a removed infra name in the core namespace is not reported', () => {
     const root = scratch();
     fs.writeFileSync(path.join(root, 'CLAUDE.md'), 'Run /foundry:test-matrix and /foundry:sandboxed.\n');

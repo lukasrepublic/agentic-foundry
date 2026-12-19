@@ -720,3 +720,76 @@ class TestDocsIndexChangelog:
             assert re.search(r"^\| `" + re.escape(old) + r"`", body, re.M), old
         assert ("A removed skill name no longer runs; `/foundry:doctor` lists the workspace files that still name "
                 "one as `/foundry:<name>` or `/foundry-infra:<name>`.") in body
+
+
+# ============================================================ AC-SKC-2: the executor's --scope flag
+def _verify_module(tag):
+    spec = importlib.util.spec_from_file_location(f"foundry_verify_skc_{tag}", os.path.join(REPO, "scripts", "foundry-verify.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _seed(tmp_path, **kw):
+    sys.path.insert(0, HERE)
+    from test_release import _seed_verify_plugin_root
+    return _seed_verify_plugin_root(tmp_path, **kw)
+
+
+_MARK_STATIC = {k: f"touch ran-static-{k}" for k in ("format", "lint", "typecheck", "build")}
+_MARK_TESTS = {k: f"touch ran-tests-{k}" for k in ("unit", "integration", "e2e")}
+
+
+class TestVerifyExecutorScopes:
+    @pytest.mark.parametrize("scope,want", [
+        ("static", {f"ran-static-{k}" for k in _MARK_STATIC}),
+        ("tests", {f"ran-tests-{k}" for k in _MARK_TESTS}),
+        ("all", {f"ran-static-{k}" for k in _MARK_STATIC} | {f"ran-tests-{k}" for k in _MARK_TESTS}),
+    ])
+    def test_each_scope_runs_only_its_commands(self, tmp_path, scope, want):
+        fv = _verify_module(scope)
+        plugin_root, project_dir = _seed(tmp_path, static_cmds=_MARK_STATIC, test_cmds=_MARK_TESTS)
+        result = fv.run_verify(project_dir=project_dir, plugin_root=plugin_root, root=plugin_root, scope=scope)
+        assert result["verdict"] == "pass", result
+        ran = {n for n in os.listdir(project_dir) if n.startswith("ran-")}
+        assert ran == want
+        phases = [r["phase"] for r in result["records"]]
+        assert phases == sorted(phases, key=lambda p: p != "static_validation")  # static first
+
+    @pytest.mark.parametrize("scope,bad", [("static", {"lint": "false"}), ("tests", {"unit": "false"}),
+                                           ("all", {"e2e": "false"})])
+    def test_a_failing_command_in_scope_fails(self, tmp_path, scope, bad):
+        fv = _verify_module("f" + scope)
+        static = dict(_MARK_STATIC, **{k: v for k, v in bad.items() if k in _MARK_STATIC})
+        tests = dict(_MARK_TESTS, **{k: v for k, v in bad.items() if k in _MARK_TESTS})
+        plugin_root, project_dir = _seed(tmp_path, static_cmds=static, test_cmds=tests)
+        result = fv.run_verify(project_dir=project_dir, plugin_root=plugin_root, root=plugin_root, scope=scope)
+        assert result["verdict"] == "fail" and fv._verdict_exit(result["verdict"]) == 1
+
+    def test_out_of_scope_failure_is_not_run(self, tmp_path):
+        fv = _verify_module("oos")
+        plugin_root, project_dir = _seed(tmp_path, static_cmds=_MARK_STATIC, test_cmds=dict(_MARK_TESTS, unit="false"))
+        result = fv.run_verify(project_dir=project_dir, plugin_root=plugin_root, root=plugin_root, scope="static")
+        assert result["verdict"] == "pass" and all(r["phase"] == "static_validation" for r in result["records"])
+
+    @pytest.mark.parametrize("scope", ["static", "tests", "all"])
+    def test_a_skip_exits_3_in_each_scope(self, tmp_path, scope, capsys):
+        fv = _verify_module("skip" + scope)
+        empty = tmp_path / "empty"
+        empty.mkdir()
+        assert fv.main(["--project-dir", str(empty), "--scope", scope]) == 3
+        assert "SKIP" in capsys.readouterr().out
+
+    def test_unknown_scope_is_refused(self, tmp_path):
+        fv = _verify_module("unknown")
+        with pytest.raises(SystemExit) as e:
+            fv.main(["--project-dir", str(tmp_path), "--scope", "lint"])
+        assert e.value.code == 2
+        with pytest.raises(fv.VerifyError):
+            fv.run_verify(project_dir=str(tmp_path), scope="lint")
+
+    def test_skill_names_the_executor_and_the_flag(self):
+        text = _read("skills/verify/SKILL.md")
+        assert "scripts/foundry-verify.py" in text and "--scope" in text
+        for s in ("static", "tests", "all"):
+            assert f"--scope {s}" in text
