@@ -51,7 +51,10 @@ downstream pipeline.
    (This is the former `clarify-blockers`, now native.)
 4. **Research gate (before authoring)** — for a non-trivial approach decision, run the
    research gate (see below) before authoring; carry its outcome into the spec.
-5. **Author the atom.**
+5. **Author the atom.** You draft it here, in this session, with the operator. Before you draft
+   a spec, Read the reference `references/spec-author.md` (next to this file:
+   `${CLAUDE_PLUGIN_ROOT}/skills/intake/references/spec-author.md`). It holds the template
+   shape, the authoring scope and the architecture skills step; apply it as you write.
    - **Charter (a small change)** — author a one-page charter from
      `${CLAUDE_PLUGIN_ROOT}/context/charter-template.md`: Goal, Acceptance criteria, Out of
      scope, Scope (write boundary), Verification, Merge, Amendments. It has no separate

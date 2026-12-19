@@ -18,13 +18,10 @@ import re
 
 ROLE_MODEL = {
     "security-reviewer": "opus",
-    "spec-author": "opus",
     "pr-reviewer": "sonnet",
     "spec-reviewer": "sonnet",
     "app-engineer": "sonnet",
-    "framework-engineer": "sonnet",
     "infra-engineer": "sonnet",
-    "qa-engineer": "sonnet",
 }
 
 ALLOWED_MODEL_ALIASES = frozenset({"opus", "sonnet", "haiku", "fable", "inherit"})
@@ -121,7 +118,7 @@ def evaluate_persona_model_selection(root):
 
 # ==================================================== reference-agents ==== #
 
-NEW_AGENTS = {"app-engineer", "infra-engineer", "framework-engineer", "qa-engineer", "spec-author"}
+NEW_AGENTS = {"app-engineer", "infra-engineer"}
 EXISTING_AGENTS = {"pr-reviewer", "security-reviewer"}
 NEW_REVIEWERS = {"spec-reviewer"}
 CANONICAL_AGENTS = NEW_AGENTS | EXISTING_AGENTS | NEW_REVIEWERS
@@ -130,11 +127,8 @@ ROLE_TOOLS = {
     "pr-reviewer": frozenset({"Read", "Grep", "Glob"}),
     "security-reviewer": frozenset({"Read", "Grep", "Glob"}),
     "spec-reviewer": frozenset({"Read", "Grep", "Glob"}),
-    "spec-author": frozenset({"Read", "Grep", "Glob", "Write", "Edit"}),
     "app-engineer": frozenset({"Read", "Grep", "Glob", "Edit", "Write", "Bash"}),
     "infra-engineer": frozenset({"Read", "Grep", "Glob", "Edit", "Write", "Bash"}),
-    "framework-engineer": frozenset({"Read", "Grep", "Glob", "Edit", "Write", "Bash"}),
-    "qa-engineer": frozenset({"Read", "Grep", "Glob", "Edit", "Write", "Bash"}),
 }
 
 

@@ -971,6 +971,82 @@ def _retired_verb_refs(root, pdir):
     return hits, None
 
 
+_RETIRED_AGENT_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_ANSI_SEQ_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b[@-Z\\-_]")
+
+
+def _strip_nonprintable(s):
+    """Mirror of cli/src/retiredArtifacts.mjs `stripNonPrintable`: drop ANSI escape sequences, then
+    every character `str.isprintable()` rejects except the plain space."""
+    s = _ANSI_SEQ_RE.sub("", str(s))
+    return "".join(c for c in s if c == " " or c.isprintable())
+
+
+def _read_retired_agents(doc):
+    """feat-foundry-agents-roster-trim (AC-ART-8): the doctor's reader of `retired_agents` in the
+    catalogue. Returns the validated list of entries (empty when the key is absent). Raises
+    ValueError on a malformed block: a `name` outside `^[a-z0-9][a-z0-9-]*$`, or no `use`."""
+    ra = doc.get("retired_agents")
+    if ra is None:
+        return []
+    names = ra.get("names") if isinstance(ra, dict) else None
+    if not isinstance(names, list):
+        raise ValueError("retired_agents malformed: no names list")
+    for v in names:
+        if not isinstance(v, dict) or not isinstance(v.get("name"), str) \
+                or not _RETIRED_AGENT_NAME_RE.match(v["name"]):
+            raise ValueError("retired_agents malformed: bad name")
+        if not isinstance(v.get("use"), str) or not v["use"]:
+            raise ValueError("retired_agents malformed: no use")
+        if not isinstance(v.get("removed_in"), str):
+            raise ValueError("retired_agents malformed: no removed_in")
+    return names
+
+
+def _retired_agent_pattern(name):
+    """The agent-name pattern for a removed agent: `foundry:<name>` not preceded by a word character,
+    `/` or `-`, and not followed by a word character or `-`."""
+    return re.compile(r"(?<![A-Za-z0-9_/-])foundry:" + re.escape(name) + r"(?![A-Za-z0-9_-])")
+
+
+def _retired_agent_refs(root, pdir):
+    """Mirror of cli/src/retiredArtifacts.mjs `planRetiredAgents`: one (rel, name, use, removed_in) per
+    workspace file in the reference_scan set and removed agent it names. Returns (hits, incomplete).
+    Report-only; never writes."""
+    with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
+        doc = json.load(fh)
+    names = _read_retired_agents(doc)
+    if not names or not isinstance(doc.get("reference_scan"), dict):
+        return [], None
+    texts, incomplete = _reference_texts(pdir, doc["reference_scan"])
+    if incomplete:
+        return [], incomplete
+    pats = [(v, _retired_agent_pattern(v["name"])) for v in names]
+    hits = []
+    for rel, text in texts:
+        for v, rx in pats:
+            if rx.search(text):
+                hits.append((rel, v["name"], v["use"], v["removed_in"]))
+    return hits, None
+
+
+def check_retired_agents(plugin_root=None, project_dir=None):
+    """The `retired-agent` advisory lines: one (ADVISORY, detail) per workspace file and removed agent
+    it names as `foundry:<name>`. Never RED, never writes; a reader that raises gives one line that
+    says the scan failed."""
+    root = plugin_root or PLUGIN_ROOT
+    pdir = project_dir or _project_dir()
+    try:
+        hits, incomplete = _retired_agent_refs(root, pdir)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
+        return [(ADVISORY, _sanitize_detail(f"scan failed ({type(e).__name__}: {e})", cap=300))]
+    if incomplete:
+        return [(ADVISORY, _sanitize_detail(f"scan failed (reference scan incomplete: {incomplete})", cap=300))]
+    return [(ADVISORY, f"{_strip_nonprintable(rel)} names foundry:{name} — removed in "
+                       f"v{_strip_nonprintable(rin)}; use {_strip_nonprintable(use)}")
+            for rel, name, use, rin in hits]
+
+
 def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True):
     """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`) plus
     (context-diet-r1 D4) any workspace file that still names a removed plugin verb. NEVER RED."""
@@ -1378,6 +1454,12 @@ def main():
     # never RED — it names what the updater's sweep would remove, from the shipped catalogue.
     ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir, scan_verbs=not args.session_start)
     _render_row("retired-artifacts", ra_ok, ra_detail)
+    # `retired-agent` (feat-foundry-agents-roster-trim, AC-ART-9): one advisory line per workspace
+    # file and removed agent it still names, outside the `_run("...")` probe count, never RED. Like
+    # the retired-verb scan it is skipped at --session-start (it reads up to 5,000 files).
+    if not args.session_start:
+        for rag_ok, rag_detail in check_retired_agents(project_dir=project_dir):
+            _render_row("retired-agent", rag_ok, rag_detail)
 
     # `infra-plugin` (AC-FIS-10) is rendered the SAME way: an advisory line outside the `_run("...")`
     # probe count, never RED.

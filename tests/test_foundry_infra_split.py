@@ -39,8 +39,7 @@ MOVED_SCRIPTS = [
 ]
 STAY_SCRIPTS = ["foundry_id_alloc.py", "foundry_sandbox_signature.py"]
 CORE_AGENTS = [
-    "pr-reviewer", "security-reviewer", "app-engineer", "framework-engineer", "qa-engineer",
-    "spec-author", "spec-reviewer",
+    "pr-reviewer", "security-reviewer", "app-engineer", "spec-reviewer",
 ]
 STUB_REMOVAL_RELEASE = "v1.22.0"
 
@@ -118,7 +117,7 @@ def test_infra_engineer_agent_exists_only_in_the_infra_plugin():
     assert not os.path.exists(os.path.join(REPO_ROOT, "agents", "infra-engineer.md"))
 
 
-def test_core_manifest_agent_roster_is_exactly_the_seven_others():
+def test_core_manifest_agent_roster_is_exactly_the_four_others():
     core = _json(".claude-plugin", "plugin.json")
     assert sorted(core["agents"]) == sorted(f"./agents/{a}.md" for a in CORE_AGENTS)
     for rel in core["agents"]:
