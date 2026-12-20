@@ -51,7 +51,7 @@ README = "evals/README.md"
 GROUPS_ORDER = ["v", "iv", "iy", "sr", "di", "rf", "rc", "do", "he", "au", "dv", "dr", "ir", "it", "sn", "se", "sg"]
 
 
-class Ctx:
+class RunState:
     """Where to read the pre-change tree, the baseline tree and the built tree (all via git)."""
 
     def __init__(self, repo, pre, baseline, head="HEAD", expect=None):
@@ -526,8 +526,8 @@ def _build_selftest_repo(root):
     return pre, base, built
 
 
-def _selftest_ctx(root, pre, base, head="HEAD", expect=None):
-    return Ctx(root, pre, base, head, expect or {"should": 10, "near": 4})
+def _selftest_state(root, pre, base, head="HEAD", expect=None):
+    return RunState(root, pre, base, head, expect or {"should": 10, "near": 4})
 
 
 def selftest():
@@ -540,7 +540,7 @@ def selftest():
             mutate(tmp)
             subprocess.run(["git", "add", "-A"], cwd=tmp, check=True, capture_output=True)
             subprocess.run(["git", "commit", "-q", "-m", "fault", "--allow-empty"], cwd=tmp, check=True, capture_output=True)
-            ok, why = fn(_selftest_ctx(tmp, pre, base))
+            ok, why = fn(_selftest_state(tmp, pre, base))
             print(f"{'ok  ' if not ok else 'MISS'} fault for {label}: check printed {'FAIL' if not ok else 'PASS'}"
                   + (f" ({why[:70]})" if not ok else ""))
             if ok:
@@ -561,7 +561,7 @@ def selftest():
     tmp = tempfile.mkdtemp(prefix="ssn-self-")
     try:
         pre, base, built = _build_selftest_repo(tmp)
-        c = _selftest_ctx(tmp, pre, base)
+        c = _selftest_state(tmp, pre, base)
         for name, fn in CHECKS:
             ok, why = fn(c)
             print(f"{'ok  ' if ok else 'MISS'} clean build: {name}" + ("" if ok else f" FAIL ({why})"))
@@ -577,7 +577,7 @@ def selftest():
     tmp = tempfile.mkdtemp(prefix="ssn-self-")
     try:
         pre, base, built = _build_selftest_repo(tmp)
-        c = _selftest_ctx(tmp, pre, base)
+        c = _selftest_state(tmp, pre, base)
         c.pre = base  # the "pre-change" tree is made to hold a new name
         sentinel_fault(tmp)
         subprocess.run(["git", "add", "-A"], cwd=tmp, check=True, capture_output=True)
@@ -612,7 +612,7 @@ def selftest():
                      + "\n" + _table("built", built, "/root/built", t_rows, t_total))
         subprocess.run(["git", "add", "-A"], cwd=tmp, check=True, capture_output=True)
         subprocess.run(["git", "commit", "-q", "-m", "tables"], cwd=tmp, check=True, capture_output=True)
-        return tmp, _selftest_ctx(tmp, pre, base)
+        return tmp, _selftest_state(tmp, pre, base)
 
     def expect(label, fn, b_rows, t_rows, want_ok, t_total=None):
         tmp, c = with_tables(b_rows, t_rows, t_total)
@@ -652,7 +652,7 @@ def main():
     if not (a.pre_change and a.baseline):
         ap.error("--pre-change and --baseline are required")
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    c = Ctx(repo, a.pre_change, a.baseline, a.head)
+    c = RunState(repo, a.pre_change, a.baseline, a.head)
     for label, sha in (("pre-change", a.pre_change), ("baseline", a.baseline), ("head", a.head)):
         if not c.has_commit(sha):
             print(f"FAIL {label}: commit {sha} not found")
