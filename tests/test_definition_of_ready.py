@@ -32,6 +32,12 @@ SPEC_TEXT = """# T
 <!-- normative -->
 - **AC-T-1** (Requirement): When X, the system SHALL Y.
 <!-- /normative -->
+
+## Architecture conformance
+
+Searched: tests; found 0; relied on 0
+
+No gaps found against: none.
 """
 
 
@@ -451,7 +457,7 @@ def test_lint_refuses_unresolved_clarification_marker(tmp_path):
     ok, findings = lint_findings(spec, tmp_path)
     assert not ok
     hit = [f for f in findings if f.startswith("UNRESOLVED-CLARIFICATION:")]
-    assert len(hit) == 1 and "line 9" in hit[0], hit
+    assert len(hit) == 1 and "line 15" in hit[0], hit
     assert run_lint(spec, tmp_path).returncode == 1
     # placeholders, and markers in comments or fences, are accepted
     for body in ("flag gaps as `[NEEDS CLARIFICATION: <question>]`.",
@@ -491,13 +497,13 @@ def test_lint_checks_normative_region_and_unterminated_blocks(tmp_path):
     spec.write_text(SPEC_TEXT + "\n[NEEDS CLARIFICATION: open?]\n\n<!-- never closed\n")
     ok, findings = lint_findings(spec, tmp_path)
     ub = [f for f in findings if f.startswith("UNTERMINATED-BLOCK:")]
-    assert not ok and len(ub) == 1 and "line 9" in ub[0], findings
+    assert not ok and len(ub) == 1 and "line 15" in ub[0], findings
     assert not has_prefix(findings, "UNRESOLVED-CLARIFICATION:")
     # an unterminated fence line: same
     spec.write_text(SPEC_TEXT + "\n[NEEDS CLARIFICATION: open?]\n\n```python\ncode\n")
     ok, findings = lint_findings(spec, tmp_path)
     ub = [f for f in findings if f.startswith("UNTERMINATED-BLOCK:")]
-    assert not ok and len(ub) == 1 and "line 9" in ub[0], findings
+    assert not ok and len(ub) == 1 and "line 15" in ub[0], findings
     assert not has_prefix(findings, "UNRESOLVED-CLARIFICATION:")
     # an unterminated block also skips the design-input check
     spec.write_text(SPEC_TEXT + "\n## Journeys\n- **Journey: `a`** — p\n\n<!-- open\n")
