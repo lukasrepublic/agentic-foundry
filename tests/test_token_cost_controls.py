@@ -665,7 +665,7 @@ def _section(text, heading):
 
 def _changelog_entry():
     text = _read("CHANGELOG.md")
-    sec = re.search(r"^## v1\.28\.0 \u2014 Unreleased\n(.*?)(?=^## v)", text, re.S | re.M).group(1)
+    sec = re.search(r"^## v1\.28\.0 \u2014 2026-12-20\n(.*?)(?=^## v)", text, re.S | re.M).group(1)
     entries = re.split(r"\n(?=- \*\*|### )", sec)
     hits = [e for e in entries if "autoCompactWindow" in e and "foundry-foreground-wait-warn.py" in e]
     assert len(hits) == 1, len(hits)
@@ -705,4 +705,4 @@ class TestDocsAndChangelog:
 
     def test_changelog_entry_ends_with_a_docs_line_citing_the_how_to(self):
         last = _changelog_entry().splitlines()[-1].strip()
-        assert last == "Docs: docs/how-to/token-cost-controls.md"
+        assert last.startswith("Docs: docs/how-to/token-cost-controls.md"), last

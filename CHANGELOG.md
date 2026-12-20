@@ -8,7 +8,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## v1.28.0 — Unreleased
+## v1.28.0 — 2026-12-20
 
 ### Added
 
@@ -20,7 +20,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   a new rubric bullet, **Architecture conformance**, and `spec-review` question 2 asks the reviewer to name
   each departure that has no gap row. A Draft written before 1.28.0 is refused at its next review until it
   gets the section.
-  Docs: skills/spec-review/SKILL.md
+  Docs: skills/spec-review/SKILL.md, handbook:docs/CONVENTIONS.md
 
 - **Spec work reads the architecture rules before the code.** `/foundry:spec-new`, `/foundry:spec-extract`
   and `/foundry:dev-discover` each have a new section `## Architecture rules first`. It holds the
@@ -34,7 +34,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   note. `spec-new` answers design questions from the rules, not from the code. In both templates
   (`context/feat-spec-template.md` and `context/charter-template.md`) there is a new `## Architecture conformance`
   section, with a placeholder `UNDECIDED` row that the spec lint refuses until the operator decides.
-  Docs: docs/how-to/adopter-architecture-skills.md
+  Docs: docs/how-to/adopter-architecture-skills.md, handbook:docs/CONVENTIONS.md
 
 - **Three default controls lower the token cost of a long session.** The installer and the updater write
   `autoCompactWindow: 250000` and `env.CLAUDE_CODE_SUBAGENT_MODEL: "sonnet"` into `.claude/settings.json`,
@@ -46,7 +46,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   `sonnet`. The doctor has two advisory rows, `auto-compact` and `subagent-model`. A settings-file refusal
   now prints one fixed line, `refused <file>: <reason>`, with no parser text, so a secret in a broken file
   is not printed.
-  Docs: docs/how-to/token-cost-controls.md
+  Docs: docs/how-to/token-cost-controls.md, handbook:docs/SETUP.md
 
 ### Breaking: renamed skills
 
@@ -70,7 +70,7 @@ Known residual: the routing eval for the new names misses its floor by a margin 
 noise (should-trigger 121/153 against 124/153 before the change; near-miss 51/51 on both sides). The
 operator accepted it; `evals/README.md` records the tables and the reason.
 
-Docs: docs/QUICKSTART.md
+Docs: docs/QUICKSTART.md, handbook:README.md, handbook:WORKFLOW.md, handbook:docs/SETUP.md
 
 ### Changed
 
@@ -84,20 +84,20 @@ Docs: docs/QUICKSTART.md
   one `PASS`, `FAIL` or `SKIPPED` line for each of ten items and ends with `RELEASE-COMPLETE` or
   `RELEASE-INCOMPLETE` (exit 0 or 1). `--allow-skipped <id>` lets the operator accept a skipped configurable
   item. Nothing is written and no progress file exists.
-  Docs: skills/cut-release/SKILL.md, docs/how-to/cut-a-release.md, docs/VERBS-QUICK-REF.md, README.md
+  Docs: skills/cut-release/SKILL.md, docs/how-to/cut-a-release.md, docs/VERBS-QUICK-REF.md, README.md, handbook:WORKFLOW.md
 - **A job of the tag workflow creates the GitHub Release.** `.github/workflows/npm-publish.yml` has a new job,
   `github-release`. It runs after both npm packages publish, checks the tag name, the tag commit and the
   `plugin.json` version, and creates the release from the CHANGELOG section of the tagged commit through the
   new `scripts/foundry_release_notes.py`. It sets the Latest flag only for the highest tag, never edits or
   deletes a release, and fails when an existing release differs. It is the only job with `contents: write`.
-  Docs: docs/how-to/cut-a-release.md
+  Docs: docs/how-to/cut-a-release.md, handbook:WORKFLOW.md
 - **Each CHANGELOG entry names the docs it changed, and the cut checks that they changed.** The cut gate and
   `--verify-complete` refuse an entry with no `Docs:` line, a cited doc that did not change since the previous
   tag, and a skill, agent, plugin or package change with no `README.md` cite. They also refuse a doc that
   names a removed verb or agent, using the same patterns as `/foundry:doctor`. `.claude/foundry-project.json`
   has an optional `release` block: `docs_repos` (companion docs repos) and `workspace_mentions` (workspace
   files that must name the new version). `schema/foundry-project.schema.json` describes it.
-  Docs: docs/how-to/cut-a-release.md, schema/foundry-project.schema.json
+  Docs: docs/how-to/cut-a-release.md, schema/foundry-project.schema.json, handbook:WORKFLOW.md
 - **A tag ruleset template and a doctor row protect release tags.** `rulesets/release-tags.json` blocks
   creating, updating and deleting `refs/tags/v*` for everyone except the bypass actors you add. A new
   advisory `release-tag-rule` row in `/foundry:doctor` says whether your repository has such a rule. The row
@@ -115,6 +115,12 @@ Docs: docs/QUICKSTART.md
 - **The routing eval has three new groups**, one for each renamed skill (`sn`, `se` and `sg`: three
   should-trigger cases and one near-miss case each). The request texts were fixed before the rename.
   Docs: evals/README.md
+
+### Packages
+
+`create-agentic-workspace` moves to 0.28.0 with the plugin pin; its installer and updater write the two
+token-cost settings, and its permission floor follows the plugin. `update-agentic-workspace` moves to
+0.9.0. Run `npx update-agentic-workspace@latest` from the workspace root, then restart Claude Code.
 
 ## v1.27.1 — 2026-12-19
 
