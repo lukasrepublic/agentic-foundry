@@ -808,24 +808,31 @@ def _tc_detail(text):
 
 def _tc_read_source(path, follow_symlink):
     """One doctor settings read. Read-only. Returns (data, unreadable): `data` holds only the named
-    keys. A workspace file uses lstat and must be a regular file that is not a symbolic link; the
-    user settings file follows a symbolic link and the target must be a regular file. Either is at
+    keys. A workspace file is opened with O_NOFOLLOW; the user settings file is opened following a
+    symbolic link. The check is made on the open handle (fstat): it must be a regular file. Either is at
     most 1,048,576 bytes. A file that fails its rule, or does not parse as a JSON object, is
     unreadable. An absent file is no source (data None, unreadable False)."""
+    flags = os.O_RDONLY | os.O_NONBLOCK | (0 if follow_symlink else getattr(os, "O_NOFOLLOW", 0))
     try:
-        st = os.stat(path) if follow_symlink else os.lstat(path)
+        fd = os.open(path, flags)
     except FileNotFoundError:
         return None, False
     except OSError:
-        return None, True
-    if not stat.S_ISREG(st.st_mode) or st.st_size > _TC_MAX_BYTES:
-        return None, True
+        return None, True  # includes a symbolic link under O_NOFOLLOW (ELOOP)
     try:
-        with open(path, "rb") as fh:
+        # Decide on the OPEN handle, not on the path: no swap between the check and the read.
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > _TC_MAX_BYTES:
+            return None, True
+        with os.fdopen(fd, "rb", closefd=False) as fh:
             raw = fh.read(_TC_MAX_BYTES + 1)
+        if len(raw) > _TC_MAX_BYTES:
+            return None, True
         doc = json.loads(raw.decode("utf-8"))
     except Exception:  # noqa: BLE001 -- a bad file is an unreadable source, never printed
         return None, True
+    finally:
+        os.close(fd)
     if not isinstance(doc, dict):
         return None, True
     env = doc.get("env") if isinstance(doc.get("env"), dict) else {}

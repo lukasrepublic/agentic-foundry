@@ -178,11 +178,15 @@ class TestAutoCompactRow:
         state, detail = tc.window()
         assert (state, detail) == (ADVISORY, "probe error (KeyError)")
 
-    def test_never_red_in_any_case(self, tc):
-        for value in (250000, 1, 10**9, "x", None, [], {}):
-            tc.write("project", {"autoCompactWindow": value})
-            state, _ = tc.window()
-            assert state is True or state is ADVISORY
+    @pytest.mark.parametrize("value,expected", [
+        (250000, True), (1, ADVISORY), (10**9, ADVISORY), ("x", ADVISORY), (None, ADVISORY),
+        ([], ADVISORY), ({}, ADVISORY), (100000, True), (250001, ADVISORY),
+    ], ids=["250000", "one", "billion", "string", "null", "list", "object", "100000", "250001"])
+    def test_exact_status_per_case_and_never_red(self, tc, value, expected):
+        tc.write("project", {"autoCompactWindow": value})
+        state, _ = tc.window()
+        assert state is expected
+        assert state is not False
 
 
 def _pinned():
@@ -248,6 +252,37 @@ class TestSubagentModelRow:
         tc.write("project", "[1, 2]")
         state, detail = tc.model()
         assert state is ADVISORY and "unreadable project" in detail
+
+
+class TestSettingsReadHandle:
+    """AC-TCC-4/-5 doctor settings reads decide on the open handle (O_NOFOLLOW, then fstat)."""
+
+    def test_a_fifo_is_unreadable_and_does_not_hang(self, tc):
+        os.mkfifo(os.path.join(tc.project, ".claude", "settings.json"))
+        t0 = time.time()
+        state, detail = tc.window()
+        assert time.time() - t0 < 5
+        assert state is ADVISORY and "unreadable project" in detail
+
+    def test_a_directory_is_unreadable(self, tc):
+        os.mkdir(os.path.join(tc.project, ".claude", "settings.local.json"))
+        state, detail = tc.model()
+        assert state is ADVISORY and "unreadable local" in detail
+
+    def test_a_workspace_symlink_is_refused_but_the_user_symlink_is_followed(self, tc):
+        real = tc.tmp / "real.json"
+        real.write_text('{"autoCompactWindow": 200000}')
+        os.symlink(real, os.path.join(tc.project, ".claude", "settings.json"))
+        os.symlink(real, os.path.join(tc.user, "settings.json"))
+        state, detail = tc.window()
+        assert state is ADVISORY
+        assert detail.endswith("unreadable project: 200000 (user)")
+
+    def test_the_read_uses_one_open_handle(self):
+        src = _read("scripts/foundry-doctor.py")
+        body = src[src.index("def _tc_read_source"):src.index("def _tc_sources")]
+        assert "os.open(" in body and "O_NOFOLLOW" in body and "O_NONBLOCK" in body and "os.fstat(fd)" in body
+        assert "os.lstat" not in body and "os.stat(" not in body
 
 
 class TestRowsRender:
@@ -331,6 +366,71 @@ SILENT_CASES = [
     ("unterminated quote", bash('echo "unterminated')),
     ("tool_name Edit", {"hook_event_name": "PreToolUse", "tool_name": "Edit", "tool_input": {"command": "sleep 60"}}),
 ]
+
+
+MULTILINE_SILENT = [
+    "sleep 60 &\necho x",
+    "until false; do sleep 5; done &\n",
+    "sleep 60 &\n",
+]
+MULTILINE_WARN = [
+    ("cmd;\ntail -f x", "status-watch"),
+    ("echo a\ntail -f x", "status-watch"),
+    ("sleep 60\necho x", "sleep"),
+    ("sleep 60 &&\necho x", "sleep"),
+    ("for i in 1 2; do sleep 20; done\n", "wait-loop"),
+]
+
+
+class TestHookMultiline:
+    @pytest.mark.parametrize("command", MULTILINE_SILENT, ids=["bg-then-echo", "loop-bg-newline", "bg-newline"])
+    def test_a_backgrounded_command_followed_by_a_newline_stays_silent(self, command):
+        r = run_hook(bash(command))
+        assert r.returncode == 0 and r.stdout == b"" and r.stderr == b""
+
+    @pytest.mark.parametrize("command,cat", MULTILINE_WARN, ids=["semi-newline-tail", "newline-tail", "newline-sleep", "and-newline", "loop-newline"])
+    def test_a_foreground_wait_after_a_newline_warns(self, command, cat):
+        r = run_hook(bash(command))
+        assert json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] == warning(cat)
+
+    def test_only_a_word_of_separator_characters_separates(self):
+        prev = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True  # hooks/ must never hold a bytecode cache (the floor map scans it)
+        try:
+            h = load_module("hooks/foundry-foreground-wait-warn.py", "foundry_wait_warn_unit")
+        finally:
+            sys.dont_write_bytecode = prev
+        for w in (";", "&&", "||", "|", "&", "&;", "&&;", ";;", "|;"):
+            assert h._is_separator(w), w
+        for w in ("a;", "&a", "sleep", ""):
+            assert not h._is_separator(w), w
+        assert h._is_background("&") and h._is_background("&;")
+        assert not h._is_background("&&") and not h._is_background("&&;") and not h._is_background(";;")
+
+
+class TestHookBounded:
+    def test_a_64_kib_command_of_loop_keywords_is_linear_and_silent(self):
+        for word in ("until", "while", "for", "do"):
+            command = (word + " ") * (65536 // (len(word) + 1))
+            assert len(command.encode()) <= 65536
+            t0 = time.time()
+            r = run_hook(bash(command))
+            assert time.time() - t0 < 1.0, word
+            assert r.returncode == 0 and r.stdout == b"" and r.stderr == b""
+        mixed = "until do " * 7000
+        t0 = time.time()
+        r = run_hook(bash(mixed[:65536]))
+        assert time.time() - t0 < 1.0 and r.stdout == b""
+
+    def test_a_closed_stdout_is_swallowed(self):
+        payload = json.dumps(bash("sleep 60")).encode()
+        r = subprocess.run(["sh", "-c", f'"{sys.executable}" -I "{HOOK}" >&-'], input=payload, capture_output=True)
+        assert r.returncode == 0 and r.stderr == b""
+
+    def test_the_output_is_flushed_inside_the_try(self):
+        src = _read("hooks/foundry-foreground-wait-warn.py")
+        main = src[src.index("def main():"):src.index('if __name__')]
+        assert "sys.stdout.flush()" in main
 
 
 class TestHookRegistration:
@@ -587,7 +687,8 @@ class TestDocsAndChangelog:
             "hooks/foundry-foreground-wait-warn.py", "status-watch", "wait-loop", "`sleep`",
             "FOUNDRY_FOREGROUND_WAIT_WARN", '"0"', "`auto-compact`", "`subagent-model`",
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW", "takes precedence over",
-            "Explore and Plan", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", "remove the project key",
+            "Explore and Plan", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", "set the same key at project scope",
+            "A project value always wins over a user value",
             "follows a symbolic link for the user settings file only",
         ):
             assert item in text, item

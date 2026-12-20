@@ -22,7 +22,7 @@ import sys
 MAX_STDIN = 1048576
 MAX_COMMAND = 65536
 SLEEP_LIMIT_SECONDS = 10
-SEPARATORS = (";", "&&", "||", "|", "&")
+SEPARATOR_CHARS = frozenset(";&|")
 UNIT_SECONDS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
 
 WARNING = (
@@ -44,12 +44,25 @@ def _words(command):
         return []
 
 
+def _is_separator(w):
+    """A separator word is made only of the characters `;`, `&` and `|`. shlex merges the `;` that a
+    newline becomes into a neighbouring operator (`&;`, `&&;`, `;;`), so the whole family counts."""
+    return bool(w) and all(ch in SEPARATOR_CHARS for ch in w)
+
+
+def _is_background(w):
+    """True for a separator word that backgrounds the segment before it: it ends in a single `&`
+    once the `;` from a newline is dropped. `&&` is the AND operator, not a background."""
+    core = w.rstrip(";")
+    return core.endswith("&") and not core.endswith("&&")
+
+
 def _segments(words):
     """[(segment words, backgrounded in the shell)]. A segment is a run between separator words."""
     out, cur = [], []
     for w in words:
-        if w in SEPARATORS:
-            out.append((cur, w == "&"))
+        if _is_separator(w):
+            out.append((cur, _is_background(w)))
             cur = []
         else:
             cur.append(w)
@@ -128,20 +141,22 @@ def _status_watch(seg):
 
 
 def _wait_loop(words):
-    for k, w in enumerate(words):
-        if w not in ("until", "while", "for"):
-            continue
-        do = next((i for i in range(k + 1, len(words)) if words[i] == "do"), None)
-        if do is None:
-            continue
-        sl = next((i for i in range(do + 1, len(words)) if _is_sleep_word(words[i])), None)
-        if sl is None:
-            continue
-        done = next((i for i in range(sl + 1, len(words)) if words[i] == "done"), None)
-        if done is not None and words[done + 1:done + 2] == ["&"]:
-            continue  # the whole loop is backgrounded
-        return True
-    return False
+    """`until`/`while`/`for` (the first such word), a later `do`, a later sleep word. One pass, no
+    nested search: each index is found from the previous one, so the work is linear in the words."""
+    k = next((i for i, w in enumerate(words) if w in ("until", "while", "for")), None)
+    if k is None:
+        return False
+    do = next((i for i in range(k + 1, len(words)) if words[i] == "do"), None)
+    if do is None:
+        return False
+    sl = next((i for i in range(do + 1, len(words)) if _is_sleep_word(words[i])), None)
+    if sl is None:
+        return False
+    done = next((i for i in range(sl + 1, len(words)) if words[i] == "done"), None)
+    if done is not None and done + 1 < len(words) and _is_separator(words[done + 1]) \
+            and _is_background(words[done + 1]):
+        return False  # the whole loop is backgrounded
+    return True
 
 
 def _long_sleep(seg):
@@ -198,6 +213,7 @@ def main():
         "hookEventName": "PreToolUse",
         "additionalContext": WARNING.format(c=cat),
     }}))
+    sys.stdout.flush()  # inside the try: a closed pipe is swallowed, never a traceback
 
 
 if __name__ == "__main__":

@@ -46,10 +46,13 @@ a value that is present, so your value stays.
 
 ### Remove
 
-Delete the `autoCompactWindow` line from `.claude/settings.json`. If you prefer a user-level value, remove
-the project key. The project key wins over the user key, so the doctor reports `project overrides user`
-until you remove it. The updater adds the key again on its next run, because the key is then absent. To
-keep it out, set your own value instead.
+You cannot remove this key for good. The updater and the installer with `--existing --reconcile-floor` add
+`autoCompactWindow` whenever it is absent at project scope, so a deleted key comes back on the next run.
+
+To keep a user-level value, set the same key at project scope to the value you want. A project value always
+wins over a user value, and the updater keeps a project value that is present. The doctor reports
+`project overrides user` when the two values differ. That row is advisory, and it is the expected result
+when you chose the project value on purpose.
 
 ## Foreground-wait warning
 
@@ -110,5 +113,9 @@ value that is present.
 
 ### Remove
 
-Delete the `CLAUDE_CODE_SUBAGENT_MODEL` entry from `env`. If you set a user-level preference, remove the
-project key, because the project key wins over the user key.
+You cannot remove this key for good. The updater and the installer with `--existing --reconcile-floor` add
+`CLAUDE_CODE_SUBAGENT_MODEL` under `env` whenever it is absent at project scope, so a deleted entry comes
+back on the next run.
+
+To keep a user-level value, set the same entry at project scope to the value you want. A project value
+always wins over a user value, and the updater keeps a project value that is present.

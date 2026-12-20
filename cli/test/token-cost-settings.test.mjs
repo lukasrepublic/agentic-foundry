@@ -434,3 +434,56 @@ test('token-cost refusals and merge: every other key and env entry parses equal,
   assert.deepEqual(Object.keys(after.env), ['ONE', 'TWO', 'CLAUDE_CODE_SUBAGENT_MODEL']);
   assert.equal(fs.statSync(settingsPath(dir)).mode & 0o777, 0o600);
 });
+
+// ================================================================================================
+// Review fixes (PR #418): a plain --existing run never resolves or reads the settings file
+// ================================================================================================
+
+const SKIP_ROW = '  [token-cost] not written: .claude/settings.json is merged only with --reconcile-floor or by the updater';
+
+for (const dry of [true, false]) {
+  test(`token-cost refusals and merge: plain --existing with a symlinked settings file is unchanged (${dry ? 'dry run' : 'real run'})`, async () => {
+    const dir = scratch();
+    fs.mkdirSync(path.join(dir, '.claude'));
+    const real = path.join(dir, 'real.json');
+    fs.writeFileSync(real, `${JSON.stringify(BASE())}\n`);
+    fs.symlinkSync(real, settingsPath(dir));
+    const before = fs.readFileSync(real);
+    const res = await installer(dir, ['--existing', '--yes', ...(dry ? ['--dry-run'] : [])]);
+    assert.ok(!/refused/.test(res.text), `a refusal appeared:\n${res.text}`);
+    assert.notEqual(res.exitCode, 1, res.text);
+    assert.deepEqual(rowsOf(res.text), [SKIP_ROW]);
+    assert.ok(fs.lstatSync(settingsPath(dir)).isSymbolicLink(), 'the link was replaced');
+    assert.deepEqual(fs.readFileSync(real), before);
+  });
+}
+
+test('token-cost refusals and merge: plain --existing with a non-regular settings file prints only the not-written row', async () => {
+  const dir = scratch();
+  fs.mkdirSync(path.join(dir, '.claude', 'settings.json'), { recursive: true });
+  const plan = planTokenCost({ physicalRoot: dir, mode: 'skip' });
+  assert.deepEqual(renderTokenCostRows(plan), [SKIP_ROW]);
+});
+
+test('token-cost refusals and merge: skip mode neither resolves nor reads the target', () => {
+  const dir = scratch(); // no .claude at all: a read would throw or find nothing
+  const plan = planTokenCost({ physicalRoot: dir, mode: 'skip' });
+  assert.equal(plan.skipped, true);
+  assert.equal(plan.path, null);
+  assert.equal(plan.bytes, null);
+});
+
+test('token-cost refusals and merge: a stale temp file prints a fixed not-written row, not a stack, and writes nothing', () => {
+  const dir = scratch();
+  writeSettings(dir, BASE());
+  const before = fs.readFileSync(settingsPath(dir));
+  const stale = path.join(dir, '.claude', `.settings.json.${process.pid}.tmp`);
+  fs.writeFileSync(stale, 'stale');
+  const plan = planTokenCost({ physicalRoot: dir });
+  applyTokenCost(plan);
+  assert.equal(plan.blocked, true);
+  assert.equal(plan.applied, false);
+  assert.deepEqual(renderTokenCostRows(plan), ['  [token-cost] not written: a temporary file from an earlier run is in the way']);
+  assert.deepEqual(fs.readFileSync(settingsPath(dir)), before);
+  assert.equal(fs.readFileSync(stale, 'utf-8'), 'stale', 'the stale file is not removed');
+});

@@ -207,9 +207,6 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       settingsBytes,
     });
     const filePlan = planManagedFiles(managedFiles);
-    // True when this run creates .claude/settings.json itself (Phase 4's applyPlan writes it from
-    // buildSettings, which carries the token-cost keys); read before the rewrite below changes actions.
-    const settingsFileCreated = filePlan.some((f) => f.relPath === '.claude/settings.json' && f.action === 'create');
     // v1.18.0 (AC-V118C-3): on the UPDATE path, a present file is never "drifted" just because it
     // is not byte-identical to a fresh scaffold. `.claude/settings.json` and `.gitignore` each have
     // their own reconciler below (the whole-file compare could never pass: it has no statusLine key
@@ -304,14 +301,14 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       else if (lp.refusalLine) previewLines.push(lp.refusalLine);
       else if (lp.error) previewLines.push(`  [permission-floor] ${lp.rel}: would not be reconciled (${lp.error})`);
     }
-    // v1.18.2: python deps — the preview only probes (nothing installed before the first write).
     // token-cost controls (v1.28.0, AC-TCC-2): PREVIEW-ONLY rows; Phase 4 plans fresh after its earlier writes.
     // A dry run is the only run that prints them here: a real run prints its rows once, after its writes.
+    // The updater never creates .claude/settings.json: Phase 1 refuses a workspace without it (the project
+    // scope is required), so `created` is never set here and the writer always merges into an existing file.
     if (flags.dryRun) {
-      previewLines.push(...renderTokenCostRows(
-        planTokenCost({ physicalRoot, created: settingsFileCreated }), { dryRun: true },
-      ));
+      previewLines.push(...renderTokenCostRows(planTokenCost({ physicalRoot }), { dryRun: true }));
     }
+    // v1.18.2: python deps — the preview only probes (nothing installed before the first write).
     const pythonRequirements = loadPythonRequirements(pkgDir);
     previewLines.push(renderPythonDepsRow(ensurePythonDeps(pythonRequirements, { env: spawnEnv, python: spawnEnv.FOUNDRY_PYTHON || 'python3', dryRun: true }), pythonRequirements));
     print(previewLines.join('\n'));
@@ -471,7 +468,7 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     for (const row of renderStatuslineRows(statuslinePlan)) print(row);
     // token-cost controls (v1.28.0, AC-TCC-1/-2): planned only now, after the floor write and the
     // status line write, so the bytes it records are the bytes those writes left.
-    const tokenCostPlan = planTokenCost({ physicalRoot, created: settingsFileCreated });
+    const tokenCostPlan = planTokenCost({ physicalRoot });
     applyTokenCost(tokenCostPlan);
     if (tokenCostChanged(tokenCostPlan)) wrote('.claude/settings.json', 'token-cost');
     for (const row of renderTokenCostRows(tokenCostPlan)) print(row);

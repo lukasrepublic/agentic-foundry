@@ -52,14 +52,18 @@ export function planTokenCost({ physicalRoot, created = false, mode = 'merge' })
     plan.rows.push({ key: MODEL_KEY, action: 'wired', shown: MODEL_VALUE });
     return plan;
   }
+  // A plain `--existing` run never touches the settings file: it neither resolves nor reads it, so a
+  // symbolic link or a special file there leaves the run exactly as it was in 1.27.x (it only says
+  // that nothing was written). Reaching this branch means the file exists: otherwise the run creates it.
+  if (mode === 'skip') {
+    plan.present = true;
+    plan.skipped = true;
+    return plan;
+  }
   const target = resolveTarget(physicalRoot);
   if (!target.present) return plan;
   plan.present = true;
   plan.path = target.path;
-  if (mode === 'skip') {
-    plan.skipped = true;
-    return plan;
-  }
   const { obj, bytes } = readTargetWithBytes(target.path);
   plan.obj = obj;
   plan.bytes = bytes;
@@ -87,7 +91,17 @@ export function applyTokenCost(plan) {
     if (!has(obj, 'env')) obj.env = {};
     obj.env[MODEL_NAME] = MODEL_VALUE;
   }
-  const done = writeTargetAtomically(plan.path, obj, plan.bytes);
+  let done = false;
+  try {
+    done = writeTargetAtomically(plan.path, obj, plan.bytes);
+  } catch (e) {
+    // A crash can leave `.settings.json.<pid>.tmp` behind; if a later run has the same pid the exclusive
+    // open fails. Write nothing and say so with a fixed reason (never a stack, never the system text).
+    if (!e || e.code !== 'EEXIST') throw e;
+    plan.blocked = true;
+    plan.applied = false;
+    return plan;
+  }
   if (!done) plan.aborted = true;
   plan.applied = done;
   return plan;
@@ -101,12 +115,13 @@ export function renderTokenCostRows(plan, { dryRun = false } = {}) {
   }
   const out = [];
   for (const r of plan.rows) {
-    if (plan.aborted && r.action === 'wired') continue;
+    if ((plan.aborted || plan.blocked) && r.action === 'wired') continue;
     if (r.action === 'not-wired') out.push(`  [token-cost] not wired ${r.key}: ${r.reason}`);
     else if (r.action === 'kept') out.push(`  [token-cost] kept ${r.key}=${r.shown}`);
     else out.push(`  [token-cost] ${dryRun ? 'would wire' : 'wired'} ${r.key}=${r.shown}`);
   }
   if (plan.aborted) out.push('  [token-cost] not written: .claude/settings.json changed during the run');
+  if (plan.blocked) out.push('  [token-cost] not written: a temporary file from an earlier run is in the way');
   return out;
 }
 
