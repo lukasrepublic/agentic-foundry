@@ -28,6 +28,7 @@ Four kinds of page, four kinds of question. Start where your question lives:
 - [Branching and cleanup](how-to/branching-and-cleanup.md) — [Stories](TERMINOLOGY.md#71-agile-layer-terms) (`atom`) into `release/<version>`, one PR to `main`, the worktree/branch gc
 - [Adopt Foundry on an existing codebase](how-to/adopt-on-an-existing-codebase.md) (brownfield)
 - [Run author/approver separation with CODEOWNERS](how-to/team-review-with-codeowners.md)
+- [Token-cost controls](how-to/token-cost-controls.md) — the compaction window, the foreground-wait warning and the subagent model: what Foundry sets, how to change it, how to remove it
 - [Run a multi-repo control plane](how-to/multi-repo-control-plane.md) — **the mode Foundry is built for**: one workspace governing several code repos, and why you run Claude from the control plane rather than inside a repo
 - [Cut a release](how-to/cut-a-release.md)
 - [Measure the factory and improve it](how-to/measure-and-improve.md) — the outcome ledger, quality snapshots, the event and release retros, improvement PRs

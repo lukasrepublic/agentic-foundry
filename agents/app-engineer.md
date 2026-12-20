@@ -92,6 +92,8 @@ Work the loop: read the spec + contract, locate the touch points, implement the 
 satisfies each acceptance criterion, run the tests, iterate until green. Keep the diff minimal and
 match the surrounding code's idioms.
 
+Run a command that waits (a sleep, a polling loop or a status watch) with run_in_background: true or under the Monitor tool, or use /foundry:merge-when-green with --watch for pull-request checks; do not wait in the foreground of the conversation, and do not re-run a one-shot status check in the foreground to wait for a change.
+
 When you finish (or stop blocked), **report** concisely: which acceptance criteria now pass and how you
 verified each (the exact test/command + result), the files you changed and why, any criterion you could
 **not** satisfy and the blocker, and anything the operator or the reviewers should look at before merge.

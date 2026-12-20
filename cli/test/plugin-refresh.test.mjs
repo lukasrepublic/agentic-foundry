@@ -499,7 +499,8 @@ test('an unresolvable scope settings file refuses before any mutation', async ()
     spawnEnv: stubEnv({ stubDir, logPath, scopeSettings: scopeSettingsPaths({ cwd, configDir }) }),
   });
   assert.equal(res.exitCode, 1);
-  assert.match(output.text(), /^refused:/m);
+  // AC-TCC-3: a refusal line with a fixed reason, never the parser's message
+  assert.match(output.text(), /^refused .*settings\.json: does not parse as a JSON object$/m);
   assert.deepEqual(readLog(logPath), [], 'a claude invocation was made despite the refusal');
   assert.deepEqual(readJson(path.join(cwd, '.claude', 'settings.json')), before, 'the project settings file was mutated');
   fs.rmSync(root, { recursive: true, force: true });

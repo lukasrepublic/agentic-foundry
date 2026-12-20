@@ -18,8 +18,8 @@ import re
 
 ROLE_MODEL = {
     "security-reviewer": "opus",
-    "pr-reviewer": "sonnet",
-    "spec-reviewer": "sonnet",
+    "pr-reviewer": "opus",
+    "spec-reviewer": "opus",
     "app-engineer": "sonnet",
     "infra-engineer": "sonnet",
 }

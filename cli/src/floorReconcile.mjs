@@ -417,46 +417,85 @@ export function planReconcile({
   return { additionsPlan, retirementPlan };
 }
 
+/** A refusal of a settings file (AC-TCC-3). `refusalLine` is exactly `refused <file>: <reason>`; the
+ * run prints it as it stands, never with another prefix. The reason is one of a closed set and holds
+ * no file content, no JSON parser message and no system error message, so a secret in a broken file
+ * is never printed. */
+export const SETTINGS_REFUSAL_REASONS = Object.freeze([
+  'does not parse as a JSON object', 'is a symbolic link', 'is not a regular file', 'is unreadable',
+  'path escapes the target root',
+]);
+export class SettingsRefusal extends RefusalError {
+  constructor(file, reason, flag = '.claude/settings.json') {
+    super(`refused ${file}: ${reason}`, flag);
+    this.name = 'SettingsRefusal';
+    this.refusalLine = `refused ${file}: ${reason}`;
+    this.reason = reason;
+  }
+}
+/** The line a run prints for a caught refusal: a settings refusal as its own exact line, any other
+ * refusal behind the usual `refused: ` prefix. */
+export function refusalLineOf(e) {
+  return e && e.refusalLine ? e.refusalLine : `refused: ${e.message}`;
+}
+
+/** The name a refusal shows for a settings file: the workspace-relative name for the two project
+ * files, else the full path. */
+function displayName(targetPath, display) {
+  if (display) return display;
+  const base = path.basename(targetPath);
+  if (base === 'settings.json') return '.claude/settings.json';
+  if (base === 'settings.local.json') return '.claude/settings.local.json';
+  return targetPath;
+}
+
 /** Resolve the target settings path, refusing anything that is not a regular file inside the root.
  * lstat, NOT stat: statSync().isFile() follows a symlink, so an in-root link would pass. */
-export function resolveTarget(physicalRoot) {
-  const joined = confinedJoin(physicalRoot, path.join('.claude', 'settings.json'));
-  if (joined === null) {
-    throw new RefusalError('refusing .claude/settings.json: path escapes the target root', '.claude/settings.json');
-  }
+export function resolveTarget(physicalRoot, rel = path.join('.claude', 'settings.json')) {
+  const name = rel.split(path.sep).join('/');
+  const joined = confinedJoin(physicalRoot, rel);
+  if (joined === null) throw new SettingsRefusal(name, 'path escapes the target root');
   const st = fs.lstatSync(joined, { throwIfNoEntry: false });
   if (!st) return { path: joined, present: false };
-  if (!st.isFile()) {
-    throw new RefusalError(
-      `refusing ${joined}: not a regular file (symlink or special file)`,
-      '.claude/settings.json',
-    );
-  }
+  if (st.isSymbolicLink()) throw new SettingsRefusal(name, 'is a symbolic link');
+  if (!st.isFile()) throw new SettingsRefusal(name, 'is not a regular file');
   return { path: joined, present: true };
 }
 
 /** Parse the tracked settings file, refusing rather than treating unparseable as empty. Classifying
  * against an empty rule set and then writing into a file whose keys could not be read would make
- * the preserve-every-other-key guarantee unimplementable. */
-export function readTarget(targetPath) {
-  const raw = fs.readFileSync(targetPath, 'utf-8');
+ * the preserve-every-other-key guarantee unimplementable. The refusal carries a fixed reason only
+ * (AC-TCC-3): never the parser's or the system's message, which can quote file content. */
+export function readTarget(targetPath, display) {
+  return readTargetWithBytes(targetPath, display).obj;
+}
+
+/** Same read, also returning the exact bytes parsed, so a writer can detect a change before it renames. */
+export function readTargetWithBytes(targetPath, display) {
+  const name = displayName(targetPath, display);
+  let raw;
   try {
-    const doc = JSON.parse(raw);
-    if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('not an object');
-    return doc;
-  } catch (e) {
-    throw new RefusalError(
-      `refusing ${targetPath}: does not parse as a JSON object (${e.message})`,
-      '.claude/settings.json',
-    );
+    raw = fs.readFileSync(targetPath);
+  } catch {
+    throw new SettingsRefusal(name, 'is unreadable');
   }
+  let doc;
+  try {
+    doc = JSON.parse(raw.toString('utf-8'));
+  } catch {
+    throw new SettingsRefusal(name, 'does not parse as a JSON object');
+  }
+  if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
+    throw new SettingsRefusal(name, 'does not parse as a JSON object');
+  }
+  return { obj: doc, bytes: raw };
 }
 
 /** Install new content by rename. Temp file in the TARGET'S OWN directory so the rename is
  * same-filesystem and therefore atomic; rename neither follows a symlink at the destination nor
  * can leave a truncated file, which closes the interrupted-write loss and the classify-to-write
  * race together — the same argument applyPlan's O_EXCL comment already makes for the create path. */
-export function writeTargetAtomically(targetPath, obj) {
+export function writeTargetAtomically(targetPath, obj, expectedBytes = null) {
   const dir = path.dirname(targetPath);
   const tmp = path.join(dir, `.settings.json.${process.pid}.tmp`);
   const bytes = Buffer.from(`${JSON.stringify(obj, null, 2)}\n`, 'utf-8');
@@ -478,12 +517,27 @@ export function writeTargetAtomically(targetPath, obj) {
   } finally {
     fs.closeSync(fd);
   }
+  // AC-TCC-3: when the caller passes the bytes its plan was read from, re-read the file immediately
+  // before the rename and abort, removing the temp file, if they differ. Returns false on an abort.
+  if (expectedBytes !== null) {
+    let current = null;
+    try {
+      current = fs.readFileSync(targetPath);
+    } catch {
+      current = null;
+    }
+    if (current === null || !current.equals(expectedBytes)) {
+      fs.rmSync(tmp, { force: true });
+      return false;
+    }
+  }
   try {
     fs.renameSync(tmp, targetPath);
   } catch (e) {
     fs.rmSync(tmp, { force: true });
     throw e;
   }
+  return true;
 }
 
 /** Render the plan for the operator: every rule that would be added, with its tier, plus the

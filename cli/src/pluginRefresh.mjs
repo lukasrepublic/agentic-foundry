@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { RefusalError } from './util.mjs';
-import { writeTargetAtomically } from './floorReconcile.mjs';
+import { writeTargetAtomically, SettingsRefusal } from './floorReconcile.mjs';
 
 // AC-UAW-14 — the closed six-pair allowlist, declared EXACTLY ONCE across this atom's modules.
 // Every `claude` invocation anywhere in the update path is one of these pairs (optionally followed
@@ -90,6 +90,11 @@ export function defaultScopes({ cwd, configDir }) {
   ];
 }
 
+/** The name a refusal shows: the workspace-relative name for the project file, the full path else. */
+function scopeDisplay(scope) {
+  return scope.name === 'project' ? '.claude/settings.json' : scope.settingsPath;
+}
+
 /** Read one scope's settings file. Throws RefusalError (AC-UAW-13) for a REQUIRED scope that is
  * absent, or for ANY scope that exists but is unreadable or does not parse as a JSON object.
  * Absence of an OPTIONAL scope is not an error — the caller filters it out. */
@@ -107,20 +112,16 @@ export function readScopeSettings(scope) {
       }
       return { ...scope, present: false, obj: null };
     }
-    throw new RefusalError(
-      `refusing: ${scope.name} scope settings file is unreadable (${scope.settingsPath}): ${e.message}`,
-      scope.name,
-    );
+    // AC-TCC-3: a refusal line with a fixed reason; the system error message is dropped.
+    throw new SettingsRefusal(scopeDisplay(scope), 'is unreadable', scope.name);
   }
   let obj;
   try {
     obj = JSON.parse(raw);
     if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('not an object');
   } catch (e) {
-    throw new RefusalError(
-      `refusing: ${scope.name} scope settings file does not parse as a JSON object (${scope.settingsPath}): ${e.message}`,
-      scope.name,
-    );
+    // AC-TCC-3: the parser's message can quote file content, so it is never printed.
+    throw new SettingsRefusal(scopeDisplay(scope), 'does not parse as a JSON object', scope.name);
   }
   return { ...scope, present: true, obj };
 }

@@ -787,6 +787,194 @@ def check_statusline(plugin_root=None, project_dir=None):
         return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
 
 
+# --------------------------------------------------------------------------------------- #
+# token-cost controls (feat-foundry-token-cost-controls, AC-TCC-4/-5): two advisory rows
+# --------------------------------------------------------------------------------------- #
+_TC_MAX_BYTES = 1048576
+_TC_WINDOW_MIN, _TC_WINDOW_MAX = 100000, 250000
+_TC_MODEL_RE = re.compile(r"[A-Za-z0-9._:\[\]-]{1,64}")
+_TC_FORMAT_RE = re.compile("[\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+_TC_ENV_WINDOW = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
+_TC_ENV_PCT = "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"
+_TC_ENV_MODEL = "CLAUDE_CODE_SUBAGENT_MODEL"
+_TC_ENV_FORCE = "CLAUDE_CODE_SUBAGENT_MODEL_FORCE"
+_TC_ABSENT = object()
+
+
+def _tc_detail(text):
+    """A doctor detail for these rows: the doctor's filter plus the format and bidi characters."""
+    return _sanitize_detail(_TC_FORMAT_RE.sub("", text))
+
+
+def _tc_read_source(path, follow_symlink):
+    """One doctor settings read. Read-only. Returns (data, unreadable): `data` holds only the named
+    keys. A workspace file is opened with O_NOFOLLOW; the user settings file is opened following a
+    symbolic link. The check is made on the open handle (fstat): it must be a regular file. Either is at
+    most 1,048,576 bytes. A file that fails its rule, or does not parse as a JSON object, is
+    unreadable. An absent file is no source (data None, unreadable False)."""
+    flags = os.O_RDONLY | os.O_NONBLOCK | (0 if follow_symlink else getattr(os, "O_NOFOLLOW", 0))
+    try:
+        fd = os.open(path, flags)
+    except FileNotFoundError:
+        return None, False
+    except OSError:
+        return None, True  # includes a symbolic link under O_NOFOLLOW (ELOOP)
+    try:
+        # Decide on the OPEN handle, not on the path: no swap between the check and the read.
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > _TC_MAX_BYTES:
+            return None, True
+        with os.fdopen(fd, "rb", closefd=False) as fh:
+            raw = fh.read(_TC_MAX_BYTES + 1)
+        if len(raw) > _TC_MAX_BYTES:
+            return None, True
+        doc = json.loads(raw.decode("utf-8"))
+    except Exception:  # noqa: BLE001 -- a bad file is an unreadable source, never printed
+        return None, True
+    finally:
+        os.close(fd)
+    if not isinstance(doc, dict):
+        return None, True
+    env = doc.get("env") if isinstance(doc.get("env"), dict) else {}
+    data = {
+        "window": doc.get("autoCompactWindow", _TC_ABSENT),
+        "env_window": env.get(_TC_ENV_WINDOW, _TC_ABSENT),
+        "pct": env.get(_TC_ENV_PCT, _TC_ABSENT),
+        "model": env.get(_TC_ENV_MODEL, _TC_ABSENT),
+        "force": env.get(_TC_ENV_FORCE, _TC_ABSENT),
+        "model_settings_over": False,
+    }
+    if follow_symlink and isinstance(doc.get("modelSettings"), dict):
+        for entry in doc["modelSettings"].values():
+            v = entry.get("autoCompactWindow") if isinstance(entry, dict) else None
+            if isinstance(v, int) and not isinstance(v, bool) and v > _TC_WINDOW_MAX:
+                data["model_settings_over"] = True
+    return data, False
+
+
+def _tc_sources(project_dir, config_root):
+    """{name: (data, unreadable)} for local, project and user, read once."""
+    return {
+        "local": _tc_read_source(os.path.join(project_dir, ".claude", "settings.local.json"), False),
+        "project": _tc_read_source(os.path.join(project_dir, ".claude", "settings.json"), False),
+        "user": _tc_read_source(os.path.join(config_root, "settings.json"), True),
+    }
+
+
+def _tc_int(v, env=False):
+    """The integer of a value, or None. For a setting: a JSON number with no fraction part, not a
+    boolean. For an environment variable (the process environment or a file's `env` block): a
+    non-empty string of ASCII decimal digits."""
+    if env:
+        return int(v) if isinstance(v, str) and v.isascii() and v.isdigit() and len(v) <= 18 else None
+    if isinstance(v, bool) or not isinstance(v, int):
+        return None
+    return v
+
+
+def _tc_shown_int(v, env=False):
+    n = _tc_int(v, env)
+    return str(n) if n is not None else "(value not shown)"
+
+
+def _tc_shown_model(v):
+    return v if isinstance(v, str) and _TC_MODEL_RE.fullmatch(v) else "(value not shown)"
+
+
+def _tc_set(v):
+    return v is not _TC_ABSENT and v not in (None, "")
+
+
+def _tc_unreadable_causes(srcs):
+    return [f"unreadable {n}" for n in ("local", "project", "user") if srcs[n][1]]
+
+
+def check_auto_compact(plugin_root=None, project_dir=None, config_root=None):
+    """AC-TCC-4: the `auto-compact` row. Never RED. OK when the effective window is an integer from
+    100000 to 250000 and no cause holds; otherwise ADVISORY, each cause named."""
+    try:
+        pdir = project_dir or _project_dir()
+        root = config_root or os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+        srcs = _tc_sources(pdir, root)
+        data = {n: (srcs[n][0] or {}) for n in srcs}
+        chain = []
+        proc = os.environ.get(_TC_ENV_WINDOW)
+        if proc is not None:
+            chain.append(("env", proc))
+        for n in ("local", "project", "user"):
+            if data[n].get("env_window", _TC_ABSENT) is not _TC_ABSENT:
+                chain.append((f"{n} env", data[n]["env_window"]))
+        for n in ("local", "project", "user"):
+            if data[n].get("window", _TC_ABSENT) is not _TC_ABSENT:
+                chain.append((n, data[n]["window"]))
+        causes = []
+        suffix = ""
+        if not chain:
+            causes.append(f"absent \u2014 run {_updater_cmd(plugin_root)}")
+        else:
+            src, val = chain[0]
+            is_env = src == "env" or src.endswith(" env")
+            n = _tc_int(val, is_env)
+            suffix = f": {_tc_shown_int(val, is_env)} ({src})"
+            if n is None:
+                causes.append("not an integer")
+            elif n < _TC_WINDOW_MIN:
+                causes.append("below 100000")
+            elif n > _TC_WINDOW_MAX:
+                causes.append("above 250000")
+        pct = os.environ.get(_TC_ENV_PCT) is not None or any(data[n].get("pct", _TC_ABSENT) is not _TC_ABSENT for n in data)
+        if pct:
+            causes.append("pct-override set")
+        if data["user"].get("model_settings_over"):
+            causes.append("modelSettings above 250000")
+        if chain and chain[0][0] in ("local", "project", "local env", "project env"):
+            kind_user = "user" if chain[0][0] in ("local", "project") else "user env"
+            uval = next((v for s, v in chain if s == kind_user), _TC_ABSENT)
+            if uval is not _TC_ABSENT and uval != chain[0][1]:
+                causes.append("project overrides user")
+        causes.extend(_tc_unreadable_causes(srcs))
+        if not causes:
+            return True, _tc_detail(suffix[2:])
+        return ADVISORY, _tc_detail("; ".join(causes) + suffix)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract; only the class is printed
+        return ADVISORY, f"probe error ({type(e).__name__})"
+
+
+def check_subagent_model(plugin_root=None, project_dir=None, config_root=None):
+    """AC-TCC-5: the `subagent-model` row. Never RED. OK when a value is set and no cause holds."""
+    try:
+        pdir = project_dir or _project_dir()
+        root = config_root or os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+        srcs = _tc_sources(pdir, root)
+        data = {n: (srcs[n][0] or {}) for n in srcs}
+        chain = []
+        proc = os.environ.get(_TC_ENV_MODEL)
+        if proc is not None:
+            chain.append(("env", proc))
+        for n in ("local", "project", "user"):
+            if data[n].get("model", _TC_ABSENT) is not _TC_ABSENT:
+                chain.append((n, data[n]["model"]))
+        causes = []
+        suffix = ""
+        if not chain:
+            causes.append(f"absent \u2014 run {_updater_cmd(plugin_root)}")
+        else:
+            suffix = f": {_tc_shown_model(chain[0][1])} ({chain[0][0]})"
+        force = _tc_set(os.environ.get(_TC_ENV_FORCE, _TC_ABSENT)) or any(_tc_set(data[n].get("force", _TC_ABSENT)) for n in data)
+        if force:
+            causes.append("force set: overrides the reviewer model pins")
+        if chain and chain[0][0] in ("local", "project"):
+            uval = data["user"].get("model", _TC_ABSENT)
+            if uval is not _TC_ABSENT and uval != chain[0][1]:
+                causes.append("project overrides user")
+        causes.extend(_tc_unreadable_causes(srcs))
+        if not causes:
+            return True, _tc_detail(suffix[2:])
+        return ADVISORY, _tc_detail("; ".join(causes) + suffix)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract; only the class is printed
+        return ADVISORY, f"probe error ({type(e).__name__})"
+
+
 def _hook_command_text(pdir):
     """Every hook `command` string in `.claude/settings.json` + `.claude/settings.local.json`,
     joined; `None` when either exists but does not parse."""
@@ -1841,6 +2029,13 @@ def main():
     # outside the `_run("...")` probe count, never RED — it explains an absent token bar.
     sl_ok, sl_detail = check_statusline(project_dir=project_dir)
     _render_row("statusline", sl_ok, sl_detail)
+
+    # `auto-compact` and `subagent-model` (AC-TCC-4/-5) are rendered the SAME way: advisory rows
+    # outside the `_run("...")` probe count, never RED. They read at most four small JSON files and
+    # the process environment, so they run at --session-start too.
+    for row_name, row_fn in (("auto-compact", check_auto_compact), ("subagent-model", check_subagent_model)):
+        tc_ok, tc_detail = row_fn(project_dir=project_dir)
+        _render_row(row_name, tc_ok, tc_detail)
 
     # `retired-artifacts` (hotfix-v1.17.4, ER #236) is rendered the SAME way: an advisory line,
     # never RED — it names what the updater's sweep would remove, from the shipped catalogue.

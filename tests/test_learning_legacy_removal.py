@@ -35,6 +35,7 @@ EXPECTED_HOOKS = {
     ("PreToolUse", "Bash", _P + "hooks/foundry-git-discipline.sh --protected main"),
     ("PreToolUse", "Bash", _P + "hooks/foundry-cloud-cli-exec-guard.sh"),
     ("PreToolUse", "Bash", _P + "hooks/foundry-plugin-scripts-allow.py"),
+    ("PreToolUse", "Bash", _P + "hooks/foundry-foreground-wait-warn.py"),
     ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", _P + "hooks/foundry-cwd-enforce.sh"),
     ("SessionStart", None, _P + "scripts/foundry-doctor.py --heal"),
     ("SessionStart", None, _P + "scripts/foundry-doctor.py --session-start"),
