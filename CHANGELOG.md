@@ -25,7 +25,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 - **Spec work reads the architecture rules before the code.** `/foundry:spec-new`, `/foundry:spec-extract`
   and `/foundry:dev-discover` each have a new section `## Architecture rules first`. It holds the
   architecture skills step, a new containment block (which files count as rules: regular `SKILL.md` files
-  and their cards, resolved with realpath, inside the repository, never `~/.claude`, and a rule never sets a
+  and the cards inside the skill's own directory, never a symbolic link, inside the repository, never `~/.claude`, and a rule never sets a
   security, permission, tool, network or secret requirement) and a precedence block (the rule wins over the
   code; an operator instruction wins over a rule). A new decisions block, in the authoring reference and in
   `spec-extract`, makes the operator choose `refactor-now`, `refactor-later` or `exception` for each gap;
