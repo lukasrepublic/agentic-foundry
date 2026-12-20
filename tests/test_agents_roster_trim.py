@@ -147,14 +147,16 @@ class TestSpecAuthorReference:
         assert not text.startswith("---")
         assert not re.search(r"(?m)^(name|description|tools|model):", text)
 
-    def test_exactly_the_two_sections_then_the_step_block(self):
+    def test_the_two_sections_then_the_step_block_then_the_rules_section(self):
         text = _read(REFERENCE)
         assert re.findall(r"(?m)^#+ .*$", text) == [
             "## Author to the template shape (industry-grounded)",
             "## Scope (what you do — and the bound)",
+            # feat-foundry-architecture-rules-first: the rules and decisions section follows the step block.
+            "## Architecture rules and gap decisions",
         ]
         assert text.count(STEP_OPEN) == 1 and text.count(STEP_CLOSE) == 1
-        assert text.rstrip("\n").endswith(STEP_CLOSE)
+        assert text[text.index(STEP_CLOSE) + len(STEP_CLOSE):].startswith("\n\n## Architecture rules and gap decisions\n")
 
     def test_sections_verbatim_with_the_one_sentence_edit(self):
         assert PRE_SCOPE_SECTION.count(OLD_SENTENCE) == 1
