@@ -147,6 +147,13 @@ files do not record the model; the name is the one the 1.27.0 tables record (sam
 settings). Each total counts passing runs: should-trigger out of 153, near-miss out of 51. The runs were not
 repeated: the floor rule of the spec (AC-SSN-12) says a miss goes to the operator, not to a second run.
 
+**Residual, accepted by the operator on 2026-12-20.** The built side misses the AC-SSN-12 floor.
+Should-trigger fell from 124/153 to 121/153, `se` fell from 7 to 6 and `sr` fell from 8 to 7. Near-miss is
+51/51 on both sides. The operator accepted the miss as run-to-run noise. The evidence is that `sn` already
+misses its floor on the baseline side (5/9), and that `iv` fell from 8 to 5 with no change to its skill. A
+floor read from one run of each side cannot tell a drop of this size from noise. A later release replaces
+the single-run floor with a comparison over repeated runs.
+
 ### Spec skill names, baseline (date 2026-12-20; commit 7255b9c9803892eafffd0b08dee52a2d23aaf56a; root /private/tmp/claude-501/s/798079041579/scratchpad/af-ssn-base; CLI 2.1.352; model claude-opus-5-5; run 2026-12-20T18-02-56-723Z; runs 3)
 
 | Group | Skill | Should-trigger | Near-miss |

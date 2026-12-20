@@ -40,6 +40,10 @@ Every skill that works on specs now starts with `spec-`. Each skill does what it
 
 Search your own settings files for permission strings such as `Skill(foundry:intake)`, because the doctor does not report them: a rule for an old name does not cover the new skill, and you see a permission prompt for `spec-new` until you update the rule.
 
+Known residual: the routing eval for the new names misses its floor by a margin inside the run-to-run
+noise (should-trigger 121/153 against 124/153 before the change; near-miss 51/51 on both sides). The
+operator accepted it; `evals/README.md` records the tables and the reason.
+
 Docs: docs/QUICKSTART.md
 
 ### Changed
