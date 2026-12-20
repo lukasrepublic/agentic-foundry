@@ -11,12 +11,12 @@ the running app, and your sign-off.
 > to earn its keep. A gate ships only if it names the observed failure it prevents; the
 > operator's own judgment is what the automation serves, never what it replaces.
 
-**Status: v1.27.1.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
+**Status: v1.28.0.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
 you can install was itself specced, Ready-gated, floor-gated, and acceptance-tested through it.
 
 ## The model
 
-1. **Write a spec.** `/foundry:intake` turns a fuzzy ask into an atomic spec with stable
+1. **Write a spec.** `/foundry:spec-new` turns a fuzzy ask into an atomic spec with stable
    acceptance-criteria IDs (AC-IDs) and an acceptance contract with observable checkpoints.
 2. **Review the spec.** `/foundry:spec-review` runs fresh-context reviewers over it. You fix what
    they find.
@@ -41,7 +41,7 @@ intake ─▶ spec-review ─▶ READY ─▶ build ─▶ review ─▶ done �
 
 | Stage | Command | Agentic pattern | Control type |
 |---|---|---|---|
-| intake | `/foundry:intake` | Interactive spec authoring in the main session (reference `skills/intake/references/spec-author.md`) | Guide (feedforward) |
+| intake | `/foundry:spec-new` | Interactive spec authoring in the main session (reference `skills/spec-new/references/spec-author.md`) | Guide (feedforward) |
 | spec-review | `/foundry:spec-review` | Evaluator-optimizer; LLM-as-judge in separate contexts | Inferential — advises |
 | Ready | commit the reviewed spec + contract | Approval gate (Definition of Ready) | Deterministic — `WorktreeCreate` and `TaskCreated` hooks refuse a Story that is not Ready |
 | build | `/foundry:dispatch`, `/foundry:command-deck` | Orchestrator-workers; worktree isolation | Deterministic guardrails — `PreToolUse` hooks |
@@ -60,7 +60,7 @@ does the work between the gates.
 The core loop, as you would type it:
 
 ```text
-> /foundry:intake "rate-limit the public API"
+> /foundry:spec-new "rate-limit the public API"
   … interactive discovery → writes specs/features/<product>/api/rate-limit/feat-api-rate-limit.md
     + acceptance-contract.yaml (stable AC-IDs, observable checkpoints)
 
@@ -219,7 +219,7 @@ workspace files; without that flag it previews and removes nothing. Plugin-cache
 removed by the updater, because a running session may still use one.
 
 Then follow **[docs/QUICKSTART.md](docs/QUICKSTART.md)** — zero to your first governed merge.
-Existing codebase? Start at `/foundry:extract-spec` (brownfield → spec, then the same loop).
+Existing codebase? Start at `/foundry:spec-extract` (brownfield → spec, then the same loop).
 Want the full guided build? The **[Acme Links tutorial](https://github.com/lukasrepublic/agentic-handbook/blob/main/docs/example-acme-links/README.md)**
 takes an empty repo to a governed, live-proven merge in seven checkpointed steps.
 
@@ -254,25 +254,26 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 
 | I want to... | Run this |
 |---|---|
-| Turn a fuzzy ask into a reviewable spec | `/foundry:intake` |
+| Turn a fuzzy ask into a reviewable spec | `/foundry:spec-new` |
 | Get a fresh-context review of a draft spec | `/foundry:spec-review` |
 | Make a spec Ready before any code gets touched | `/foundry:spec-review`, then commit the spec |
 | Have the Ready spec built in an isolated worktree | `/foundry:dispatch` |
 | Prove a release works against a real running instance | `/foundry:certify-local` |
 | Record my own sign-off on a release | `/foundry:release` |
+| Cut a release and know it is complete | `/foundry:cut-release`: it ends with `RELEASE-COMPLETE` or `RELEASE-INCOMPLETE` |
 | Check whether my repo is wired up correctly | `/foundry:doctor` |
-| Turn an existing codebase into a candidate spec | `/foundry:extract-spec` |
+| Turn an existing codebase into a candidate spec | `/foundry:spec-extract` |
 | Recover from a red gate or a wedged install | [docs/how-to/](docs/how-to/) |
 
 ## The core loop is six verbs
 
-`intake → spec-review → commit (Ready) → dispatch → certify-local → release accept`
+`spec-new → spec-review → commit (Ready) → dispatch → certify-local → release accept`
 
 That is the whole discipline. The other ~30 skills are an **optional catalog** — release-wave
 fan-out, infra-delivery (`foundry-infra`) craft for OpenTofu/K8s/ArgoCD shops, brownfield extraction,
 fleet/status tooling. Use six verbs, ignore the rest, and add the rest when you
 need them. A small change uses a one-page charter, not the full spec
-(`skills/intake/SKILL.md`, "Spec size"); the process is the same.
+(`skills/spec-new/SKILL.md`, "Spec size"); the process is the same.
 
 ## How it compares
 

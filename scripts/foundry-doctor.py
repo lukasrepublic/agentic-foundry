@@ -787,6 +787,194 @@ def check_statusline(plugin_root=None, project_dir=None):
         return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
 
 
+# --------------------------------------------------------------------------------------- #
+# token-cost controls (feat-foundry-token-cost-controls, AC-TCC-4/-5): two advisory rows
+# --------------------------------------------------------------------------------------- #
+_TC_MAX_BYTES = 1048576
+_TC_WINDOW_MIN, _TC_WINDOW_MAX = 100000, 250000
+_TC_MODEL_RE = re.compile(r"[A-Za-z0-9._:\[\]-]{1,64}")
+_TC_FORMAT_RE = re.compile("[\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+_TC_ENV_WINDOW = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
+_TC_ENV_PCT = "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"
+_TC_ENV_MODEL = "CLAUDE_CODE_SUBAGENT_MODEL"
+_TC_ENV_FORCE = "CLAUDE_CODE_SUBAGENT_MODEL_FORCE"
+_TC_ABSENT = object()
+
+
+def _tc_detail(text):
+    """A doctor detail for these rows: the doctor's filter plus the format and bidi characters."""
+    return _sanitize_detail(_TC_FORMAT_RE.sub("", text))
+
+
+def _tc_read_source(path, follow_symlink):
+    """One doctor settings read. Read-only. Returns (data, unreadable): `data` holds only the named
+    keys. A workspace file is opened with O_NOFOLLOW; the user settings file is opened following a
+    symbolic link. The check is made on the open handle (fstat): it must be a regular file. Either is at
+    most 1,048,576 bytes. A file that fails its rule, or does not parse as a JSON object, is
+    unreadable. An absent file is no source (data None, unreadable False)."""
+    flags = os.O_RDONLY | os.O_NONBLOCK | (0 if follow_symlink else getattr(os, "O_NOFOLLOW", 0))
+    try:
+        fd = os.open(path, flags)
+    except FileNotFoundError:
+        return None, False
+    except OSError:
+        return None, True  # includes a symbolic link under O_NOFOLLOW (ELOOP)
+    try:
+        # Decide on the OPEN handle, not on the path: no swap between the check and the read.
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > _TC_MAX_BYTES:
+            return None, True
+        with os.fdopen(fd, "rb", closefd=False) as fh:
+            raw = fh.read(_TC_MAX_BYTES + 1)
+        if len(raw) > _TC_MAX_BYTES:
+            return None, True
+        doc = json.loads(raw.decode("utf-8"))
+    except Exception:  # noqa: BLE001 -- a bad file is an unreadable source, never printed
+        return None, True
+    finally:
+        os.close(fd)
+    if not isinstance(doc, dict):
+        return None, True
+    env = doc.get("env") if isinstance(doc.get("env"), dict) else {}
+    data = {
+        "window": doc.get("autoCompactWindow", _TC_ABSENT),
+        "env_window": env.get(_TC_ENV_WINDOW, _TC_ABSENT),
+        "pct": env.get(_TC_ENV_PCT, _TC_ABSENT),
+        "model": env.get(_TC_ENV_MODEL, _TC_ABSENT),
+        "force": env.get(_TC_ENV_FORCE, _TC_ABSENT),
+        "model_settings_over": False,
+    }
+    if follow_symlink and isinstance(doc.get("modelSettings"), dict):
+        for entry in doc["modelSettings"].values():
+            v = entry.get("autoCompactWindow") if isinstance(entry, dict) else None
+            if isinstance(v, int) and not isinstance(v, bool) and v > _TC_WINDOW_MAX:
+                data["model_settings_over"] = True
+    return data, False
+
+
+def _tc_sources(project_dir, config_root):
+    """{name: (data, unreadable)} for local, project and user, read once."""
+    return {
+        "local": _tc_read_source(os.path.join(project_dir, ".claude", "settings.local.json"), False),
+        "project": _tc_read_source(os.path.join(project_dir, ".claude", "settings.json"), False),
+        "user": _tc_read_source(os.path.join(config_root, "settings.json"), True),
+    }
+
+
+def _tc_int(v, env=False):
+    """The integer of a value, or None. For a setting: a JSON number with no fraction part, not a
+    boolean. For an environment variable (the process environment or a file's `env` block): a
+    non-empty string of ASCII decimal digits."""
+    if env:
+        return int(v) if isinstance(v, str) and v.isascii() and v.isdigit() and len(v) <= 18 else None
+    if isinstance(v, bool) or not isinstance(v, int):
+        return None
+    return v
+
+
+def _tc_shown_int(v, env=False):
+    n = _tc_int(v, env)
+    return str(n) if n is not None else "(value not shown)"
+
+
+def _tc_shown_model(v):
+    return v if isinstance(v, str) and _TC_MODEL_RE.fullmatch(v) else "(value not shown)"
+
+
+def _tc_set(v):
+    return v is not _TC_ABSENT and v not in (None, "")
+
+
+def _tc_unreadable_causes(srcs):
+    return [f"unreadable {n}" for n in ("local", "project", "user") if srcs[n][1]]
+
+
+def check_auto_compact(plugin_root=None, project_dir=None, config_root=None):
+    """AC-TCC-4: the `auto-compact` row. Never RED. OK when the effective window is an integer from
+    100000 to 250000 and no cause holds; otherwise ADVISORY, each cause named."""
+    try:
+        pdir = project_dir or _project_dir()
+        root = config_root or os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+        srcs = _tc_sources(pdir, root)
+        data = {n: (srcs[n][0] or {}) for n in srcs}
+        chain = []
+        proc = os.environ.get(_TC_ENV_WINDOW)
+        if proc is not None:
+            chain.append(("env", proc))
+        for n in ("local", "project", "user"):
+            if data[n].get("env_window", _TC_ABSENT) is not _TC_ABSENT:
+                chain.append((f"{n} env", data[n]["env_window"]))
+        for n in ("local", "project", "user"):
+            if data[n].get("window", _TC_ABSENT) is not _TC_ABSENT:
+                chain.append((n, data[n]["window"]))
+        causes = []
+        suffix = ""
+        if not chain:
+            causes.append(f"absent \u2014 run {_updater_cmd(plugin_root)}")
+        else:
+            src, val = chain[0]
+            is_env = src == "env" or src.endswith(" env")
+            n = _tc_int(val, is_env)
+            suffix = f": {_tc_shown_int(val, is_env)} ({src})"
+            if n is None:
+                causes.append("not an integer")
+            elif n < _TC_WINDOW_MIN:
+                causes.append("below 100000")
+            elif n > _TC_WINDOW_MAX:
+                causes.append("above 250000")
+        pct = os.environ.get(_TC_ENV_PCT) is not None or any(data[n].get("pct", _TC_ABSENT) is not _TC_ABSENT for n in data)
+        if pct:
+            causes.append("pct-override set")
+        if data["user"].get("model_settings_over"):
+            causes.append("modelSettings above 250000")
+        if chain and chain[0][0] in ("local", "project", "local env", "project env"):
+            kind_user = "user" if chain[0][0] in ("local", "project") else "user env"
+            uval = next((v for s, v in chain if s == kind_user), _TC_ABSENT)
+            if uval is not _TC_ABSENT and uval != chain[0][1]:
+                causes.append("project overrides user")
+        causes.extend(_tc_unreadable_causes(srcs))
+        if not causes:
+            return True, _tc_detail(suffix[2:])
+        return ADVISORY, _tc_detail("; ".join(causes) + suffix)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract; only the class is printed
+        return ADVISORY, f"probe error ({type(e).__name__})"
+
+
+def check_subagent_model(plugin_root=None, project_dir=None, config_root=None):
+    """AC-TCC-5: the `subagent-model` row. Never RED. OK when a value is set and no cause holds."""
+    try:
+        pdir = project_dir or _project_dir()
+        root = config_root or os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+        srcs = _tc_sources(pdir, root)
+        data = {n: (srcs[n][0] or {}) for n in srcs}
+        chain = []
+        proc = os.environ.get(_TC_ENV_MODEL)
+        if proc is not None:
+            chain.append(("env", proc))
+        for n in ("local", "project", "user"):
+            if data[n].get("model", _TC_ABSENT) is not _TC_ABSENT:
+                chain.append((n, data[n]["model"]))
+        causes = []
+        suffix = ""
+        if not chain:
+            causes.append(f"absent \u2014 run {_updater_cmd(plugin_root)}")
+        else:
+            suffix = f": {_tc_shown_model(chain[0][1])} ({chain[0][0]})"
+        force = _tc_set(os.environ.get(_TC_ENV_FORCE, _TC_ABSENT)) or any(_tc_set(data[n].get("force", _TC_ABSENT)) for n in data)
+        if force:
+            causes.append("force set: overrides the reviewer model pins")
+        if chain and chain[0][0] in ("local", "project"):
+            uval = data["user"].get("model", _TC_ABSENT)
+            if uval is not _TC_ABSENT and uval != chain[0][1]:
+                causes.append("project overrides user")
+        causes.extend(_tc_unreadable_causes(srcs))
+        if not causes:
+            return True, _tc_detail(suffix[2:])
+        return ADVISORY, _tc_detail("; ".join(causes) + suffix)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract; only the class is printed
+        return ADVISORY, f"probe error ({type(e).__name__})"
+
+
 def _hook_command_text(pdir):
     """Every hook `command` string in `.claude/settings.json` + `.claude/settings.local.json`,
     joined; `None` when either exists but does not parse."""
@@ -1058,12 +1246,21 @@ def _check_retired_paths(plugin_root=None, project_dir=None):
         return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
 
 
-def _retired_verb_refs(root, pdir):
+_RETIRED_VERB_FILE_CAP = 5
+
+
+def _retired_verb_pattern(namespace, name):
+    """The search pattern for one retired verb: `/<namespace>:<name>` built from the escaped
+    namespace and name, not followed by a letter, digit, `_` or `-`. Mirror of
+    cli/src/retiredArtifacts.mjs `retiredVerbPattern`; each reader uses only its helper."""
+    return re.compile("/" + re.escape(namespace) + ":" + re.escape(name) + r"(?![A-Za-z0-9_-])")
+
+
+def _retired_verb_rows(root, pdir):
     """context-diet-r1 D4 mirror of cli/src/retiredArtifacts.mjs `planRetiredVerbs`: the removed
     plugin verbs (`retired_verbs.names` in the catalogue) that a workspace file in the reference_scan
-    set still names as `/<namespace>:<name>`. Returns (list of ("/<namespace>:<name>", use, first-ref)),
-    incomplete-or-None).
-    Report-only; never writes."""
+    set still names as `/<namespace>:<name>`. Returns (list of ("/<namespace>:<name>", use,
+    removed_in, [every file naming it, in scan order]), incomplete-or-None). Report-only; never writes."""
     with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
         doc = json.load(fh)
     triples = _retired_verb_triples(doc)
@@ -1072,13 +1269,50 @@ def _retired_verb_refs(root, pdir):
     texts, incomplete = _reference_texts(pdir, doc["reference_scan"], release_dirs=True)
     if incomplete:
         return [], incomplete
-    hits = []
-    for namespace, name, use in triples:
-        rx = re.compile("/" + re.escape(namespace) + ":" + re.escape(name) + r"(?![A-Za-z0-9_-])")
+    names = (doc.get("retired_verbs") or {}).get("names") or []
+    rows = []
+    for (namespace, name, use), entry in zip(triples, names):
+        rx = _retired_verb_pattern(namespace, name)
         by = [rel for rel, text in texts if rx.search(text)]
         if by:
-            hits.append((f"/{namespace}:{name}", use, by[0]))
-    return hits, None
+            rows.append((f"/{namespace}:{name}", use, str(entry.get("removed_in", "")), by))
+    return rows, None
+
+
+def _retired_verb_refs(root, pdir):
+    """The shape the 1.27.0 tests read: (list of ("/<namespace>:<name>", use, first-ref)),
+    incomplete-or-None). The full file list is `_retired_verb_rows`."""
+    rows, incomplete = _retired_verb_rows(root, pdir)
+    return [(verb, use, files[0]) for verb, use, _rin, files in rows], incomplete
+
+
+def _retired_verb_scan(root, pdir):
+    """One scan for the doctor run: (rows, incomplete, error-or-None); never raises."""
+    try:
+        rows, incomplete = _retired_verb_rows(root, pdir)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
+        return [], None, type(e).__name__
+    return rows, incomplete, None
+
+
+def check_retired_verbs(plugin_root=None, project_dir=None, scan=None):
+    """The `retired-verb` advisory lines: one (ADVISORY, detail) per removed verb that a workspace file
+    still names, `/<namespace>:<name> — removed in v<removed_in>; use <use> — named by <files>`, with at
+    most five files (scan order), then ` +N more`. A scan that could not finish gives no line here: the
+    `retired-artifacts` row says so. Never RED, never writes; file names are printable-filtered."""
+    root = plugin_root or PLUGIN_ROOT
+    pdir = project_dir or _project_dir()
+    rows, incomplete, error = scan if scan is not None else _retired_verb_scan(root, pdir)
+    if incomplete or error:
+        return []
+    out = []
+    for verb, use, removed_in, files in rows:
+        shown = ", ".join(_strip_nonprintable(f) for f in files[:_RETIRED_VERB_FILE_CAP])
+        more = len(files) - _RETIRED_VERB_FILE_CAP
+        out.append((ADVISORY, f"{verb} — removed in v{_strip_nonprintable(removed_in)}; "
+                              f"use {_strip_nonprintable(use)} — named by {shown}"
+                              + (f" +{more} more" if more > 0 else "")))
+    return out
 
 
 _RETIRED_AGENT_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -1179,9 +1413,10 @@ def _retired_verb_triples(doc):
     return out
 
 
-def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True):
-    """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`) plus
-    (context-diet-r1 D4) any workspace file that still names a removed plugin verb. NEVER RED."""
+def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True, verb_scan=None):
+    """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`), plus the
+    "reference scan incomplete" note when the removed-verb scan could not finish. The removed verbs
+    themselves are the `retired-verb` rows (`check_retired_verbs`). NEVER RED."""
     root = plugin_root or PLUGIN_ROOT
     pdir = project_dir or _project_dir()
     ok, detail = _check_retired_paths(plugin_root=root, project_dir=pdir)
@@ -1189,16 +1424,12 @@ def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True)
         # review:#347 R3: the verb reference scan reads up to 5,000 files; it is skipped at
         # --session-start (runs every session) and kept for the operator-invoked doctor.
         return ok, detail
-    try:
-        hits, incomplete = _retired_verb_refs(root, pdir)
-    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
-        return ADVISORY, _sanitize_detail(f"{detail}; retired verbs unknown (probe error: {type(e).__name__})", cap=300)
+    _rows, incomplete, error = verb_scan if verb_scan is not None else _retired_verb_scan(root, pdir)
+    if error:
+        return ADVISORY, _sanitize_detail(f"{detail}; retired verbs unknown (probe error: {error})", cap=300)
     if incomplete:
         return ok, _sanitize_detail(f"{detail}; retired verbs unknown (reference scan incomplete: {incomplete})", cap=300)
-    if not hits:
-        return ok, detail
-    shown = ", ".join(f"{verb} in {ref} (use {use})" for verb, use, ref in hits[:3]) + (" …" if len(hits) > 3 else "")
-    return ADVISORY, _sanitize_detail(f"{detail}; {len(hits)} removed verb(s) still named: {shown}", cap=300)
+    return ok, detail
 
 
 # --------------------------------------------------------------------------------------- #
@@ -1641,6 +1872,60 @@ def check_merge_floor_token(project_dir=None):
     return True, "the token gh uses is not a repository admin and not a ruleset bypass actor"
 
 
+def check_release_tag_rule(project_dir=None):
+    """`release-tag-rule` row (feat-foundry-release-completeness, AC-RCM-14): does the repository hold an
+    active tag ruleset that covers `refs/tags/v*` and blocks creating, updating and deleting those tags?
+    Read-only (GET requests through `gh api`), advisory, never RED."""
+    repo = _floor_local_inputs(project_dir or _project_dir())[0]
+    template = "rulesets/release-tags.json"
+    weak = []
+    try:
+        if not repo or not _FLOOR_REPO_RE.match(repo):
+            raise _FloorUnknown("no GitHub owner/repo in the origin remote URL")
+        page = 1
+        while True:
+            items = _floor_get(f"repos/{repo}/rulesets?includes_parents=true&per_page={_FLOOR_PAGE}&page={page}")
+            if not isinstance(items, list):
+                raise _FloorUnknown("the rulesets response is not a list")
+            for rs in items:
+                if not isinstance(rs, dict) or rs.get("target") != "tag" or rs.get("enforcement") != "active":
+                    continue
+                if not isinstance(rs.get("id"), int):
+                    raise _FloorUnknown("a ruleset lacks its id")
+                full = _floor_get(f"repos/{repo}/rulesets/{rs['id']}?includes_parents=true")
+                if not isinstance(full, dict):
+                    raise _FloorUnknown("a ruleset response is not an object")
+                ref_name = (full.get("conditions") or {}).get("ref_name") or {}
+                include = ref_name.get("include") or []
+                types = {r.get("type") for r in (full.get("rules") or []) if isinstance(r, dict)}
+                if ("refs/tags/v*" in include or "~ALL" in include) and {"creation", "update", "deletion"} <= types:
+                    name = _floor_text(full.get("name", "?"), 60)
+                    # A ruleset that matches but has a hole is not a control: an exclude list can leave v* tags
+                    # out, and a role as bypass actor lets every holder of that role create a tag.
+                    holes = []
+                    if ref_name.get("exclude"):
+                        holes.append("its ref_name.exclude list is not empty")
+                    for actor in (full.get("bypass_actors") or []):
+                        kind = actor.get("actor_type") if isinstance(actor, dict) else None
+                        if kind == "RepositoryRole" or (kind == "OrganizationAdmin" and actor.get("bypass_mode") == "always"):
+                            holes.append(f"a bypass actor is a broad role ({_floor_text(kind, 30)})")
+                            break
+                    if not holes:
+                        return True, (f"tag ruleset {name!r} is active and blocks creating, updating and "
+                                      f"deleting v* tags")
+                    weak.append(f"tag ruleset {name!r}: {'; '.join(holes)}")
+            if len(items) < _FLOOR_PAGE:
+                break
+            page += 1
+    except _FloorUnknown as e:
+        return ADVISORY, f"release tag rule unknown ({_floor_text(e, 160)}); template: {template}"
+    if weak:
+        return ADVISORY, (f"{'; '.join(weak)}; name people or apps as bypass actors, never a role, and leave "
+                          f"exclude empty; template: {template}")
+    return ADVISORY, (f"no active tag ruleset covers refs/tags/v* with creation, update and deletion; "
+                      f"anyone who can push a tag can start a release run; template: {template}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="foundry-doctor — thin health probe")
     ap.add_argument("--session-start", action="store_true",
@@ -1745,10 +2030,24 @@ def main():
     sl_ok, sl_detail = check_statusline(project_dir=project_dir)
     _render_row("statusline", sl_ok, sl_detail)
 
+    # `auto-compact` and `subagent-model` (AC-TCC-4/-5) are rendered the SAME way: advisory rows
+    # outside the `_run("...")` probe count, never RED. They read at most four small JSON files and
+    # the process environment, so they run at --session-start too.
+    for row_name, row_fn in (("auto-compact", check_auto_compact), ("subagent-model", check_subagent_model)):
+        tc_ok, tc_detail = row_fn(project_dir=project_dir)
+        _render_row(row_name, tc_ok, tc_detail)
+
     # `retired-artifacts` (hotfix-v1.17.4, ER #236) is rendered the SAME way: an advisory line,
     # never RED — it names what the updater's sweep would remove, from the shipped catalogue.
-    ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir, scan_verbs=not args.session_start)
+    verb_scan = None if args.session_start else _retired_verb_scan(PLUGIN_ROOT, project_dir or _project_dir())
+    ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir, scan_verbs=not args.session_start,
+                                               verb_scan=verb_scan)
     _render_row("retired-artifacts", ra_ok, ra_detail)
+    # `retired-verb`: one advisory row per removed verb a workspace file still names, with the new
+    # command and up to five files; skipped at --session-start with the rest of the verb scan.
+    if verb_scan is not None:
+        for rv_ok, rv_detail in check_retired_verbs(project_dir=project_dir, scan=verb_scan):
+            _render_row("retired-verb", rv_ok, rv_detail)
     # `retired-agent` (feat-foundry-agents-roster-trim, AC-ART-9): one advisory line per workspace
     # file and removed agent it still names, outside the `_run("...")` probe count, never RED. Like
     # the retired-verb scan it is skipped at --session-start (it reads up to 5,000 files).
@@ -1778,7 +2077,8 @@ def main():
     if not args.session_start:
         for row_name, fn, unknown in (
                 ("merge-floor-tier", check_merge_floor_tier, f"tier unknown (probe crashed); {_FLOOR_EARLY}"),
-                ("merge-floor-token", check_merge_floor_token, "token bypass unknown (probe crashed)")):
+                ("merge-floor-token", check_merge_floor_token, "token bypass unknown (probe crashed)"),
+                ("release-tag-rule", check_release_tag_rule, "release tag rule unknown (probe crashed)")):
             try:
                 row_ok, row_detail = fn(project_dir=project_dir)
             except Exception:  # noqa: BLE001 — the rows never change the verdict

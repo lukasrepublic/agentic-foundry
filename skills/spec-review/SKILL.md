@@ -23,7 +23,7 @@ section it enforces (§12 the size ceiling, §13 EARS/AC quality, §14 prior art
 
 ## When to trigger
 
-- A spec is drafted or refined (via `/foundry:intake` or a direct edit) and needs review before
+- A spec is drafted or refined (via `/foundry:spec-new` or a direct edit) and needs review before
   committing the spec as Ready (for a code atom) or before merging to the workspace `main` (Definition of Ready, CONSTITUTION.md §I.1).
 - "/foundry:spec-review `<spec>`", "review this spec", "is this spec Ready".
 - **Default on** for any non-`trivial`-tier atom.
@@ -80,10 +80,14 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
      that points to an `https://` URL or an existing file.
    - **Open clarification.** `UNRESOLVED-CLARIFICATION:` — a `[NEEDS CLARIFICATION: <question>]`
      marker that still holds a real question. Resolve it, or record the decision in Clarifications.
+   - **Architecture conformance.** `ARCH-CONFORMANCE:` — the `## Architecture conformance` section is
+     missing, malformed, has no valid proof line, or holds a gap row with no valid decision. A gap with
+     decision `UNDECIDED` is refused too: the operator must choose.
 
    `foundry-spec-lint.py` exits 0 (`OK`, every check clean) or 1 (prints each finding to stderr,
    prefixed `OVERSIZE:`, `DANGLING-REFERENCE:`, `NORMATIVE-REGION:`, `UNTERMINATED-BLOCK:`,
-   `PREREQUISITE-UNCHECKABLE:`, `DESIGN-INPUT-MISSING:` or `UNRESOLVED-CLARIFICATION:`) — treat a
+   `PREREQUISITE-UNCHECKABLE:`, `DESIGN-INPUT-MISSING:`, `UNRESOLVED-CLARIFICATION:` or
+   `ARCH-CONFORMANCE:`) — treat a
    non-zero exit as a Phase-0 REFUSE. A `NOTE:` line on stderr (for example `NOTE: LEGACY-PRECONDITION:`)
    is not a finding and does not change the exit status; read it, and do not count it as a finding.
 2. **Corpus-wide checks that the lint does not run.** The Ready check
@@ -92,7 +96,7 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
 ## Phase 1 — the ceremony-tiered question fan-out (fresh context each, via `spec-reviewer`)
 
 **Phase-1 question mask (feat-foundry-ceremony-tiering).** Before dispatching, read the tier
-`/foundry:intake` printed (`scripts/foundry_ceremony_tier.py`'s one-line classification, carried
+`/foundry:spec-new` printed (`scripts/foundry_ceremony_tier.py`'s one-line classification, carried
 forward from discovery exit) and dispatch **exactly the questions that tier's mask names** —
 never all three unconditionally:
 
@@ -125,7 +129,7 @@ Phase 1 — that is Phase 2's job):
    first pass).
 2. **Steel-man + adversarial, consolidated** (CONSTITUTION.md §13/§17) — *"Assume the design is
    right: where is it under-specified? Assume an adversary: where does it fail open, what's a
-   vacuous-pass hole?"* One consolidated dispatch — the data showed these two
+   vacuous-pass hole?"* Check the "## Architecture conformance" section: read the architecture rules for the spec's scope, and name each departure in that code that has no gap row. One consolidated dispatch — the data showed these two
    lenses catalogue mostly the same finds (taxonomy, not yield); they stay merged.
 3. **Per-AC rubric** (CONSTITUTION.md §13, advisory) — score **each acceptance criterion once**
    against completeness / clarity / measurability / consistency. Grade the **requirement's prose**,

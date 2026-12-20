@@ -181,6 +181,9 @@ test('AC-IIO-3: created settings enable infra after foundry; otherwise byte-iden
     extraKnownMarketplaces: { [PINS.marketplace_name]: { source: { source: 'github', repo: PINS.marketplace_repo }, autoUpdate: false } },
     enabledPlugins: { [FOUNDRY_KEY]: true },
     statusLine: { ...STATUSLINE_VALUE },
+    // v1.28.0 (AC-TCC-1): the two token-cost keys follow the status line
+    autoCompactWindow: 250000,
+    env: { CLAUDE_CODE_SUBAGENT_MODEL: 'sonnet' },
   };
   if (!('statusLine' in noObj)) delete expected.statusLine;
   assert.equal(noBytes, `${JSON.stringify(expected, null, 2)}\n`);

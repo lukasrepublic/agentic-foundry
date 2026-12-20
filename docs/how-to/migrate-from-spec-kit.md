@@ -17,7 +17,7 @@ artifacts, most of your work is already done.
 ## Steps
 
 1. **Pick one Spec Kit spec** — your next one to implement, not your whole backlog.
-2. **Run `/foundry:intake` and paste it.** Intake restructures rather than rewrites: atomic
+2. **Run `/foundry:spec-new` and paste it.** Intake restructures rather than rewrites: atomic
    split, AC-IDs, the normative region, and it drafts the sibling acceptance contract from
    your acceptance criteria.
 3. **Sharpen the checkpoints.** The one genuinely new discipline: each criterion needs an

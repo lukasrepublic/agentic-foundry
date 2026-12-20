@@ -24,7 +24,7 @@ def _read(rel):
 def test_spec_author_never_told_to_run_a_command():
     """The intake authoring reference (formerly the spec authoring agent's brief) must not tell the
     session to run a command while it drafts (feat-foundry-agents-roster-trim, AC-ART-2)."""
-    text = _read("skills/intake/references/spec-author.md")
+    text = _read("skills/spec-new/references/spec-author.md")
     assert "You do not run any command while you draft." in text
     assert "--check <your-spec>.md" not in text
 

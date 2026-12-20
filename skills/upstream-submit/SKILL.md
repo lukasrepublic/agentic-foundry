@@ -5,7 +5,7 @@ description: Submit a triaged learning upstream as a GitHub enhancement-request 
 
 # /foundry:upstream-submit
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Submit a triaged learning upstream to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh issue. The ER is a REQUEST (a new /foundry:intake source), never a contribution to foundry main, so Definition of Ready is preserved. Trigger when a `proposal-due` learning item would benefit every adopter, not just this product.
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Submit a triaged learning upstream to the framework as a GitHub enhancement-request issue (/foundry:upstream-submit). The adopter-side half of the adopter→framework loop: generify to the mechanism → fail-closed leak scan → provenance + dedup key → gh issue. The ER is a REQUEST (a new /foundry:spec-new source), never a contribution to foundry main, so Definition of Ready is preserved. Trigger when a `proposal-due` learning item would benefit every adopter, not just this product.
 
 The cross-repo promotion stage of the self-improvement loop. The within-repo loop
 (`/foundry:retro`) turns outcome-ledger failures into learning items, and an item seen three times
@@ -85,7 +85,7 @@ Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` n
    invocation the verb makes, including the read-only label probe above — it is a `gh` call like
    any other, and it always runs after the leak scan, never before.
 5. **That's it on the adopter side.** The maintainer triages the issue and, if accepted, runs it
-   through `/foundry:intake → spec-review → commit the Ready spec → build` — the ER is just a new intake source.
+   through `/foundry:spec-new → spec-review → commit the Ready spec → build` — the ER is just a new intake source.
    You'll see it land in a foundry version bump (the CHANGELOG entry cites its `ER #<n>`
    marker); check `claude plugin list` against the marketplace tag, then
    `claude plugin update <plugin>@<marketplace>` (the id must be marketplace-qualified — a bare plugin
@@ -119,6 +119,6 @@ Only `core-plugin` / `handbook-template` candidates get an ER. `adopter-local` n
 ## Relationship to existing primitives
 
 - `/foundry:retro` — the within-repo loop this extends with the cross-repo promotion stage.
-- `/foundry:intake` — the maintainer's front door; an ER is a pluggable intake source.
+- `/foundry:spec-new` — the maintainer's front door; an ER is a pluggable intake source.
 - generalized from an internal maintainer process note (not shipped in this repo)
   across the adopter trust boundary.

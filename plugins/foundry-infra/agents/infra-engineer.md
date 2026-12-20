@@ -85,6 +85,8 @@ Work the loop: read the spec + contract, locate the resources, make the smallest
 each acceptance criterion, then `validate` / `plan` / `lint` / `dry-run` and read the plan carefully for
 unintended diffs. Iterate until the plan is clean and the criteria are met.
 
+Run a command that waits (a sleep, a polling loop or a status watch) with run_in_background: true or under the Monitor tool, or use /foundry:merge-when-green with --watch for pull-request checks; do not wait in the foreground of the conversation, and do not re-run a one-shot status check in the foreground to wait for a change.
+
 When you finish (or stop blocked), **report** concisely: which acceptance criteria pass and the exact
 plan/lint/dry-run evidence for each, the resources your change adds/changes/destroys (call out any
 destroy or replace explicitly), the files you changed, any criterion you could **not** satisfy and the

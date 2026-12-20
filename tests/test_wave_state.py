@@ -4,7 +4,7 @@
 `.foundry/decisions/2026-09-18-spec-is-a-living-document.md`). What one wave discovers —
 decisions, reusable artifacts, open risks, the amendments reality forced — gets a file
 (`.foundry/releases/<id>/state.yaml`), the command deck writes it at wave close, and the next
-wave's `/foundry:intake` reads it before asking anything.
+wave's `/foundry:spec-new` reads it before asking anything.
 
 EVERY TEST PRINTS ITS OWN TOKEN (house convention — a skipped/deselected/collection-errored test
 prints nothing, so the row convicts).
@@ -427,7 +427,7 @@ def test_cli_write_state_refuses_with_no_entries(tmp_path):
 def test_intake_skill_names_the_read_first_step():
     """Grep-level: intake must name reading `depends_on_release`'s `state.yaml` BEFORE the first
     discovery question, surface the four lists, and say so (not fabricate) when it is absent."""
-    skill_path = os.path.join(os.path.dirname(HERE), "skills", "intake", "SKILL.md")
+    skill_path = os.path.join(os.path.dirname(HERE), "skills", "spec-new", "SKILL.md")
     with open(skill_path, encoding="utf-8") as fh:
         text = fh.read()
     assert "depends_on_release" in text
@@ -441,7 +441,7 @@ def test_intake_skill_names_the_read_first_step():
 def test_intake_skill_names_next_action_as_surfaced_first():
     """AC-PSM-1: intake names next_action as the FIRST thing surfaced from state.yaml, ahead of
     the four lists -- not merely mentioned somewhere."""
-    skill_path = os.path.join(os.path.dirname(HERE), "skills", "intake", "SKILL.md")
+    skill_path = os.path.join(os.path.dirname(HERE), "skills", "spec-new", "SKILL.md")
     with open(skill_path, encoding="utf-8") as fh:
         text = fh.read()
     assert "next_action" in text

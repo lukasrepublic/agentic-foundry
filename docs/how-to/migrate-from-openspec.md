@@ -10,16 +10,16 @@ terms, a [Story](../TERMINOLOGY.md#71-agile-layer-terms) (`atom`) waiting for a 
 |---|---|---|
 | `changes/<name>/proposal.md` | `feat-<capability>.md` | the proposal's "what changes" becomes the normative region; each requirement gets a stable AC-ID |
 | `changes/<name>/tasks.md` | the dispatch loop | tasks become the implementation plan of a dispatched atom |
-| `specs/` (current behavior) | extracted baseline specs | run `/foundry:extract-spec` per capability as work touches it — same delta philosophy |
+| `specs/` (current behavior) | extracted baseline specs | run `/foundry:spec-extract` per capability as work touches it — same delta philosophy |
 | archive-on-merge | git history + the frozen contract | approval is the spec merged to the workspace main; the ledger is git |
 | — (no equivalent) | `acceptance-contract.yaml` + Definition of Ready | the new artifacts: observable checkpoints, a Ready check |
 
 ## Steps
 
 1. **Bring your current-behavior specs lazily.** Don't bulk-convert `specs/` — extract each
-   capability with `/foundry:extract-spec` the first time work touches it. This is the same
+   capability with `/foundry:spec-extract` the first time work touches it. This is the same
    brownfield discipline OpenSpec itself teaches, so the muscle transfers directly.
-2. **Convert your next change proposal, not your backlog.** `/foundry:intake` + paste the
+2. **Convert your next change proposal, not your backlog.** `/foundry:spec-new` + paste the
    proposal; it gains AC-IDs, the normative region, and a drafted acceptance contract.
 3. **Add the observable checkpoints** — the one new discipline (see the same step in
    [migrate-from-spec-kit.md](migrate-from-spec-kit.md); it's identical here).

@@ -171,11 +171,12 @@ def test_ac_ccr_3_floor_loses_exactly_two_rows():
     with open(_p("cli", "permission-floor.json"), "rb") as a, open(_p("docs", "permission-floor.json"), "rb") as b:
         assert a.read() == b.read()
     # feat-foundry-post-upgrade-migrations later added one allow row; this check is about the two removals
-    rules = [e["rule"] for e in cli["entries"] if "foundry-migrations.py" not in e["rule"]]
+    rules = [e["rule"] for e in cli["entries"]
+             if "foundry-migrations.py" not in e["rule"] and "foundry_release_notes.py" not in e["rule"]]
     # the skill consolidation later removed the foundry-audit-prepare.py row (AC-SKC-13); not part of this check
     base_rules = [r for r in BASE_RULES if "foundry-audit-prepare.py" not in r]
     # the adopter-retro-data charter later added one library row (foundry_merge_events.py); not part of this check
-    scripts = [e["script"] for e in cli["not_invoked"] if e["script"] not in ("foundry_merge_events.py", "foundry-audit-prepare.py")]
+    scripts = [e["script"] for e in cli["not_invoked"] if e["script"] not in ("foundry_merge_events.py", "foundry-audit-prepare.py", "verify-spec-skill-names-migration.py")]
     assert len(BASE_RULES) == 66 and len(BASE_SCRIPTS) == 30
     assert REMOVED_RULE in BASE_RULES and REMOVED_SCRIPT in BASE_SCRIPTS
     # new == base minus the two rows: nothing else removed, nothing added, order kept

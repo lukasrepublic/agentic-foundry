@@ -8,6 +8,120 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.28.0 — 2026-12-20
+
+### Added
+
+- **The spec lint checks the `## Architecture conformance` section.** `scripts/foundry-spec-lint.py` has a
+  new check, `ARCH-CONFORMANCE:`. It refuses a spec or charter whose section is missing, malformed, has no
+  valid proof line, holds both or neither of gap rows and the no-gaps line, or holds a gap row with no valid
+  decision, behaviour, covering AC or follow-up. A gap with decision `UNDECIDED` is refused: the operator
+  must choose. The check reads one file as text and never follows a path a cell names. The spec reviewer has
+  a new rubric bullet, **Architecture conformance**, and `spec-review` question 2 asks the reviewer to name
+  each departure that has no gap row. A Draft written before 1.28.0 is refused at its next review until it
+  gets the section.
+  Docs: skills/spec-review/SKILL.md, handbook:docs/CONVENTIONS.md
+
+- **Spec work reads the architecture rules before the code.** `/foundry:spec-new`, `/foundry:spec-extract`
+  and `/foundry:dev-discover` each have a new section `## Architecture rules first`. It holds the
+  architecture skills step, a new containment block (which files count as rules: regular `SKILL.md` files
+  and the cards inside the skill's own directory, never a symbolic link, inside the repository, never `~/.claude`, and a rule never sets a
+  security, permission, tool, network or secret requirement) and a precedence block (the rule wins over the
+  code; an operator instruction wins over a rule). A new decisions block, in the authoring reference and in
+  `spec-extract`, makes the operator choose `refactor-now`, `refactor-later` or `exception` for each gap;
+  with no operator the agent writes `UNDECIDED`. `spec-extract` reconciles the surveyed code against the rules
+  and extracts behaviour, not structure. `dev-discover` writes an `Architecture rules` section first in its
+  note. `spec-new` answers design questions from the rules, not from the code. In both templates
+  (`context/feat-spec-template.md` and `context/charter-template.md`) there is a new `## Architecture conformance`
+  section, with a placeholder `UNDECIDED` row that the spec lint refuses until the operator decides.
+  Docs: docs/how-to/adopter-architecture-skills.md, handbook:docs/CONVENTIONS.md
+
+- **Three default controls lower the token cost of a long session.** The installer and the updater write
+  `autoCompactWindow: 250000` and `env.CLAUDE_CODE_SUBAGENT_MODEL: "sonnet"` into `.claude/settings.json`,
+  each only when the key is absent, and never change a value you set. A new hook,
+  `hooks/foundry-foreground-wait-warn.py`, adds a warning when a Bash command sleeps, runs a wait loop or
+  watches a status in the foreground. It never blocks, and `FOUNDRY_FOREGROUND_WAIT_WARN=0` turns it off.
+  The waiting skills and agents gain one rule sentence for repeated one-shot status checks. `spec-reviewer`
+  and `pr-reviewer` now run on `opus`; `security-reviewer` stays on `opus` and the two builders stay on
+  `sonnet`. The doctor has two advisory rows, `auto-compact` and `subagent-model`. A settings-file refusal
+  now prints one fixed line, `refused <file>: <reason>`, with no parser text, so a secret in a broken file
+  is not printed.
+  Docs: docs/how-to/token-cost-controls.md, handbook:docs/SETUP.md
+
+### Breaking: renamed skills
+
+Every skill that works on specs now starts with `spec-`. Each skill does what it did before. Type
+`/foundry:spec` to see them together.
+
+| Old command | New command |
+|---|---|
+| `/foundry:intake` | `/foundry:spec-new` |
+| `/foundry:extract-spec` | `/foundry:spec-extract` |
+| `/foundry:grounding-conformance` | `/foundry:spec-grounding` |
+
+`/foundry:spec-review` keeps its name. There are no forwarding stubs: An old skill name no longer runs; `/foundry:doctor` lists the workspace files that still name one as `/foundry:<name>`.
+
+`/foundry:spec-new` also writes charters and Epics, and its description now says so. The process word
+"intake" and the glossary term **Intake** stay; they name the flow step, not the command.
+
+Search your own settings files for permission strings such as `Skill(foundry:intake)`, because the doctor does not report them: a rule for an old name does not cover the new skill, and you see a permission prompt for `spec-new` until you update the rule.
+
+Known residual: the routing eval for the new names misses its floor by a margin inside the run-to-run
+noise (should-trigger 121/153 against 124/153 before the change; near-miss 51/51 on both sides). The
+operator accepted it; `evals/README.md` records the tables and the reason.
+
+Docs: docs/QUICKSTART.md, handbook:README.md, handbook:WORKFLOW.md, handbook:docs/SETUP.md
+
+### Changed
+
+- **The `cut-release` skill drives the whole release, and a release is done only when a machine check says
+  so.** `skills/cut-release/SKILL.md` no longer sets `disable-model-invocation`, so the agent that cuts the
+  release can load it. Its description says "operator-initiated only", and its body tells the agent to start
+  only after the operator names the version in the conversation (a practice, not a control). The skill has
+  twelve steps, from the version bump to a completeness verdict. `scripts/foundry-cut-release.py` has three
+  new commands. `--next --project-dir <workspace>` reads the live state (git refs, pull requests, the npm
+  registry, GitHub Releases) and prints one `phase:` line and only the next step. `--verify-complete` prints
+  one `PASS`, `FAIL` or `SKIPPED` line for each of ten items and ends with `RELEASE-COMPLETE` or
+  `RELEASE-INCOMPLETE` (exit 0 or 1). `--allow-skipped <id>` lets the operator accept a skipped configurable
+  item. Nothing is written and no progress file exists.
+  Docs: skills/cut-release/SKILL.md, docs/how-to/cut-a-release.md, docs/VERBS-QUICK-REF.md, README.md, handbook:WORKFLOW.md
+- **A job of the tag workflow creates the GitHub Release.** `.github/workflows/npm-publish.yml` has a new job,
+  `github-release`. It runs after both npm packages publish, checks the tag name, the tag commit and the
+  `plugin.json` version, and creates the release from the CHANGELOG section of the tagged commit through the
+  new `scripts/foundry_release_notes.py`. It sets the Latest flag only for the highest tag, never edits or
+  deletes a release, and fails when an existing release differs. It is the only job with `contents: write`.
+  Docs: docs/how-to/cut-a-release.md, handbook:WORKFLOW.md
+- **Each CHANGELOG entry names the docs it changed, and the cut checks that they changed.** The cut gate and
+  `--verify-complete` refuse an entry with no `Docs:` line, a cited doc that did not change since the previous
+  tag, and a skill, agent, plugin or package change with no `README.md` cite. They also refuse a doc that
+  names a removed verb or agent, using the same patterns as `/foundry:doctor`. `.claude/foundry-project.json`
+  has an optional `release` block: `docs_repos` (companion docs repos) and `workspace_mentions` (workspace
+  files that must name the new version). `schema/foundry-project.schema.json` describes it.
+  Docs: docs/how-to/cut-a-release.md, schema/foundry-project.schema.json, handbook:WORKFLOW.md
+- **A tag ruleset template and a doctor row protect release tags.** `rulesets/release-tags.json` blocks
+  creating, updating and deleting `refs/tags/v*` for everyone except the bypass actors you add. A new
+  advisory `release-tag-rule` row in `/foundry:doctor` says whether your repository has such a rule. The row
+  is never red. The permission floor has one new `allow` row for `foundry_release_notes.py notes`.
+  Docs: docs/merge-floor.md
+
+- **`/foundry:doctor` prints one `retired-verb` row for each old command a workspace still names.** The row
+  holds the old command, the version that removed it, the new command and up to five file names, then
+  ` +N more`. Before, the doctor printed the first file only, inside one `retired-artifacts` row cut at 300
+  characters. The `retired-artifacts` row keeps the retired paths and the "reference scan incomplete"
+  note. The updater's `[retired verb]` row moves from three files and ` …` to the same five-file cap and
+  ` +N more`. Both readers now build the search pattern for a retired verb through one helper that escapes
+  the name (`_retired_verb_pattern` in the doctor, `retiredVerbPattern` in the updater).
+  Docs: docs/VERBS-QUICK-REF.md
+- **The routing eval has three new groups**, one for each renamed skill (`sn`, `se` and `sg`: three
+  should-trigger cases and one near-miss case each). The request texts were fixed before the rename.
+  Docs: evals/README.md
+
+### Packages
+
+`create-agentic-workspace` moves to 0.28.0 with the plugin pin; its installer and updater write the two
+token-cost settings, and its permission floor follows the plugin. `update-agentic-workspace` moves to
+0.9.0. Run `npx update-agentic-workspace@latest` from the workspace root, then restart Claude Code.
+
 ## v1.27.1 — 2026-12-19
 
 ### Fixed

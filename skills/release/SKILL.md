@@ -93,7 +93,7 @@ view regenerated from it**, never a second source of truth. Drive it in three st
    Emits `{release_id, waves: [[atom-id, ...], ...], atoms: {<id>: {wave, spec_ref, contract_ref,
    depends_on, paths, journeys}}}` — atoms grouped by dependency closure **and** declared-path
    overlap (a same-wave sibling whose `paths` overlap is pushed to a later wave; see
-   `skills/intake/SKILL.md`'s Journeys section for where `paths`/`journeys` come from on the
+   `skills/spec-new/SKILL.md`'s Journeys section for where `paths`/`journeys` come from on the
    manifest atom). `--check` validates without emitting (a pre-flight in CI or before dispatch). A
    dependency cycle is a **hard error naming the cycle** — fix the manifest, re-run; there is no
    partial/best-effort plan.

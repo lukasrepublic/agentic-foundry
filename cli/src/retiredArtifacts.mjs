@@ -101,6 +101,8 @@ export function renderRetiredAgentRows(plan) {
 }
 
 const VERB_TOKEN = /^[a-z0-9][a-z0-9-]*$/;
+/** A row lists at most this many files (scan order), then ` +N more`. */
+export const RETIRED_VERB_FILE_CAP = 5;
 export const DEFAULT_VERB_NAMESPACE = 'foundry';
 
 /** The `(namespace, name, use)` triples of the catalogue's retired verbs, an absent namespace read as
@@ -108,6 +110,14 @@ export const DEFAULT_VERB_NAMESPACE = 'foundry';
 export function retiredVerbTriples(catalogue) {
   const names = (catalogue.retired_verbs && catalogue.retired_verbs.names) || [];
   return names.map((v) => [v.namespace === undefined ? DEFAULT_VERB_NAMESPACE : v.namespace, v.name, v.use]);
+}
+
+/** The search pattern for one retired verb: `/<namespace>:<name>` built from the escaped namespace and
+ * name, not followed by a letter, digit, `_` or `-`. The doctor's `_retired_verb_pattern` is the
+ * mirror; each reader uses only its helper. */
+export function retiredVerbPattern(namespace, name) {
+  const esc = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`/${esc(namespace)}:${esc(name)}(?![A-Za-z0-9_-])`);
 }
 
 /** context-diet-r1 D4: the removed plugin verbs a workspace file still names. Report-only — nothing is
@@ -122,7 +132,7 @@ export function planRetiredVerbs({ physicalRoot, catalogue }) {
   for (const v of names) {
     const namespace = v.namespace === undefined ? DEFAULT_VERB_NAMESPACE : v.namespace;
     if (!VERB_TOKEN.test(namespace) || !VERB_TOKEN.test(v.name)) throw new Error('retired-artifacts.json: retired_verbs malformed');
-    const re = new RegExp(`/${namespace}:${v.name}(?![A-Za-z0-9_-])`);
+    const re = retiredVerbPattern(namespace, v.name);
     const by = refs.texts.filter(([, text]) => re.test(text)).map(([rel]) => rel);
     if (by.length > 0) rows.push({ namespace, name: v.name, removed_in: v.removed_in, use: v.use, refs: by });
   }
@@ -135,7 +145,7 @@ export function renderRetiredVerbRows(plan) {
   // The file names, `removed_in` and `use` are printed with non-printable characters removed, as the
   // retired-agent rows are (security review of #405); namespace and name are validated tokens.
   if (plan.incomplete) return [`  [unknown] retired verbs — the reference scan could not finish (${stripNonPrintable(plan.incomplete)})`];
-  return plan.rows.map((r) => `  [retired verb] /${r.namespace || DEFAULT_VERB_NAMESPACE}:${r.name} — removed in v${stripNonPrintable(r.removed_in)}; use ${stripNonPrintable(r.use)} — named by ${r.refs.slice(0, 3).map(stripNonPrintable).join(', ')}${r.refs.length > 3 ? ' …' : ''}`);
+  return plan.rows.map((r) => `  [retired verb] /${r.namespace || DEFAULT_VERB_NAMESPACE}:${r.name} — removed in v${stripNonPrintable(r.removed_in)}; use ${stripNonPrintable(r.use)} — named by ${r.refs.slice(0, RETIRED_VERB_FILE_CAP).map(stripNonPrintable).join(', ')}${r.refs.length > RETIRED_VERB_FILE_CAP ? ` +${r.refs.length - RETIRED_VERB_FILE_CAP} more` : ''}`);
 }
 
 /** Expand an entry to concrete relative paths present on disk: the path itself, or, for a

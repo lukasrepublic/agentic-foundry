@@ -106,7 +106,7 @@ EXPECTED_EXCLUSIONS = {
 }
 
 CORE_LOOP_VERBS = frozenset(
-    {"intake", "spec-review", "dispatch", "certify-local", "release"}
+    {"spec-new", "spec-review", "dispatch", "certify-local", "release"}
 )
 
 UNDERSTATEMENT_FLOOR_RATIO = 0.5
@@ -1356,6 +1356,35 @@ def _mutate_target_repo_freeze(tmp_path_arg: Path) -> Path:
 # COVERED_CLAIMS — the single registry (AC-DRT-4)
 # ---------------------------------------------------------------------------
 
+# ---- cut-release step headings (feat-foundry-release-completeness, AC-RCM-13) ------------------
+
+_STEP_HEADING_RE = re.compile(r"(?m)^### (Step \d+ \u2014 .+)$")
+
+
+def _derive_cut_release_steps(root: Path) -> list:
+    text = read_doc_text(root, "skills/cut-release/SKILL.md")
+    steps = _STEP_HEADING_RE.findall(text)
+    if not steps:
+        raise MissingSourceError("skills/cut-release/SKILL.md yields no step headings")
+    return steps
+
+
+def _check_cut_release_steps(root: Path) -> None:
+    derived = _derive_cut_release_steps(root)
+    claimed = _STEP_HEADING_RE.findall(read_doc_text(root, "docs/how-to/cut-a-release.md"))
+    if claimed != derived:
+        raise AssertionError(
+            f"[cut-release-steps] docs/how-to/cut-a-release.md holds step headings {claimed}, the skill {derived}"
+        )
+
+
+def _mutate_cut_release_steps(tmp_path_arg: Path) -> Path:
+    dest = _materialize(REPO_ROOT, tmp_path_arg, ["docs/how-to/cut-a-release.md", "skills/cut-release"])
+    skill = dest / "skills" / "cut-release" / "SKILL.md"
+    skill.write_text(skill.read_text(encoding="utf-8") + "\n### Step 13 \u2014 Synthetic\n", encoding="utf-8")
+    return dest
+
+
 COVERED_CLAIMS = [
     {
         "claim_id": "skill-catalog-count",
@@ -1546,6 +1575,15 @@ COVERED_CLAIMS = [
         "check": _check_target_repo_freeze,
         "make_mutated": _mutate_target_repo_freeze,
     },
+    {
+        "claim_id": "cut-release-steps",
+        "doc": "docs/how-to/cut-a-release.md",
+        "mutation_class": "add-unit",
+        "tokens": frozenset(str(n) for n in range(1, 13)),  # the "Step N" heading numerals
+        "derive": _derive_cut_release_steps,
+        "check": _check_cut_release_steps,
+        "make_mutated": _mutate_cut_release_steps,
+    },
 ]
 
 COVERED_CLAIMS_BY_ID = {e["claim_id"]: e for e in COVERED_CLAIMS}
@@ -1645,6 +1683,7 @@ def test_exclusion_mapping_is_pinned():
 # derived from COVERED_CLAIMS — so adding or losing a claim is a visible two-place diff and an
 # unregistered claim can no longer drop silently out of the parametrized sweeps.
 EXPECTED_CLAIM_IDS = frozenset({
+    "cut-release-steps",  # feat-foundry-release-completeness (AC-RCM-13)
     "skill-catalog-count",
     "agent-roster-terminology",
     "doctor-probe-claims",

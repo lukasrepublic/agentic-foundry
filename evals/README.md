@@ -130,3 +130,76 @@ Unchanged groups: 59/81 should-trigger. Changed groups: 42/45 should-trigger. Th
 The built branch scores 101/126 against 83/126 should-trigger (unchanged groups 59/81 against 53/81,
 changed groups 42/45 against 30/45) and 42/42 near-miss on both sides. The two runs cost USD 46.05
 together.
+
+## New groups for the 1.28.0 spec skill names
+
+The routing suite holds 68 cases since 1.28.0. Three groups were added, one for each renamed skill
+(`feat-foundry-spec-skill-names`): `sn` (target `foundry:spec-new`), `se` (`foundry:spec-extract`) and
+`sg` (`foundry:spec-grounding`). Each group has three should-trigger cases and one near-miss case. The
+near-miss pairs are the ones the shared `spec-` prefix makes most alike: `snN` is a `spec-grounding`
+request, `seN` is a `spec-new` request and `sgN` is a `spec-review` request. The request texts are fixed
+in the spec and must not be edited.
+
+Both tables below come from the acceptance command (`claude plugin eval . --tag routing --ablation none
+--concurrency 4 --runs 3 --max-cost-usd 30 --threshold 0 --trust-plugin`), run on the same day with the same
+CLI version, one from a separate worktree at the baseline commit and one from the build worktree. The result
+files do not record the model; the name is the one the 1.27.0 tables record (same CLI, same machine
+settings). Each total counts passing runs: should-trigger out of 153, near-miss out of 51. The runs were not
+repeated: the floor rule of the spec (AC-SSN-12) says a miss goes to the operator, not to a second run.
+
+**Residual, accepted by the operator on 2026-12-20.** The built side misses the AC-SSN-12 floor.
+Should-trigger fell from 124/153 to 121/153, `se` fell from 7 to 6 and `sr` fell from 8 to 7. Near-miss is
+51/51 on both sides. The operator accepted the miss as run-to-run noise. The evidence is that `sn` already
+misses its floor on the baseline side (5/9), and that `iv` fell from 8 to 5 with no change to its skill. A
+floor read from one run of each side cannot tell a drop of this size from noise. A later release replaces
+the single-run floor with a comparison over repeated runs.
+
+### Spec skill names, baseline (date 2026-12-20; commit 7255b9c9803892eafffd0b08dee52a2d23aaf56a; root /private/tmp/claude-501/s/798079041579/scratchpad/af-ssn-base; CLI 2.1.352; model claude-opus-5-5; run 2026-12-20T18-02-56-723Z; runs 3)
+
+| Group | Skill | Should-trigger | Near-miss |
+|---|---|---|---|
+| `v` | `foundry:verify` | 9/9 | 3/3 |
+| `iv` | `foundry-infra:validate` | 8/9 | 3/3 |
+| `iy` | `foundry-infra:verify` | 9/9 | 3/3 |
+| `sr` | `foundry:spec-review` | 8/9 | 3/3 |
+| `di` | `foundry:dispatch` | 3/9 | 3/3 |
+| `rf` | `foundry:research-first` | 6/9 | 3/3 |
+| `rc` | `foundry:research-capture` | 3/9 | 3/3 |
+| `do` | `foundry:doctor` | 9/9 | 3/3 |
+| `he` | `foundry:help` | 6/9 | 3/3 |
+| `au` | `foundry:spec-review` | 9/9 | 3/3 |
+| `dv` | `foundry:verify` | 6/9 | 3/3 |
+| `dr` | `foundry:review` | 9/9 | 3/3 |
+| `ir` | `foundry:review` | 9/9 | 3/3 |
+| `it` | `foundry-infra:validate` | 9/9 | 3/3 |
+| `sn` | `foundry:intake` | 5/9 | 3/3 |
+| `se` | `foundry:extract-spec` | 7/9 | 3/3 |
+| `sg` | `foundry:grounding-conformance` | 9/9 | 3/3 |
+| **Total** | | **124/153** | **51/51** |
+
+Old skill names, with the new `spec-new` description (worktree at the baseline commit). The run cost USD 28.47.
+
+### Spec skill names, built (date 2026-12-20; commit c677ac871fddc805d030c2427f74d62b147933ff; root /private/tmp/claude-501/s/798079041579/scratchpad/af-ssn; CLI 2.1.352; model claude-opus-5-5; run 2026-12-20T18-08-55-378Z; runs 3)
+
+| Group | Skill | Should-trigger | Near-miss |
+|---|---|---|---|
+| `v` | `foundry:verify` | 9/9 | 3/3 |
+| `iv` | `foundry-infra:validate` | 5/9 | 3/3 |
+| `iy` | `foundry-infra:verify` | 9/9 | 3/3 |
+| `sr` | `foundry:spec-review` | 7/9 | 3/3 |
+| `di` | `foundry:dispatch` | 3/9 | 3/3 |
+| `rf` | `foundry:research-first` | 6/9 | 3/3 |
+| `rc` | `foundry:research-capture` | 3/9 | 3/3 |
+| `do` | `foundry:doctor` | 9/9 | 3/3 |
+| `he` | `foundry:help` | 7/9 | 3/3 |
+| `au` | `foundry:spec-review` | 9/9 | 3/3 |
+| `dv` | `foundry:verify` | 6/9 | 3/3 |
+| `dr` | `foundry:review` | 9/9 | 3/3 |
+| `ir` | `foundry:review` | 9/9 | 3/3 |
+| `it` | `foundry-infra:validate` | 9/9 | 3/3 |
+| `sn` | `foundry:spec-new` | 6/9 | 3/3 |
+| `se` | `foundry:spec-extract` | 6/9 | 3/3 |
+| `sg` | `foundry:spec-grounding` | 9/9 | 3/3 |
+| **Total** | | **121/153** | **51/51** |
+
+The renamed skills (worktree at the build branch, before this table was recorded). The run cost USD 28.18.

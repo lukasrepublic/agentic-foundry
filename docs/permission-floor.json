@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plugin_root_glob": "~/.claude/plugins/cache/*/foundry/*",
-  "generated_for_plugin_version": "1.27.1",
+  "generated_for_plugin_version": "1.28.0",
   "entries": [
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-acceptance-contract-validate.py:*)",
@@ -161,7 +161,7 @@
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_ceremony_tier.py:*)",
       "tier": "allow",
-      "rationale": "one-line ceremony-tier classification printed by /foundry:intake and /foundry:spec-review"
+      "rationale": "one-line ceremony-tier classification printed by /foundry:spec-new and /foundry:spec-review"
     },
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_control_plane.py:*)",
@@ -227,6 +227,11 @@
       "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-cut-release.py:*)",
       "tier": "ask",
       "rationale": "ER class-C release-cut ceremony marker, taken at the coarser fail-safe tier; the script itself mutates no tree"
+    },
+    {
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_release_notes.py notes:*)",
+      "tier": "allow",
+      "rationale": "release-completeness (AC-RCM-4): the notes subcommand reads CHANGELOG.md from a git ref and writes only to stdout or to a NEW file under the system temp dir; the github-release subcommand has no row, so the agent asks before it runs"
     },
     {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
@@ -453,6 +458,10 @@
     {
       "script": "foundry-direnv-lib.sh",
       "rationale": "direnv global-lib file, sourced by direnv, definitions only; not owner-executable, outside the AC-PFM-2 closed world"
+    },
+    {
+      "script": "verify-spec-skill-names-migration.py",
+      "rationale": "one-shot migration check (feat-foundry-spec-skill-names) run by hand once on the build PR head; no skill, hook or workflow instructs it; retires when the 1.28.0 release PR merges"
     }
   ]
 }

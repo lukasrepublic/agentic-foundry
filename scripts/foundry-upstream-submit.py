@@ -8,7 +8,7 @@ pipeline, cleaved at the trust boundary:
   generify  →  sanitize (fail-closed leak scan)  →  provenance + dedup key  →  gh ISSUE
 
 The enhancement request (ER) is a *request*, not a contribution-to-`main`: it is filed as a
-GitHub ISSUE against the upstream foundry repo, entering UPSTREAM of `/foundry:intake` (a new
+GitHub ISSUE against the upstream foundry repo, entering UPSTREAM of `/foundry:spec-new` (a new
 pluggable intake source). The maintainer's own gated factory turns an accepted ER into a spec —
 so an adopter request can never reach foundry `main` un-authorized (floor #1 preserved). This
 module therefore contains NO pull-request / push / merge surface (AC-URSUBMIT-4, self-scanned).

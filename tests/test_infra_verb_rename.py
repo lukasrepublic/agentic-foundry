@@ -130,7 +130,7 @@ def test_core_forwarding_stubs_are_removed():
 
 def test_retired_verbs_list_the_22_old_names_with_new_use():
     with open(os.path.join(REPO, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
-        rows = {v["name"]: v for v in json.load(fh)["retired_verbs"]["names"] if v["removed_in"] != "1.27.0"}
+        rows = {v["name"]: v for v in json.load(fh)["retired_verbs"]["names"] if v["removed_in"] not in ("1.27.0", "1.28.0")}
     assert len(rows) == 15 + 22 + 3 + 1 + 1 + 1
     new_for = dict(zip(OLD_NAMES, NEW_NAMES))
     for old, new in new_for.items():
@@ -151,7 +151,7 @@ def test_retired_verbs_list_the_22_old_names_with_new_use():
          "import {loadRetiredCatalogue} from './src/retiredArtifacts.mjs';"
          "const c=loadRetiredCatalogue('.');console.log(c.retired_verbs.names.length)"],
         cwd=os.path.join(REPO, "cli"), capture_output=True, text=True)
-    assert r.returncode == 0 and r.stdout.strip() == "50", r.stderr  # 43 + 7 from the 1.27.0 consolidation
+    assert r.returncode == 0 and r.stdout.strip() == "53", r.stderr  # 43 + 7 from the 1.27.0 consolidation + 3 from the 1.28.0 spec skill names
 
 
 # ------------------------------------------------------------------------------------------ AC-IVR-5
@@ -169,7 +169,7 @@ def _doctor(ws):
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(ws))
     p = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "foundry-doctor.py")],
                        capture_output=True, text=True, env=env, cwd=str(ws))
-    lines = [ln for ln in p.stdout.splitlines() if "retired-artifacts:" in ln]
+    lines = [ln for ln in p.stdout.splitlines() if "retired-verb:" in ln]
     return p.returncode, lines
 
 
@@ -180,7 +180,7 @@ def test_doctor_and_updater_report_old_id_verb_and_never_rewrite(tmp_path):
     base_ws = _ws(tmp_path / "base", None)
     rc, lines = _doctor(ws)
     base_rc, _ = _doctor(base_ws)
-    assert len(lines) == 1 and "/foundry:id-plan in CLAUDE.md" in lines[0] and "/foundry-infra:plan" in lines[0], lines
+    assert len(lines) == 1 and "retired-verb: /foundry:id-plan " in lines[0] and lines[0].endswith("named by CLAUDE.md") and "/foundry-infra:plan" in lines[0], lines
     assert rc == base_rc, "the advisory never changes the doctor exit code"
     assert (ws / "CLAUDE.md").read_text(encoding="utf-8") == body
     # the updater
@@ -289,7 +289,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "a74fa33cce37dc82a80b481dca3b55a70140e527e727190bc3fce2f2fbf6ff6f"  # 65 rules, 31 scripts (1.27.0: the foundry-audit-prepare.py allow row became a library row)
+FLOOR_DIGEST_AT_BASE = "7d68a2b41336dd10415574f55edd483d02dd7832ab3fa3ad58cafe594ac8cc0b"  # 66 rules, 32 scripts (1.28.0: the foundry_release_notes.py notes allow row; before it 65 rules; 1.27.0: the foundry-audit-prepare.py allow row became a library row; 1.28.0: the one-shot migration script is a not-invoked row)
 
 
 def _floor_digest(path):
@@ -297,7 +297,7 @@ def _floor_digest(path):
         d = json.load(fh)
     rules = sorted(e["rule"] for e in d["entries"])
     scripts = sorted(e["script"] for e in d["not_invoked"])
-    assert (len(rules), len(scripts)) == (65, 31)
+    assert (len(rules), len(scripts)) == (66, 32)
     return hashlib.sha256(json.dumps([rules, scripts]).encode()).hexdigest()
 
 
@@ -388,10 +388,10 @@ def test_changelog_v1_22_0_has_rename_table_and_stub_removal():
 
 # Values read at 03d583e (pinned literals; the operator's version-bump commit deletes or updates this test).
 PINNED = {
-    "core_version": "1.27.1",
-    "infra_version": "1.27.1",
-    "foundry": {"version": "1.27.1", "ref": "v1.27.1", "sha": "f628a2076f80c1a4fc02fe448c14a95e43568bfc"},
-    "foundry-infra": {"version": "1.27.1", "ref": "v1.27.1", "sha": "f628a2076f80c1a4fc02fe448c14a95e43568bfc"},
+    "core_version": "1.28.0",
+    "infra_version": "1.28.0",
+    "foundry": {"version": "1.28.0", "ref": "v1.28.0", "sha": "f628a2076f80c1a4fc02fe448c14a95e43568bfc"},
+    "foundry-infra": {"version": "1.28.0", "ref": "v1.28.0", "sha": "f628a2076f80c1a4fc02fe448c14a95e43568bfc"},
 }
 
 
@@ -424,5 +424,5 @@ def test_meta_pin_guard_convicts_a_bumped_version(tmp_path):
         shutil.copy(os.path.join(REPO, rel), tmp_path / rel)
     assert _pin_problems(str(tmp_path)) == []
     p = tmp_path / ".claude-plugin" / "plugin.json"
-    p.write_text(p.read_text(encoding="utf-8").replace("1.27.1", "9.9.9"), encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace("1.28.0", "9.9.9"), encoding="utf-8")
     assert _pin_problems(str(tmp_path)) == ["core plugin.json version"]

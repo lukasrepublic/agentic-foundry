@@ -35,6 +35,7 @@ EXPECTED_HOOKS = {
     ("PreToolUse", "Bash", _P + "hooks/foundry-git-discipline.sh --protected main"),
     ("PreToolUse", "Bash", _P + "hooks/foundry-cloud-cli-exec-guard.sh"),
     ("PreToolUse", "Bash", _P + "hooks/foundry-plugin-scripts-allow.py"),
+    ("PreToolUse", "Bash", _P + "hooks/foundry-foreground-wait-warn.py"),
     ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", _P + "hooks/foundry-cwd-enforce.sh"),
     ("SessionStart", None, _P + "scripts/foundry-doctor.py --heal"),
     ("SessionStart", None, _P + "scripts/foundry-doctor.py --session-start"),
@@ -262,11 +263,11 @@ def test_doctor_reports_learning_dirs_as_advisory(tmp_path):
 def test_doctor_names_retro_capture_as_removed_verb(tmp_path):
     ws = _workspace(tmp_path)
     (ws / "CLAUDE.md").write_text("Run /foundry:retro-capture after each session.\n", encoding="utf-8")
-    lines = [ln for ln in _doctor_out(ws).splitlines() if "removed verb" in ln]
+    lines = [ln for ln in _doctor_out(ws).splitlines() if "retired-verb:" in ln]
     assert len(lines) == 1, lines
     assert "CLAUDE.md" in lines[0] and "retro-capture" in lines[0] and "/foundry:retro" in lines[0]
     (ws / "CLAUDE.md").write_text("Run /foundry:retro after each release.\n", encoding="utf-8")
-    assert not [ln for ln in _doctor_out(ws).splitlines() if "removed verb" in ln]  # regression guard
+    assert not [ln for ln in _doctor_out(ws).splitlines() if "retired-verb:" in ln]  # regression guard
 
 
 def _git(*args, cwd):

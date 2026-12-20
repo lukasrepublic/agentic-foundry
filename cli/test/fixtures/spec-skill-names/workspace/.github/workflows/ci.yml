@@ -1,0 +1,3 @@
+name: ci
+# audit with /foundry:grounding-conformance
+on: push

@@ -113,6 +113,21 @@ test suite — verbatim, not reinterpreted. Skip for a non-UI / pure-backend ato
   anything that does not fit the structured `design/` sibling-dir slots above (a related
   architecture doc, a non-UI supporting reference).
 
+## Architecture conformance
+
+<!-- Proof line: replace <roots>, <N> and <M>. Add "; reason: <text>" after <M> when <N> is greater
+than 0 and <M> is 0 (the clause is required in that case). -->
+Searched: <roots>; found <N>; relied on <M>
+
+<!-- Decisions: refactor-now = this atom changes the code to follow the rule; refactor-later = the code
+keeps the gap, and a follow-up (<owner>/<repo>#<n>, an https:// URL or a repository path) tracks it;
+exception = the gap stays, with a stated reason. Only the operator chooses; UNDECIDED parks the choice
+and the spec lint refuses it. With no gap, replace the table with the line
+"No gaps found against: <skills>." (or "No gaps found against: none." when found is 0). -->
+| Rule | Code location | Gap | Behaviour to keep | Covering AC | Decision | Follow-up or reason |
+|---|---|---|---|---|---|---|
+| <skill or card path> | <path:line> | <what departs, in your own words> | <behaviour that stays> | AC-<TOKEN>-1 | UNDECIDED | <follow-up or reason> |
+
 ## Residuals (optional)
 
 - Bounded, logged limitations knowingly accepted for this atom.

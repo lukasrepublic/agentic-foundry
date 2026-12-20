@@ -286,11 +286,18 @@ def _assert_marketplace_pinned_literal(entry, marketplace_repo):
 
 def _assert_settings_key_set_closed(settings):
     top_keys = {k for k in settings if not k.startswith("//")}
-    assert top_keys == {"permissions", "extraKnownMarketplaces", "enabledPlugins", "statusLine"}
+    # v1.28.0 (feat-foundry-token-cost-controls, AC-TCC-1): `autoCompactWindow` and `env` join the set.
+    assert top_keys == {"permissions", "extraKnownMarketplaces", "enabledPlugins", "statusLine",
+                        "autoCompactWindow", "env"}
+    assert settings["autoCompactWindow"] == 250000
+    assert settings["env"] == {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
     assert set(settings["permissions"].keys()) == {"allow", "ask", "deny"}
     # v1.18.3 (AC-BCL-4(c) amended): the one permitted value, naming the framework wrapper
     assert settings["statusLine"] == STATUSLINE_VALUE
-    found = _walk_forbidden_keys(settings, FORBIDDEN_SETTINGS_KEYS)
+    # `env` stays forbidden except for the ONE pinned entry (AC-TCC-1): any other env content is still found.
+    walked = {k: v for k, v in settings.items()
+              if not (k == "env" and v == {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"})}
+    found = _walk_forbidden_keys(walked, FORBIDDEN_SETTINGS_KEYS)
     assert not found, found
 
 
@@ -422,6 +429,7 @@ def test_the_update_package_manifest_has_no_lifecycle_scripts():
         "0.27.0": "0.8.0",  # v1.27.0 -- minor: five agents, consolidated skills, release/* ruleset, hook shrunk to an early warning.
         "0.26.0": "0.7.0",  # v1.26.0 -- minor: retro stage times and adopter data, quality capture by release id, agents read adopter architecture skills.
         "0.27.1": "0.8.1",  # v1.27.1 -- patch: removed-agent scan reads active release dirs; release ruleset allows branch create.
+        "0.28.0": "0.9.0",  # v1.28.0 -- minor: token-cost controls; the scaffolder's settings writer and the upgrader's pin move together.
     }
     pin = deps["create-agentic-workspace"]
     expected_update_version = CLI_UPDATE_VERSION_BY_PIN.get(pin)
@@ -591,6 +599,7 @@ def test_the_plugin_pin_block_matches_the_marketplace_manifest():
         "1.26.0": "0.26.0",
         "1.27.0": "0.27.0",
         "1.27.1": "0.27.1",
+        "1.28.0": "0.28.0",  # v1.28.0 -- minor: token-cost controls land in the scaffolder (settings writer, new tests).
     }
     expected_tarball = TARBALL_VERSION_BY_PLUGIN_PIN.get(pins["plugin_version"])
     assert expected_tarball is not None, (
@@ -1680,6 +1689,8 @@ console.log(JSON.stringify({refused}));
     real_map_settings["extraKnownMarketplaces"] = {}
     real_map_settings["enabledPlugins"] = {}
     real_map_settings["statusLine"] = dict(STATUSLINE_VALUE)
+    real_map_settings["autoCompactWindow"] = 250000
+    real_map_settings["env"] = {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
     _assert_settings_key_set_closed(real_map_settings)  # sanity: passes unmutated
     mutated_h = json.loads(json.dumps(real_map_settings))
     mutated_h["hooks"] = {}

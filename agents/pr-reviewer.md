@@ -2,7 +2,7 @@
 name: pr-reviewer
 description: Read-only, separate-context general code reviewer. It reviews a changed diff for correctness, regressions, maintainability, test coverage, and API/contract hygiene, and emits categorized findings (Block / Risk / Nit) for the operator to act on. Use it when an atom changes code and you want a fresh review pass the implementing context lacks. This is the general code lens — not the security lens (auth / secrets / supply-chain is the separate security-reviewer agent). Advisory assistant + mistake-catcher for the trusted operator — not an authority that approves or merges.
 tools: Read, Grep, Glob
-model: sonnet
+model: opus
 ---
 
 # pr-reviewer

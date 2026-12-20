@@ -26,12 +26,12 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 
 | Verb | What it produces |
 |---|---|
-| `/foundry:intake` | Turns a fuzzy ask into an atomic spec plus its sibling acceptance contract |
+| `/foundry:spec-new` | Turns a fuzzy ask into an atomic spec plus its sibling acceptance contract |
 | `/foundry:spec-review` | Runs fresh-context reviewer questions against a draft spec and records the verdict |
-| `/foundry:extract-spec` | Surveys an existing codebase and promotes a capability into a candidate spec |
+| `/foundry:spec-extract` | Surveys an existing codebase and promotes a capability into a candidate spec |
 | `/foundry:research-first` | Runs the research-first discipline at a design fork before anything is built |
 | `/foundry:research-capture` | Records prior-art grounding gathered during a research pass |
-| `/foundry:grounding-conformance` | Checks a spec's citations still resolve to the sources they claim |
+| `/foundry:spec-grounding` | Checks a spec's citations still resolve to the sources they claim |
 | `/foundry:help` | Lists every shipped skill, agent, hook, workflow, script and MCP server in depth (`/foundry:help <name>` for one item), derived on demand so it cannot drift. |
 | `/foundry:skill-authoring` | Walks through drafting a new skill to the shipped skill-authoring shape |
 
@@ -54,7 +54,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:certify-staging` | Runs the same journey suite against a shared staging deployment |
 | `/foundry:verify` | Runs your stack's static validation and tests — the format/lint/typecheck/build and test recipes the active stack profile declares. `/foundry:verify static` runs only the checks, `/foundry:verify tests` only the tests. Skips when no stack profile is locked |
 | `/foundry:release` | Shapes a release (manifest + dependency graph) and drives its backlog→planned→active→completed state machine. Closure is re-derived from per-atom evidence and **refused on assertion** — it will not take your word for it |
-| `/foundry:cut-release` | Verifies the release preconditions you staged (both manifests bumped, the changelog section written), refuses until the acceptance gate is green, then emits a publish plan **for you to run** — it never tags or pushes |
+| `/foundry:cut-release` | Verifies the release preconditions you staged (both manifests bumped, the changelog section written), refuses until the acceptance gate is green, then emits a publish plan **for you to run** — it never tags or pushes. Start it only on your explicit instruction naming the version. `--next` prints the one next step, and `--verify-complete` prints the checklist and `RELEASE-COMPLETE` or `RELEASE-INCOMPLETE` |
 | `/foundry:upstream-submit` | Prepares a change for submission back to an upstream project |
 
 ## Infra-delivery lane
