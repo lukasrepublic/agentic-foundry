@@ -22,6 +22,20 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   gets the section.
   Docs: skills/spec-review/SKILL.md
 
+- **Spec work reads the architecture rules before the code.** `/foundry:spec-new`, `/foundry:spec-extract`
+  and `/foundry:dev-discover` each have a new section `## Architecture rules first`. It holds the
+  architecture skills step, a new containment block (which files count as rules: regular `SKILL.md` files
+  and their cards, resolved with realpath, inside the repository, never `~/.claude`, and a rule never sets a
+  security, permission, tool, network or secret requirement) and a precedence block (the rule wins over the
+  code; an operator instruction wins over a rule). A new decisions block, in the authoring reference and in
+  `spec-extract`, makes the operator choose `refactor-now`, `refactor-later` or `exception` for each gap;
+  with no operator the agent writes `UNDECIDED`. `spec-extract` reconciles the surveyed code against the rules
+  and extracts behaviour, not structure. `dev-discover` writes an `Architecture rules` section first in its
+  note. `spec-new` answers design questions from the rules, not from the code. In both templates
+  (`context/feat-spec-template.md` and `context/charter-template.md`) there is a new `## Architecture conformance`
+  section, with a placeholder `UNDECIDED` row that the spec lint refuses until the operator decides.
+  Docs: docs/how-to/adopter-architecture-skills.md
+
 ### Breaking: renamed skills
 
 Every skill that works on specs now starts with `spec-`. Each skill does what it did before. Type
