@@ -23,7 +23,17 @@ _IVR_NAMES = (
     | {"mode", "mode-autonomous", "mode-interactive", "citation-graph"}
 )
 # 1.27.0 skill consolidation: the merged and retired skills (three of them in the foundry-infra namespace)
+# the three spec skills renamed in 1.28.0 (feat-foundry-spec-skill-names): read from the catalogue itself
+_SSN_NAMES = {v["name"] for v in json.load(open(CATALOGUE, encoding="utf-8"))["retired_verbs"]["names"]
+              if v["removed_in"] == "1.28.0"}
 _SKC_NAMES = {"dev-verify", "dev-test", "dev-review", "audit", "review", "test", "sandboxed-apply"}
+
+
+def _verb_rows(project_dir):
+    """The `retired-verb` advisory rows of the doctor (one per old command a workspace still names)."""
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project_dir))
+    p = subprocess.run([sys.executable, DOCTOR], capture_output=True, text=True, env=env, cwd=str(project_dir))
+    return [ln for ln in p.stdout.splitlines() if "retired-verb:" in ln]
 
 
 def _doctor_line(project_dir):
@@ -114,13 +124,15 @@ def test_doctor_names_a_removed_verb_still_referenced(tmp_path):
         names = {v["name"] for v in json.load(fh)["retired_verbs"]["names"]}
     assert {"index", "amend", "authorize", "authorize-release", "drift-sweep", "learn-capture", "learn-distill",
             "report-citation-graph", "retro-capture", "coherence-check", "sd-debug", "sd-discover", "sd-document", "sd-plan-tests", "sd-review",
-            "sd-test", "sd-verify"} | _IVR_NAMES | _SKC_NAMES == names
+            "sd-test", "sd-verify"} | _IVR_NAMES | _SKC_NAMES | _SSN_NAMES == names
     ws = tmp_path / "ws"
     (ws / ".claude").mkdir(parents=True)
     (ws / ".claude" / "settings.json").write_text("{}", encoding="utf-8")
-    assert "removed verb" not in _doctor_line(ws)
+    assert not _verb_rows(ws)
     body = "Debug with /foundry:sd-debug.\n"
     (ws / "CLAUDE.md").write_text(body, encoding="utf-8")
-    line = _doctor_line(ws)
-    assert "[adv ]" in line and "/foundry:sd-debug in CLAUDE.md" in line and "/foundry:dev-debug" in line
+    rows = _verb_rows(ws)
+    assert len(rows) == 1, rows
+    line = rows[0]
+    assert "[adv ]" in line and "/foundry:sd-debug" in line and line.endswith("named by CLAUDE.md") and "/foundry:dev-debug" in line
     assert (ws / "CLAUDE.md").read_text(encoding="utf-8") == body

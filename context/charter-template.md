@@ -74,7 +74,7 @@ Status: Draft | Ready | Done. After Done the spec is not edited; a new change ge
 ## Rules for a charter
 
 - Use a charter for a small change. An atom that needs the full spec and acceptance contract (see
-  `skills/intake/SKILL.md` "Spec size") does not use this template.
+  `skills/spec-new/SKILL.md` "Spec size") does not use this template.
 - The charter passes `/foundry:spec-review` and is committed (Definition of Ready) before build.
 - Security surfaces (auth / secrets / floor machinery) can never ride a charter — use the full
   spec, and the `security-path` CI gate flags the realized diff.

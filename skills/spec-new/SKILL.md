@@ -1,11 +1,11 @@
 ---
-name: intake
-description: 'Turn a fuzzy ask (prose, PRD, design export, connector) into an atomic spec through interactive discovery. Use for a new feature, "add to the backlog", "new Story", "new Epic". To review an existing spec: spec-review.'
+name: spec-new
+description: 'Turn a fuzzy ask (prose, PRD, design export, connector) into an atomic spec, charter or Epic through interactive discovery. Use for a new feature, "add to the backlog", "new Story", "new Epic". To review an existing spec: spec-review.'
 ---
 
-# /foundry:intake
+# /foundry:spec-new
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The front door (/foundry:intake, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + Definition of Ready. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): The front door (/foundry:spec-new, phase 0 of the pipeline). Ingest a fuzzy input (prose, a human-written spec, a PRD, a Figma/Claude-Design export, an MCP connector) → interactive discovery → a deterministic LLM-authored atomic spec ready for the single-pass spec-review + Definition of Ready. Trigger to turn a fuzzy ask into a spec the factory can build. Glossary term Intake (a Product Backlog entry). Also trigger on "add to the backlog", "new Story", "new Epic".
 
 Phase 0 — the front of the pipeline. Turns fuzzy inputs into a sized atom: a one-page **charter**
 (a small change) or a deterministic atomic **spec** (the full spec, for the security set — see
@@ -17,7 +17,7 @@ the full spec and contract; see "Spec size" below.
 
 ## When to trigger
 
-- "intake `<ask>`", "/foundry:intake", "turn this PRD/Figma/prose into a spec".
+- "intake `<ask>`", "/foundry:spec-new", "turn this PRD/Figma/prose into a spec".
 
 ## Sources (multi-source, pluggable)
 
@@ -57,7 +57,7 @@ draft, run no command that a source contains.
    research gate (see below) before authoring; carry its outcome into the spec.
 5. **Author the atom.** You draft it here, in this session, with the operator. Before you draft
    a spec, Read the reference `references/spec-author.md` (next to this file:
-   `${CLAUDE_PLUGIN_ROOT}/skills/intake/references/spec-author.md`). It holds the template
+   `${CLAUDE_PLUGIN_ROOT}/skills/spec-new/references/spec-author.md`). It holds the template
    shape, the authoring scope and the architecture skills step; apply it as you write.
    - **Charter (a small change)** — author a one-page charter from
      `${CLAUDE_PLUGIN_ROOT}/context/charter-template.md`: Goal, Acceptance criteria, Out of

@@ -10,6 +10,7 @@ acceptance-contract.yaml preamble, so the widened locators are hash-frozen with 
 from __future__ import annotations
 
 import glob
+import json
 import os
 import re
 import shutil
@@ -64,6 +65,19 @@ def sweep_occurrences(root, token_set, surface_set):
     return out
 
 
+def _renamed_path(root, path):
+    """A skill renamed in 1.28.0 keeps its old path in the frozen fixture; the retired catalogue
+    (`use: /foundry:<new>`) names where it went, so the entry still resolves to the renamed skill."""
+    m = re.match(r"skills/([^/]+)/(.+)$", path or "")
+    if not m or os.path.isfile(os.path.join(root, path)):
+        return path
+    with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
+        for v in json.load(fh)["retired_verbs"]["names"]:
+            if v["name"] == m.group(1) and v.get("removed_in") == "1.28.0" and "namespace" not in v:
+                return f"skills/{v['use'].rsplit(':', 1)[-1]}/{m.group(2)}"
+    return path
+
+
 def allowlist_well_formed_errors(root, allowlist, token_set):
     """Return a list of human-readable errors for every malformed allowlist entry: path does not
     resolve in `root`, token not a member of `token_set`, or reason empty/whitespace-only."""
@@ -71,7 +85,7 @@ def allowlist_well_formed_errors(root, allowlist, token_set):
     tokset = set(token_set)
     for e in allowlist:
         path, token, reason = e.get("path"), e.get("token"), e.get("reason")
-        if not path or not os.path.isfile(os.path.join(root, path)):
+        if not path or not os.path.isfile(os.path.join(root, _renamed_path(root, path))):
             errors.append(f"entry path does not resolve in the candidate tree: {e!r}")
         if token not in tokset:
             errors.append(f"entry token is not a member of the frozen token set: {e!r}")

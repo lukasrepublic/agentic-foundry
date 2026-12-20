@@ -70,7 +70,7 @@ _TOP_OPTIONAL_FIELDS = {
     "program", "version", "target_repo", "target_version", "depends_on_release",
     "value", "subtraction", "lane", "gate_before_authorize", "supersedes_atoms", "exit",
     # (branch-and-worktree-discipline, AC-BWD-4): the release's integration branch
-    # (`release/<version>`, created from `main` as `/foundry:intake`'s LAST step) — purely
+    # (`release/<version>`, created from `main` as `/foundry:spec-new`'s LAST step) — purely
     # descriptive at THIS loader, same as the release-loader-vocabulary fields above: never read
     # by the RA/RD state machine, `derive_closure`, or `transition`. Consumed by
     # `/foundry:merge-when-green` (AC-BWD-5, the base-branch refusal) and

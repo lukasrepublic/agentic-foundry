@@ -60,7 +60,7 @@ verb-object form and the model learns the natural-language aliases.
 | Machinery | How it triggers | Explicit command form | Natural-language trigger (lives in the `description`) |
 |---|---|---|---|
 | **Playbook** (guarded looping skill) | Model-invoked by `description` match; loops to its exit criteria | `/foundry:cut-release v0.7.0` | "cut the v0.7.0 release" · "ship the release" |
-| **Skill** (model-invoked) | Model reads `description`, decides to load | `/foundry:intake` (also user-invocable) | "turn this PRD into a spec" → `intake` |
+| **Skill** (model-invoked) | Model reads `description`, decides to load | `/foundry:spec-new` (also user-invocable) | "turn this PRD into a spec" → `spec-new` |
 | **Command** (explicit) | The **user** decides; deterministic | `/foundry:spec-review <spec-path>` | "review the spec at `<path>`" (the natural-language alias of the same skill) |
 | **Subagent** (delegated) | Dispatched into an isolated context; summary returns | (via the dispatch/Agent path) | "run a security review on the PR #51 diff" → `security-reviewer` · "give me a fresh code-review pass" → `pr-reviewer` |
 
@@ -162,7 +162,7 @@ the table.
 | **deterministic control** | A check that code runs, with the same result each time (tests, linters, hooks, CI). It enforces. | PreToolUse hooks, required checks | Böckeler; Claude Code features overview |
 | **inferential control** | A check that an LLM runs (LLM-as-judge). It advises. A deterministic check or a human acts on its findings. | reviewer agent findings (Block / Risk / Nit) | Böckeler |
 | **agentic loop** | Gather context, act, verify, repeat. | the session | Claude Code glossary |
-| **routing** | Classify an input and send it to the correct handler. | `intake` lane and persona choice | Anthropic building effective agents |
+| **routing** | Classify an input and send it to the correct handler. | intake lane and persona choice | Anthropic building effective agents |
 | **parallelization** | Run independent parts at the same time (sectioning), or run one task more than once and compare (voting). | `workflows/release-wave.js`, `dispatch` worktrees | Anthropic building effective agents |
 | **orchestrator-workers** | One agent splits the work and sends the parts to worker agents. | `command-deck`, `dispatch` | Anthropic building effective agents |
 | **evaluator-optimizer** | One agent produces, a second agent evaluates, the first one improves, in a loop. | spec-review rounds; build, review, fix | Anthropic building effective agents |

@@ -47,8 +47,8 @@ def _section(text, heading_re):
 PRE_CORE = {
     'audit', 'certify-local', 'certify-staging', 'command-deck', 'context', 'cut-release', 'deploy-status',
     'dev-debug', 'dev-discover', 'dev-document', 'dev-plan-tests', 'dev-review', 'dev-test', 'dev-verify',
-    'dispatch', 'doctor', 'env-hygiene', 'extract-spec', 'fleet', 'grounding-conformance', 'help', 'init',
-    'intake', 'merge-when-green', 'post-upgrade', 'release', 'relock', 'repos', 'research-capture',
+    'dispatch', 'doctor', 'env-hygiene', 'spec-extract', 'fleet', 'spec-grounding', 'help', 'init',
+    'spec-new', 'merge-when-green', 'post-upgrade', 'release', 'relock', 'repos', 'research-capture',
     'research-first', 'retro', 'revert', 'skill-authoring', 'spec-review', 'upgrade', 'upstream-submit',
     'verify', 'work-isolation',
 }
@@ -146,7 +146,7 @@ REQUESTS = {
 # should-trigger target and near-miss forbidden skill of each changed group (AC-SKC-11)
 CHANGED_TARGET = {"au": "foundry:spec-review", "dv": "foundry:verify", "dr": "foundry:review",
                   "ir": "foundry:review", "it": "foundry-infra:validate"}
-CHANGED_FORBID = {"au": "foundry:intake", "dv": "foundry:dev-debug", "dr": "foundry-infra:impact",
+CHANGED_FORBID = {"au": "foundry:spec-new", "dv": "foundry:dev-debug", "dr": "foundry-infra:impact",
                   "ir": "foundry:review", "it": "foundry-infra:validate"}
 # sha256 of the pre-change grader files of the unchanged groups: (should-trigger, near-miss)
 UNCHANGED_GRADER_SHA = {
@@ -417,8 +417,8 @@ class TestRetiredCatalogue:
 
     def test_other_entries_kept(self):
         names = _catalogue()["retired_verbs"]["names"]
-        assert len(names) == PRE_NAMES_COUNT + len(NEW_ENTRIES)
-        old = [v for v in names if v.get("removed_in") != "1.27.0"]
+        assert len(names) == PRE_NAMES_COUNT + len(NEW_ENTRIES) + 3  # + the three spec skill renames (1.28.0)
+        old = [v for v in names if v.get("removed_in") not in ("1.27.0", "1.28.0")]
         assert len(old) == PRE_NAMES_COUNT and all(set(v) == {"name", "removed_in", "use"} for v in old)
 
     def test_no_use_names_a_removed_skill(self):
@@ -458,9 +458,10 @@ def _doctor(ws):
 
 
 def _row(p):
+    """The `retired-artifacts` row and every `retired-verb` row (1.28.0: one row per old command)."""
     lines = [ln for ln in p.stdout.splitlines() if "retired-artifacts:" in ln]
     assert len(lines) == 1, p.stdout
-    return lines[0]
+    return "\n".join(lines + [ln for ln in p.stdout.splitlines() if "retired-verb:" in ln])
 
 
 def _verdict(p):
@@ -483,7 +484,7 @@ class TestRetiredReport:
         (ws / "scripts" / "ci-notes.md").write_text(body, encoding="utf-8")
         p = _doctor(ws)
         row = _row(p)
-        assert "/foundry-infra:test in scripts/ci-notes.md (use /foundry-infra:validate)" in row
+        assert re.search(r"retired-verb: /foundry-infra:test .*use /foundry-infra:validate .*named by scripts/ci-notes.md", row)
         assert (ws / "scripts" / "ci-notes.md").read_text(encoding="utf-8") == body
         assert p.returncode == base.returncode and _verdict(p) == _verdict(base)
 
@@ -492,26 +493,26 @@ class TestRetiredReport:
         body = "Review with /foundry:dev-review before the PR.\n"
         (ws / "CLAUDE.md").write_text(body, encoding="utf-8")
         p = _doctor(ws)
-        assert "/foundry:dev-review in CLAUDE.md (use /foundry:review)" in _row(p)
+        assert re.search(r"retired-verb: /foundry:dev-review .*use /foundry:review .*named by CLAUDE.md", _row(p))
         assert (ws / "CLAUDE.md").read_text(encoding="utf-8") == body
         assert p.returncode == base.returncode and _verdict(p) == _verdict(base)
 
     def test_no_row_for_live_review_or_verify(self, ws):
         (ws / "CLAUDE.md").write_text("Run /foundry:review, then /foundry:verify static and /foundry:verify.\n", encoding="utf-8")
         row = _row(_doctor(ws))
-        assert "removed verb" not in row
+        assert "retired-verb:" not in row
 
     def test_infra_name_not_matched_in_core_namespace(self, ws):
         # `/foundry:test` is not a retired core verb; only `/foundry-infra:test` is
         (ws / "CLAUDE.md").write_text("Run /foundry:test-something.\n", encoding="utf-8")
-        assert "removed verb" not in _row(_doctor(ws))
+        assert "retired-verb:" not in _row(_doctor(ws))
 
     def test_report_only_is_byte_identical(self, ws):
         body = b"/foundry:audit then /foundry-infra:sandboxed-apply\r\n"
         (ws / "RUNBOOK.md").write_bytes(body)
         row = _row(_doctor(ws))
-        assert "/foundry:audit in RUNBOOK.md (use /foundry:spec-review)" in row
-        assert "/foundry-infra:sandboxed-apply in RUNBOOK.md" in row
+        assert re.search(r"retired-verb: /foundry:audit .*use /foundry:spec-review .*named by RUNBOOK.md", row)
+        assert re.search(r"retired-verb: /foundry-infra:sandboxed-apply .*named by RUNBOOK.md", row)
         assert (ws / "RUNBOOK.md").read_bytes() == body
 
 
@@ -531,7 +532,8 @@ def _grader(path):
 
 class TestEvalCases:
     def test_request_texts_unchanged(self):
-        assert sorted(os.listdir(ROUTING)) == sorted(REQUESTS)
+        # the 1.28.0 spec skill names added the groups sn, se and sg (tests/test_spec_skill_names.py)
+        assert sorted(n for n in os.listdir(ROUTING) if n[:2] not in ("sn", "se", "sg")) == sorted(REQUESTS)
         for name, req in REQUESTS.items():
             assert _case(name)[1] == req, name
 

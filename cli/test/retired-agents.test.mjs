@@ -78,7 +78,7 @@ describe('retired-agents updater scan', () => {
     const rows = renderRetiredAgentRows(plan);
     assert.equal(rows.length, 3);
     assert.ok(rows.includes("  [retired agent] .claude/agents/lead.md names foundry:qa-engineer — removed in v1.27.0; use `foundry:app-engineer` (it runs the contract's tests)"));
-    assert.ok(rows.some((l) => l.includes('NOTES.md names foundry:spec-author') && l.endsWith('use `/foundry:intake` (writes the spec in your session)')));
+    assert.ok(rows.some((l) => l.includes('NOTES.md names foundry:spec-author') && l.endsWith('use `/foundry:spec-new` (writes the spec in your session)')));
     assert.ok(rows.some((l) => l.includes('NOTES.md names foundry:framework-engineer') && l.endsWith('use `foundry:app-engineer`')));
   });
 

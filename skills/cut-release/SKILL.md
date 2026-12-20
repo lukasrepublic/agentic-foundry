@@ -370,7 +370,7 @@ and emits their closes.
 `context/branch-discipline.md` is the full discipline (cited, never copied); this is where it
 lands in the cut-release playbook specifically — for the plugin's own repo and for an adopter's.
 
-- `skills/intake/SKILL.md` creates `release/<version>` from `main` as its last step and records it
+- `skills/spec-new/SKILL.md` creates `release/<version>` from `main` as its last step and records it
   in the release manifest as `integration_branch` (`scripts/foundry_release.py`'s optional field).
 - Every atom's own PR targets `release/<version>`, not `main` — `/foundry:merge-when-green`
   refuses the wrong base when `--release <id>` is passed (`skills/merge-when-green/SKILL.md`).

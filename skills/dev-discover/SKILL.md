@@ -59,7 +59,7 @@ and proceed; the value is on an existing codebase.
    `build_system_snapshot`** (`scripts/foundry_system_snapshot.py`), adopter-pluggable via the
    grounding config (a schema/module source wired per-project) — **never from prose guessing**: if
    the snapshot reports grounding unconfigured, record "no schema grounding configured" and survey
-   nothing (there is nothing to over-claim). This fifth dimension is the one the `/foundry:intake`
+   nothing (there is nothing to over-claim). This fifth dimension is the one the `/foundry:spec-new`
    authoring step consumes directly (ahead of the implement step, feeding the author's data-model
    section before the spec is drafted) — a fifth, authoring-time consumer alongside the existing
    implement-time one, not a replacement for it. Record the data-model / persisted-schema finding.

@@ -77,8 +77,8 @@ UNTOUCHED_STEPS = (1, 3, 5, 6, 7, 8, 9, 10, 13)
 UNTOUCHED_STEPS_DIGEST = "f11c8e4a1b9ec91862b0e720b14c642f674e66c545c32ca1beb992d422ef61d3"
 
 BYPASS_TOKENS = ["--yes", "--dangerously", "bypassPermissions", "acceptEdits", "auto-approve", "allow rule"]
-HELLO_VERBS_IN_ORDER = ["/foundry:intake", "/foundry:spec-review", "commit the Ready spec", "/foundry:dispatch", "merge"]
-ALLOWED_HELLO_VERBS = {"/foundry:intake", "/foundry:spec-review", "/foundry:dispatch"}
+HELLO_VERBS_IN_ORDER = ["/foundry:spec-new", "/foundry:spec-review", "commit the Ready spec", "/foundry:dispatch", "merge"]
+ALLOWED_HELLO_VERBS = {"/foundry:spec-new", "/foundry:spec-review", "/foundry:dispatch"}
 FOREIGN_PATH_PREFIXES = (".claude/", "scripts/", "docs/", "hooks/", "schema/", ".github/", ".foundry/", "packs/", "skills/")
 # Word-boundary patterns (never naive substrings — "gh " is a substring of "through ").
 FOREIGN_COMMAND_PATTERNS = [re.compile(r"\b%s\b" % tok) for tok in

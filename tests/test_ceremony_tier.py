@@ -342,7 +342,7 @@ class TestCTR9OperatorOverride:
 
 # ---------------------------------------------------------------------------
 # AC-CTR-10 — the override is recorded (skill-side; see the file-level checkpoint on
-# skills/intake/SKILL.md in the acceptance contract). Here: the record fields classify() exposes
+# skills/spec-new/SKILL.md in the acceptance contract). Here: the record fields classify() exposes
 # are exactly what the template needs.
 # ---------------------------------------------------------------------------
 

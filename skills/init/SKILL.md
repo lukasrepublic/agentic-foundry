@@ -286,7 +286,7 @@ standalone plugin repo) so the gates are live + fail-closed.
     one small, throwaway atom end-to-end, so the first real run of the loop happens before you
     need it for something that matters:
 
-    - **`/foundry:intake`** — describe one trivial capability (e.g. "print a greeting") and let
+    - **`/foundry:spec-new`** — describe one trivial capability (e.g. "print a greeting") and let
       it produce a spec + acceptance contract under `specs/**`.
     - **`/foundry:spec-review`** — get that spec reviewed and recorded.
     - **commit the Ready spec** — fix the spec-review findings, then commit the spec and its

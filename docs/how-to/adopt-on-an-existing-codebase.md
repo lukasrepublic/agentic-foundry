@@ -9,7 +9,7 @@ extract it into a spec, and run the loop on it — the rest of the codebase does
   src/…  (untouched)                       src/…  (one governed change merged)
   tests/… (untouched)                      specs/features/<product>/<domain>/<cap>/
                                              ├─ feat-<cap>.md
-        /foundry:extract-spec  ───────▶      └─ acceptance-contract.yaml (frozen)
+        /foundry:spec-extract  ───────▶      └─ acceptance-contract.yaml (frozen)
 ```
 
 ## Steps
@@ -31,7 +31,7 @@ extract it into a spec, and run the loop on it — the rest of the codebase does
    already doing):
 
    ```
-   /foundry:extract-spec
+   /foundry:spec-extract
    ```
 
    It surveys the code and promotes the chosen capability into a candidate spec with

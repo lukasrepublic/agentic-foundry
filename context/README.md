@@ -19,7 +19,7 @@ It ships **with the plugin**, so `claude plugin update` delivers template improv
 - `staging-checklist-template.md` — the staging certification checklist `/foundry:certify-staging`
   fills (deploy observation + journeys re-run rows + the operator sign-off line).
 
-Consumed by the `spec-reviewer` agent, the `extract-spec` / `intake` skills (intake's reference
-`skills/intake/references/spec-author.md`), and the
+Consumed by the `spec-reviewer` agent, the `spec-extract` / `spec-new` skills (spec-new's reference
+`skills/spec-new/references/spec-author.md`), and the
 `docs/feat-spec.conformance.yaml` conformance check. An adopter workspace references THIS kit rather than
 carrying its own copy.

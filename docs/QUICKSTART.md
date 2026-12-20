@@ -12,7 +12,7 @@ What you'll produce, artifact by artifact:
  /foundry:init            ──▶  .claude/foundry-operators.json   (who the operators are)
                                .claude/foundry-project.json     (project config)
 
- /foundry:intake "…"      ──▶  specs/features/<product>/<domain>/<cap>/
+ /foundry:spec-new "…"      ──▶  specs/features/<product>/<domain>/<cap>/
                                  ├─ feat-<cap>.md               (atomic spec, stable AC-IDs)
                                  └─ acceptance-contract.yaml    (observable checkpoints)
 
@@ -143,13 +143,13 @@ native Bash sandbox enable, and the git-identity jail: a plugin cannot edit its 
 confinement. See **Before your first session**, above, for what owns each of those writes and the
 by-hand remedy where nothing does.
 
-**Existing codebase?** Run `/foundry:extract-spec` first — it surveys the code and promotes a
+**Existing codebase?** Run `/foundry:spec-extract` first — it surveys the code and promotes a
 chosen capability into a candidate spec, which then rides the exact same loop below.
 
 ## 2. From fuzzy ask to reviewed spec
 
 ```
-/foundry:intake "users can export their data as CSV"
+/foundry:spec-new "users can export their data as CSV"
 ```
 
 Interactive discovery → an **atomic spec** (stable AC-IDs, a delimited normative region,
@@ -210,7 +210,7 @@ automation's job ends at making problems visible; the judgment is yours.
 
 ---
 
-**The whole loop:** `intake → spec-review → commit (Ready) → dispatch → floor → certify-local →
+**The whole loop:** `spec-new → spec-review → commit (Ready) → dispatch → floor → certify-local →
 accept`. Six verbs plus your own CI. Everything else in the catalog is optional — see
 [docs/VERBS-QUICK-REF.md](VERBS-QUICK-REF.md) for the full list.
 

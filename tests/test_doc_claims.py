@@ -106,7 +106,7 @@ EXPECTED_EXCLUSIONS = {
 }
 
 CORE_LOOP_VERBS = frozenset(
-    {"intake", "spec-review", "dispatch", "certify-local", "release"}
+    {"spec-new", "spec-review", "dispatch", "certify-local", "release"}
 )
 
 UNDERSTATEMENT_FLOOR_RATIO = 0.5

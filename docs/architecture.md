@@ -76,7 +76,7 @@ and [Böckeler: harness engineering](https://martinfowler.com/articles/harness-e
 | Orchestrator-workers (long-running) | `/foundry:command-deck` | The session is the orchestrator. A scheduled task (cron) wakes it. Each tick re-reads state from disk, dispatches workers and lands their results |
 | Plan-and-execute | `/foundry:command-deck` | Drives one release wave by wave from a dependency graph (`scripts/foundry-wave-plan.py`) |
 | Parallelization (sectioning) + worktree isolation | `workflows/release-wave.js`, `/foundry:dispatch` | A dynamic workflow fans out one worker per Story; each worker gets its own git worktree (`hooks/foundry-worktree-create.sh`) |
-| Interactive spec authoring | `/foundry:intake` | Runs in the main session with the operator and Reads the reference `skills/intake/references/spec-author.md` before it drafts; selects the spec size and the implementer agent |
+| Interactive spec authoring | `/foundry:spec-new` | Runs in the main session with the operator and Reads the reference `skills/spec-new/references/spec-author.md` before it drafts; selects the spec size and the implementer agent |
 | Specialised workers | `app-engineer`, `infra-engineer` | Single writer, isolated worktree: one subagent per Story, with confined tools and paths |
 | Evaluators (LLM-as-judge, separate context) | `spec-reviewer`, `pr-reviewer`, `security-reviewer` | Independent review, read-only tools: subagents that return Block / Risk / Nit findings. They advise. They never approve or merge |
 | Evaluator-optimizer | `/foundry:spec-review`; build → review → fix | Three reviewer lenses, at most two remediation rounds |

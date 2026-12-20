@@ -2,8 +2,8 @@
 
 An adopter can write its architecture rules as Agent Skills in a hosted repo. All five Foundry agents read them.
 The agents are `app-engineer`, `spec-reviewer`, `pr-reviewer`, `security-reviewer` and `infra-engineer`.
-`/foundry:intake` also reads them when it drafts a spec, through its reference
-`skills/intake/references/spec-author.md`.
+`/foundry:spec-new` also reads them when it drafts a spec, through its reference
+`skills/spec-new/references/spec-author.md`.
 
 ## Skill layout
 

@@ -11,7 +11,7 @@ labels: enhancement-request
   shape for you. Filing by hand? Keep everything GENERALIZED (the mechanism, not your incident)
   and carry NO proprietary context (product/customer/internal names, operator ids, memory refs).
 
-  An ER is a REQUEST and a new /foundry:intake source — NOT a contribution to `main`. If accepted,
+  An ER is a REQUEST and a new /foundry:spec-new source — NOT a contribution to `main`. If accepted,
   the maintainer runs it through intake → audit → authorize → build (front-authorization, no skip).
 -->
 

@@ -1,0 +1,20 @@
+{
+  "pairs": [
+    ["CLAUDE.md", "/foundry:intake"],
+    ["CLAUDE.md", "/foundry:extract-spec"],
+    ["scripts/run.sh", "/foundry:intake"],
+    [".github/workflows/ci.yml", "/foundry:grounding-conformance"],
+    [".claude/commands/start.md", "/foundry:extract-spec"]
+  ],
+  "new_commands": {
+    "/foundry:intake": "/foundry:spec-new",
+    "/foundry:extract-spec": "/foundry:spec-extract",
+    "/foundry:grounding-conformance": "/foundry:spec-grounding"
+  },
+  "no_row": ["/foundry:spec-review", "/foundry:spec-new", "/foundry:spec-extract", "/foundry:spec-grounding"],
+  "edge_cases": [
+    { "text": "/foundry:spec-new-foo", "rows": [] },
+    { "text": "/foundry:intake-foo", "rows": [] },
+    { "text": "/foundry:intake.", "rows": ["/foundry:intake"] }
+  ]
+}

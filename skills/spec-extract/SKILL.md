@@ -1,22 +1,22 @@
 ---
-name: extract-spec
-description: 'Extract a candidate spec from existing code (/foundry:extract-spec): survey a codebase into a behavioral map, then route a chosen capability through /foundry:intake. Use for "extract a spec from this code", "reverse-engineer a spec".'
+name: spec-extract
+description: 'Extract a candidate spec from existing code (/foundry:spec-extract): survey a codebase into a behavioral map, then route a chosen capability through /foundry:spec-new. Use for "extract a spec from this code", "reverse-engineer a spec".'
 ---
 
-# /foundry:extract-spec
+# /foundry:spec-extract
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Extract functional specifications from existing code (brownfield → spec). A read-only two-phase playbook — survey a codebase into a behavioral map, then promote a chosen capability into a candidate atomic spec in the industry-grounded template shape, routed through /foundry:intake (never a self-declared baseline). Trigger when the operator says "extract a spec from this code", "mine specs for <module>", "reverse-engineer a spec", "onboard this brownfield repo to specs", or "/foundry:extract-spec". Glossary term spec (from existing code). Also trigger on "write Stories from this code".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Extract functional specifications from existing code (brownfield → spec). A read-only two-phase playbook — survey a codebase into a behavioral map, then promote a chosen capability into a candidate atomic spec in the industry-grounded template shape, routed through /foundry:spec-new (never a self-declared baseline). Trigger when the operator says "extract a spec from this code", "mine specs for <module>", "reverse-engineer a spec", "onboard this brownfield repo to specs", or "/foundry:spec-extract". Glossary term spec (from existing code). Also trigger on "write Stories from this code".
 
 Turn *existing code* into *functional specifications*. You survey a codebase, mine the behavior it actually
 enforces, and produce a **candidate** atomic spec — which then flows through the normal front door
-(`/foundry:intake` → `/foundry:spec-review` → commit as Ready). You are read-heavy and write only a candidate
+(`/foundry:spec-new` → `/foundry:spec-review` → commit as Ready). You are read-heavy and write only a candidate
 draft; you never mark Ready, merge, or baseline.
 
 ## The load-bearing discipline (read first)
 
 - **Extracted ≠ Ready, and extracted ≠ desired.** The code may encode bugs; a snapshot of current behavior
   is a *characterization*, not a specification of intent. Therefore the output is a **not-Ready candidate
-  draft** that must be routed through **`/foundry:intake`** (→ `/foundry:spec-review` → commit as Ready). Never emit an
+  draft** that must be routed through **`/foundry:spec-new`** (→ `/foundry:spec-review` → commit as Ready). Never emit an
   Ready or "baseline truth" spec, and never freeze a contract from extraction. The Definition of Ready
   floor is preserved: extracted behavior becomes normative only after the spec passes the Definition of Ready.
 - **Never invent behavior.** If the code does not clearly express a contract, record it as a
@@ -73,7 +73,7 @@ The candidate is a draft, not a decision. Route it:
 
 1. **`spec-reviewer`** (optional but recommended) — the independent shape/quality audit (EARS, singular,
    measurable, Requirement/Invariant, grounding) before intake.
-2. **`/foundry:intake`** — the front door; refine the fuzzy candidate into an intake-shaped spec.
+2. **`/foundry:spec-new`** — the front door; refine the fuzzy candidate into an intake-shaped spec.
 3. **`/foundry:spec-review`** → **commit as Ready** — only here does extracted behavior become normative.
 
 You output a candidate + its behavioral map; the operator and the gates decide what becomes truth.

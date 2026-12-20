@@ -21,7 +21,7 @@ squash merge leaves the remote branch behind even when it is.
 
 1. **One worktree, one branch, per atom.** Every atom builds in its own worktree on
    `atom/<id>`, cut from the **release's integration branch** (`release/<version>` — created from
-   `main` at `/foundry:intake`'s last step, never mid-release). Never build two atoms on one
+   `main` at `/foundry:spec-new`'s last step, never mid-release). Never build two atoms on one
    branch; never build directly on `main` or on the release branch itself.
 2. **Local-green before the first push.** Commits go to `atom/<id>` first. The atom's full local
    suite (and `foundry-doctor.py`) must pass BEFORE the first `git push` — **one push per atom,
@@ -91,7 +91,7 @@ every doctor run without a live `gh` call.
 
 - `skills/cut-release/SKILL.md` — the release-branch flow (intake creates it, cut-release tags and
   retires it).
-- `skills/intake/SKILL.md` — `release/<version>` creation, the manifest's own `integration_branch`
+- `skills/spec-new/SKILL.md` — `release/<version>` creation, the manifest's own `integration_branch`
   field.
 - `skills/merge-when-green/SKILL.md` — the base-branch refusal (rule 3).
 - `skills/work-isolation/SKILL.md` — the superseded manual cleanup step, and the still-live
