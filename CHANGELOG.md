@@ -8,6 +8,20 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.28.0 — Unreleased
+
+### Added
+
+- **The spec lint checks the `## Architecture conformance` section.** `scripts/foundry-spec-lint.py` has a
+  new check, `ARCH-CONFORMANCE:`. It refuses a spec or charter whose section is missing, malformed, has no
+  valid proof line, holds both or neither of gap rows and the no-gaps line, or holds a gap row with no valid
+  decision, behaviour, covering AC or follow-up. A gap with decision `UNDECIDED` is refused: the operator
+  must choose. The check reads one file as text and never follows a path a cell names. The spec reviewer has
+  a new rubric bullet, **Architecture conformance**, and `spec-review` question 2 asks the reviewer to name
+  each departure that has no gap row. A Draft written before 1.28.0 is refused at its next review until it
+  gets the section.
+  Docs: skills/spec-review/SKILL.md
+
 ## v1.27.1 — 2026-12-19
 
 ### Fixed

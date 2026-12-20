@@ -29,6 +29,9 @@ Further deterministic checks (the Definition of Ready, mechanical criteria only)
   6. `DESIGN-INPUT-MISSING:` — a UI trigger (a `ui:` checkpoint surface, or a `## Journeys` section
      with a `**Journey:` line) with no valid `[Design-asset: <target>]` citation.
   7. `UNRESOLVED-CLARIFICATION:` — an open `[NEEDS CLARIFICATION: <question>]` marker.
+  8. `ARCH-CONFORMANCE:` — the `## Architecture conformance` section is missing, malformed, empty
+     without a proof line and a no-gaps line, or holds a gap row with no valid decision (an
+     `UNDECIDED` decision is refused: it parks the choice for the operator). A text check of one file.
 
 A charter (no sibling `acceptance-contract.yaml`) gets every check except 5 and the `ui:` trigger.
 
@@ -77,6 +80,21 @@ _JOURNEYS_HEADING_RE = re.compile(r"^##[ \t]+Journeys[ \t]*$")
 _JOURNEY_LINE_RE = re.compile(r"^\s*-\s+\*\*Journey:")
 _H2_RE = re.compile(r"^## ")
 _DESIGN_ASSET_RE = re.compile(r"\[Design-asset:\s*([^\]]+)\]")
+
+# ARCH-CONFORMANCE (feat-foundry-architecture-conformance-lint). Text matching only: no cell text is
+# ever run, opened or followed.
+_ACL = "ARCH-CONFORMANCE:"
+_ACL_HEADING = "## Architecture conformance"
+_ACL_HEADER = "| Rule | Code location | Gap | Behaviour to keep | Covering AC | Decision | Follow-up or reason |"
+_ACL_SEP_CELL_RE = re.compile(r"^:?-{3,}:?$")
+_ACL_PROOF_RE = re.compile(
+    r"^Searched: (?P<roots>.+?); found (?P<n>[0-9]+); relied on (?P<m>[0-9]+)(?:; reason: (?P<reason>.*))?$")
+_ACL_NOGAPS_RE = re.compile(r"^No gaps found against: (?P<lst>.+)$")
+_ACL_DECISIONS = ("refactor-now", "refactor-later", "exception", "UNDECIDED")
+_ACL_CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
+_ACL_DEF_AC_RE = re.compile(r"^- \*\*(" + fa._AC_TOKEN + r")\*\*")
+_ACL_AC_RE = re.compile(r"\b" + fa._AC_TOKEN + r"\b")
+_ACL_REF_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$")
 
 
 def _strip_blocks(text):
@@ -172,6 +190,147 @@ def _has_design_input(stripped, spec_path, project_dir):
             return True
     return False
 
+def _acl_has_text(cell):
+    return any(c.isalnum() for c in cell)
+
+
+def _acl_cells(line):
+    """`(cells, closed)` for a table line: the cells between the outer pipes (split on an unescaped
+    `|`) and whether the trimmed line ends with a closing pipe."""
+    body = line.rstrip()
+    if body.startswith("|"):
+        body = body[1:]
+    closed = body.endswith("|")
+    if closed:
+        body = body[:-1]
+    return _ACL_CELL_SPLIT_RE.split(body), closed
+
+
+def _acl_defined_ac_ids(spec_path):
+    """AC-IDs that start a line of the normative region as `- **<AC-ID>**`."""
+    try:
+        region = fa._extraction_region_bytes(spec_path).decode("utf-8", errors="replace")
+    except Exception:
+        return set()
+    region, _bad = _strip_blocks(region)
+    found = set()
+    for line in region.splitlines():
+        m = _ACL_DEF_AC_RE.match(line)
+        if m:
+            found.add(m.group(1))
+    return found
+
+
+def _acl_followup_ref(cell):
+    for tok in cell.replace("`", " ").split():
+        tok = tok.strip("()<>[]").rstrip(".,;")
+        if _ACL_REF_RE.match(tok):
+            return True
+        if tok.startswith("https://") and len(tok) > len("https://"):
+            return True
+        if ("/" in tok and not tok.startswith("/") and ".." not in tok.split("/")
+                and tok.endswith((".md", ".yaml", ".yml")) and "://" not in tok):
+            return True
+    return False
+
+
+def _architecture_conformance_findings(spec_text, stripped, spec_path):
+    """The ARCH-CONFORMANCE findings for one spec or charter (a text check of one file)."""
+    out = []
+    lines = stripped.split("\n")
+    raw_lines = spec_text.split("\n")
+    heads = [i for i, ln in enumerate(lines) if ln.rstrip(" ") == _ACL_HEADING]
+    if len(heads) != 1:
+        return [f'{_ACL} the file does not hold exactly one "{_ACL_HEADING}" section']
+    start = heads[0] + 1
+    end = len(lines)
+    for i in range(start, len(lines)):
+        if lines[i].startswith("## "):
+            end = i
+            break
+    section = range(start, end)
+
+    # AC-ACL-2 / AC-ACL-3: proof line and no-gaps line (column 1, never a table line).
+    proof_m = None
+    nogaps = []
+    for i in section:
+        ln = lines[i].rstrip()
+        m = _ACL_PROOF_RE.match(ln)
+        if m and proof_m is None and _acl_has_text(m.group("roots")):
+            n, mm = int(m.group("n")), int(m.group("m"))
+            reason = m.group("reason")
+            if mm <= n and not (n > 0 and mm == 0 and not (reason is not None and _acl_has_text(reason))):
+                proof_m = mm
+        g = _ACL_NOGAPS_RE.match(ln)
+        if g:
+            nogaps.append((i, g.group("lst")))
+    if proof_m is None:
+        out.append(f"{_ACL} no valid proof line")
+    valid_nogaps = [x for x in nogaps if _acl_has_text(x[1])
+                    and (proof_m != 0 or x[1].strip() == "none.")]
+
+    # Tables: runs of consecutive stripped lines that start with `|`.
+    tables, run = [], []
+    for i in section:
+        if lines[i].startswith("|"):
+            run.append(i)
+        else:
+            if run:
+                tables.append(run)
+            run = []
+    if run:
+        tables.append(run)
+
+    defined = _acl_defined_ac_ids(spec_path)
+    gap_rows = 0
+    for t in tables:
+        header_ok = lines[t[0]].rstrip() == _ACL_HEADER
+        sep_ok = False
+        if len(t) > 1:
+            sc, closed = _acl_cells(lines[t[1]])
+            sep_ok = closed and len(sc) == 7 and all(_ACL_SEP_CELL_RE.match(c.strip()) for c in sc)
+        if not (header_ok and sep_ok):
+            bad = t[0] if not header_ok else (t[1] if len(t) > 1 else t[0])
+            out.append(f"{_ACL} line {bad + 1}: table header or separator is not the pinned form")
+        for i in t[2:]:
+            gap_rows += 1
+            cells, closed = _acl_cells(lines[i])
+            if not closed or len(cells) != 7 or any("<br" in c for c in cells):
+                out.append(f"{_ACL} line {i + 1}: gap row is not one line with seven cells")
+                continue
+            if not (header_ok and sep_ok):
+                continue
+            rule, loc, gap, keep, cover, dec, follow = cells
+            decision = "".join(dec.replace("`", "").split())
+            if decision not in _ACL_DECISIONS:
+                out.append(f"{_ACL} line {i + 1}: gap with no valid decision")
+            elif decision == "UNDECIDED":
+                out.append(f"{_ACL} line {i + 1}: gap is UNDECIDED; the operator must choose a decision")
+            if not _acl_has_text(keep):
+                out.append(f"{_ACL} line {i + 1}: gap row has no behaviour to keep")
+            if not any(a in defined for a in _ACL_AC_RE.findall(cover)):
+                out.append(f"{_ACL} line {i + 1}: gap row names no covering AC from the normative region")
+            if decision == "refactor-now":
+                ok = any(a in defined for a in _ACL_AC_RE.findall(follow))
+            elif decision == "refactor-later":
+                ok = _acl_followup_ref(follow)
+            elif decision == "exception":
+                ok = _acl_has_text(follow)
+            else:
+                continue
+            if not ok:
+                out.append(f"{_ACL} line {i + 1}: {decision} row has no valid follow-up or reason")
+
+    # AC-ACL-6: a seven-cell row that the stripping hid (HTML comment or code fence).
+    for i in section:
+        raw = raw_lines[i] if i < len(raw_lines) else ""
+        if raw.startswith("|") and not lines[i].startswith("|") and len(_acl_cells(raw)[0]) == 7:
+            out.append(f"{_ACL} line {i + 1}: gap row inside a comment or code fence")
+
+    if (gap_rows > 0) + (len(valid_nogaps) > 0) != 1:
+        out.append(f"{_ACL} need exactly one of gap rows or the no-gaps line")
+    return out
+
 
 def lint_spec(spec_path, *, project_dir=None):
     """Run both Phase-0 checks over `spec_path`. Returns `(ok, findings)` — `ok` is False iff
@@ -228,6 +387,7 @@ def lint_spec(spec_path, *, project_dir=None):
                         f"`spec_ref` (a relative `specs/...md` path to an existing file inside specs/)")
 
     if not unterminated:
+        findings.extend(_architecture_conformance_findings(spec_text, stripped, spec_path))
         trigger = _has_ui_trigger(stripped, contract) if has_contract else _journeys_trigger(stripped)
         if trigger and not _has_design_input(stripped, spec_path, pd):
             findings.append("DESIGN-INPUT-MISSING: the spec declares a UI trigger but holds no valid "

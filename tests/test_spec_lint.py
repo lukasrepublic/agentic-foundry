@@ -29,7 +29,17 @@ _CLEAN_SPEC = """# Clean spec
 <!-- normative -->
 - **AC-OK-1** (Requirement): When X, the system SHALL Y.
 <!-- /normative -->
+
+## Architecture conformance
+
+Searched: tests; found 0; relied on 0
+
+No gaps found against: none.
 """
+
+
+_ACL_SECTION = ("\n## Architecture conformance\n\nSearched: tests; found 0; relied on 0\n\n"
+                "No gaps found against: none.\n")
 
 
 def _oversize_spec_text(n_acs=15, words_per_ac=60):
@@ -39,7 +49,7 @@ def _oversize_spec_text(n_acs=15, words_per_ac=60):
         lines.append(f"- **AC-BIG-{i}** (Requirement): When trigger {i}, the system SHALL do "
                      f"thing {i}. {filler}")
     lines.append("<!-- /normative -->")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + _ACL_SECTION
 
 
 _DANGLING_REF_SPEC = """# Dangling-reference spec
@@ -241,7 +251,7 @@ def _at_ceiling_spec_text():
         lines.append(f"- **AC-CEIL-{i}** (Requirement): item {i} shall pass.")
     lines.append("- **AC-CEIL-14a** (Requirement): the fourteenth criterion, lettered.")
     lines.append("<!-- /normative -->")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + _ACL_SECTION
 
 
 class TestAtCeilingBoundary:
@@ -269,7 +279,7 @@ def _measured_shape_text(n_plain):
     lines.append(f"- **AC-SHAPE-{idx}a** (Requirement): sub-criterion a.")
     lines.append(f"- **AC-SHAPE-{idx}b** (Requirement): sub-criterion b.")
     lines.append("<!-- /normative -->")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + _ACL_SECTION
 
 
 class TestMeasuredCorpusShapes:
@@ -313,10 +323,12 @@ def test_size_ceiling_excludes_the_amendments_ledger(tmp_path):
     assert prep.spec_size_metrics(tail)[1] == words_plain + 5
     # end to end through the lint: the same spec passes with the ledger and fails once real prose crosses the line
     spec = tmp_path / "feat-big.md"
-    spec.write_text(body + ledger, encoding="utf-8")
+    # the conformance section the lint requires adds words outside the normative region, so shrink the AC
+    e2e = body.replace("word " * 7990, "word " * 7950) + _ACL_SECTION
+    spec.write_text(e2e + ledger, encoding="utf-8")
     ok, findings = sl.lint_spec(str(spec), project_dir=str(tmp_path))
     assert ok, findings
-    spec.write_text(body + ledger + "\n## Notes\n\n" + ("more " * 20), encoding="utf-8")
+    spec.write_text(e2e + ledger + "\n## Notes\n\n" + ("more " * 60), encoding="utf-8")
     ok, findings = sl.lint_spec(str(spec), project_dir=str(tmp_path))
     assert not ok and any("OVERSIZE" in f for f in findings)
 

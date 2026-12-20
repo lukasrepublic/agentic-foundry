@@ -28,6 +28,12 @@ SPEC_TEXT = """# T
 <!-- normative -->
 - **AC-T-1** (Requirement): When X, the system SHALL Y.
 <!-- /normative -->
+
+## Architecture conformance
+
+Searched: tests; found 0; relied on 0
+
+No gaps found against: none.
 """
 
 

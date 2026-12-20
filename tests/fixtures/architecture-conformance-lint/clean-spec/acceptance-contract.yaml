@@ -1,0 +1,8 @@
+spec_ref: feat-clean.md
+target_repo: fixture
+mandatory_review: []
+preconditions: []
+done_when: []
+scope:
+  allowed_paths: []
+checkpoints: []
