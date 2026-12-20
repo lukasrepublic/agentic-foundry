@@ -10,6 +10,10 @@ This page maps each standard context-engineering principle to the Foundry file t
 it. It also states where Foundry is weak. Foundry builds on Claude Code's own context features
 (`CLAUDE.md`, skills, subagents, `/compact`, auto memory). It does not replace them.
 
+Three defaults lower the token cost of a long session: an earlier compaction window, a warning on
+foreground waits, and a smaller model for general-purpose subagents. See
+[Token-cost controls](how-to/token-cost-controls.md).
+
 ## Sources
 
 The principles on this page come from these sources:

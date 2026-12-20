@@ -74,7 +74,7 @@ test('AC-BCL-4 / AC-V118A-2: buildSettings is a set bijection onto the map\'s de
   for (const r of ['Edit(.foundry/permissions.yaml)', 'Write(.foundry/permissions.yaml)', 'Bash(git push --force:*)']) {
     assert.ok(!actual.has(r), `retired deny rule ${r} was written`);
   }
-  assert.deepEqual(Object.keys(settings).sort(), ['enabledPlugins', 'extraKnownMarketplaces', 'permissions', 'statusLine']);
+  assert.deepEqual(Object.keys(settings).sort(), ['autoCompactWindow', 'enabledPlugins', 'env', 'extraKnownMarketplaces', 'permissions', 'statusLine']);
   // v1.18.3 (AC-BCL-4(c) amended): the one permitted value, naming the framework wrapper
   assert.deepEqual(settings.statusLine, {
     type: 'command', command: '$CLAUDE_PROJECT_DIR/.claude/hooks/foundry-statusline.sh', padding: 0,

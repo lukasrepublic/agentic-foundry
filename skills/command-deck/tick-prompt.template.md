@@ -110,6 +110,7 @@ LANDING
   `gh pr merge <pr> --squash` the instant every check is green, and escalates once with evidence
   rather than spinning forever when no check will ever report. `--release <id>` is auto-derived
   when omitted, but name the tick's own release explicitly.
+- Run a command that waits (a sleep, a polling loop or a status watch) with run_in_background: true or under the Monitor tool, or use /foundry:merge-when-green with --watch for pull-request checks; do not wait in the foreground of the conversation, and do not re-run a one-shot status check in the foreground to wait for a change.
 - Commit and push the moment it is lint-clean — before review, not after. A branch costs nothing
   and survives a crash.
 - "Did this land?" is answered by probing for the artifact, never by an ancestry test — squash-merge

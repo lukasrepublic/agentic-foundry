@@ -36,6 +36,18 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   section, with a placeholder `UNDECIDED` row that the spec lint refuses until the operator decides.
   Docs: docs/how-to/adopter-architecture-skills.md
 
+- **Three default controls lower the token cost of a long session.** The installer and the updater write
+  `autoCompactWindow: 250000` and `env.CLAUDE_CODE_SUBAGENT_MODEL: "sonnet"` into `.claude/settings.json`,
+  each only when the key is absent, and never change a value you set. A new hook,
+  `hooks/foundry-foreground-wait-warn.py`, adds a warning when a Bash command sleeps, runs a wait loop or
+  watches a status in the foreground. It never blocks, and `FOUNDRY_FOREGROUND_WAIT_WARN=0` turns it off.
+  The waiting skills and agents gain one rule sentence for repeated one-shot status checks. `spec-reviewer`
+  and `pr-reviewer` now run on `opus`; `security-reviewer` stays on `opus` and the two builders stay on
+  `sonnet`. The doctor has two advisory rows, `auto-compact` and `subagent-model`. A settings-file refusal
+  now prints one fixed line, `refused <file>: <reason>`, with no parser text, so a secret in a broken file
+  is not printed.
+  Docs: docs/how-to/token-cost-controls.md
+
 ### Breaking: renamed skills
 
 Every skill that works on specs now starts with `spec-`. Each skill does what it did before. Type

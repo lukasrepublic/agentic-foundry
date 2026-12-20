@@ -16,9 +16,10 @@ import { renderPreview, TRUST_HANDOFF_TEXT } from './preview.mjs';
 import { infraPluginKey, settingsEnablePlugin } from './infraOptIn.mjs';
 import { validateSlug, resolveIdentity, wireIdentity, plannedMachineScopeWrites } from './identity.mjs';
 import {
-  resolveTarget, readTarget, applyAdditions, planReconcile, writeTargetAtomically, renderPlan,
+  resolveTarget, readTarget, refusalLineOf, applyAdditions, planReconcile, writeTargetAtomically, renderPlan,
 } from './floorReconcile.mjs';
 import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from './gitignoreReconcile.mjs';
+import { planTokenCost, applyTokenCost, renderTokenCostRows } from './tokenCostSettings.mjs';
 import { planStatuslineWiring, applyStatuslineWiring, renderStatuslineRows, wrapperIsOurs } from './statuslineWiring.mjs';
 
 export { DECLARED_PATH_SET };
@@ -116,7 +117,7 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
       parsed = parseArgv(argv, QUESTION_TABLE);
     } catch (e) {
       if (e instanceof RefusalError) {
-        print(`refused: ${e.message}`);
+        print(refusalLineOf(e));
         return { exitCode: 1, output: lines.join('\n') };
       }
       throw e;
@@ -218,6 +219,15 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
       ? planStatuslineWiring({ physicalRoot, templatesDir: path.join(pkgDir, 'templates'), settingsWillBeCreated: settingsCreated })
       : null;
     for (const row of renderStatuslineRows(statuslinePlan)) print(row);
+    // token-cost controls (v1.28.0, AC-TCC-1/-2): a creating run writes the two keys through
+    // buildSettings; the reconcile path adds each one only when absent; a plain --existing run on an
+    // existing file writes nothing and says so. Only a dry run prints here; the write phase prints
+    // the rows after the writes that come before it.
+    const tokenCostMode = settingsCreated ? 'created' : (answers.existing ? (answers.reconcileFloor ? 'merge' : 'skip') : null);
+    if (answers.dryRun && tokenCostMode) {
+      const tcPreview = planTokenCost({ physicalRoot, created: tokenCostMode === 'created', mode: tokenCostMode });
+      for (const row of renderTokenCostRows(tcPreview, { dryRun: true })) print(row);
+    }
 
     // Resolved HERE — before the write phase and before the dry-run return — because the reconcile
     // below must know what it would add in order to decide whether to write at all, and --dry-run
@@ -311,6 +321,13 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
     // confirmation, and a wrapper that appeared during that window must classify as `kept`, not be
     // renamed over — the same re-plan-before-write discipline update.mjs's Phase 4 uses.
     if (statuslinePlan) applyStatuslineWiring(planStatuslineWiring({ physicalRoot, templatesDir: path.join(pkgDir, 'templates') }));
+    // AFTER the floor write and the status line write, so the bytes the token-cost plan records are
+    // the bytes those writes left and its changed-file check does not abort the run's own sequence.
+    if (tokenCostMode) {
+      const tcPlan = planTokenCost({ physicalRoot, created: tokenCostMode === 'created', mode: tokenCostMode });
+      applyTokenCost(tcPlan);
+      for (const row of renderTokenCostRows(tcPlan)) print(row);
+    }
 
     if (slug) {
       ensureGitRepo(physicalRoot);
@@ -386,7 +403,7 @@ export async function runCli(argv, { cwd, isTTY, input, output, homeDir, pkgDir 
     };
   } catch (e) {
     if (e instanceof RefusalError) {
-      print(`refused: ${e.message}`);
+      print(refusalLineOf(e));
       return { exitCode: 1, output: lines.join('\n') };
     }
     print(`error: ${e.stack || e.message}`);

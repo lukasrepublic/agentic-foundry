@@ -8,12 +8,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { planTokenCost, applyTokenCost, renderTokenCostRows, tokenCostChanged } from './tokenCostSettings.mjs';
 import { RefusalError, physicalResolve, confinedJoin } from './util.mjs';
 import { loadMap, buildSettings } from './permissionFloor.mjs';
 import { buildManagedFiles } from './scaffold.mjs';
 import { planManagedFiles, applyPlan } from './reconcile.mjs';
 import {
-  resolveTarget, readTarget, applyAdditions, planReconcile, writeTargetAtomically, renderPlan,
+  resolveTarget, readTarget, refusalLineOf, applyAdditions, planReconcile, writeTargetAtomically, renderPlan,
 } from './floorReconcile.mjs';
 import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from './gitignoreReconcile.mjs';
 import { planManifestTrueUp, applyManifestTrueUp, renderManifestTrueUpRows } from './manifestTrueUp.mjs';
@@ -64,18 +65,23 @@ export function parseUpdateArgv(argv) {
 function planLocalRetirement({ physicalRoot, map, trackedSettingsObj }) {
   const rel = '.claude/settings.local.json';
   const abs = confinedJoin(physicalRoot, rel);
-  if (!abs) return { rel, abs: null, plan: null, error: 'resolves outside the workspace' };
+  // AC-TCC-3: every refusal of a settings file is a fixed refusal line (no content, no system text).
+  if (!abs) return { rel, abs: null, plan: null, error: 'resolves outside the workspace', refusalLine: `refused ${rel}: path escapes the target root` };
   try {
-    if (!fs.lstatSync(abs).isFile()) return { rel, abs, plan: null, error: 'not a regular file' };
+    const st = fs.lstatSync(abs);
+    if (st.isSymbolicLink()) return { rel, abs, plan: null, error: 'is a symbolic link', refusalLine: `refused ${rel}: is a symbolic link` };
+    if (!st.isFile()) return { rel, abs, plan: null, error: 'not a regular file', refusalLine: `refused ${rel}: is not a regular file` };
   } catch (e) {
-    return { rel, abs, plan: null, error: e && e.code === 'ENOENT' ? null : e.message };
+    return e && e.code === 'ENOENT'
+      ? { rel, abs, plan: null, error: null }
+      : { rel, abs, plan: null, error: 'is unreadable', refusalLine: `refused ${rel}: is unreadable` };
   }
   try {
     const settingsObj = readTarget(abs);
     const askCoveredBy = trackedSettingsObj ? askRootKeys(trackedSettingsObj, map) : new Set();
     return { rel, abs, settingsObj, plan: planRetirements({ settingsObj, map, askCoveredBy }), error: null };
   } catch (e) {
-    return { rel, abs, plan: null, error: e.message };
+    return { rel, abs, plan: null, error: e.reason || 'is unreadable', refusalLine: e.refusalLine || `refused ${rel}: is unreadable` };
   }
 }
 
@@ -125,7 +131,7 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       flags = parseUpdateArgv(argv);
     } catch (e) {
       if (e instanceof RefusalError) {
-        print(`refused: ${e.message}`);
+        print(refusalLineOf(e));
         return { exitCode: 1, output: lines.join('\n') };
       }
       throw e;
@@ -201,6 +207,9 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       settingsBytes,
     });
     const filePlan = planManagedFiles(managedFiles);
+    // True when this run creates .claude/settings.json itself (Phase 4's applyPlan writes it from
+    // buildSettings, which carries the token-cost keys); read before the rewrite below changes actions.
+    const settingsFileCreated = filePlan.some((f) => f.relPath === '.claude/settings.json' && f.action === 'create');
     // v1.18.0 (AC-V118C-3): on the UPDATE path, a present file is never "drifted" just because it
     // is not byte-identical to a fresh scaffold. `.claude/settings.json` and `.gitignore` each have
     // their own reconciler below (the whole-file compare could never pass: it has no statusLine key
@@ -292,9 +301,17 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
         physicalRoot, map, trackedSettingsObj: floorTarget.present ? readTarget(floorTarget.path) : null,
       });
       if (lp.plan && lp.plan.total > 0) previewLines.push(`  [permission-floor] ${lp.rel}: would retire allow=${lp.plan.retirements.allow.length}, ask=${lp.plan.retirements.ask.length}, deny=${(lp.plan.retirements.deny || []).length} (never adds)`);
+      else if (lp.refusalLine) previewLines.push(lp.refusalLine);
       else if (lp.error) previewLines.push(`  [permission-floor] ${lp.rel}: would not be reconciled (${lp.error})`);
     }
     // v1.18.2: python deps — the preview only probes (nothing installed before the first write).
+    // token-cost controls (v1.28.0, AC-TCC-2): PREVIEW-ONLY rows; Phase 4 plans fresh after its earlier writes.
+    // A dry run is the only run that prints them here: a real run prints its rows once, after its writes.
+    if (flags.dryRun) {
+      previewLines.push(...renderTokenCostRows(
+        planTokenCost({ physicalRoot, created: settingsFileCreated }), { dryRun: true },
+      ));
+    }
     const pythonRequirements = loadPythonRequirements(pkgDir);
     previewLines.push(renderPythonDepsRow(ensurePythonDeps(pythonRequirements, { env: spawnEnv, python: spawnEnv.FOUNDRY_PYTHON || 'python3', dryRun: true }), pythonRequirements));
     print(previewLines.join('\n'));
@@ -452,6 +469,12 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     for (const f of statuslinePlan.files || []) if (f.action === 'create' || f.action === 'converged') wrote(f.rel, 'statusline');
     if ((statuslinePlan.keys || []).some((k) => k.action === 'wired')) wrote('.claude/settings.json', 'statusline');
     for (const row of renderStatuslineRows(statuslinePlan)) print(row);
+    // token-cost controls (v1.28.0, AC-TCC-1/-2): planned only now, after the floor write and the
+    // status line write, so the bytes it records are the bytes those writes left.
+    const tokenCostPlan = planTokenCost({ physicalRoot, created: settingsFileCreated });
+    applyTokenCost(tokenCostPlan);
+    if (tokenCostChanged(tokenCostPlan)) wrote('.claude/settings.json', 'token-cost');
+    for (const row of renderTokenCostRows(tokenCostPlan)) print(row);
     // retired-artifacts (hotfix-v1.17.4, ER #236): re-planned FRESH from disk; reported every run,
     // removed only under --cleanup, only catalogued paths of the catalogued kind, never a hook a
     // settings hook command still names.
@@ -483,6 +506,8 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
         localRetired = lp.plan.total;
         for (const tier of ['allow', 'ask', 'deny']) for (const r of lp.plan.retirements[tier] || []) print(`  [retired] ${lp.rel} ${tier}: ${r}`);
         print(`  [permission-floor] ${lp.rel}: retired ${localRetired} version-pinned/gone row(s)`);
+      } else if (lp.refusalLine) {
+        print(lp.refusalLine);
       } else if (lp.error) {
         print(`  [permission-floor] ${lp.rel}: not reconciled (${lp.error})`);
       }
@@ -491,7 +516,7 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     phases.push({
       name: 'reinitialization',
       verdict: anyCreated || anyFloorAdded || anyGitignoreChanged || (trueUpPlan.written || []).length > 0
-        || statuslineChanged(statuslinePlan) || retiredRemoved > 0 || localRetired > 0 ? 'changed' : 'already current',
+        || statuslineChanged(statuslinePlan) || tokenCostChanged(tokenCostPlan) || retiredRemoved > 0 || localRetired > 0 ? 'changed' : 'already current',
     });
 
     print('');
@@ -529,7 +554,7 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     return { exitCode: anyDrifted || gitignoreRefused || pythonDeps.verdict === 'failed' || infraFailed ? 2 : 0, output: lines.join('\n') };
   } catch (e) {
     if (e instanceof RefusalError) {
-      print(`refused: ${e.message}`);
+      print(refusalLineOf(e));
       return { exitCode: 1, output: lines.join('\n') };
     }
     print(`error: ${e.stack || e.message}`);

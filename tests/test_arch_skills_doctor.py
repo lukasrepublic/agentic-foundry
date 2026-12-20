@@ -21,7 +21,9 @@ DOCTOR_PATH = os.path.join(REPO_ROOT, "scripts", "foundry-doctor.py")
 # Pinned from the pre-change tree: the ordered row names of a doctor run.
 PRE_CHANGE_ROWS = [
     "python-deps", "manifest", "hooks", "skills-frontmatter", "stack-profile-lock", "operator-registry",
-    "control-plane", "permissions-policy", "agent-teams", "branches", "statusline", "retired-artifacts",
+    "control-plane", "permissions-policy", "agent-teams", "branches", "statusline",
+    # feat-foundry-token-cost-controls: two advisory rows, rendered right after `statusline`.
+    "auto-compact", "subagent-model", "retired-artifacts",
     "infra-plugin", "outcome-ledger",
     # feat-foundry-git-discipline-hook-shrink: two advisory rows, default mode only, after the others.
     "merge-floor-tier", "merge-floor-token",

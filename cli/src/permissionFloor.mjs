@@ -283,6 +283,11 @@ export function buildSettings(map, pins, { withInfra = false } = {}) {
     // scaffold — a new workspace had none. The one value permitted, naming the framework wrapper the
     // create path writes beside it (statuslineWiring.mjs). Grants nothing; the trust dialog gates it.
     statusLine: { ...STATUSLINE_VALUE },
+    // v1.28.0 (token-cost controls, AC-TCC-1): two default keys — the compaction window and the
+    // general-purpose subagent model. Values only; they grant nothing. The updater and the reconcile
+    // path add them to an existing file only when absent (tokenCostSettings.mjs).
+    autoCompactWindow: 250000,
+    env: { CLAUDE_CODE_SUBAGENT_MODEL: 'sonnet' },
   };
 }
 
