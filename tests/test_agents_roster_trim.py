@@ -33,6 +33,7 @@ REMOVED_NAME_RE = re.compile(r"(?<![\w-])(spec-author|qa-engineer|framework-engi
 EXEMPT_EXACT = {
     "CHANGELOG.md", "cli/retired-artifacts.json", REFERENCE,
     "tests/test_agents_roster_trim.py", "cli/test/retired-agents.test.mjs",
+    "tests/test_spec_skill_names.py", "scripts/verify-spec-skill-names-migration.py",  # the spec-skill-names checks migration script reads the catalogue (1.28.0)
 }
 EXEMPT_PREFIXES = ("specs/", "tests/fixtures/", "cli/test/fixtures/")
 EXEMPT_GLOBS = ("packs/stack-profiles/*/blueprints/*",)
