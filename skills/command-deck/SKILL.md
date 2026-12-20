@@ -188,7 +188,7 @@ job is gone means **re-arm**, and the record exists precisely so a restarted ses
 
 When a tick observes the programme reach `completed` — every atom in a terminal state per
 `derive_run_state` — write what the wave learned before you leave it, so the next release's
-`/foundry:intake` (see `skills/intake/SKILL.md`, step 1) reads it before asking anything:
+`/foundry:spec-new` (see `skills/spec-new/SKILL.md`, step 1) reads it before asking anything:
 
 ```bash
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/foundry_command_deck.py write-state <programme-id> \

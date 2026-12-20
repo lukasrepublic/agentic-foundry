@@ -1,7 +1,7 @@
 ---
 name: routing-sg1
-description: "Should-trigger: this request should route to foundry:grounding-conformance."
-tags: [routing, should-trigger, foundry-grounding-conformance]
+description: "Should-trigger: this request should route to foundry:spec-grounding."
+tags: [routing, should-trigger, foundry-spec-grounding]
 # Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
 # foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
 plugins: [../../.., ../../../plugins/foundry-infra]

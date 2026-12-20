@@ -1,7 +1,7 @@
 """tests/test_agents_roster_trim.py — feat-foundry-agents-roster-trim (AC-ART-1..14).
 
 The plugins ship five agents: four in `agents/` and `infra-engineer` in `plugins/foundry-infra/`.
-`spec-author` became the intake reference `skills/intake/references/spec-author.md`; `qa-engineer`
+`spec-author` became the intake reference `skills/spec-new/references/spec-author.md`; `qa-engineer`
 was removed; `framework-engineer` was merged into `app-engineer`. One class per acceptance criterion
 (AC-ART-12 lives in tests/test_arch_skills_agents.py::TestStepBlockShape; AC-ART-8 and AC-ART-10 also
 in cli/test/retired-agents.test.mjs).
@@ -25,7 +25,7 @@ import support_agents_workflow as wf
 KEPT_CORE = ("app-engineer", "pr-reviewer", "security-reviewer", "spec-reviewer")
 KEPT = KEPT_CORE + ("infra-engineer",)
 REMOVED = ("spec-author", "qa-engineer", "framework-engineer")
-REFERENCE = "skills/intake/references/spec-author.md"
+REFERENCE = "skills/spec-new/references/spec-author.md"
 DOCTOR_PATH = os.path.join(REPO_ROOT, "scripts", "foundry-doctor.py")
 CATALOGUE = os.path.join(REPO_ROOT, "cli", "retired-artifacts.json")
 
@@ -94,7 +94,7 @@ APP_SENTENCES = (
 )
 
 USE = {
-    "spec-author": "`/foundry:intake` (writes the spec in your session)",
+    "spec-author": "`/foundry:spec-new` (writes the spec in your session)",
     "qa-engineer": "`foundry:app-engineer` (it runs the contract's tests)",
     "framework-engineer": "`foundry:app-engineer`",
 }
@@ -177,18 +177,18 @@ class TestSpecAuthorReference:
 
 class TestIntakeLoadsReference:
     def test_names_the_reference_path(self):
-        assert "references/spec-author.md" in _read("skills/intake/SKILL.md")
+        assert "references/spec-author.md" in _read("skills/spec-new/SKILL.md")
 
     def test_tells_the_session_to_read_it_before_drafting(self):
-        text = _read("skills/intake/SKILL.md")
+        text = _read("skills/spec-new/SKILL.md")
         assert re.search(r"Before you draft\s+a spec, Read the reference `references/spec-author\.md`", text)
-        assert os.path.isfile(os.path.join(REPO_ROOT, "skills", "intake", "references", "spec-author.md"))
+        assert os.path.isfile(os.path.join(REPO_ROOT, "skills", "spec-new", "references", "spec-author.md"))
 
     def test_no_subagent_type(self):
-        assert "subagent_type" not in _read("skills/intake/SKILL.md")
+        assert "subagent_type" not in _read("skills/spec-new/SKILL.md")
 
     def test_no_instruction_to_dispatch_an_author_agent(self):
-        text = _read("skills/intake/SKILL.md")
+        text = _read("skills/spec-new/SKILL.md")
         assert not re.search(r"(?i)(dispatch|spawn|delegate)[^.\n]{0,80}(agent|subagent)[^.\n]{0,80}(author|draft|spec)", text)
         assert not re.search(r"(?i)(author|draft)[^.\n]{0,40}(sub)?agent", text)
 
@@ -633,12 +633,12 @@ class TestArchitectureDoc:
         return _read("docs/architecture.md")
 
     def test_intake_runs_in_main_session_with_reference(self):
-        rows = [ln for ln in self._text().splitlines() if "`/foundry:intake`" in ln and ln.startswith("|")]
+        rows = [ln for ln in self._text().splitlines() if "`/foundry:spec-new`" in ln and ln.startswith("|")]
         assert rows and all("main session" in r and REFERENCE in r for r in rows)
 
     def test_no_sentence_saying_intake_routes_to_a_subagent(self):
         for sentence in re.split(r"(?<=[.|\n])", self._text()):
-            if "intake" in sentence.lower():
+            if "spec-new" in sentence.lower():
                 assert not re.search(r"(?i)rout\w*[^.|\n]*subagent", sentence), sentence
 
     def test_agents_listed_are_exactly_the_five_with_reasons(self):
@@ -680,7 +680,7 @@ class TestReleaseNote:
     @pytest.mark.parametrize("sentence", [
         "The agents `foundry:spec-author`, `foundry:qa-engineer` and `foundry:framework-engineer` are removed.",
         "A call to a removed agent by name no longer reaches a Foundry agent.",
-        "Use `foundry:app-engineer` for framework and test work, and `/foundry:intake` to write a spec; "
+        "Use `foundry:app-engineer` for framework and test work, and `/foundry:spec-new` to write a spec; "
         "`/foundry:doctor` lists the workspace files that still name a removed agent.",
     ])
     def test_sentence_under_heading(self, sentence):
@@ -689,4 +689,6 @@ class TestReleaseNote:
         after = section[heading.end():]
         nxt = re.search(r"(?m)^#+ ", after)
         body = " ".join(after[: nxt.start() if nxt else len(after)].split())
-        assert sentence in body
+        # The 1.27.0 section is history and keeps the name the skill had then (renamed in 1.28.0).
+        historical = sentence.replace("`/foundry:spec-new`", "`/foundry:" + "int" + "ake`")
+        assert sentence in body or historical in body

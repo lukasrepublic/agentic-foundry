@@ -23,7 +23,7 @@ section it enforces (§12 the size ceiling, §13 EARS/AC quality, §14 prior art
 
 ## When to trigger
 
-- A spec is drafted or refined (via `/foundry:intake` or a direct edit) and needs review before
+- A spec is drafted or refined (via `/foundry:spec-new` or a direct edit) and needs review before
   committing the spec as Ready (for a code atom) or before merging to the workspace `main` (Definition of Ready, CONSTITUTION.md §I.1).
 - "/foundry:spec-review `<spec>`", "review this spec", "is this spec Ready".
 - **Default on** for any non-`trivial`-tier atom.
@@ -96,7 +96,7 @@ the deep audit engine's G-2/G-3/G-4 preconditions).
 ## Phase 1 — the ceremony-tiered question fan-out (fresh context each, via `spec-reviewer`)
 
 **Phase-1 question mask (feat-foundry-ceremony-tiering).** Before dispatching, read the tier
-`/foundry:intake` printed (`scripts/foundry_ceremony_tier.py`'s one-line classification, carried
+`/foundry:spec-new` printed (`scripts/foundry_ceremony_tier.py`'s one-line classification, carried
 forward from discovery exit) and dispatch **exactly the questions that tier's mask names** —
 never all three unconditionally:
 

@@ -1,13 +1,13 @@
 # FAQ
 
 **Do I have to use all sixty-odd verbs?**
-No. The core loop is six: `intake → spec-review → commit (Ready) → dispatch → certify-local →
+No. The core loop is six: `spec-new → spec-review → commit (Ready) → dispatch → certify-local →
 release accept`. Everything else is an optional catalog you can ignore forever.
 
 **Can I skip the Definition of Ready for a small change?**
 Not through the factory — Definition of Ready has no skip, by design. But small changes
 don't have to go through the full spec: a small change uses a one-page charter
-(`skills/intake/SKILL.md`, "Spec size"), and the process is the same. Small changes deserve small process.
+(`skills/spec-new/SKILL.md`, "Spec size"), and the process is the same. Small changes deserve small process.
 
 **Does Foundry write worse/slower code than plain Claude Code?**
 Foundry doesn't write code at all — the same Claude Code agents do. It governs what they
@@ -26,7 +26,7 @@ Yes — they're plain markdown and YAML in your repo, and git history is the led
 lock-in artifact exists.
 
 **Can I use it on an existing codebase?**
-Yes: `/foundry:extract-spec` surveys the code and promotes a capability into a candidate
+Yes: `/foundry:spec-extract` surveys the code and promotes a capability into a candidate
 spec, which rides the same loop. See the
 [brownfield how-to](how-to/adopt-on-an-existing-codebase.md).
 

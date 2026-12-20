@@ -21,7 +21,7 @@ AGENTS = (
     "agents/security-reviewer.md",
     "plugins/foundry-infra/agents/infra-engineer.md",
 )
-REFERENCE = "skills/intake/references/spec-author.md"
+REFERENCE = "skills/spec-new/references/spec-author.md"
 # The files that hold the step block: the five kept agents and the intake reference (AC-ART-12).
 SIX = AGENTS + (REFERENCE,)
 OPEN = "<!-- foundry:architecture-skills-step v1 -->"

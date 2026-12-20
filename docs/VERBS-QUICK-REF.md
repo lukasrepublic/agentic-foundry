@@ -26,12 +26,12 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 
 | Verb | What it produces |
 |---|---|
-| `/foundry:intake` | Turns a fuzzy ask into an atomic spec plus its sibling acceptance contract |
+| `/foundry:spec-new` | Turns a fuzzy ask into an atomic spec plus its sibling acceptance contract |
 | `/foundry:spec-review` | Runs fresh-context reviewer questions against a draft spec and records the verdict |
-| `/foundry:extract-spec` | Surveys an existing codebase and promotes a capability into a candidate spec |
+| `/foundry:spec-extract` | Surveys an existing codebase and promotes a capability into a candidate spec |
 | `/foundry:research-first` | Runs the research-first discipline at a design fork before anything is built |
 | `/foundry:research-capture` | Records prior-art grounding gathered during a research pass |
-| `/foundry:grounding-conformance` | Checks a spec's citations still resolve to the sources they claim |
+| `/foundry:spec-grounding` | Checks a spec's citations still resolve to the sources they claim |
 | `/foundry:help` | Lists every shipped skill, agent, hook, workflow, script and MCP server in depth (`/foundry:help <name>` for one item), derived on demand so it cannot drift. |
 | `/foundry:skill-authoring` | Walks through drafting a new skill to the shipped skill-authoring shape |
 

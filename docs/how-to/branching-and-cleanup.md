@@ -31,7 +31,7 @@ branch behind even when it is run.
 
 ## The fix: a release branch batches the deploy trigger
 
-1. `/foundry:intake`'s last step, when opening a new release, creates `release/<version>` from
+1. `/foundry:spec-new`'s last step, when opening a new release, creates `release/<version>` from
    `main` and records it in the manifest as `integration_branch`.
 2. Every atom builds on `atom/<id>` cut from `release/<version>`, and its own PR targets
    `release/<version>` — **not** `main`. Per-atom CI checks still run (they gate the atom PR); the

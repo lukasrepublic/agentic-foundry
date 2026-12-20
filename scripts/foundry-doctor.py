@@ -1058,12 +1058,21 @@ def _check_retired_paths(plugin_root=None, project_dir=None):
         return ADVISORY, _sanitize_detail(f"unknown (probe error: {type(e).__name__}: {e})")
 
 
-def _retired_verb_refs(root, pdir):
+_RETIRED_VERB_FILE_CAP = 5
+
+
+def _retired_verb_pattern(namespace, name):
+    """The search pattern for one retired verb: `/<namespace>:<name>` built from the escaped
+    namespace and name, not followed by a letter, digit, `_` or `-`. Mirror of
+    cli/src/retiredArtifacts.mjs `retiredVerbPattern`; each reader uses only its helper."""
+    return re.compile("/" + re.escape(namespace) + ":" + re.escape(name) + r"(?![A-Za-z0-9_-])")
+
+
+def _retired_verb_rows(root, pdir):
     """context-diet-r1 D4 mirror of cli/src/retiredArtifacts.mjs `planRetiredVerbs`: the removed
     plugin verbs (`retired_verbs.names` in the catalogue) that a workspace file in the reference_scan
-    set still names as `/<namespace>:<name>`. Returns (list of ("/<namespace>:<name>", use, first-ref)),
-    incomplete-or-None).
-    Report-only; never writes."""
+    set still names as `/<namespace>:<name>`. Returns (list of ("/<namespace>:<name>", use,
+    removed_in, [every file naming it, in scan order]), incomplete-or-None). Report-only; never writes."""
     with open(os.path.join(root, "cli", "retired-artifacts.json"), encoding="utf-8") as fh:
         doc = json.load(fh)
     triples = _retired_verb_triples(doc)
@@ -1072,13 +1081,50 @@ def _retired_verb_refs(root, pdir):
     texts, incomplete = _reference_texts(pdir, doc["reference_scan"], release_dirs=True)
     if incomplete:
         return [], incomplete
-    hits = []
-    for namespace, name, use in triples:
-        rx = re.compile("/" + re.escape(namespace) + ":" + re.escape(name) + r"(?![A-Za-z0-9_-])")
+    names = (doc.get("retired_verbs") or {}).get("names") or []
+    rows = []
+    for (namespace, name, use), entry in zip(triples, names):
+        rx = _retired_verb_pattern(namespace, name)
         by = [rel for rel, text in texts if rx.search(text)]
         if by:
-            hits.append((f"/{namespace}:{name}", use, by[0]))
-    return hits, None
+            rows.append((f"/{namespace}:{name}", use, str(entry.get("removed_in", "")), by))
+    return rows, None
+
+
+def _retired_verb_refs(root, pdir):
+    """The shape the 1.27.0 tests read: (list of ("/<namespace>:<name>", use, first-ref)),
+    incomplete-or-None). The full file list is `_retired_verb_rows`."""
+    rows, incomplete = _retired_verb_rows(root, pdir)
+    return [(verb, use, files[0]) for verb, use, _rin, files in rows], incomplete
+
+
+def _retired_verb_scan(root, pdir):
+    """One scan for the doctor run: (rows, incomplete, error-or-None); never raises."""
+    try:
+        rows, incomplete = _retired_verb_rows(root, pdir)
+    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
+        return [], None, type(e).__name__
+    return rows, incomplete, None
+
+
+def check_retired_verbs(plugin_root=None, project_dir=None, scan=None):
+    """The `retired-verb` advisory lines: one (ADVISORY, detail) per removed verb that a workspace file
+    still names, `/<namespace>:<name> — removed in v<removed_in>; use <use> — named by <files>`, with at
+    most five files (scan order), then ` +N more`. A scan that could not finish gives no line here: the
+    `retired-artifacts` row says so. Never RED, never writes; file names are printable-filtered."""
+    root = plugin_root or PLUGIN_ROOT
+    pdir = project_dir or _project_dir()
+    rows, incomplete, error = scan if scan is not None else _retired_verb_scan(root, pdir)
+    if incomplete or error:
+        return []
+    out = []
+    for verb, use, removed_in, files in rows:
+        shown = ", ".join(_strip_nonprintable(f) for f in files[:_RETIRED_VERB_FILE_CAP])
+        more = len(files) - _RETIRED_VERB_FILE_CAP
+        out.append((ADVISORY, f"{verb} — removed in v{_strip_nonprintable(removed_in)}; "
+                              f"use {_strip_nonprintable(use)} — named by {shown}"
+                              + (f" +{more} more" if more > 0 else "")))
+    return out
 
 
 _RETIRED_AGENT_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -1179,9 +1225,10 @@ def _retired_verb_triples(doc):
     return out
 
 
-def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True):
-    """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`) plus
-    (context-diet-r1 D4) any workspace file that still names a removed plugin verb. NEVER RED."""
+def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True, verb_scan=None):
+    """The `retired-artifacts` advisory: catalogued leftover paths (see `_check_retired_paths`), plus the
+    "reference scan incomplete" note when the removed-verb scan could not finish. The removed verbs
+    themselves are the `retired-verb` rows (`check_retired_verbs`). NEVER RED."""
     root = plugin_root or PLUGIN_ROOT
     pdir = project_dir or _project_dir()
     ok, detail = _check_retired_paths(plugin_root=root, project_dir=pdir)
@@ -1189,16 +1236,12 @@ def check_retired_artifacts(plugin_root=None, project_dir=None, scan_verbs=True)
         # review:#347 R3: the verb reference scan reads up to 5,000 files; it is skipped at
         # --session-start (runs every session) and kept for the operator-invoked doctor.
         return ok, detail
-    try:
-        hits, incomplete = _retired_verb_refs(root, pdir)
-    except Exception as e:  # noqa: BLE001 -- NEVER-RED contract
-        return ADVISORY, _sanitize_detail(f"{detail}; retired verbs unknown (probe error: {type(e).__name__})", cap=300)
+    _rows, incomplete, error = verb_scan if verb_scan is not None else _retired_verb_scan(root, pdir)
+    if error:
+        return ADVISORY, _sanitize_detail(f"{detail}; retired verbs unknown (probe error: {error})", cap=300)
     if incomplete:
         return ok, _sanitize_detail(f"{detail}; retired verbs unknown (reference scan incomplete: {incomplete})", cap=300)
-    if not hits:
-        return ok, detail
-    shown = ", ".join(f"{verb} in {ref} (use {use})" for verb, use, ref in hits[:3]) + (" …" if len(hits) > 3 else "")
-    return ADVISORY, _sanitize_detail(f"{detail}; {len(hits)} removed verb(s) still named: {shown}", cap=300)
+    return ok, detail
 
 
 # --------------------------------------------------------------------------------------- #
@@ -1747,8 +1790,15 @@ def main():
 
     # `retired-artifacts` (hotfix-v1.17.4, ER #236) is rendered the SAME way: an advisory line,
     # never RED — it names what the updater's sweep would remove, from the shipped catalogue.
-    ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir, scan_verbs=not args.session_start)
+    verb_scan = None if args.session_start else _retired_verb_scan(PLUGIN_ROOT, project_dir or _project_dir())
+    ra_ok, ra_detail = check_retired_artifacts(project_dir=project_dir, scan_verbs=not args.session_start,
+                                               verb_scan=verb_scan)
     _render_row("retired-artifacts", ra_ok, ra_detail)
+    # `retired-verb`: one advisory row per removed verb a workspace file still names, with the new
+    # command and up to five files; skipped at --session-start with the rest of the verb scan.
+    if verb_scan is not None:
+        for rv_ok, rv_detail in check_retired_verbs(project_dir=project_dir, scan=verb_scan):
+            _render_row("retired-verb", rv_ok, rv_detail)
     # `retired-agent` (feat-foundry-agents-roster-trim, AC-ART-9): one advisory line per workspace
     # file and removed agent it still names, outside the `_run("...")` probe count, never RED. Like
     # the retired-verb scan it is skipped at --session-start (it reads up to 5,000 files).

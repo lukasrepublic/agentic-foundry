@@ -1,11 +1,11 @@
 ---
-name: grounding-conformance
-description: 'Advisory sweep that classifies every frozen acceptance contract as GROUNDED, UNGROUNDED or STALE against the system-state snapshot and emits a backfill worklist (/foundry:grounding-conformance). Use to "check spec grounding". Not a merge gate.'
+name: spec-grounding
+description: 'Advisory sweep that classifies every frozen acceptance contract as GROUNDED, UNGROUNDED or STALE against the system-state snapshot and emits a backfill worklist (/foundry:spec-grounding). Use to "check spec grounding". Not a merge gate.'
 ---
 
-# /foundry:grounding-conformance
+# /foundry:spec-grounding
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Advisory grounding-conformance backfill sweep — classifies every frozen acceptance-contract.yaml in the corpus as GROUNDED / UNGROUNDED / STALE against the current system-state snapshot (from the system-state snapshot tool), reusing the system_grounding contract block's structural and consistency validators (the system_grounding validators), and emits a deterministic backfill worklist naming every non-conformant atom. Advisory, not a merge gate — not part of the merge floor (ci.yml + btb-gates), is not a branch-protection required status, never rewrites a frozen contract. Trigger to measure how much of the authorized corpus is reality-grounded and to surface the atoms still needing a system_grounding block backfilled or re-audited. Glossary term Grounding conformance. Also trigger on "check spec grounding".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Advisory spec-grounding backfill sweep — classifies every frozen acceptance-contract.yaml in the corpus as GROUNDED / UNGROUNDED / STALE against the current system-state snapshot (from the system-state snapshot tool), reusing the system_grounding contract block's structural and consistency validators (the system_grounding validators), and emits a deterministic backfill worklist naming every non-conformant atom. Advisory, not a merge gate — not part of the merge floor (ci.yml + btb-gates), is not a branch-protection required status, never rewrites a frozen contract. Trigger to measure how much of the authorized corpus is reality-grounded and to surface the atoms still needing a system_grounding block backfilled or re-audited. Glossary term Grounding conformance. Also trigger on "check spec grounding".
 
 An operator/agent **advisory** sweep that answers **"how much of the frozen corpus is reality-grounded,
 and which atoms are not?"** — the **coverage** analogue of the retired drift-sweep (a batch sweep, which answered
@@ -98,7 +98,7 @@ This sweep is **not** part of the merge floor:
 
 **No unattended backfill.** The worklist names the gap; closing it flows through the **normal
 authoring loop** — a re-audit of each named atom and a new Ready spec for the change (or, going forward,
-`/foundry:intake`'s schema-grounding survey) — never an automated, unattended rewrite of a frozen
+`/foundry:spec-new`'s schema-grounding survey) — never an automated, unattended rewrite of a frozen
 contract. Retroactively hard-requiring a block on every pre-gate atom would wedge the corpus; the
 measured-baseline-then-burn-down pattern (the same one `betterer`/`mypy --strict` baselines or
 OPA/Conftest policy-conformance scans use for a newly-adopted rule) is the industry answer: surface the

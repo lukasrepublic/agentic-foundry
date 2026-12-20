@@ -305,7 +305,7 @@ def scope_tripwire(files, contract_path):
     """AC-CTR-14: an advisory-only notice (never mutates stdout/exit code). Returns the notice
     string when the declared `files` signal under-states the contract's `scope.allowed_paths`
     count by more than the 1-entry tolerance, else `None`. Silent (returns `None`) when
-    `contract_path` is falsy or does not exist — `/foundry:intake` passes the sibling contract
+    `contract_path` is falsy or does not exist — `/foundry:spec-new` passes the sibling contract
     only when one already exists beside the spec."""
     if not contract_path or not os.path.isfile(contract_path):
         return None

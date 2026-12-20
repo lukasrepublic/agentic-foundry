@@ -1,7 +1,7 @@
 ---
 name: routing-sgN
-description: "Near-miss for foundry:grounding-conformance: the request belongs to foundry:spec-review, so foundry:grounding-conformance must not fire."
-tags: [routing, near-miss, foundry-grounding-conformance]
+description: "Near-miss for foundry:spec-grounding: the request belongs to foundry:spec-review, so foundry:spec-grounding must not fire."
+tags: [routing, near-miss, foundry-spec-grounding]
 # Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
 # foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
 plugins: [../../.., ../../../plugins/foundry-infra]

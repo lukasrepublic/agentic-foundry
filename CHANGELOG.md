@@ -22,6 +22,40 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   gets the section.
   Docs: skills/spec-review/SKILL.md
 
+### Breaking: renamed skills
+
+Every skill that works on specs now starts with `spec-`. Each skill does what it did before. Type
+`/foundry:spec` to see them together.
+
+| Old command | New command |
+|---|---|
+| `/foundry:intake` | `/foundry:spec-new` |
+| `/foundry:extract-spec` | `/foundry:spec-extract` |
+| `/foundry:grounding-conformance` | `/foundry:spec-grounding` |
+
+`/foundry:spec-review` keeps its name. There are no forwarding stubs: An old skill name no longer runs; `/foundry:doctor` lists the workspace files that still name one as `/foundry:<name>`.
+
+`/foundry:spec-new` also writes charters and Epics, and its description now says so. The process word
+"intake" and the glossary term **Intake** stay; they name the flow step, not the command.
+
+Search your own settings files for permission strings such as `Skill(foundry:intake)`, because the doctor does not report them: a rule for an old name does not cover the new skill, and you see a permission prompt for `spec-new` until you update the rule.
+
+Docs: docs/QUICKSTART.md
+
+### Changed
+
+- **`/foundry:doctor` prints one `retired-verb` row for each old command a workspace still names.** The row
+  holds the old command, the version that removed it, the new command and up to five file names, then
+  ` +N more`. Before, the doctor printed the first file only, inside one `retired-artifacts` row cut at 300
+  characters. The `retired-artifacts` row keeps the retired paths and the "reference scan incomplete"
+  note. The updater's `[retired verb]` row moves from three files and ` …` to the same five-file cap and
+  ` +N more`. Both readers now build the search pattern for a retired verb through one helper that escapes
+  the name (`_retired_verb_pattern` in the doctor, `retiredVerbPattern` in the updater).
+  Docs: docs/VERBS-QUICK-REF.md
+- **The routing eval has three new groups**, one for each renamed skill (`sn`, `se` and `sg`: three
+  should-trigger cases and one near-miss case each). The request texts were fixed before the rename.
+  Docs: evals/README.md
+
 ## v1.27.1 — 2026-12-19
 
 ### Fixed

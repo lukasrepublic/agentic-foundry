@@ -1,7 +1,7 @@
 ---
 name: routing-seN
-description: "Near-miss for foundry:extract-spec: the request belongs to foundry:intake, so foundry:extract-spec must not fire."
-tags: [routing, near-miss, foundry-extract-spec]
+description: "Near-miss for foundry:spec-extract: the request belongs to foundry:spec-new, so foundry:spec-extract must not fire."
+tags: [routing, near-miss, foundry-spec-extract]
 # Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
 # foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
 plugins: [../../.., ../../../plugins/foundry-infra]

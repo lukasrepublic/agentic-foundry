@@ -121,7 +121,7 @@ One line each: the standard term, then the Foundry thing it names. Primary sourc
 - **Parallelization** — run independent parts at the same time (sectioning), or run one task more than
   once and compare (voting). In Foundry: `workflows/release-wave.js` fans out a wave; `dispatch` gives
   each worker its own git worktree.
-- **Routing** — classify an input and send it to the correct handler. In Foundry: `intake` selects
+- **Routing** — classify an input and send it to the correct handler. In Foundry: `spec-new` selects
   the spec size (charter or full spec) and the builder persona.
 - **Verification loop** — the machine checks that run on every change before human review. In
   Foundry: tests, `verify`, `merge-when-green`, CI jobs.

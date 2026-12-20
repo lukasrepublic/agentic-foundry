@@ -128,22 +128,22 @@ def test_retired_verbs_list_the_three_mode_commands_and_changelog_names_them():
     assert ".claude/foundry-project.json" in rows["mode"]["use"]
     assert rows["mode-autonomous"]["use"].startswith("/foundry:command-deck")
     assert "/foundry:dispatch" in rows["mode-interactive"]["use"]
-    assert len([n for n in rows if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check") and rows[n]["removed_in"] != "1.27.0"]) == 37, "the 37 earlier entries changed in number"
-    assert all(rows[n]["removed_in"] in ("1.21.0", "1.22.0") for n in rows if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check") and rows[n]["removed_in"] != "1.27.0")
+    assert len([n for n in rows if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check") and rows[n]["removed_in"] not in ("1.27.0", "1.28.0")]) == 37, "the 37 earlier entries changed in number"
+    assert all(rows[n]["removed_in"] in ("1.21.0", "1.22.0") for n in rows if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check") and rows[n]["removed_in"] not in ("1.27.0", "1.28.0"))
     proc = subprocess.run(
         [NODE, "--input-type=module", "-e",
          "import {loadRetiredCatalogue} from './src/retiredArtifacts.mjs';"
          "console.log(loadRetiredCatalogue('.').retired_verbs.names.length)"],
         cwd=CLI_DIR, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
-    # 43 entries at this Story; the 1.27.0 skill consolidation added seven
-    assert proc.stdout.strip() == "50", "loadRetiredCatalogue did not accept the file"
+    # 43 entries at this Story; the 1.27.0 skill consolidation added seven; 1.28.0 added three
+    assert proc.stdout.strip() == "53", "loadRetiredCatalogue did not accept the file"
 
 
 def test_retired_verbs_keep_the_37_earlier_entries_unchanged():
     # The 37 entries at the pre-change commit: 15 removed in 1.21.0 and 22 in 1.22.0, each with its `use`.
     rows = _retired_rows()
-    earlier = {n: r for n, r in rows.items() if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check") and rows[n]["removed_in"] != "1.27.0"}
+    earlier = {n: r for n, r in rows.items() if n not in REMOVED_SKILLS and n not in ("citation-graph", "retro-capture", "coherence-check") and rows[n]["removed_in"] not in ("1.27.0", "1.28.0")}
     assert len(earlier) == 37
     assert {r["removed_in"] for r in earlier.values()} == {"1.21.0", "1.22.0"}
     for n, r in earlier.items():
@@ -166,7 +166,7 @@ def _doctor(ws):
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(ws))
     p = subprocess.run([sys.executable, os.path.join(REPO_ROOT, "scripts", "foundry-doctor.py")],
                        capture_output=True, text=True, env=env, cwd=str(ws))
-    return p.returncode, [ln for ln in p.stdout.splitlines() if "retired-artifacts:" in ln]
+    return p.returncode, [ln for ln in p.stdout.splitlines() if "retired-verb:" in ln]
 
 
 def _workspace(root, claude_md):
@@ -183,11 +183,11 @@ def test_doctor_and_updater_report_mode_verbs_and_never_rewrite(tmp_path):
     base = _workspace(tmp_path / "base", None)
     rc, lines = _doctor(ws)
     base_rc, _ = _doctor(base)
-    assert len(lines) == 1, lines
-    assert lines[0].count("/foundry:mode-autonomous in CLAUDE.md") == 1
-    assert lines[0].count("/foundry:mode in CLAUDE.md") == 1
-    assert "/foundry:command-deck" in lines[0]
-    assert "fork_policy" in lines[0]
+    assert len(lines) == 2, lines  # one retired-verb row per old command
+    auto = [ln for ln in lines if "retired-verb: /foundry:mode-autonomous " in ln]
+    plain = [ln for ln in lines if "retired-verb: /foundry:mode " in ln]
+    assert len(auto) == 1 and auto[0].endswith("named by CLAUDE.md") and "/foundry:command-deck" in auto[0]
+    assert len(plain) == 1 and plain[0].endswith("named by CLAUDE.md") and "fork_policy" in plain[0]
     assert rc == base_rc, "the advisory changed the doctor exit code"
     assert (ws / "CLAUDE.md").read_text(encoding="utf-8") == body
     js = ("import {loadRetiredCatalogue,planRetiredVerbs} from './src/retiredArtifacts.mjs';"
@@ -618,7 +618,7 @@ def charter_facts(text):
 
 
 def test_intake_spec_size_constitution_one_process_and_charter_template():
-    intake = intake_facts(_read("skills/intake/SKILL.md"))
+    intake = intake_facts(_read("skills/spec-new/SKILL.md"))
     assert intake["heading"]
     assert intake["names context/charter-template.md"]
     assert intake["names auth"]
@@ -640,7 +640,7 @@ def test_intake_spec_size_constitution_one_process_and_charter_template():
 
 
 def test_meta_intake_and_constitution_checks_fail_when_a_section_is_removed():
-    intake = _read("skills/intake/SKILL.md")
+    intake = _read("skills/spec-new/SKILL.md")
     assert all(intake_facts(intake).values())
     broken = intake_facts(remove_section(intake, "Spec size"))
     assert not broken["heading"] and not all(broken.values())

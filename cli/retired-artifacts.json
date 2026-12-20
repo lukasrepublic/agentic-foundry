@@ -63,13 +63,16 @@
     { "name": "audit", "removed_in": "1.27.0", "use": "/foundry:spec-review" },
     { "namespace": "foundry-infra", "name": "review", "removed_in": "1.27.0", "use": "/foundry:review" },
     { "namespace": "foundry-infra", "name": "test", "removed_in": "1.27.0", "use": "/foundry-infra:validate" },
-    { "namespace": "foundry-infra", "name": "sandboxed-apply", "removed_in": "1.27.0", "use": "no replacement: it never ran; /foundry-infra:apply is the apply verb" }
+    { "namespace": "foundry-infra", "name": "sandboxed-apply", "removed_in": "1.27.0", "use": "no replacement: it never ran; /foundry-infra:apply is the apply verb" },
+    { "name": "intake", "removed_in": "1.28.0", "use": "/foundry:spec-new" },
+    { "name": "extract-spec", "removed_in": "1.28.0", "use": "/foundry:spec-extract" },
+    { "name": "grounding-conformance", "removed_in": "1.28.0", "use": "/foundry:spec-grounding" }
     ]
   },
   "retired_agents": {
     "_comment": "feat-foundry-agents-roster-trim: plugin agents removed from the shipped plugin. Never a removal candidate: the updater and the doctor only REPORT a workspace file (the reference_scan set, plus the `.md`/`.yaml`/`.yml` files directly inside each `.foundry/releases/<id>/` whose release is not `completed`, 1.27.1) that still names `foundry:<name>` (not preceded by a word character, `/` or `-`), so the operator can repoint it. `.claude/agents` and operator files are never touched.",
     "names": [
-    { "name": "spec-author", "removed_in": "1.27.0", "use": "`/foundry:intake` (writes the spec in your session)" },
+    { "name": "spec-author", "removed_in": "1.27.0", "use": "`/foundry:spec-new` (writes the spec in your session)" },
     { "name": "qa-engineer", "removed_in": "1.27.0", "use": "`foundry:app-engineer` (it runs the contract's tests)" },
     { "name": "framework-engineer", "removed_in": "1.27.0", "use": "`foundry:app-engineer`" }
     ]

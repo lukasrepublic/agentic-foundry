@@ -252,7 +252,7 @@ def main(argv=None) -> int:
     import argparse
 
     ap = argparse.ArgumentParser(
-        description="ADVISORY grounding-conformance backfill sweep (the retroactive coverage "
+        description="ADVISORY spec-grounding backfill sweep (the retroactive coverage "
                     "closure of the reality-grounding gate). Never a merge gate.")
     ap.add_argument("--corpus-root", default=None,
                     help="workspace corpus root to walk for acceptance-contract.yaml "

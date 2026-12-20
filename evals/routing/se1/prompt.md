@@ -1,7 +1,7 @@
 ---
 name: routing-se1
-description: "Should-trigger: this request should route to foundry:extract-spec."
-tags: [routing, should-trigger, foundry-extract-spec]
+description: "Should-trigger: this request should route to foundry:spec-extract."
+tags: [routing, should-trigger, foundry-spec-extract]
 # Both plugins, explicitly: a `plugins:` list replaces the target plugin, and
 # foundry-infra declares foundry as a dependency. Paths are relative to this case dir.
 plugins: [../../.., ../../../plugins/foundry-infra]

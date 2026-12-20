@@ -130,3 +130,18 @@ Unchanged groups: 59/81 should-trigger. Changed groups: 42/45 should-trigger. Th
 The built branch scores 101/126 against 83/126 should-trigger (unchanged groups 59/81 against 53/81,
 changed groups 42/45 against 30/45) and 42/42 near-miss on both sides. The two runs cost USD 46.05
 together.
+
+## New groups for the 1.28.0 spec skill names
+
+The routing suite holds 68 cases since 1.28.0. Three groups were added, one for each renamed skill
+(`feat-foundry-spec-skill-names`): `sn` (target `foundry:spec-new`), `se` (`foundry:spec-extract`) and
+`sg` (`foundry:spec-grounding`). Each group has three should-trigger cases and one near-miss case. The
+near-miss pairs are the ones the shared `spec-` prefix makes most alike: `snN` is a `spec-grounding`
+request, `seN` is a `spec-new` request and `sgN` is a `spec-review` request. The request texts are fixed
+in the spec and must not be edited.
+
+The comparison needs two runs of the acceptance command (`--runs 3`), one on the baseline commit (old
+names, with the new `spec-new` description) and one on the built branch, run from separate worktrees.
+Those two tables are owed before the 1.28.0 release PR: the billed run was not made in the build PR.
+`scripts/verify-spec-skill-names-migration.py` checks the recorded tables once (checks `eval-tables` and
+`eval-floor`).
