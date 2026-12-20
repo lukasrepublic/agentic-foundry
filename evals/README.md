@@ -140,8 +140,59 @@ near-miss pairs are the ones the shared `spec-` prefix makes most alike: `snN` i
 request, `seN` is a `spec-new` request and `sgN` is a `spec-review` request. The request texts are fixed
 in the spec and must not be edited.
 
-The comparison needs two runs of the acceptance command (`--runs 3`), one on the baseline commit (old
-names, with the new `spec-new` description) and one on the built branch, run from separate worktrees.
-Those two tables are owed before the 1.28.0 release PR: the billed run was not made in the build PR.
-`scripts/verify-spec-skill-names-migration.py` checks the recorded tables once (checks `eval-tables` and
-`eval-floor`).
+Both tables below come from the acceptance command (`claude plugin eval . --tag routing --ablation none
+--concurrency 4 --runs 3 --max-cost-usd 30 --threshold 0 --trust-plugin`), run on the same day with the same
+CLI version, one from a separate worktree at the baseline commit and one from the build worktree. The result
+files do not record the model; the name is the one the 1.27.0 tables record (same CLI, same machine
+settings). Each total counts passing runs: should-trigger out of 153, near-miss out of 51. The runs were not
+repeated: the floor rule of the spec (AC-SSN-12) says a miss goes to the operator, not to a second run.
+
+### Spec skill names, baseline (date 2026-12-20; commit 7255b9c9803892eafffd0b08dee52a2d23aaf56a; root /private/tmp/claude-501/s/798079041579/scratchpad/af-ssn-base; CLI 2.1.352; model claude-opus-5-5; run 2026-12-20T18-02-56-723Z; runs 3)
+
+| Group | Skill | Should-trigger | Near-miss |
+|---|---|---|---|
+| `v` | `foundry:verify` | 9/9 | 3/3 |
+| `iv` | `foundry-infra:validate` | 8/9 | 3/3 |
+| `iy` | `foundry-infra:verify` | 9/9 | 3/3 |
+| `sr` | `foundry:spec-review` | 8/9 | 3/3 |
+| `di` | `foundry:dispatch` | 3/9 | 3/3 |
+| `rf` | `foundry:research-first` | 6/9 | 3/3 |
+| `rc` | `foundry:research-capture` | 3/9 | 3/3 |
+| `do` | `foundry:doctor` | 9/9 | 3/3 |
+| `he` | `foundry:help` | 6/9 | 3/3 |
+| `au` | `foundry:spec-review` | 9/9 | 3/3 |
+| `dv` | `foundry:verify` | 6/9 | 3/3 |
+| `dr` | `foundry:review` | 9/9 | 3/3 |
+| `ir` | `foundry:review` | 9/9 | 3/3 |
+| `it` | `foundry-infra:validate` | 9/9 | 3/3 |
+| `sn` | `foundry:intake` | 5/9 | 3/3 |
+| `se` | `foundry:extract-spec` | 7/9 | 3/3 |
+| `sg` | `foundry:grounding-conformance` | 9/9 | 3/3 |
+| **Total** | | **124/153** | **51/51** |
+
+Old skill names, with the new `spec-new` description (worktree at the baseline commit). The run cost USD 28.47.
+
+### Spec skill names, built (date 2026-12-20; commit c677ac871fddc805d030c2427f74d62b147933ff; root /private/tmp/claude-501/s/798079041579/scratchpad/af-ssn; CLI 2.1.352; model claude-opus-5-5; run 2026-12-20T18-08-55-378Z; runs 3)
+
+| Group | Skill | Should-trigger | Near-miss |
+|---|---|---|---|
+| `v` | `foundry:verify` | 9/9 | 3/3 |
+| `iv` | `foundry-infra:validate` | 5/9 | 3/3 |
+| `iy` | `foundry-infra:verify` | 9/9 | 3/3 |
+| `sr` | `foundry:spec-review` | 7/9 | 3/3 |
+| `di` | `foundry:dispatch` | 3/9 | 3/3 |
+| `rf` | `foundry:research-first` | 6/9 | 3/3 |
+| `rc` | `foundry:research-capture` | 3/9 | 3/3 |
+| `do` | `foundry:doctor` | 9/9 | 3/3 |
+| `he` | `foundry:help` | 7/9 | 3/3 |
+| `au` | `foundry:spec-review` | 9/9 | 3/3 |
+| `dv` | `foundry:verify` | 6/9 | 3/3 |
+| `dr` | `foundry:review` | 9/9 | 3/3 |
+| `ir` | `foundry:review` | 9/9 | 3/3 |
+| `it` | `foundry-infra:validate` | 9/9 | 3/3 |
+| `sn` | `foundry:spec-new` | 6/9 | 3/3 |
+| `se` | `foundry:spec-extract` | 6/9 | 3/3 |
+| `sg` | `foundry:spec-grounding` | 9/9 | 3/3 |
+| **Total** | | **121/153** | **51/51** |
+
+The renamed skills (worktree at the build branch, before this table was recorded). The run cost USD 28.18.
