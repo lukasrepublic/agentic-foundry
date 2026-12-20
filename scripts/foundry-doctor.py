@@ -1684,6 +1684,60 @@ def check_merge_floor_token(project_dir=None):
     return True, "the token gh uses is not a repository admin and not a ruleset bypass actor"
 
 
+def check_release_tag_rule(project_dir=None):
+    """`release-tag-rule` row (feat-foundry-release-completeness, AC-RCM-14): does the repository hold an
+    active tag ruleset that covers `refs/tags/v*` and blocks creating, updating and deleting those tags?
+    Read-only (GET requests through `gh api`), advisory, never RED."""
+    repo = _floor_local_inputs(project_dir or _project_dir())[0]
+    template = "rulesets/release-tags.json"
+    weak = []
+    try:
+        if not repo or not _FLOOR_REPO_RE.match(repo):
+            raise _FloorUnknown("no GitHub owner/repo in the origin remote URL")
+        page = 1
+        while True:
+            items = _floor_get(f"repos/{repo}/rulesets?includes_parents=true&per_page={_FLOOR_PAGE}&page={page}")
+            if not isinstance(items, list):
+                raise _FloorUnknown("the rulesets response is not a list")
+            for rs in items:
+                if not isinstance(rs, dict) or rs.get("target") != "tag" or rs.get("enforcement") != "active":
+                    continue
+                if not isinstance(rs.get("id"), int):
+                    raise _FloorUnknown("a ruleset lacks its id")
+                full = _floor_get(f"repos/{repo}/rulesets/{rs['id']}?includes_parents=true")
+                if not isinstance(full, dict):
+                    raise _FloorUnknown("a ruleset response is not an object")
+                ref_name = (full.get("conditions") or {}).get("ref_name") or {}
+                include = ref_name.get("include") or []
+                types = {r.get("type") for r in (full.get("rules") or []) if isinstance(r, dict)}
+                if ("refs/tags/v*" in include or "~ALL" in include) and {"creation", "update", "deletion"} <= types:
+                    name = _floor_text(full.get("name", "?"), 60)
+                    # A ruleset that matches but has a hole is not a control: an exclude list can leave v* tags
+                    # out, and a role as bypass actor lets every holder of that role create a tag.
+                    holes = []
+                    if ref_name.get("exclude"):
+                        holes.append("its ref_name.exclude list is not empty")
+                    for actor in (full.get("bypass_actors") or []):
+                        kind = actor.get("actor_type") if isinstance(actor, dict) else None
+                        if kind == "RepositoryRole" or (kind == "OrganizationAdmin" and actor.get("bypass_mode") == "always"):
+                            holes.append(f"a bypass actor is a broad role ({_floor_text(kind, 30)})")
+                            break
+                    if not holes:
+                        return True, (f"tag ruleset {name!r} is active and blocks creating, updating and "
+                                      f"deleting v* tags")
+                    weak.append(f"tag ruleset {name!r}: {'; '.join(holes)}")
+            if len(items) < _FLOOR_PAGE:
+                break
+            page += 1
+    except _FloorUnknown as e:
+        return ADVISORY, f"release tag rule unknown ({_floor_text(e, 160)}); template: {template}"
+    if weak:
+        return ADVISORY, (f"{'; '.join(weak)}; name people or apps as bypass actors, never a role, and leave "
+                          f"exclude empty; template: {template}")
+    return ADVISORY, (f"no active tag ruleset covers refs/tags/v* with creation, update and deletion; "
+                      f"anyone who can push a tag can start a release run; template: {template}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="foundry-doctor — thin health probe")
     ap.add_argument("--session-start", action="store_true",
@@ -1828,7 +1882,8 @@ def main():
     if not args.session_start:
         for row_name, fn, unknown in (
                 ("merge-floor-tier", check_merge_floor_tier, f"tier unknown (probe crashed); {_FLOOR_EARLY}"),
-                ("merge-floor-token", check_merge_floor_token, "token bypass unknown (probe crashed)")):
+                ("merge-floor-token", check_merge_floor_token, "token bypass unknown (probe crashed)"),
+                ("release-tag-rule", check_release_tag_rule, "release tag rule unknown (probe crashed)")):
             try:
                 row_ok, row_detail = fn(project_dir=project_dir)
             except Exception:  # noqa: BLE001 — the rows never change the verdict

@@ -229,6 +229,11 @@
       "rationale": "ER class-C release-cut ceremony marker, taken at the coarser fail-safe tier; the script itself mutates no tree"
     },
     {
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_release_notes.py notes:*)",
+      "tier": "allow",
+      "rationale": "release-completeness (AC-RCM-4): the notes subcommand reads CHANGELOG.md from a git ref and writes only to stdout or to a NEW file under the system temp dir; the github-release subcommand has no row, so the agent asks before it runs"
+    },
+    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
       "tier": "ask",
       "rationale": "ceremony: leading subcommand, gate-checks a decommission"

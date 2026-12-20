@@ -25,6 +25,8 @@ PRE_CHANGE_ROWS = [
     "infra-plugin", "outcome-ledger",
     # feat-foundry-git-discipline-hook-shrink: two advisory rows, default mode only, after the others.
     "merge-floor-tier", "merge-floor-token",
+    # feat-foundry-release-completeness (AC-RCM-14): one more advisory row, after the merge-floor rows.
+    "release-tag-rule",
 ]
 ROW = "architecture-skills"
 

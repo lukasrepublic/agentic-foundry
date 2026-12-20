@@ -62,6 +62,36 @@ Docs: docs/QUICKSTART.md
 
 ### Changed
 
+- **The `cut-release` skill drives the whole release, and a release is done only when a machine check says
+  so.** `skills/cut-release/SKILL.md` no longer sets `disable-model-invocation`, so the agent that cuts the
+  release can load it. Its description says "operator-initiated only", and its body tells the agent to start
+  only after the operator names the version in the conversation (a practice, not a control). The skill has
+  twelve steps, from the version bump to a completeness verdict. `scripts/foundry-cut-release.py` has three
+  new commands. `--next --project-dir <workspace>` reads the live state (git refs, pull requests, the npm
+  registry, GitHub Releases) and prints one `phase:` line and only the next step. `--verify-complete` prints
+  one `PASS`, `FAIL` or `SKIPPED` line for each of ten items and ends with `RELEASE-COMPLETE` or
+  `RELEASE-INCOMPLETE` (exit 0 or 1). `--allow-skipped <id>` lets the operator accept a skipped configurable
+  item. Nothing is written and no progress file exists.
+  Docs: skills/cut-release/SKILL.md, docs/how-to/cut-a-release.md, docs/VERBS-QUICK-REF.md, README.md
+- **A job of the tag workflow creates the GitHub Release.** `.github/workflows/npm-publish.yml` has a new job,
+  `github-release`. It runs after both npm packages publish, checks the tag name, the tag commit and the
+  `plugin.json` version, and creates the release from the CHANGELOG section of the tagged commit through the
+  new `scripts/foundry_release_notes.py`. It sets the Latest flag only for the highest tag, never edits or
+  deletes a release, and fails when an existing release differs. It is the only job with `contents: write`.
+  Docs: docs/how-to/cut-a-release.md
+- **Each CHANGELOG entry names the docs it changed, and the cut checks that they changed.** The cut gate and
+  `--verify-complete` refuse an entry with no `Docs:` line, a cited doc that did not change since the previous
+  tag, and a skill, agent, plugin or package change with no `README.md` cite. They also refuse a doc that
+  names a removed verb or agent, using the same patterns as `/foundry:doctor`. `.claude/foundry-project.json`
+  has an optional `release` block: `docs_repos` (companion docs repos) and `workspace_mentions` (workspace
+  files that must name the new version). `schema/foundry-project.schema.json` describes it.
+  Docs: docs/how-to/cut-a-release.md, schema/foundry-project.schema.json
+- **A tag ruleset template and a doctor row protect release tags.** `rulesets/release-tags.json` blocks
+  creating, updating and deleting `refs/tags/v*` for everyone except the bypass actors you add. A new
+  advisory `release-tag-rule` row in `/foundry:doctor` says whether your repository has such a rule. The row
+  is never red. The permission floor has one new `allow` row for `foundry_release_notes.py notes`.
+  Docs: docs/merge-floor.md
+
 - **`/foundry:doctor` prints one `retired-verb` row for each old command a workspace still names.** The row
   holds the old command, the version that removed it, the new command and up to five file names, then
   ` +N more`. Before, the doctor printed the first file only, inside one `retired-artifacts` row cut at 300
