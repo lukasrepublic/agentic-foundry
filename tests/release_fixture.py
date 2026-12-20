@@ -21,7 +21,8 @@ argv = sys.argv[1:]
 with open(os.path.join(state, "gh.log"), "a") as fh:
     fh.write(json.dumps(argv) + "\n")
 if os.path.exists(os.path.join(state, "gh.fail")):
-    sys.stderr.write("boom: gh exploded\n")
+    msg = open(os.path.join(state, "gh.fail")).read()
+    sys.stderr.write((msg if msg != "1" else "boom: gh exploded") + "\n")
     sys.exit(1)
 cfg = json.load(open(os.path.join(state, "gh.json")))
 origin = cfg["origin"]
@@ -166,6 +167,7 @@ class Fx:
     def __init__(self, tmp, version="1.28.0", prev="1.27.0"):
         self.root = str(tmp)
         self.version, self.prev, self.tag = version, prev, f"v{version}"
+        self.first = False
         self.origin = os.path.join(self.root, "origin.git")
         self.tree = os.path.join(self.root, "tree")
         self.project = os.path.join(self.root, "project")
@@ -223,10 +225,10 @@ class Fx:
     def set_npm(self, have):
         write(self.state, "npm.json", json.dumps(have))
 
-    def flag(self, name, on=True):
+    def flag(self, name, on=True, text="1"):
         p = os.path.join(self.state, name)
         if on:
-            write(self.state, name, "1")
+            write(self.state, name, text)
         elif os.path.exists(p):
             os.remove(p)
 
@@ -246,6 +248,8 @@ class Fx:
             "cli/retired-artifacts.json": json.dumps(RETIRED),
             "CHANGELOG.md": f"# Changelog\n\n## v{v} \u2014 2026-01-01\n\n- **Old.**\n  Docs: none \u2014 fixture\n",
         }
+        if self.first:
+            files["CHANGELOG.md"] = "# Changelog\n"
         files.update(manifests(v, v, f"v{v}", "0" * 40))
         return files
 
@@ -263,12 +267,13 @@ class Fx:
 
     def changelog(self, entries, version=None, prev=None):
         v, p = version or self.version, prev or self.prev
-        return (f"# Changelog\n\n## v{v} \u2014 2026-02-01\n\n### Added\n\n{entries}\n"
-                f"## v{p} \u2014 2026-01-01\n\n- **Old.**\n  Docs: none \u2014 fixture\n")
+        older = "" if self.first else f"## v{p} \u2014 2026-01-01\n\n- **Old.**\n  Docs: none \u2014 fixture\n"
+        return f"# Changelog\n\n## v{v} \u2014 2026-02-01\n\n### Added\n\n{entries}\n{older}"
 
     def build(self, stage, entries=DEFAULT_ENTRY, companion=False, first=False, extra_r=None, readme_r=None):
         """Build the fixture into `stage`. `entries` is the CHANGELOG body of the new section."""
         assert stage in self.STAGES
+        self.first = first
         self.init_tree()
         c0 = self.commit_files(self.files_c0(), "c0", PREV_DATE)
         if not first:

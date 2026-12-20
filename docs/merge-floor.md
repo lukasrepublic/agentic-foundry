@@ -73,9 +73,9 @@ To close the gap, add a `creation` rule to your copy of the template and list yo
 
 A tag push runs the workflow file of the tagged commit. A person who can push a tag on any commit can also change the workflow on that commit, so no check inside the workflow can stop a bad tag. The control is a tag ruleset on the server. Foundry ships the template `rulesets/release-tags.json`. It targets `refs/tags/v*` and blocks creating, updating and deleting those tags.
 
-The template has an empty `bypass_actors` list. Before you apply it, add the bypass actors who may create release tags (the people or apps that cut your releases). With an empty list, nobody can create a `v*` tag, and your next release is blocked.
+The template has an empty `bypass_actors` list. Before you apply it, add the bypass actors who may create release tags (the people or apps that cut your releases). With an empty list, nobody can create a `v*` tag, and your next release is blocked. List named people or apps as bypass actors, never a role: a role lets every holder of it create release tags.
 
-`/foundry:doctor` prints the row `release-tag-rule`. It is `ok` when your repository has an active tag ruleset that covers `refs/tags/v*` with `creation`, `update` and `deletion`. Otherwise it is advisory and names the template, so a repository without the rule is told, not blocked. The row is never red, and it only reads (GET requests through `gh api`).
+`/foundry:doctor` prints the row `release-tag-rule`. It is `ok` when your repository has an active tag ruleset that covers `refs/tags/v*` with `creation`, `update` and `deletion`, an empty `exclude` list and no bypass actor that is a repository role (or an organization admin with bypass mode `always`). Otherwise it is advisory and names the template, so a repository without the rule is told, not blocked. The row is never red, and it only reads (GET requests through `gh api`).
 
 ## Layer by layer
 

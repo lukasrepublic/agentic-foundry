@@ -274,7 +274,13 @@ def cmd_github_release(args):
                    f"--latest={latest}"]
             if args.repo:
                 cmd += ["--repo", args.repo]
-            rc, out, err = _gh(cmd)
+            try:
+                rc, out, err = _gh(cmd)
+            finally:
+                try:
+                    os.unlink(notes_file)
+                except OSError:
+                    pass
             if rc != 0:
                 print(f"::error::gh release create failed: {(err.strip().splitlines() or ['no output'])[0][:200]}")
                 return 1

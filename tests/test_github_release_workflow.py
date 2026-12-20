@@ -18,6 +18,7 @@ from release_fixture import git, mini_repo, write
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW = os.path.join(REPO_ROOT, ".github", "workflows", "npm-publish.yml")
+needs_jq = pytest.mark.skipif(shutil.which("jq") is None, reason="the inline tag check reads plugin.json with jq")
 CHECKOUT_SHA = "actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
 
 
@@ -105,12 +106,14 @@ class TestGithubReleaseJob:
         return subprocess.run(["bash", "-c", self._script(wf)], cwd=work, capture_output=True, text=True,
                               env=dict(os.environ, TAG=tag), timeout=60)
 
+    @needs_jq
     def test_the_inline_step_passes_on_a_released_commit(self, wf, tmp_path):
         work = self._repo(tmp_path)
         git(work, "tag", "-a", "v1.2.3", "-m", "x")
         r = self._check(wf, work, "v1.2.3")
         assert r.returncode == 0, r.stdout + r.stderr
 
+    @needs_jq
     def test_the_inline_step_passes_for_a_commit_on_a_release_branch(self, wf, tmp_path):
         work = self._repo(tmp_path)
         git(work, "checkout", "-q", "-b", "release/1.2")
@@ -132,6 +135,7 @@ class TestGithubReleaseJob:
         r = self._check(wf, work, "v1.2.3")
         assert r.returncode == 1 and "not on main or a release/* branch" in r.stdout
 
+    @needs_jq
     def test_the_inline_step_exits_1_for_a_version_mismatch(self, wf, tmp_path):
         work = self._repo(tmp_path)
         git(work, "tag", "-a", "v1.2.4", "-m", "x")

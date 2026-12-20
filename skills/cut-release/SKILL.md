@@ -5,7 +5,7 @@ description: 'Cut an agentic-foundry release from the version bump to a machine-
 
 # /foundry:cut-release — the cut-release playbook
 
-> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Cut an agentic-foundry release as a guarded playbook (/foundry:cut-release). Encodes the hand-run cut procedure as a loop whose exit gate is the existing acceptance verdict — verifies the ordered preconditions (plugin.json version, CHANGELOG section, clean tree, and the candidate tree's own test suite; note the preflight tolerates a marketplace.json catalogue version left at the preceding release but the acceptance gate hard-stops on it, so the catalogue bumps in R and only source.sha defers to the re-pin commit R2), refuses to emit any publish plan until run_acceptance returns pass, and only afterward emits the gotcha-correct publish plan (re-pin marketplace source.sha to the release commit → annotated tag on the re-pin commit → machine-verify the tag → push, never force) without pushing. Trigger when the operator is cutting/releasing a version — "cut a release", "release v0.6.1", "/foundry:cut-release", "ship the release". Glossary term Increment release. Also trigger on "release the Increment".
+> **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Cut an agentic-foundry release as a guarded playbook (/foundry:cut-release). Encodes the hand-run cut procedure as a loop whose exit gate is the existing acceptance verdict — verifies the ordered preconditions (plugin.json version, CHANGELOG section, clean tree, and the candidate tree's own test suite; note the preflight tolerates a marketplace.json catalogue version left at the preceding release but the acceptance gate hard-stops on it, so the catalogue bumps in R and only source.sha defers to the re-pin commit R2), refuses to emit any publish plan until run_acceptance returns pass, and only afterward emits the gotcha-correct publish plan (re-pin marketplace source.sha to the release commit → annotated tag on the re-pin commit → machine-verify the tag → push, never force) without pushing. Start only on the operator's explicit instruction that names the version. Glossary term Increment release.
 
 The first foundry **playbook** (a guarded, looping skill — task-triggered, loop held by an
 **exit gate**, floors orthogonal; see `docs/TERMINOLOGY.md`). It turns the release-cut procedure — which lived only as memory-prose
@@ -15,8 +15,10 @@ gated loop driven by `scripts/foundry-cut-release.py`.
 Its exit gate is the **existing acceptance verdict** (`foundry-release-acceptance.run_acceptance`) — the
 only gate this script invokes; it reimplements no gate logic. The closure derivation
 (`foundry_release.py`) is **upstream prep the operator runs before the cut**, not invoked here. It
-adds **no new floor** and **never runs `git tag` / `git push`** — it emits the publish plan as
-data and the operator executes it.
+adds **no new floor**. The scripts never run `git tag` or `git push`: `foundry-cut-release.py` emits the
+publish plan as data and prints the next step. The agent runs the tag (Step 5) and the tag push (Step 7)
+itself, only after the operator told it to release the named version. The merges into `main` and the
+`npm-publish` approval stay with the operator.
 
 > **Retired: the wiring-pin migrate.** This loop once named a `foundry-wiring-hash.py`
 > wiring-pin migrate step, re-checked transitively via DOCTOR-GREEN. That mechanism —
@@ -51,9 +53,8 @@ The `READY` plan's tail carries the **ER-reconciliation backstop** — see below
 ## The whole release: twelve steps, one next step at a time
 
 Start this skill only after the operator has told you, in this conversation, to release a named version.
-Nothing enforces that rule. It is a practice, not a control. It draws its coverage from the workspace
-practice "Delivery sign-off — operator-held, the terminal step": the operator tests every release and
-gives the last judgement. The merges into `main` and the `npm-publish` approval stay operator steps, and
+
+Nothing enforces that rule. It is a practice, not a control. It draws its coverage from the workspace practice "Delivery sign-off — operator-held, the terminal step": the operator tests every release and gives the last judgement. The merges into `main` and the `npm-publish` approval stay operator steps, and
 the platform rules on `main` and on the environment enforce them.
 
 Work from a checkout of the release line, at its head. After each merge, pull. Then ask the script where
@@ -141,11 +142,15 @@ python3 scripts/foundry-cut-release.py --tree . --version X.Y.Z --project-dir <w
 
 It prints one `PASS`, `FAIL` or `SKIPPED` line for each item (`tag`, `npm`, `github-release`,
 `docs-impact`, `readme-surface`, `retired-names`, `docs-repos`, `workspace-mentions`, `quality-capture`,
-`retro`) and then `RELEASE-COMPLETE` or `RELEASE-INCOMPLETE`. Do not report the release as done until
-`--verify-complete` exits 0. A configurable item that is `SKIPPED` makes the verdict incomplete. Pass
-`--allow-skipped` only when the operator tells you to, naming each item. That is a practice, not a
-control; the verdict line names every allowed skip. `quality-capture` and `retro` are optional and always
-show `SKIPPED`.
+`retro`) and then `RELEASE-COMPLETE` or `RELEASE-INCOMPLETE`.
+
+Do not report the release as done until `--verify-complete` exits 0.
+
+A configurable item that is `SKIPPED` makes the verdict incomplete.
+
+Pass `--allow-skipped` only when the operator tells you to, naming each item.
+
+That is a practice, not a control; the verdict line names every allowed skip. `quality-capture` and `retro` are optional and always show `SKIPPED`.
 
 ## Procedure
 

@@ -777,7 +777,7 @@ def preflight(tree, version, *, suite_runner=None, project_dir=None):
             cheap.append(("retired-names: no scanned doc names a removed verb or agent",)
                          + check_retired_names(tree, "HEAD"))
         except ObserveError as e:
-            cheap.append(("docs checks could not run", False, str(e)))
+            cheap.append(("docs checks could not run", False, _clean(e)))
     if not all(c[1] for c in cheap):
         return cheap
     return cheap + [suite_check(tree, runner=suite_runner)]
@@ -969,8 +969,10 @@ def _load_doctor():
 
 
 def _clean(value, cap=400):
-    """A value read from a remote, a file or a config, passed through the doctor's non-printable filter."""
-    return _load_doctor()._strip_nonprintable(value)[:cap]
+    """A value read from a remote, a file or a config, passed through the doctor's non-printable filter.
+    `cap=None` keeps the whole value (a printed command is never cut)."""
+    text = _load_doctor()._strip_nonprintable(value)
+    return text if cap is None else text[:cap]
 
 
 def _run(argv, *, input=None, binary=False):
@@ -1035,7 +1037,8 @@ def _blob(directory, ref, path):
         return "missing", ""
     if entry[0] not in _REGULAR_MODES:
         return "notfile", ""
-    rc, out = _sgit(directory, "show", f"{ref}:{path}")
+    # `./` makes the path relative to `-C <directory>`, so a project dir below the repository root works
+    rc, out = _sgit(directory, "show", f"{ref}:./{path}")
     if rc != 0:
         raise ObserveError(f"git show {_clean(ref, 60)}:{_clean(path, 80)}", "exited non-zero")
     return "ok", out
@@ -1056,13 +1059,22 @@ def _list_tags(tree):
     rc, out = _sgit(tree, "tag", "--list")
     if rc != 0:
         raise ObserveError("git tag --list", "exited non-zero")
-    return [t for t in out.split() if _TAG_RE.match(t)]
+    return [t for t in out.split() if _TAG_RE.fullmatch(t)]
 
 
 def _previous_tag(tree, version):
     """The highest local vA.B.C tag lower than vVERSION (semantic order), or None on a first release."""
     me = _semver_tuple(version)
     best = None
+    # A CHANGELOG that records an older release whose tag is missing locally means the tags were not
+    # fetched. Falling back to first-release mode would pass every docs check, so refuse instead.
+    kind, text = _blob(tree, "HEAD", "CHANGELOG.md")
+    if kind == "ok" and me is not None:
+        older = [t for t in (_semver_tuple(m) for m in re.findall(r"(?m)^## v(\d+\.\d+\.\d+)(?=[ \t\u2014]|$)", text))
+                 if t is not None and t < me]
+        have = set(_list_tags(tree))
+        if older and "v" + ".".join(map(str, max(older))) not in have:
+            raise ObserveError("previous tag v" + ".".join(map(str, max(older))), "not found locally; fetch tags")
     for t in _list_tags(tree):
         tv = _semver_tuple(t[1:])
         if tv is not None and me is not None and tv < me and (best is None or tv > best[0]):
@@ -1122,10 +1134,10 @@ def parse_docs_line(entry_lines):
     if not last.startswith("Docs: "):
         return ("missing",)
     body = last[len("Docs: "):].strip()
-    m = re.match(r"^none\s+\u2014\s+(\S.*)$", body)
+    m = re.fullmatch(r"^none\s+\u2014\s+(\S.*)$", body)
     if m:
         return ("none", m.group(1).strip())
-    m = re.match(r"^([a-z0-9][a-z0-9-]{0,63}):\s+none\s+\u2014\s+(\S.*)$", body)
+    m = re.fullmatch(r"^([a-z0-9][a-z0-9-]{0,63}):\s+none\s+\u2014\s+(\S.*)$", body)
     if m:
         return ("none-repo", m.group(1), m.group(2).strip())
     cites = [c.strip() for c in body.split(",")]
@@ -1136,7 +1148,7 @@ def parse_docs_line(entry_lines):
 
 def split_cite(cite):
     """(name, path) for `<name>:<path>`, (None, path) for a repo path."""
-    m = re.match(r"^([a-z0-9][a-z0-9-]{0,63}):(\S.*)$", cite)
+    m = re.fullmatch(r"^([a-z0-9][a-z0-9-]{0,63}):(\S.*)$", cite)
     return (m.group(1), m.group(2)) if m else (None, cite)
 
 
@@ -1226,8 +1238,8 @@ def surface_set(tree, ref):
         raise ObserveError("git ls-tree -r", "exited non-zero")
     names = set()
     for p in out.split("\0"):
-        m = (re.match(r"^skills/([^/]+)/SKILL\.md$", p) or re.match(r"^plugins/[^/]+/skills/([^/]+)/SKILL\.md$", p)
-             or re.match(r"^agents/([^/]+)\.md$", p) or re.match(r"^plugins/[^/]+/agents/([^/]+)\.md$", p))
+        m = (re.fullmatch(r"^skills/([^/]+)/SKILL\.md$", p) or re.fullmatch(r"^plugins/[^/]+/skills/([^/]+)/SKILL\.md$", p)
+             or re.fullmatch(r"^agents/([^/]+)\.md$", p) or re.fullmatch(r"^plugins/[^/]+/agents/([^/]+)\.md$", p))
         if m:
             names.add(m.group(1))
     mp = _json_blob(tree, ref, ".claude-plugin/marketplace.json") or {}
@@ -1283,7 +1295,7 @@ def retired_scan_files(tree, ref):
             continue
         if not (path == "README.md" or path.startswith(("docs/", "skills/"))):
             continue
-        if any(rx.match(path) for rx in _RETIRED_EXEMPT):
+        if any(rx.fullmatch(path) for rx in _RETIRED_EXEMPT):
             continue
         paths.append(path)
     if not paths:
@@ -1310,6 +1322,8 @@ def _parse_batch(raw, paths):
             size = int(header[2])
             out.append((p, data[pos:pos + size].decode("utf-8", "replace")))
             pos += size + 1
+    if len(out) != len(paths):
+        raise ObserveError("git cat-file --batch", f"returned {len(out)} results for {len(paths)} requested paths")
     return out
 
 
@@ -1364,7 +1378,7 @@ def check_docs_repos(tree, ref, version, project_dir):
     for r in repos:
         name = r.get("name") if isinstance(r, dict) else None
         root = r.get("root") if isinstance(r, dict) else None
-        if not (isinstance(name, str) and _NAME_RE.match(name)):
+        if not (isinstance(name, str) and _NAME_RE.fullmatch(name)):
             problems.append("a docs_repos entry has no valid name")
             continue
         if not _confined_real(project_dir, root):
@@ -1378,7 +1392,7 @@ def check_docs_repos(tree, ref, version, project_dir):
         rc, head = _sgit(rdir, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
         head = head.strip()
         branch = head[len("refs/remotes/origin/"):] if head.startswith("refs/remotes/origin/") else ""
-        if rc != 0 or not _BRANCH_RE.match(branch) or ".." in branch:
+        if rc != 0 or not _BRANCH_RE.fullmatch(branch) or ".." in branch:
             problems.append(f"{name}: the default branch is unknown (refs/remotes/origin/HEAD)")
             continue
         bref = f"refs/heads/{branch}"
@@ -1464,7 +1478,7 @@ class RelState:
             return self._repo
         rc, url = _sgit(self.tree, "config", "--get", "remote.origin.url")
         m = re.search(r"github\.com[:/]+([^/\s]+/[^/\s]+?)(?:\.git)?/?$", url.strip()) if rc == 0 else None
-        if not m or not _REPO_RE.match(m.group(1)):
+        if not m or not _REPO_RE.fullmatch(m.group(1)):
             raise ObserveError("the GitHub repository", "no owner/repo in the origin URL (pass --repo)")
         self._repo = m.group(1)
         return self._repo
@@ -1527,7 +1541,7 @@ class RelState:
         rc, out, err = _run(["gh", "api", "-H", "Accept: application/vnd.github.raw+json",
                              f"repos/{self.repo}/contents/{quoted}?ref={sha}"])
         if rc != 0:
-            if "404" in err or "not found" in err.lower():
+            if "HTTP 404" in err:
                 return None
             raise ObserveError(f"gh api contents {_clean(path, 60)}", _clean(_first_line(err), 120))
         return out
@@ -1537,6 +1551,8 @@ class RelState:
         if doc is None:
             raise ObserveError("gh api commits", _clean(_first_line(err), 120))
         parents = doc.get("parents") if isinstance(doc, dict) else None
+        if isinstance(parents, list) and not parents:
+            return None                  # a root commit has no parent; the pin cannot be its parent
         if not parents or not isinstance(parents[0], dict) or not re.fullmatch(r"[0-9a-f]{40}", str(parents[0].get("sha"))):
             raise ObserveError("the release commit", "has no readable first parent")
         return parents[0]["sha"]
@@ -1579,7 +1595,7 @@ def item_npm(rs):
             return FAIL, "a package name or version is malformed"
         rc, out, err = _run(["npm", "view", f"{name}@{ver}", "version"])
         if rc != 0:
-            if "E404" in err or "404" in err:
+            if "E404" in err:
                 missing.append(f"{name}@{ver}")
                 continue
             raise ObserveError("npm view", _clean(_first_line(err), 120))
@@ -1611,7 +1627,7 @@ def item_github_release(rs):
     if not _rn.bodies_equal(release.get("body"), notes):
         return FAIL, "the release body differs from the CHANGELOG section"
     doc, err = rs.gh_json(["api", f"repos/{rs.repo}/releases/latest"])
-    if doc is None and not ("404" in err or "not found" in err.lower()):
+    if doc is None and "HTTP 404" not in err:
         raise ObserveError("gh api releases/latest", _clean(_first_line(err), 120))
     latest = doc.get("tag_name") if isinstance(doc, dict) else None
     tags = rs.remote_tags()
@@ -1738,12 +1754,12 @@ def compute_phase(rs):
     if local is not None and local != rel:
         raise Refused(f"tag {tag} is not coherent: it names {local[:12]}, the release commit is {rel[:12]}; "
                       f"delete the local tag and re-cut it, never move it")
+    parent = rs.first_parent(rel)       # first: a wrong repo or a missing commit is REFUSED, not "absent"
     if _plugin_version_remote(rs, rel) != v:
         return ("AWAIT-RELEASE-PR", "Steps 2-3: run the cut gate to READY, then open release PR R into "
                 f"{rs.branch}; the operator merges it.{_open_pr_note(rs)}", "agent opens, operator merges", me)
     repin_needed = True
     market = rs.remote_file(rel, ".claude-plugin/marketplace.json")
-    parent = rs.first_parent(rel)
     try:
         sha = select_plugin_entry(json.loads(market)).get("source", {}).get("sha")
     except Exception:  # noqa: BLE001 -- unreadable marketplace: the pin is not right
@@ -1792,7 +1808,7 @@ def next_step(rs):
     except ObserveError as e:
         return [f"REFUSED: could not observe {_clean(e, 300)}"], 2
     return [f"phase: {phase}", f"step: {_clean(step, 1200)}", f"executor: {executor}",
-            f"command: {_clean(command, 600)}"], 0
+            f"command: {_clean(command, None)}"], 0
 
 
 
@@ -1992,9 +2008,9 @@ def _selftest():
     emit("cut-release-flag-next", "--next" in flags and PHASES[0] == "PREP" and len(PHASES) == 10)
     emit("cut-release-flag-verify-complete", "--verify-complete" in flags and len(ITEMS) == 10)
     emit("cut-release-flag-project-dir", "--project-dir" in flags and _confined_rel("a/b") and not _confined_rel("../b"))
-    emit("cut-release-flag-branch", "--branch" in flags and bool(_BRANCH_RE.match("release/1.26")))
+    emit("cut-release-flag-branch", "--branch" in flags and bool(_BRANCH_RE.fullmatch("release/1.26")))
     emit("cut-release-flag-allow-skipped", "--allow-skipped" in flags and CONFIGURABLE == ("docs-repos", "workspace-mentions"))
-    emit("cut-release-flag-repo", "--repo" in flags and bool(_REPO_RE.match("o/n")) and entry_ok)
+    emit("cut-release-flag-repo", "--repo" in flags and bool(_REPO_RE.fullmatch("o/n")) and entry_ok)
 
     print("foundry-cut-release self-test:")
     for ln in lines:
@@ -2077,11 +2093,11 @@ def main(argv=None):
             ap.error("--next / --verify-complete cannot be combined with --verify-tag / --verify-published")
         if not args.project_dir:
             ap.error("--project-dir is required with --next and --verify-complete")
-        if not _VERSION_RE.match(args.version):
+        if not _VERSION_RE.fullmatch(args.version):
             ap.error("--version must be X.Y.Z")
-        if not _BRANCH_RE.match(args.branch) or ".." in args.branch:
+        if not _BRANCH_RE.fullmatch(args.branch) or ".." in args.branch:
             ap.error("--branch is not a valid branch name")
-        if args.repo is not None and not _REPO_RE.match(args.repo):
+        if args.repo is not None and not _REPO_RE.fullmatch(args.repo):
             ap.error("--repo must be <owner>/<name>")
         allow = [a for a in args.allow_skipped.split(",") if a]
         if any(a not in CONFIGURABLE for a in allow):

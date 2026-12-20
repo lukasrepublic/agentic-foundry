@@ -81,19 +81,26 @@ class TestSkillDrivesWholeRelease:
 
     def test_invocation_sentence_and_the_practice_citation(self):
         _, body = self._split()
-        flat = " ".join(body.split())
         assert ("Start this skill only after the operator has told you, in this conversation, to release a "
-                "named version.") in flat
-        assert "Delivery sign-off \u2014 operator-held, the terminal step" in flat
-        assert "a practice, not a control" in flat
+                "named version.") in body                      # byte-exact: no line break inside the sentence
+        assert "Delivery sign-off \u2014 operator-held, the terminal step" in body
+        assert "a practice, not a control" in body
 
     def test_do_not_report_done_sentence(self):
         _, body = self._split()
-        assert "Do not report the release as done until `--verify-complete` exits 0." in " ".join(body.split())
+        assert "Do not report the release as done until `--verify-complete` exits 0." in body
 
     def test_allow_skipped_sentence(self):
         _, body = self._split()
-        assert "Pass `--allow-skipped` only when the operator tells you to, naming each item." in " ".join(body.split())
+        assert "Pass `--allow-skipped` only when the operator tells you to, naming each item." in body
+
+    def test_the_skill_names_no_bare_trigger_phrases_and_does_not_claim_it_never_pushes(self):
+        text = read("skills/cut-release/SKILL.md")
+        assert "Start only on the operator's explicit instruction that names the version." in text
+        for phrase in ('"cut a release"', '"release v0.6.1"', '"ship the release"', '"release the Increment"'):
+            assert phrase not in text, phrase
+        assert "never runs `git tag` / `git push`" not in text
+        assert "The agent runs the tag (Step 5) and the tag push (Step 7)" in " ".join(text.split())
 
 
 # ------------------------------------------------------------------------------------------------ #
@@ -928,6 +935,34 @@ class TestReleaseTagRule:
                                                          "rules": [{"type": "creation"}]})
         assert ok2 is doctor.ADVISORY and "rulesets/release-tags.json" in d2
 
+    def _weak(self, monkeypatch, exclude=None, actors=None):
+        def get(path):
+            if "rulesets?" in path:
+                return [{"id": 7, "target": "tag", "enforcement": "active"}]
+            return {"name": "tags", "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": exclude or []}},
+                    "bypass_actors": actors or [],
+                    "rules": [{"type": "creation"}, {"type": "update"}, {"type": "deletion"}]}
+        return self._row(monkeypatch, get)
+
+    def test_advisory_when_the_exclude_list_is_not_empty(self, monkeypatch):
+        ok, detail = self._weak(monkeypatch, exclude=["refs/tags/v1.*"])
+        assert ok is doctor.ADVISORY and "exclude" in detail and "rulesets/release-tags.json" in detail
+
+    def test_advisory_when_a_bypass_actor_is_a_broad_role(self, monkeypatch):
+        ok, detail = self._weak(monkeypatch, actors=[{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}])
+        assert ok is doctor.ADVISORY and "broad role" in detail and "never a role" in detail
+        ok2, d2 = self._weak(monkeypatch, actors=[{"actor_id": 1, "actor_type": "OrganizationAdmin", "bypass_mode": "always"}])
+        assert ok2 is doctor.ADVISORY and "OrganizationAdmin" in d2
+
+    def test_named_apps_teams_and_pull_request_only_admin_bypass_stay_ok(self, monkeypatch):
+        ok, detail = self._weak(monkeypatch, actors=[{"actor_id": 9, "actor_type": "Integration", "bypass_mode": "always"},
+                                                     {"actor_id": 3, "actor_type": "Team", "bypass_mode": "always"},
+                                                     {"actor_id": 1, "actor_type": "OrganizationAdmin", "bypass_mode": "pull_request"}])
+        assert ok is True, detail
+
+    def test_the_docs_say_to_list_named_people_or_apps_never_a_role(self):
+        assert "List named people or apps as bypass actors, never a role" in " ".join(read("docs/merge-floor.md").split())
+
     def test_advisory_with_the_reason_when_the_read_fails_and_never_red(self, monkeypatch):
         def boom(path):
             raise doctor._FloorUnknown("gh is not installed")
@@ -937,3 +972,104 @@ class TestReleaseTagRule:
                               env=dict(os.environ, PATH="/usr/bin:/bin"), timeout=300)
         row = [ln for ln in proc.stdout.splitlines() if "release-tag-rule" in ln]
         assert row and "[XX" not in row[0]
+
+
+# ------------------------------------------------------------------------------------------------ #
+class TestReviewFixes:
+    """Code and security review fixes for PR #417 (R1-R4, N5-N8)."""
+
+    def test_r1_a_404_from_a_wrong_repo_is_refused_not_read_as_absent(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR")
+        fx.flag("gh.fail", text="gh: Not Found (HTTP 404)")
+        r = fx.next()
+        assert r.returncode == 2 and r.stdout.startswith("REFUSED: could not observe")
+        assert "phase:" not in r.stdout
+
+    def test_r1_text_that_only_looks_like_a_404_is_not_absent(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR")
+        fx.flag("gh.fail", text="error connecting to api.github.com: 404 not found in proxy cache")
+        r = fx.next()
+        assert r.returncode == 2 and r.stdout.startswith("REFUSED: could not observe")
+
+    def test_r1_a_network_error_is_refused_and_fails_the_item(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        fx.flag("gh.fail", text="dial tcp: lookup api.github.com: no such host")
+        assert fx.next().returncode == 2
+        lines = fx.lines(fx.verify())
+        assert lines["github-release"].startswith("FAIL github-release: could not observe")
+
+    def test_r1_only_e404_means_a_missing_npm_version(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        npm = os.path.join(fx.bin, "npm")
+        src = open(npm).read().replace("npm error code E404", "npm error 404 not found via proxy")
+        open(npm, "w").write(src)
+        fx.set_npm({})
+        r = fx.verify()
+        assert "FAIL npm: could not observe: npm view" in r.stdout
+
+    def test_r2_a_missing_previous_tag_is_refused_not_a_first_release(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        fx.t("tag", "-d", "v1.27.0")
+        r = fx.next()
+        assert r.returncode == 2
+        assert "previous tag v1.27.0: not found locally; fetch tags" in r.stdout
+        lines = fx.lines(fx.verify())
+        assert "not found locally; fetch tags" in lines["docs-impact"] and lines["docs-impact"].startswith("FAIL")
+
+    def test_r2_a_real_first_release_still_works(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-TAG", first=True, entries="- **A.**\n  Docs: docs/untouched.md\n")
+        assert cut._previous_tag(fx.tree, fx.version) is None
+
+    def test_r3_a_batch_with_a_missing_result_is_an_observation_failure(self):
+        blob = b"abc blob 3\nfoo\n"
+        assert cut._parse_batch(blob, ["a"]) == [("a", "foo")]
+        with pytest.raises(cut.ObserveError, match="returned 1 results for 2 requested paths"):
+            cut._parse_batch(blob, ["a", "b"])
+        with pytest.raises(cut.ObserveError):
+            cut._parse_batch(b"x:b missing\n", ["b"])
+
+    def test_r4_a_trailing_newline_is_refused_by_every_whole_string_validator(self, fxdir):
+        for rx, good in ((cut._VERSION_RE, "1.2.3"), (cut._TAG_RE, "v1.2.3"), (cut._NAME_RE, "docs"),
+                         (cut._BRANCH_RE, "main"), (cut._REPO_RE, "o/n")):
+            assert rx.fullmatch(good) and not rx.fullmatch(good + "\n"), rx.pattern
+        fx = Fx(fxdir).build("COMPLETE")
+        assert fx.run("--next", "--branch", "main\n").returncode == 2
+        assert fx.run("--next", version="1.28.0\n").returncode == 2
+        bad_repo = subprocess.run([sys.executable, CUT, "--tree", fx.tree, "--version", "1.28.0", "--project-dir",
+                                   fx.project, "--next", "--repo", "o/n\n"], capture_output=True, text=True)
+        assert bad_repo.returncode == 2
+
+    def test_n5_a_printed_command_is_never_truncated(self, fxdir):
+        deep = fxdir / ("d" * 200) / ("e" * 200) / ("f" * 200)
+        fx = Fx(deep).build("PREP")
+        r = fx.next()
+        cmd = [ln for ln in r.stdout.splitlines() if ln.startswith("command: ")][0]
+        assert len(cmd) > 700 and cmd.endswith("--next")
+        assert cut._clean("x" * 1000, None) == "x" * 1000 and len(cut._clean("x" * 1000)) == 400
+
+    def test_n6_the_preflight_fallback_filters_non_printable_characters(self, fxdir, monkeypatch):
+        fx = Fx(fxdir).build("AWAIT-TAG")
+
+        def boom(*a, **k):
+            raise cut.ObserveError("git diff", "bad\x07\x1b[31m byte")
+        monkeypatch.setattr(cut, "check_docs_impact", boom)
+        rows = cut.preflight(fx.tree, fx.version, suite_runner=lambda t: (0, "", ""), project_dir=fx.project)
+        bad = [r for r in rows if r[0] == "docs checks could not run"]
+        assert bad and "\x07" not in bad[0][2] and "\x1b" not in bad[0][2]
+
+    def test_n7_a_project_dir_below_the_repository_root_still_reads_its_config(self, tmp_path):
+        repo = mini_repo(tmp_path / "r", {"sub/.claude/foundry-project.json": json.dumps(
+            {"schema_version": 1, "release": {"workspace_mentions": [{"path": "A.md", "pattern": "x"}]}}),
+            "sub/A.md": "x\n"})
+        assert cut.project_release_config(os.path.join(repo, "sub")) == {"workspace_mentions": [{"path": "A.md", "pattern": "x"}]}
+        assert cut.check_workspace_mentions(repo, "1.0.0", os.path.join(repo, "sub"))[0] == cut.PASS
+
+    def test_n8_the_temporary_notes_file_is_removed_after_use(self, fxdir, tmp_path):
+        fx = Fx(fxdir).build("AWAIT-GITHUB-RELEASE")
+        tmp = tmp_path / "tmpdir"
+        tmp.mkdir()
+        r = subprocess.run([sys.executable, NOTES, "github-release", "--version", "1.28.0", "--tree", fx.tree,
+                            "--repo", "o/n"], capture_output=True, text=True, env=fx.env(extra={"TMPDIR": str(tmp)}))
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert [c for c in fx.gh_calls() if c[:2] == ["release", "create"]]
+        assert list(tmp.glob("release-notes-*")) == []

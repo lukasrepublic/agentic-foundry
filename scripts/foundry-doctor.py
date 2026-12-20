@@ -1690,6 +1690,7 @@ def check_release_tag_rule(project_dir=None):
     Read-only (GET requests through `gh api`), advisory, never RED."""
     repo = _floor_local_inputs(project_dir or _project_dir())[0]
     template = "rulesets/release-tags.json"
+    weak = []
     try:
         if not repo or not _FLOOR_REPO_RE.match(repo):
             raise _FloorUnknown("no GitHub owner/repo in the origin remote URL")
@@ -1706,16 +1707,33 @@ def check_release_tag_rule(project_dir=None):
                 full = _floor_get(f"repos/{repo}/rulesets/{rs['id']}?includes_parents=true")
                 if not isinstance(full, dict):
                     raise _FloorUnknown("a ruleset response is not an object")
-                include = ((full.get("conditions") or {}).get("ref_name") or {}).get("include") or []
+                ref_name = (full.get("conditions") or {}).get("ref_name") or {}
+                include = ref_name.get("include") or []
                 types = {r.get("type") for r in (full.get("rules") or []) if isinstance(r, dict)}
                 if ("refs/tags/v*" in include or "~ALL" in include) and {"creation", "update", "deletion"} <= types:
-                    return True, (f"tag ruleset {_floor_text(full.get('name', '?'), 60)!r} is active and blocks "
-                                  f"creating, updating and deleting v* tags")
+                    name = _floor_text(full.get("name", "?"), 60)
+                    # A ruleset that matches but has a hole is not a control: an exclude list can leave v* tags
+                    # out, and a role as bypass actor lets every holder of that role create a tag.
+                    holes = []
+                    if ref_name.get("exclude"):
+                        holes.append("its ref_name.exclude list is not empty")
+                    for actor in (full.get("bypass_actors") or []):
+                        kind = actor.get("actor_type") if isinstance(actor, dict) else None
+                        if kind == "RepositoryRole" or (kind == "OrganizationAdmin" and actor.get("bypass_mode") == "always"):
+                            holes.append(f"a bypass actor is a broad role ({_floor_text(kind, 30)})")
+                            break
+                    if not holes:
+                        return True, (f"tag ruleset {name!r} is active and blocks creating, updating and "
+                                      f"deleting v* tags")
+                    weak.append(f"tag ruleset {name!r}: {'; '.join(holes)}")
             if len(items) < _FLOOR_PAGE:
                 break
             page += 1
     except _FloorUnknown as e:
         return ADVISORY, f"release tag rule unknown ({_floor_text(e, 160)}); template: {template}"
+    if weak:
+        return ADVISORY, (f"{'; '.join(weak)}; name people or apps as bypass actors, never a role, and leave "
+                          f"exclude empty; template: {template}")
     return ADVISORY, (f"no active tag ruleset covers refs/tags/v* with creation, update and deletion; "
                       f"anyone who can push a tag can start a release run; template: {template}")
 

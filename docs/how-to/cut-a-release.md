@@ -34,7 +34,7 @@ python3 scripts/foundry-cut-release.py --tree . --version X.Y.Z --project-dir <w
 
 `--next` reads live state (git refs, pull requests, the npm registry, GitHub Releases). It prints
 `phase: <PHASE>` and only the next step, with who runs it and the command. It writes nothing. Run it
-again after every step. `--project-dir` is the workspace that holds `.claude/foundry-project.json`; it is
+again after every step. `--project-dir` is the workspace that holds `.claude/foundry-project.json` (a git repository; its committed `HEAD` is read); it is
 required.
 
 ### Step 1 — Prep
