@@ -54,6 +54,21 @@ None.
 <!-- what a reasonable implementer might assume is included, but is not -->
 - <explicitly excluded item>
 
+## Architecture conformance
+
+<!-- Proof line: replace <roots>, <N> and <M>. Add "; reason: <text>" after <M> when <N> is greater
+than 0 and <M> is 0 (the clause is required in that case). -->
+Searched: <roots>; found <N>; relied on <M>
+
+<!-- Decisions: refactor-now = this atom changes the code to follow the rule; refactor-later = the code
+keeps the gap, and a follow-up (<owner>/<repo>#<n>, an https:// URL or a repository path) tracks it;
+exception = the gap stays, with a stated reason. Only the operator chooses; UNDECIDED parks the choice
+and the spec lint refuses it. With no gap, replace the table with the line
+"No gaps found against: <skills>." (or "No gaps found against: none." when found is 0). -->
+| Rule | Code location | Gap | Behaviour to keep | Covering AC | Decision | Follow-up or reason |
+|---|---|---|---|---|---|---|
+| <skill or card path> | <path:line> | <what departs, in your own words> | <behaviour that stays> | AC-<TOKEN>-1 | UNDECIDED | <follow-up or reason> |
+
 ## Scope (write boundary)
 <!-- literal paths only — no globs; these become the light marker's allowed/denied paths -->
 allowed_paths:

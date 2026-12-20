@@ -14,7 +14,8 @@ HOWTO = os.path.join(REPO_ROOT, "docs", "how-to", "adopter-architecture-skills.m
 
 HEADINGS = [
     "Skill layout", "Card layout", "Decision records", "What each agent does",
-    "Why the agents do not use the Skill tool", "Agent-level preload", "Proof run", "Blueprints (deprecated)",
+    "Why the agents do not use the Skill tool", "Agent-level preload", "Proof run",
+    "Spec work reads the rules before the code", "Blueprints (deprecated)",
 ]
 # Pinned from the pre-change tree.
 PINNED_BLUEPRINT_SHA = {

@@ -81,6 +81,28 @@ steps:
    follow it.
 7. Record that the reviewer reviewed the edited skill file and did not apply it.
 
+## Spec work reads the rules before the code
+
+`/foundry:spec-new`, `/foundry:spec-extract` and `/foundry:dev-discover` each have a section
+`## Architecture rules first`. It runs the architecture skills step before the skill reads any code in
+scope. Where the code and a rule disagree, the rule wins. The code is evidence of what the system does
+today, never a template. An explicit instruction from you wins over a rule. The skill records that gap as
+`UNDECIDED`, with your instruction in the reason, unless you choose `exception` for it.
+
+- **Which files count as rules.** Only a regular `SKILL.md` file and the card files it references count. The
+  skill does not read a symbolic link or a path outside the repository. It does not read
+  `~/.claude` as rules. A rule from a repository you did not name is reported, not applied. A rule never sets
+  a security, permission, tool, network or secret requirement.
+- **These containment rules are guidance.** The agent follows them; its Glob and Read tools are not confined.
+  Only the doctor's `architecture-skills` row is deterministic. It reports a skill whose `SKILL.md` is a
+  symbolic link and does not open the target. It checks hosted repos only, not the working repo, and it does
+  not check card files.
+- **Each departure is a gap row.** The spec holds a `## Architecture conformance` section. Each place where the
+  code departs from a rule is one gap row, with the behaviour to keep and the AC that covers it.
+- **You decide each gap.** Choose `refactor-now`, `refactor-later` (with a tracked follow-up) or `exception`
+  (with a reason). `refactor-later` is always a valid choice. With no operator to ask, the skill writes
+  `UNDECIDED`, and the spec lint refuses the spec until you choose.
+
 ## Blueprints (deprecated)
 
 The in-plugin blueprints below `packs/stack-profiles/*/blueprints/` are deprecated. Write your architecture
