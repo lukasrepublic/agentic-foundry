@@ -69,6 +69,14 @@ There is a residual risk. The template has no `creation` rule, so anyone with wr
 `main` stays protected: the release PR from the branch to `main` still runs the merge gate, and the `main` ruleset still requires it.
 To close the gap, add a `creation` rule to your copy of the template and list your own bypass actors (the people or apps allowed to cut a release branch). The shipped template cannot name them, because every repository has different actors.
 
+## The release tag rule
+
+A tag push runs the workflow file of the tagged commit. A person who can push a tag on any commit can also change the workflow on that commit, so no check inside the workflow can stop a bad tag. The control is a tag ruleset on the server. Foundry ships the template `rulesets/release-tags.json`. It targets `refs/tags/v*` and blocks creating, updating and deleting those tags.
+
+The template has an empty `bypass_actors` list. Before you apply it, add the bypass actors who may create release tags (the people or apps that cut your releases). With an empty list, nobody can create a `v*` tag, and your next release is blocked.
+
+`/foundry:doctor` prints the row `release-tag-rule`. It is `ok` when your repository has an active tag ruleset that covers `refs/tags/v*` with `creation`, `update` and `deletion`. Otherwise it is advisory and names the template, so a repository without the rule is told, not blocked. The row is never red, and it only reads (GET requests through `gh api`).
+
 ## Layer by layer
 
 1. **Your CI** — whatever your repo already runs (tests, lint, build). Foundry adds

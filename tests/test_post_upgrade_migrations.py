@@ -412,18 +412,20 @@ def test_skill_step_position_and_wording():
 BASE = os.path.join(REPO, "tests", "fixtures", "post-upgrade-migrations", "permission-floor-base.json")
 NEW_RULE = "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-migrations.py:*)"
 PREPARE_RULE = "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-audit-prepare.py:*)"
+NOTES_RULE = "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_release_notes.py notes:*)"
 
 
 def test_floor_gains_exactly_one_allow_row_and_is_byte_identical():
     base = json.load(open(BASE, encoding="utf-8"))
     cur = json.load(open(os.path.join(REPO, "cli", "permission-floor.json"), encoding="utf-8"))
     rules = sorted(e["rule"] for e in cur["entries"])
-    assert sorted(set(rules) - set(base["rules"])) == [NEW_RULE]
+    # feat-foundry-release-completeness (AC-RCM-4) later added the foundry_release_notes.py notes allow row
+    assert sorted(set(rules) - set(base["rules"])) == sorted([NEW_RULE, NOTES_RULE])
     # the 1.27.0 skill consolidation later removed the foundry-audit-prepare.py row (AC-SKC-13)
     assert set(base["rules"]) - set(rules) == {PREPARE_RULE}
-    assert len(rules) == len(set(rules)) == len(base["rules"])
+    assert len(rules) == len(set(rules)) == len(base["rules"]) + 1
     tiers = {e["rule"]: e["tier"] for e in cur["entries"]}
-    assert tiers[NEW_RULE] == "allow"
+    assert tiers[NEW_RULE] == "allow" and tiers[NOTES_RULE] == "allow"
     assert {r: tiers[r] for r in base["rules"] if r != PREPARE_RULE} == {r: t for r, t in base["tiers"].items() if r != PREPARE_RULE}
     # ... and moved foundry-audit-prepare.py to a library row
     assert sorted(e["script"] for e in cur["not_invoked"] if e["script"] not in ("foundry-audit-prepare.py", "verify-spec-skill-names-migration.py")) == base["not_invoked"]

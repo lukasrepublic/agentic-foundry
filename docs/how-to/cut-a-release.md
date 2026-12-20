@@ -23,6 +23,96 @@ data** — it never tags, never pushes, never closes issues itself. You execute 
                               5. gh issue close … (review each first)
 ```
 
+## The whole release in twelve steps
+
+A release is done only when a machine check says it is complete. The `cut-release` skill drives all
+twelve steps, from the version bump to the verdict. Ask the script where you are, at any time:
+
+```bash
+python3 scripts/foundry-cut-release.py --tree . --version X.Y.Z --project-dir <workspace> --next
+```
+
+`--next` reads live state (git refs, pull requests, the npm registry, GitHub Releases). It prints
+`phase: <PHASE>` and only the next step, with who runs it and the command. It writes nothing. Run it
+again after every step. `--project-dir` is the workspace that holds `.claude/foundry-project.json`; it is
+required.
+
+### Step 1 — Prep
+
+Stage the version bump and write the `## vX.Y.Z` CHANGELOG section. Every change entry ends with a docs
+line in one of three forms:
+
+- `Docs: <path>[, <path>]…` — each path is a doc that changed since the previous tag. A path in a
+  companion repo is written `<name>:<path>`.
+- `Docs: none — <reason>` — no doc changes for this entry.
+- `Docs: <name>: none — <reason>` — no change in the companion repo `<name>`.
+
+Cite `README.md` when a skill, agent, plugin or package is added or removed.
+
+### Step 2 — Acceptance gate
+
+Run `foundry-cut-release.py --tree . --version X.Y.Z --project-dir <workspace>`. It refuses while a
+docs check is FAIL, then runs the suite and the acceptance gate.
+
+### Step 3 — Release PR R
+
+Open the release PR into the release line. The operator merges it.
+
+### Step 4 — Re-pin PR R2
+
+Open the PR that sets `source.sha` to the release line's head. The operator merges it.
+
+### Step 5 — Tag
+
+Create the annotated tag on the release commit.
+
+### Step 6 — Verify the tag
+
+Run `--verify-tag`. It must print `TAG-PIN-COHERENT`. If a docs check fails at the tag, `--next` reports
+`POST-TAG-DOCS-FAIL`: delete the local tag and re-tag after a docs fix, or, once the tag is pushed,
+cut a patch release.
+
+### Step 7 — Push the tag
+
+`git push origin vX.Y.Z`, never forced. Apply the tag ruleset `rulesets/release-tags.json` first; see
+[the merge floor](../merge-floor.md).
+
+### Step 8 — Verify the published tag
+
+Run `--verify-published`. Then the operator approves the `npm-publish` run.
+
+### Step 9 — GitHub Release
+
+The `github-release` job of `npm-publish.yml` creates the GitHub Release from the CHANGELOG section after
+both npm packages publish. If it did not run, ask the operator, then run
+`python3 scripts/foundry_release_notes.py github-release --version X.Y.Z`.
+
+### Step 10 — Docs check
+
+With `release.docs_repos` in `.claude/foundry-project.json` (a list of `{name, root}`), each companion
+repo must be cited or answered with `Docs: <name>: none — <reason>`, and each cited doc must have a commit
+since the previous tag on the clone's default branch.
+
+### Step 11 — Workspace checks
+
+With `release.workspace_mentions` (a list of `{path, pattern}`), each file must mention the new version,
+as a committed change that was not there at the previous tag date. `{version}` in `pattern` is replaced by
+`X.Y.Z`; the pattern is a literal string.
+
+### Step 12 — Completeness verdict
+
+```bash
+python3 scripts/foundry-cut-release.py --tree . --version X.Y.Z --project-dir <workspace> --verify-complete
+```
+
+It prints one line per item (`tag`, `npm`, `github-release`, `docs-impact`, `readme-surface`,
+`retired-names`, `docs-repos`, `workspace-mentions`, `quality-capture`, `retro`) and ends with
+`RELEASE-COMPLETE` (success exit) or `RELEASE-INCOMPLETE` (failure exit). A configurable item that is `SKIPPED`
+blocks the verdict unless the operator allows it with `--allow-skipped <id>`. The operator's own test
+pass and sign-off come after the verdict; they are a practice, not a control.
+
+The sections below hold the detail of the gate and the publish plan.
+
 ## Steps
 
 1. **Prep** — pick the version (yours to pick; there is no inference), then:

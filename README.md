@@ -260,6 +260,7 @@ Find your task below. Every shipped command, grouped by loop stage, is on
 | Have the Ready spec built in an isolated worktree | `/foundry:dispatch` |
 | Prove a release works against a real running instance | `/foundry:certify-local` |
 | Record my own sign-off on a release | `/foundry:release` |
+| Cut a release and know it is complete | `/foundry:cut-release`: it ends with `RELEASE-COMPLETE` or `RELEASE-INCOMPLETE` |
 | Check whether my repo is wired up correctly | `/foundry:doctor` |
 | Turn an existing codebase into a candidate spec | `/foundry:spec-extract` |
 | Recover from a red gate or a wedged install | [docs/how-to/](docs/how-to/) |

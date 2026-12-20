@@ -352,3 +352,58 @@ jobs:
           fi
           echo "attestation present for ${PKG_NAME}@${PKG_VERSION}:"
           printf '%s\n' "$att"
+
+  github-release:
+    # feat-foundry-release-completeness (AC-RCM-5/6): creates the GitHub Release for the tag, from the
+    # CHANGELOG section of the tagged commit, AFTER both packages are published. It `needs` both publish
+    # jobs, and `publish-cli` sits behind the `npm-publish` environment approval, so the release is made
+    # only after the operator approves the publish run. This is the ONLY job with `contents: write`.
+    #
+    # The control against an unauthorised tag is the server-side tag ruleset (rulesets/release-tags.json):
+    # a tag push runs the workflow file of the tagged commit, so no check in this file can stop a tag
+    # someone wrote their own workflow for. The inline check below guards against an honest mistake.
+    needs: [publish-cli, publish-cli-update]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.publish-cli.result == 'success' && needs.publish-cli-update.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check the tag is a release tag on a released commit
+        # Inline on purpose: it calls no repository script, so a tag on a commit with a changed script
+        # cannot change this check. Three conditions: the whole tag name is vN.N.N; the tag commit is on
+        # main or a release/* branch; plugin.json at the tag holds the bare version. The tag name
+        # arrives through env, never through interpolation into the script.
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu -o pipefail
+          case "$TAG" in v*) ;; *) echo "::error::refusing a tag name that does not start with v"; exit 1 ;; esac
+          bare="${TAG#v}"
+          case "$bare" in ''|*[!0-9.]*|.*|*.|*..*) echo "::error::refusing a tag name that is not vN.N.N"; exit 1 ;; esac
+          dots="${bare//[!.]/}"
+          [ "$dots" = ".." ] || { echo "::error::refusing a tag name that is not vN.N.N"; exit 1; }
+          commit="$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}")" || { echo "::error::the tag is not in the checkout"; exit 1; }
+          on_line=0
+          for ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin/main refs/remotes/origin/release); do
+            case "$ref" in refs/remotes/origin/main|refs/remotes/origin/release/*) ;; *) continue ;; esac
+            if git merge-base --is-ancestor "$commit" "$ref"; then on_line=1; break; fi
+          done
+          [ "$on_line" = 1 ] || { echo "::error::the tag commit is not on main or a release/* branch"; exit 1; }
+          ver="$(git show "refs/tags/${TAG}:.claude-plugin/plugin.json" | jq -r '.version')"
+          [ "$ver" = "$bare" ] || { echo "::error::plugin.json at the tag does not hold the tag's version"; exit 1; }
+          echo "tag check passed for ${bare}"
+
+      - name: Create the GitHub Release from the CHANGELOG section
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          python3 scripts/foundry_release_notes.py github-release --version "${TAG#v}" --repo "$REPO"
