@@ -107,6 +107,19 @@ def _old_name_hits(rel, text, allow):
     return hits
 
 
+def _search_read_count():
+    """Run the old-name search over every tracked file outside the exempt set; return how many files it read."""
+    allow, read = _load_allowlist(), 0
+    for rel in _tracked():
+        if _exempt(rel):
+            continue
+        text = _decode(os.path.join(REPO, rel))
+        read += 1
+        _old_name_hits(rel, text, allow)
+        _bare_token_hits(rel, text)
+    return read
+
+
 def _bare_token_hits(rel, text):
     if rel in BARE_TOKEN_EXEMPT:
         return []
@@ -205,12 +218,14 @@ class TestNoOldNames:
         assert not _bare_token_hits("s.txt", "scripts/foundry_grounding_conformance.py foundry-grounding-conformance")
 
     def test_the_search_reads_every_tracked_file_outside_the_exempt_set(self):
-        tracked = [p for p in _tracked() if not _exempt(p)]
-        read = 0
-        for rel in tracked:
-            _decode(os.path.join(REPO, rel))
-            read += 1
-        assert read == len(tracked) and read > 100
+        # The count the search read comes from the search itself; the expected count comes from a
+        # separate `git ls-files` call that is split and filtered on its own.
+        read = _search_read_count()
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True).stdout
+        paths = [p.decode("utf-8", "replace") for p in listed.split(b"\0") if p]
+        independent = sum(1 for p in paths if not _exempt(p))
+        assert independent > 100
+        assert read == independent
 
 
 # ------------------------------------------------------------------------------------------ AC-SSN-6
