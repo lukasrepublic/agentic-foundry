@@ -88,7 +88,7 @@ _ACL_HEADING = "## Architecture conformance"
 _ACL_HEADER = "| Rule | Code location | Gap | Behaviour to keep | Covering AC | Decision | Follow-up or reason |"
 _ACL_SEP_CELL_RE = re.compile(r"^:?-{3,}:?$")
 _ACL_PROOF_RE = re.compile(
-    r"^Searched: (?P<roots>.+?); found (?P<n>[0-9]+); relied on (?P<m>[0-9]+)(?:; reason: (?P<reason>.*))?$")
+    r"^Searched: (?P<roots>.+?); found (?P<n>[0-9]{1,9}); relied on (?P<m>[0-9]{1,9})(?:; reason: (?P<reason>.*))?$")
 _ACL_NOGAPS_RE = re.compile(r"^No gaps found against: (?P<lst>.+)$")
 _ACL_DECISIONS = ("refactor-now", "refactor-later", "exception", "UNDECIDED")
 _ACL_CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
@@ -396,7 +396,8 @@ def lint_spec(spec_path, *, project_dir=None):
             if m.group(1).strip() in _CLARIFICATION_PLACEHOLDERS:
                 continue
             line = stripped.count("\n", 0, m.start()) + 1
-            findings.append(f"UNRESOLVED-CLARIFICATION: line {line}: {m.group(0)}")
+            shown = "".join(c if " " <= c <= "~" or c > "\x9f" else "?" for c in m.group(0))[:200]
+            findings.append(f"UNRESOLVED-CLARIFICATION: line {line}: {shown}")
 
     return (not findings), findings
 

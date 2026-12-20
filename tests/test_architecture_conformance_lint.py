@@ -355,7 +355,9 @@ class TestDocs:
         assert sentence in " ".join(q2.split())
 
     def test_prefix_in_both_lists(self):
-        assert "`ARCH-CONFORMANCE:`" in _read("skills/spec-review/SKILL.md")
+        skill = _read("skills/spec-review/SKILL.md")
+        prefix_list = skill[skill.index("prints each finding to stderr"):skill.index("treat a\n   non-zero exit")]
+        assert "`ARCH-CONFORMANCE:`" in prefix_list
         doc_str = _read("scripts/foundry-spec-lint.py").split('"""', 2)[1]
         assert "`ARCH-CONFORMANCE:`" in doc_str
 
@@ -364,3 +366,17 @@ class TestDocs:
         heads = list(re.finditer(r"^## .+$", text, re.M))
         top = text[heads[0].end():heads[1].start()]
         assert "ARCH-CONFORMANCE:" in top and "**Architecture conformance**" in top
+
+
+class TestSecurityFollowups:
+    """PR #414 security review: bounded proof-line counts; clarification text printed without control characters."""
+
+    def test_oversized_count_is_a_finding_not_a_crash(self, tmp_path):
+        proof = "Searched: skills/arch; found " + "9" * 5000 + "; relied on 0"
+        rc, findings, stderr = run_text(tmp_path, doc([proof, "", NOGAPS]))
+        assert rc == 1 and NO_PROOF in findings and "Traceback" not in stderr
+
+    def test_clarification_marker_control_chars_are_replaced(self, tmp_path):
+        rc, _findings, stderr = run_text(
+            tmp_path, doc([PROOF, "", NOGAPS], pre="[NEEDS CLARIFICATION: evil \x1b[31m red]\n\n"))
+        assert rc == 1 and "UNRESOLVED-CLARIFICATION" in stderr and "\x1b" not in stderr
