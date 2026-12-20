@@ -43,6 +43,9 @@ ADDED_GLOBS = ["cli/test/fixtures/spec-skill-names/*"] + [f"evals/routing/{c}/*"
 FREE_TEXT_GLOBS = ["CHANGELOG.md", "cli/retired-artifacts.json", "evals/*", "docs/TERMINOLOGY.md", "tests/*"]
 REPORTER_FILES = {"scripts/foundry-doctor.py", "cli/src/retiredArtifacts.mjs"}
 SPEC_NEW_SKILL = "skills/spec-new/SKILL.md"
+PERMISSION_FLOOR_FILES = {"cli/permission-floor.json", "docs/permission-floor.json"}
+NOT_INVOKED_ENTRY = re.compile(
+    rb',\n    \{\n      "script": "verify-spec-skill-names-migration\.py",\n      "rationale": "[^"\n]*"\n    \}')
 EXPECT_CASES = {"should": 51, "near": 17}
 README = "evals/README.md"
 GROUPS_ORDER = ["v", "iv", "iy", "sr", "di", "rf", "rc", "do", "he", "au", "dv", "dr", "ir", "it", "sn", "se", "sg"]
@@ -140,7 +143,13 @@ def check_bytes(c):
         old_path = reverse_text(p)
         if old_path not in pre_files:
             continue  # reported by file-list
-        built = reverse_bytes(c.read(c.head, p))
+        built = c.read(c.head, p)
+        if p in PERMISSION_FLOOR_FILES:
+            # The repo's own closed-world test (tests/test_permission_floor_map.py) needs every
+            # scripts/*.py tiered or listed in `not_invoked`. This script is listed there; that one
+            # added entry is the only allowed difference besides the name substitution.
+            built = NOT_INVOKED_ENTRY.sub(b"", built)
+        built = reverse_bytes(built)
         pre = c.read(c.pre, old_path)
         if p == SPEC_NEW_SKILL:
             built = built.replace(_description_line(built), b"", 1)
