@@ -286,11 +286,18 @@ def _assert_marketplace_pinned_literal(entry, marketplace_repo):
 
 def _assert_settings_key_set_closed(settings):
     top_keys = {k for k in settings if not k.startswith("//")}
-    assert top_keys == {"permissions", "extraKnownMarketplaces", "enabledPlugins", "statusLine"}
+    # v1.28.0 (feat-foundry-token-cost-controls, AC-TCC-1): `autoCompactWindow` and `env` join the set.
+    assert top_keys == {"permissions", "extraKnownMarketplaces", "enabledPlugins", "statusLine",
+                        "autoCompactWindow", "env"}
+    assert settings["autoCompactWindow"] == 250000
+    assert settings["env"] == {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
     assert set(settings["permissions"].keys()) == {"allow", "ask", "deny"}
     # v1.18.3 (AC-BCL-4(c) amended): the one permitted value, naming the framework wrapper
     assert settings["statusLine"] == STATUSLINE_VALUE
-    found = _walk_forbidden_keys(settings, FORBIDDEN_SETTINGS_KEYS)
+    # `env` stays forbidden except for the ONE pinned entry (AC-TCC-1): any other env content is still found.
+    walked = {k: v for k, v in settings.items()
+              if not (k == "env" and v == {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"})}
+    found = _walk_forbidden_keys(walked, FORBIDDEN_SETTINGS_KEYS)
     assert not found, found
 
 
@@ -1680,6 +1687,8 @@ console.log(JSON.stringify({refused}));
     real_map_settings["extraKnownMarketplaces"] = {}
     real_map_settings["enabledPlugins"] = {}
     real_map_settings["statusLine"] = dict(STATUSLINE_VALUE)
+    real_map_settings["autoCompactWindow"] = 250000
+    real_map_settings["env"] = {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
     _assert_settings_key_set_closed(real_map_settings)  # sanity: passes unmutated
     mutated_h = json.loads(json.dumps(real_map_settings))
     mutated_h["hooks"] = {}

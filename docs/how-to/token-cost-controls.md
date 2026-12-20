@@ -21,14 +21,14 @@ set. Run the updater to get the keys in an existing workspace.
 
 ## Compaction window
 
-The key `autoCompactWindow` is a token count. With the value `250000`, a session compacts near 250,000
+The key `autoCompactWindow` is a token count. With the value `250000`, a session compacts near `250000`
 tokens. On a model with a 1M-token context window, the Claude Code default is 400K, and a session can
-run later than that. The documented minimum is 100000.
+run later than that. The documented minimum is `100000`.
 
-The doctor row `auto-compact` is OK when the effective value is a whole number from 100000 to 250000. It
-is advisory, never a failure, when the key is absent, is not a whole number, is below 100000 or above
-250000, when a percentage override is set, when a user-level `modelSettings` entry holds a window above
-250000, when the project value overrides a different user value, or when a settings file is unreadable.
+The doctor row `auto-compact` is OK when the effective value is a whole number from `100000` to `250000`. It
+is advisory, never a failure, when the key is absent, is not a whole number, is below `100000` or above
+`250000`, when a percentage override is set, when a user-level `modelSettings` entry holds a window above
+`250000`, when the project value overrides a different user value, or when a settings file is unreadable.
 
 The environment variable `CLAUDE_CODE_AUTO_COMPACT_WINDOW` takes precedence over the `autoCompactWindow`
 setting, the `/autocompact` command and the `--autocompact` flag. The doctor reads it first.
@@ -40,7 +40,7 @@ it reports that source as unreadable.
 
 ### Change
 
-Edit the value in `.claude/settings.json`. Use a whole number of 100000 or more. For one launch, start
+Edit the value in `.claude/settings.json`. Use a whole number of `100000` or more. For one launch, start
 Claude Code with `--autocompact`. For scripts, set `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. The updater keeps
 a value that is present, so your value stays.
 
@@ -64,7 +64,7 @@ The hook has three categories. The first one that matches wins.
   `tail -f` or `journalctl -f`.
 - `wait-loop`: an `until`, `while` or `for` loop that holds a `sleep`. A loop that ends with `done &` is
   not a wait in the foreground.
-- `sleep`: a `sleep` of more than 10 seconds.
+- `sleep`: a `sleep` of more than `10` seconds.
 
 The hook does not catch a one-shot status check such as `gh pr checks 42`, because it sees one command at
 a time. A rule sentence in the waiting skills and agents covers that case. It also does not look inside
