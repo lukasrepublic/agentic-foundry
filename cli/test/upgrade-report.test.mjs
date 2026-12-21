@@ -52,7 +52,7 @@ test('buildUpgradeReport: every field, from a full run', () => {
     amendments: { backfilled: 3, present: 4, skipped: 1, failed: 0, total: 8 },
     permissions_policy: 'created',
     drifted: ['CLAUDE.md'],
-    retired_artifacts: { present: [], removed: 0, refused: 0, refused_paths: [] },
+    retired_artifacts: { present: [], removed: 0, refused: 0, refused_paths: [], refused_paths_more: 0 },
     retired_verbs: [],
     retired_verbs_incomplete: null,
     settings_local_retired: 0,

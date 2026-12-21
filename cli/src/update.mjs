@@ -18,8 +18,8 @@ import {
 } from './floorReconcile.mjs';
 import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from './gitignoreReconcile.mjs';
 import { planManifestTrueUp, applyManifestTrueUp, renderManifestTrueUpRows } from './manifestTrueUp.mjs';
-import { buildSessionPrompt, renderPromptBlock, writeUpgradePrompt, PROMPT_REL } from './upgradePrompt.mjs';
-import { buildUpgradeReport, writeUpgradeReport, installedVersionBefore, versionOrNull, NEXT_LINE } from './upgradeReport.mjs';
+import { buildSessionPrompt, renderPromptBlock, renderPreviewBlock, writeUpgradePrompt, PROMPT_REL } from './upgradePrompt.mjs';
+import { buildUpgradeReport, writeUpgradeReport, installedVersionBefore, versionOrNull, NEXT_LINE, NEXT_LINE_NO_PROMPT_FILE } from './upgradeReport.mjs';
 import { planStatuslineWiring, applyStatuslineWiring, renderStatuslineRows, statuslineChanged } from './statuslineWiring.mjs';
 import { loadRetiredCatalogue, planRetiredArtifacts, applyRetiredArtifacts, renderRetiredArtifactRows, planRetiredVerbs, renderRetiredVerbRows, planRetiredAgents, renderRetiredAgentRows } from './retiredArtifacts.mjs';
 import { planRetirements, applyRetirements, askRootKeys } from './floorReconcile.mjs';
@@ -291,7 +291,8 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     previewLines.push(...renderStatuslineRows(planStatuslineWiring({ physicalRoot, templatesDir })));
     // retired-artifacts (hotfix-v1.17.4, ER #236): PREVIEW-ONLY rows; Phase 4 re-plans fresh from disk.
     const retiredCatalogue = loadRetiredCatalogue(pkgDir);
-    previewLines.push(...renderRetiredArtifactRows(planRetiredArtifacts({ physicalRoot, catalogue: retiredCatalogue }), { cleanup: flags.cleanup, phase: 'preview' }));
+    const previewRetiredPlan = planRetiredArtifacts({ physicalRoot, catalogue: retiredCatalogue });
+    previewLines.push(...renderRetiredArtifactRows(previewRetiredPlan, { cleanup: flags.cleanup, phase: 'preview' }));
     // settings.local.json retirement (hotfix-v1.17.4): PREVIEW-ONLY row (PR #237 review Risk 2 —
     // every Phase 4 write is announced before the first write happens); Phase 4 re-plans fresh.
     {
@@ -320,12 +321,12 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       const dryReport = buildUpgradeReport({
         installedBefore, toPluginVersion: pins.plugin_version, phases: [], filePlan,
         updaterVersion, coreVersion: corePkg.version, updaterPluginVersion: pins.plugin_version,
-        retiredArtifacts: { present: [], removed: 0, refused: 0 },
+        retiredArtifacts: { present: previewRetiredPlan.rows.filter((r) => r.state === 'stale').map((r) => r.relPath), removed: 0, refused: previewRetiredPlan.refused },
+        refusedPaths: previewRetiredPlan.rows.filter((r) => r.state === 'refused').map((r) => r.relPath),
         retiredVerbs: planRetiredVerbs({ physicalRoot, catalogue: retiredCatalogue }),
       });
       print('');
-      print(`would write ${PROMPT_REL} (nothing is written on a dry run):`);
-      for (const l of renderPromptBlock(buildSessionPrompt(dryReport))) print(l);
+      for (const l of renderPreviewBlock(buildSessionPrompt(dryReport))) print(l);
       const gitignoreRefusedPreview = previewGitignorePlan && previewGitignorePlan.action === 'refused';
       return { exitCode: filePlan.some((f) => f.action === 'drifted') || gitignoreRefusedPreview ? 2 : 0, output: lines.join('\n') };
     }
@@ -552,9 +553,9 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     } else {
       const prompt = buildSessionPrompt(report);
       const promptPath = writeUpgradePrompt(physicalRoot, prompt);
-      if (promptPath === null) print('  [refused] .foundry/upgrade-prompt.md (the path is not a regular file — NOT written)');
+      if (promptPath === null) print(`  [refused] ${PROMPT_REL} (the path is a link or not a regular file — NOT written)`);
       for (const l of renderPromptBlock(prompt)) print(l);
-      print(NEXT_LINE);
+      print(promptPath === null ? NEXT_LINE_NO_PROMPT_FILE : NEXT_LINE);
     }
 
     const anyDrifted = filePlan.some((f) => f.action === 'drifted');

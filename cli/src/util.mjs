@@ -76,3 +76,19 @@ export function isNonEmptyDir(dirPath) {
   if (!stat.isDirectory()) return true; // exists as a non-directory: treat as "occupied"
   return fs.readdirSync(dirPath).length > 0;
 }
+
+/** Write one file under the workspace root, overwriting it. Confined: the target is joined through
+ * `confinedJoin`; a parent that is a symlink or not a directory, or a leaf that is a symlink (also a
+ * broken one) or not a regular file, is REFUSED: returns null and writes nothing. Returns the path. */
+export function writeConfinedFile(physicalRoot, relPath, content) {
+  const abs = confinedJoin(physicalRoot, relPath);
+  if (abs === null) return null;
+  const dir = path.dirname(abs);
+  const dst = fs.lstatSync(dir, { throwIfNoEntry: false });
+  if (dst && !dst.isDirectory()) return null;
+  const lst = fs.lstatSync(abs, { throwIfNoEntry: false });
+  if (lst && !lst.isFile()) return null;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(abs, content, 'utf-8');
+  return abs;
+}

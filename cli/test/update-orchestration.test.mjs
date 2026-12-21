@@ -444,7 +444,7 @@ test('Phase 4 reports a retired artifact every run, removes it only under --clea
   assert.deepEqual(local.permissions.deny, ['Bash(rm -rf:*)'], 'an operator deny row was touched or a retired literal survived');
   assert.equal(fs.statSync(path.join(cwd, '.claude', 'settings.local.json')).mode & 0o777, 0o600, 'Risk 5: mode preserved');
   const report = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
-  assert.deepEqual(report.retired_artifacts, { present: ['.foundry/wiring-hash.pin'], removed: 0, refused: 0, refused_paths: [] });
+  assert.deepEqual(report.retired_artifacts, { present: ['.foundry/wiring-hash.pin'], removed: 0, refused: 0, refused_paths: [], refused_paths_more: 0 });
   assert.equal(report.settings_local_retired, 5);
 
   const cleaned = await invokeUpdate({ cwd, configDir, argv: ['--cleanup'] });
@@ -527,10 +527,10 @@ test('a run writes .foundry/upgrade-prompt.md with the report\'s run id, prints 
   const promptPath = path.join(cwd, '.foundry', 'upgrade-prompt.md');
   const prompt = fs.readFileSync(promptPath, 'utf-8');
   assert.ok(prompt.includes(`Run id: ${report.run_id}`), prompt);
-  assert.ok(prompt.startsWith('Run /foundry:post-upgrade in this workspace.'));
+  assert.equal(prompt.split('\n')[0], '/foundry:post-upgrade');
   assert.match(prompt, /`\/foundry:sd-debug`.*`README\.md`/);
   const lines = first.res.output.split('\n');
-  const b = lines.indexOf('----- BEGIN SESSION PROMPT (paste everything between the lines) -----');
+  const b = lines.indexOf('----- BEGIN SESSION PROMPT (paste the lines between the markers; the markers are not part of it) -----');
   const e = lines.indexOf('----- END SESSION PROMPT -----');
   assert.ok(b >= 0 && e > b);
   assert.equal(lines.slice(b + 1, e).join('\n'), prompt.trimEnd());
@@ -549,8 +549,67 @@ test('--dry-run prints the prompt it would write and writes no prompt file', asy
   const { root, cwd, configDir } = steadyStateFixture('usp-dry-');
   const { res, text } = await invokeUpdate({ cwd, configDir, argv: ['--dry-run'] });
   assert.notEqual(res.exitCode, 1, res.output);
-  assert.match(text, /would write \.foundry\/upgrade-prompt\.md/);
-  assert.match(text, /----- BEGIN SESSION PROMPT/);
+  assert.match(text, /^PREVIEW — do not paste/m);
+  assert.doesNotMatch(text, /BEGIN SESSION PROMPT/);
+  assert.ok(!text.split('\n').includes('/foundry:post-upgrade'), 'a bare command line was printed on a dry run');
   assert.equal(fs.existsSync(path.join(cwd, '.foundry', 'upgrade-prompt.md')), false);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a dry run lists present and refused retired artifacts in its preview', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-dry2-');
+  await invokeUpdate({ cwd, configDir });
+  fs.writeFileSync(path.join(cwd, '.foundry', 'wiring-hash.pin'), 'stale');
+  const { text } = await invokeUpdate({ cwd, configDir, argv: ['--dry-run'] });
+  assert.match(text, /\| - Retired artifacts still present: 1: `\.foundry\/wiring-hash\.pin`\./, text);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a refused artifact flows from a real run into the report and the prompt', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-ref-');
+  await invokeUpdate({ cwd, configDir });
+  const outside = path.join(root, 'outside.txt');
+  fs.writeFileSync(outside, 'x');
+  fs.symlinkSync(outside, path.join(cwd, '.foundry', 'wiring-hash.pin'));
+  const { res } = await invokeUpdate({ cwd, configDir });
+  assert.notEqual(res.exitCode, 1, res.output);
+  const report = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.deepEqual(report.retired_artifacts.refused_paths, ['.foundry/wiring-hash.pin']);
+  assert.equal(report.retired_artifacts.refused_paths_more, 0);
+  assert.match(fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8'), /refused to remove: 1: `\.foundry\/wiring-hash\.pin`/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a refused report write prints the [refused] row, writes no prompt and prints no block and no next line', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-rr-');
+  await invokeUpdate({ cwd, configDir });
+  fs.rmSync(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  fs.rmSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'));
+  const outside = path.join(root, 'outside.json');
+  fs.writeFileSync(outside, 'keep');
+  fs.symlinkSync(outside, path.join(cwd, '.foundry', 'upgrade-report.json'));
+  const { res, text } = await invokeUpdate({ cwd, configDir });
+  assert.match(text, /\[refused] \.foundry\/upgrade-report\.json/);
+  assert.equal(fs.existsSync(path.join(cwd, '.foundry', 'upgrade-prompt.md')), false);
+  assert.doesNotMatch(text, /SESSION PROMPT/);
+  assert.doesNotMatch(text, /next: paste the prompt/);
+  assert.match(res.output.trimEnd().split('\n').pop(), /^next: make \.foundry\/upgrade-report\.json a regular path/);
+  assert.equal(fs.readFileSync(outside, 'utf-8'), 'keep');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a refused prompt write alone prints a distinct next line that does not name the prompt file', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-rp-');
+  await invokeUpdate({ cwd, configDir });
+  fs.rmSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'));
+  const outside = path.join(root, 'outside.md');
+  fs.writeFileSync(outside, 'keep');
+  fs.symlinkSync(outside, path.join(cwd, '.foundry', 'upgrade-prompt.md'));
+  const { res, text } = await invokeUpdate({ cwd, configDir });
+  assert.match(text, /\[refused] \.foundry\/upgrade-prompt\.md/);
+  const last = res.output.trimEnd().split('\n').pop();
+  assert.equal(last, 'next: paste the prompt above into the agent session for this workspace (report: .foundry/upgrade-report.json; the prompt file was not written)');
+  assert.ok(!last.includes('upgrade-prompt.md'));
+  assert.equal(fs.readFileSync(outside, 'utf-8'), 'keep');
   fs.rmSync(root, { recursive: true, force: true });
 });

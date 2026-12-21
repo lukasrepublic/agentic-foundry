@@ -10,14 +10,15 @@
 // report never lands in the adopter's repo.
 import fs from 'node:fs';
 import path from 'node:path';
-import { confinedJoin } from './util.mjs';
+import { writeConfinedFile } from './util.mjs';
+import { PROMPT_REL } from './upgradePrompt.mjs';
 import { scopeRecordsFor } from './pluginRefresh.mjs';
 import { stripNonPrintable, RETIRED_VERB_FILE_CAP, DEFAULT_VERB_NAMESPACE } from './retiredArtifacts.mjs';
 
 export const REPORT_REL = '.foundry/upgrade-report.json';
 export const REPORT_SCHEMA_VERSION = 1;
-export const PROMPT_REL_NAME = '.foundry/upgrade-prompt.md';
-export const NEXT_LINE = `next: paste the prompt above into the agent session for this workspace (prompt: ${PROMPT_REL_NAME}, report: ${REPORT_REL})`;
+export const NEXT_LINE = `next: paste the prompt above into the agent session for this workspace (prompt: ${PROMPT_REL}, report: ${REPORT_REL})`;
+export const NEXT_LINE_NO_PROMPT_FILE = `next: paste the prompt above into the agent session for this workspace (report: ${REPORT_REL}; the prompt file was not written)`;
 /** The report lists at most this many refused retired paths; the rest is only counted. */
 export const REFUSED_PATH_CAP = 20;
 
@@ -92,8 +93,9 @@ export function buildUpgradeReport({
     // hotfix-v1.17.4: what the sweep found (paths are workspace-relative catalogue entries, never free text)
     retired_artifacts: retiredArtifacts
       ? { present: retiredArtifacts.present, removed: retiredArtifacts.removed, refused: retiredArtifacts.refused,
-          refused_paths: (refusedPaths || []).slice(0, REFUSED_PATH_CAP).map(stripNonPrintable) }
-      : { present: [], removed: 0, refused: 0, refused_paths: [] },
+          refused_paths: (refusedPaths || []).slice(0, REFUSED_PATH_CAP).map(stripNonPrintable),
+          refused_paths_more: Math.max(0, (refusedPaths || []).length - REFUSED_PATH_CAP) }
+      : { present: [], removed: 0, refused: 0, refused_paths: [], refused_paths_more: 0 },
     // The removed plugin verbs a workspace file still names (the `[retired verb]` rows), so the
     // post-upgrade skill gets them as data. `retired_verbs_incomplete` is set when the scan could
     // not finish: that means "unknown", never "none".
@@ -128,14 +130,5 @@ export function installedVersionBefore(registry, pluginKey, cwd) {
  * file is REFUSED (returns null, nothing written) — the write can never land outside the
  * physically-resolved root through a planted link. */
 export function writeUpgradeReport(physicalRoot, report) {
-  const abs = confinedJoin(physicalRoot, REPORT_REL);
-  if (abs === null) return null;
-  const dir = path.dirname(abs);
-  const dst = fs.lstatSync(dir, { throwIfNoEntry: false });
-  if (dst && !dst.isDirectory()) return null;          // `.foundry` is a symlink or a file
-  const lst = fs.lstatSync(abs, { throwIfNoEntry: false });
-  if (lst && !lst.isFile()) return null;               // the leaf is a symlink or special
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(abs, `${JSON.stringify(report, null, 2)}\n`, 'utf-8');
-  return abs;
+  return writeConfinedFile(physicalRoot, REPORT_REL, `${JSON.stringify(report, null, 2)}\n`);
 }
