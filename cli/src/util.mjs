@@ -76,3 +76,31 @@ export function isNonEmptyDir(dirPath) {
   if (!stat.isDirectory()) return true; // exists as a non-directory: treat as "occupied"
   return fs.readdirSync(dirPath).length > 0;
 }
+
+/** Write one file under the workspace root, overwriting it. Confined: the target is joined through
+ * `confinedJoin`; a parent that is a symlink or not a directory, or a leaf that is a symlink (also a
+ * broken one) or not a regular file, is REFUSED: returns null and writes nothing. Returns the path. */
+export function writeConfinedFile(physicalRoot, relPath, content) {
+  const abs = confinedJoin(physicalRoot, relPath);
+  if (abs === null) return null;
+  const dir = path.dirname(abs);
+  const dst = fs.lstatSync(dir, { throwIfNoEntry: false });
+  if (dst && !dst.isDirectory()) return null;
+  const lst = fs.lstatSync(abs, { throwIfNoEntry: false });
+  if (lst && !lst.isFile()) return null;
+  fs.mkdirSync(dir, { recursive: true });
+  // O_NOFOLLOW: a symlink planted after the lstat above is refused, not followed. The mode is set
+  // explicitly, because a container's umask can be 0000: an agent reads these files as its work
+  // order, so no other user may write them.
+  const fd = fs.openSync(abs, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | fs.constants.O_NOFOLLOW, WRITTEN_FILE_MODE);
+  try {
+    fs.fchmodSync(fd, WRITTEN_FILE_MODE);
+    fs.writeFileSync(fd, content, 'utf-8');
+  } finally {
+    fs.closeSync(fd);
+  }
+  return abs;
+}
+
+/** The mode of a file written by `writeConfinedFile`: owner read-write, everyone else read-only. */
+export const WRITTEN_FILE_MODE = 0o644;

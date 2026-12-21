@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -382,7 +383,7 @@ test('every completed run writes .foundry/upgrade-report.json and ends with the 
   const { res, text } = await invokeUpdate({ cwd, configDir });
   assert.notEqual(res.exitCode, 1, res.output);
   const lines = res.output.trimEnd().split('\n');
-  assert.equal(lines[lines.length - 1], 'next: run /foundry:post-upgrade in your next session (report: .foundry/upgrade-report.json)', text);
+  assert.equal(lines[lines.length - 1], 'next: paste the prompt above into the agent session for this workspace (prompt: .foundry/upgrade-prompt.md, report: .foundry/upgrade-report.json)', text);
   const report = JSON.parse(fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-report.json'), 'utf-8'));
   assert.equal(report.schema_version, 1);
   assert.equal(report.to_plugin_version, PINS.plugin_version);
@@ -444,7 +445,7 @@ test('Phase 4 reports a retired artifact every run, removes it only under --clea
   assert.deepEqual(local.permissions.deny, ['Bash(rm -rf:*)'], 'an operator deny row was touched or a retired literal survived');
   assert.equal(fs.statSync(path.join(cwd, '.claude', 'settings.local.json')).mode & 0o777, 0o600, 'Risk 5: mode preserved');
   const report = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
-  assert.deepEqual(report.retired_artifacts, { present: ['.foundry/wiring-hash.pin'], removed: 0, refused: 0 });
+  assert.deepEqual(report.retired_artifacts, { present: ['.foundry/wiring-hash.pin'], removed: 0, refused: 0, refused_paths: [], refused_paths_more: 0 });
   assert.equal(report.settings_local_retired, 5);
 
   const cleaned = await invokeUpdate({ cwd, configDir, argv: ['--cleanup'] });
@@ -510,7 +511,171 @@ test('the report lists every path the run wrote, and a second run over the resul
   const report2 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
   assert.deepEqual(report2.written, [], `the second run wrote: ${JSON.stringify(report2.written)}`);
   const after = treeSnapshot(cwd);
-  delete between['.foundry/upgrade-report.json']; delete after['.foundry/upgrade-report.json'];
+  for (const f of ['.foundry/upgrade-report.json', '.foundry/upgrade-prompt.md']) { delete between[f]; delete after[f]; }
   assert.deepEqual(after, between, 'the second run changed a file');
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+// ── the session prompt (v1.28.1) ───────────────────────────────────────────────────────────────
+
+test('a run writes .foundry/upgrade-prompt.md with the report\'s run id, prints it, and a re-run overwrites it', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-run-');
+  fs.writeFileSync(path.join(cwd, 'README.md'), 'Start with /foundry:sd-debug.\n');
+  const first = await invokeUpdate({ cwd, configDir });
+  assert.notEqual(first.res.exitCode, 1, first.res.output);
+  const report = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.ok(report.retired_verbs.some((v) => v.name === 'sd-debug' && v.refs.includes('README.md')), JSON.stringify(report.retired_verbs));
+  const promptPath = path.join(cwd, '.foundry', 'upgrade-prompt.md');
+  const prompt = fs.readFileSync(promptPath, 'utf-8');
+  assert.ok(prompt.includes(`Run id: ${report.run_id}`), prompt);
+  assert.equal(prompt.split('\n')[0], '/foundry:post-upgrade');
+  assert.match(prompt, /`\/foundry:sd-debug`.*`README\.md`/);
+  const lines = first.res.output.split('\n');
+  const b = lines.indexOf('----- BEGIN SESSION PROMPT (paste the lines between the markers; the markers are not part of it) -----');
+  const e = lines.indexOf('----- END SESSION PROMPT -----');
+  assert.ok(b >= 0 && e > b);
+  assert.equal(lines.slice(b + 1, e).join('\n'), prompt.trimEnd());
+  assert.equal(lines[lines.length - 1].startsWith('next: paste the prompt above into the agent session for this workspace'), true);
+  // a re-run overwrites with its own run id
+  fs.writeFileSync(promptPath, 'stale\n');
+  await new Promise((r) => setTimeout(r, 5));
+  await invokeUpdate({ cwd, configDir });
+  const report2 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  const prompt2 = fs.readFileSync(promptPath, 'utf-8');
+  assert.ok(prompt2.includes(`Run id: ${report2.run_id}`) && !prompt2.includes('stale'));
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('--dry-run prints the prompt it would write and writes no prompt file', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-dry-');
+  const { res, text } = await invokeUpdate({ cwd, configDir, argv: ['--dry-run'] });
+  assert.notEqual(res.exitCode, 1, res.output);
+  assert.match(text, /^PREVIEW — do not paste/m);
+  assert.doesNotMatch(text, /BEGIN SESSION PROMPT/);
+  assert.ok(!text.split('\n').includes('/foundry:post-upgrade'), 'a bare command line was printed on a dry run');
+  assert.equal(fs.existsSync(path.join(cwd, '.foundry', 'upgrade-prompt.md')), false);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a dry run lists present and refused retired artifacts in its preview', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-dry2-');
+  await invokeUpdate({ cwd, configDir });
+  fs.writeFileSync(path.join(cwd, '.foundry', 'wiring-hash.pin'), 'stale');
+  const { text } = await invokeUpdate({ cwd, configDir, argv: ['--dry-run'] });
+  assert.match(text, /\| - Retired artifacts still present: 1: `\.foundry\/wiring-hash\.pin`\./, text);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a refused artifact flows from a real run into the report and the prompt', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-ref-');
+  await invokeUpdate({ cwd, configDir });
+  const outside = path.join(root, 'outside.txt');
+  fs.writeFileSync(outside, 'x');
+  fs.symlinkSync(outside, path.join(cwd, '.foundry', 'wiring-hash.pin'));
+  const { res } = await invokeUpdate({ cwd, configDir });
+  assert.notEqual(res.exitCode, 1, res.output);
+  const report = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.deepEqual(report.retired_artifacts.refused_paths, ['.foundry/wiring-hash.pin']);
+  assert.equal(report.retired_artifacts.refused_paths_more, 0);
+  assert.match(fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8'), /refused to remove: 1: `\.foundry\/wiring-hash\.pin`/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a refused report write prints the [refused] row, writes no prompt and prints no block and no next line', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-rr-');
+  await invokeUpdate({ cwd, configDir });
+  fs.rmSync(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  fs.rmSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'));
+  const outside = path.join(root, 'outside.json');
+  fs.writeFileSync(outside, 'keep');
+  fs.symlinkSync(outside, path.join(cwd, '.foundry', 'upgrade-report.json'));
+  const { res, text } = await invokeUpdate({ cwd, configDir });
+  assert.match(text, /\[refused] \.foundry\/upgrade-report\.json/);
+  assert.equal(fs.existsSync(path.join(cwd, '.foundry', 'upgrade-prompt.md')), false);
+  assert.doesNotMatch(text, /SESSION PROMPT/);
+  assert.doesNotMatch(text, /next: paste the prompt/);
+  assert.match(res.output.trimEnd().split('\n').pop(), /^next: make \.foundry\/upgrade-report\.json a regular path/);
+  assert.equal(fs.readFileSync(outside, 'utf-8'), 'keep');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a refused prompt write alone prints a distinct next line that does not name the prompt file', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-rp-');
+  await invokeUpdate({ cwd, configDir });
+  fs.rmSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'));
+  const outside = path.join(root, 'outside.md');
+  fs.writeFileSync(outside, 'keep');
+  fs.symlinkSync(outside, path.join(cwd, '.foundry', 'upgrade-prompt.md'));
+  const { res, text } = await invokeUpdate({ cwd, configDir });
+  assert.match(text, /\[refused] \.foundry\/upgrade-prompt\.md/);
+  const last = res.output.trimEnd().split('\n').pop();
+  assert.equal(last, 'next: paste the prompt above into the agent session for this workspace (report: .foundry/upgrade-report.json; the prompt file was not written)');
+  assert.ok(!last.includes('upgrade-prompt.md'));
+  assert.equal(fs.readFileSync(outside, 'utf-8'), 'keep');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+// ── managed files with uncommitted changes (v1.28.1) ───────────────────────────────────────────
+
+function gitInit(cwd) {
+  const g = (...a) => execFileSync('git', ['-C', cwd, ...a], { stdio: 'pipe' });
+  g('init', '--quiet');
+  g('config', 'user.email', 't@example.invalid');
+  g('config', 'user.name', 't');
+  g('config', 'commit.gpgsign', 'false');
+  return g;
+}
+
+test('a second run lists a file the first run wrote and nobody committed; a clean tree lists none', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-unc-');
+  const g = gitInit(cwd);
+  const first = await invokeUpdate({ cwd, configDir });
+  assert.notEqual(first.res.exitCode, 1, first.res.output);
+  const r1 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.ok(r1.written.some((w) => w.path === '.claude/settings.json'), JSON.stringify(r1.written));
+  // paths this run wrote are left out of the list (the `written` list names them)
+  assert.deepEqual(r1.uncommitted_managed, []);
+  assert.equal(r1.uncommitted_managed_reason, null);
+  // nobody commits; the second run writes nothing, and must still name the file
+  const second = await invokeUpdate({ cwd, configDir });
+  assert.equal(second.res.exitCode, 0, second.res.output);
+  const r2 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.deepEqual(r2.written, []);
+  const hit = r2.uncommitted_managed.find((u) => u.path === '.claude/settings.json');
+  assert.ok(hit, JSON.stringify(r2.uncommitted_managed));
+  assert.match(hit.status, /^\?\?$/);
+  assert.equal(hit.matches_updater, true, JSON.stringify(hit));
+  assert.equal(r2.uncommitted_managed.find((u) => u.path === '.foundry/permissions.yaml').matches_updater, false);
+  assert.equal(r1.written.find((w) => w.path === '.claude/settings.json').matches_updater, true);
+  assert.equal(r2.uncommitted_managed_more, 0);
+  assert.ok(r2.uncommitted_managed.some((u) => u.path === '.claude/hooks/foundry-statusline.sh'));
+  const prompt = fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8');
+  assert.match(prompt, /- Files the updater manages that have uncommitted changes \(from this or an earlier run\): \d+: .*`\.claude\/settings\.json`/);
+  // commit everything the updater manages: the next run reports none
+  g('add', '-A', '--', '.');
+  g('commit', '-q', '-m', 'managed');
+  await invokeUpdate({ cwd, configDir });
+  const r3 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.deepEqual(r3.uncommitted_managed, []);
+  assert.doesNotMatch(fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8'), /uncommitted changes/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a directory that is not a git work tree gives uncommitted_managed null with a reason, and the run succeeds', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-nogit-');
+  const res = await invokeUpdate({ cwd, configDir });
+  assert.notEqual(res.res.exitCode, 1, res.res.output);
+  const r = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.equal(r.uncommitted_managed, null);
+  assert.equal(r.uncommitted_managed_more, 0);
+  assert.equal(r.uncommitted_managed_reason, 'not a git work tree');
+  assert.doesNotMatch(fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8'), /uncommitted changes/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('the prompt line caps the list and says how many more', async () => {
+  const { buildSessionPrompt } = await import('../src/upgradePrompt.mjs');
+  const list = Array.from({ length: 12 }, (_, i) => ({ path: `f${i}`, status: ' M' }));
+  const p = buildSessionPrompt({ uncommitted_managed: list, uncommitted_managed_more: 3 });
+  assert.match(p, /\(from this or an earlier run\): 15: `f0`, .*`f9`, and 5 more\./);
 });

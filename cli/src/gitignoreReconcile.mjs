@@ -50,7 +50,7 @@ export const ANNOTATED_END_LINE = `# ${END_TOKEN} (re-run the applier to converg
  * this module never writes (the `unchanged` action) is never re-serialized at all, so an original
  * file missing its final newline is left completely alone — this normalization only ever applies to
  * bytes this module itself is already rewriting. */
-function splitLines(raw) {
+export function splitLines(raw) {
   if (raw === '') return [];
   const body = raw.endsWith('\n') ? raw.slice(0, -1) : raw;
   return body.split('\n');
