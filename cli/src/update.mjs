@@ -18,7 +18,8 @@ import {
 } from './floorReconcile.mjs';
 import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from './gitignoreReconcile.mjs';
 import { planManifestTrueUp, applyManifestTrueUp, renderManifestTrueUpRows } from './manifestTrueUp.mjs';
-import { buildUpgradeReport, writeUpgradeReport, installedVersionBefore, versionOrNull, NEXT_LINE } from './upgradeReport.mjs';
+import { buildSessionPrompt, renderPromptBlock, renderPreviewBlock, writeUpgradePrompt, PROMPT_REL } from './upgradePrompt.mjs';
+import { buildUpgradeReport, writeUpgradeReport, installedVersionBefore, versionOrNull, NEXT_LINE, NEXT_LINE_NO_PROMPT_FILE } from './upgradeReport.mjs';
 import { planStatuslineWiring, applyStatuslineWiring, renderStatuslineRows, statuslineChanged } from './statuslineWiring.mjs';
 import { loadRetiredCatalogue, planRetiredArtifacts, applyRetiredArtifacts, renderRetiredArtifactRows, planRetiredVerbs, renderRetiredVerbRows, planRetiredAgents, renderRetiredAgentRows } from './retiredArtifacts.mjs';
 import { planRetirements, applyRetirements, askRootKeys } from './floorReconcile.mjs';
@@ -290,7 +291,8 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     previewLines.push(...renderStatuslineRows(planStatuslineWiring({ physicalRoot, templatesDir })));
     // retired-artifacts (hotfix-v1.17.4, ER #236): PREVIEW-ONLY rows; Phase 4 re-plans fresh from disk.
     const retiredCatalogue = loadRetiredCatalogue(pkgDir);
-    previewLines.push(...renderRetiredArtifactRows(planRetiredArtifacts({ physicalRoot, catalogue: retiredCatalogue }), { cleanup: flags.cleanup, phase: 'preview' }));
+    const previewRetiredPlan = planRetiredArtifacts({ physicalRoot, catalogue: retiredCatalogue });
+    previewLines.push(...renderRetiredArtifactRows(previewRetiredPlan, { cleanup: flags.cleanup, phase: 'preview' }));
     // settings.local.json retirement (hotfix-v1.17.4): PREVIEW-ONLY row (PR #237 review Risk 2 —
     // every Phase 4 write is announced before the first write happens); Phase 4 re-plans fresh.
     {
@@ -315,6 +317,16 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     if (flags.dryRun) {
       print('');
       print('dry run: nothing was written and no claude command was run.');
+      // The prompt this run would write, from what the preview knows (no phase has run yet).
+      const dryReport = buildUpgradeReport({
+        installedBefore, toPluginVersion: pins.plugin_version, phases: [], filePlan,
+        updaterVersion, coreVersion: corePkg.version, updaterPluginVersion: pins.plugin_version,
+        retiredArtifacts: { present: previewRetiredPlan.rows.filter((r) => r.state === 'stale').map((r) => r.relPath), removed: 0, refused: previewRetiredPlan.refused },
+        refusedPaths: previewRetiredPlan.rows.filter((r) => r.state === 'refused').map((r) => r.relPath),
+        retiredVerbs: planRetiredVerbs({ physicalRoot, catalogue: retiredCatalogue }),
+      });
+      print('');
+      for (const l of renderPreviewBlock(buildSessionPrompt(dryReport))) print(l);
       const gitignoreRefusedPreview = previewGitignorePlan && previewGitignorePlan.action === 'refused';
       return { exitCode: filePlan.some((f) => f.action === 'drifted') || gitignoreRefusedPreview ? 2 : 0, output: lines.join('\n') };
     }
@@ -481,7 +493,8 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     for (const r of retiredPlan.rows) if (r.state === 'removed') removed.push(r.relPath);
     for (const row of renderRetiredArtifactRows(retiredPlan, { cleanup: flags.cleanup })) print(row);
     // context-diet-r1 D4: removed plugin verbs a workspace file still names — reported, never rewritten.
-    for (const row of renderRetiredVerbRows(planRetiredVerbs({ physicalRoot, catalogue: retiredCatalogue }))) print(row);
+    const retiredVerbPlan = planRetiredVerbs({ physicalRoot, catalogue: retiredCatalogue });
+    for (const row of renderRetiredVerbRows(retiredVerbPlan)) print(row);
     // feat-foundry-agents-roster-trim: removed plugin agents a workspace file still names — reported, never rewritten.
     for (const row of renderRetiredAgentRows(planRetiredAgents({ physicalRoot, catalogue: retiredCatalogue }))) print(row);
 
@@ -527,7 +540,8 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       written, removed, configDir, hostname: os.hostname(), pythonDeps,
       updaterVersion, coreVersion: corePkg.version, updaterPluginVersion: pins.plugin_version,
       retiredArtifacts: { present: retiredPlan.rows.filter((r) => r.state === 'stale').map((r) => r.relPath), removed: retiredRemoved, refused: retiredPlan.refused },
-      localRetired,
+      localRetired, retiredVerbs: retiredVerbPlan,
+      refusedPaths: retiredPlan.rows.filter((r) => r.state === 'refused').map((r) => r.relPath),
     });
     const reportPath = writeUpgradeReport(physicalRoot, report);
     print('');
@@ -537,7 +551,11 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       print('  [refused] .foundry/upgrade-report.json (.foundry is not a directory, or the report path is not a regular file — NOT written)');
       print('next: make .foundry/upgrade-report.json a regular path and re-run — do not run /foundry:post-upgrade until this run writes its report');
     } else {
-      print(NEXT_LINE);
+      const prompt = buildSessionPrompt(report);
+      const promptPath = writeUpgradePrompt(physicalRoot, prompt);
+      if (promptPath === null) print(`  [refused] ${PROMPT_REL} (the path is a link or not a regular file — NOT written)`);
+      for (const l of renderPromptBlock(prompt)) print(l);
+      print(promptPath === null ? NEXT_LINE_NO_PROMPT_FILE : NEXT_LINE);
     }
 
     const anyDrifted = filePlan.some((f) => f.action === 'drifted');

@@ -13,7 +13,7 @@ import {
 const NOW = new Date('2026-09-23T12:00:00Z');
 
 test('the last line names the skill and the report path, verbatim', () => {
-  assert.equal(NEXT_LINE, 'next: run /foundry:post-upgrade in your next session (report: .foundry/upgrade-report.json)');
+  assert.equal(NEXT_LINE, 'next: paste the prompt above into the agent session for this workspace (prompt: .foundry/upgrade-prompt.md, report: .foundry/upgrade-report.json)');
   assert.equal(REPORT_REL, '.foundry/upgrade-report.json');
 });
 
@@ -39,6 +39,7 @@ test('buildUpgradeReport: every field, from a full run', () => {
   assert.deepEqual(report, {
     schema_version: REPORT_SCHEMA_VERSION,
     ran_at: '2026-09-23T12:00:00.000Z',
+    run_id: '2026-09-23T12:00:00.000Z',
     from_plugin_version: '1.16.1',
     to_plugin_version: '1.17.0',
     updater_version: '0.1.14',
@@ -51,7 +52,9 @@ test('buildUpgradeReport: every field, from a full run', () => {
     amendments: { backfilled: 3, present: 4, skipped: 1, failed: 0, total: 8 },
     permissions_policy: 'created',
     drifted: ['CLAUDE.md'],
-    retired_artifacts: { present: [], removed: 0, refused: 0 },
+    retired_artifacts: { present: [], removed: 0, refused: 0, refused_paths: [], refused_paths_more: 0 },
+    retired_verbs: [],
+    retired_verbs_incomplete: null,
     settings_local_retired: 0,
     // v1.18.0 (AC-V118C-1): every write and removal, and which environment the report describes
     written: [{ path: '.claude/settings.json', kind: 'permission-floor' }, { path: 'specs/a.md', kind: 'amendments-backfill' }],

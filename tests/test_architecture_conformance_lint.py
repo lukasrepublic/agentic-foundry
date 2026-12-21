@@ -361,10 +361,12 @@ class TestDocs:
         doc_str = _read("scripts/foundry-spec-lint.py").split('"""', 2)[1]
         assert "`ARCH-CONFORMANCE:`" in doc_str
 
-    def test_topmost_changelog_section_names_check_and_bullet(self):
+    def test_v1_28_0_changelog_section_names_check_and_bullet(self):
         text = _read("CHANGELOG.md")
         heads = list(re.finditer(r"^## .+$", text, re.M))
-        top = text[heads[0].end():heads[1].start()]
+        i = next((n for n, h in enumerate(heads) if h.group(0).startswith("## v1.28.0")), None)
+        assert i is not None, "CHANGELOG.md has no '## v1.28.0' section"  # the section this release pins
+        top = text[heads[i].end():heads[i + 1].start()]
         assert "ARCH-CONFORMANCE:" in top and "**Architecture conformance**" in top
 
 

@@ -8,6 +8,32 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.28.1 — Unreleased
+
+### Changed
+
+- **An upgrade now ends with a prompt for the agent session, and the report records the old commands a
+  workspace still names.** The updater printed `[retired verb]` rows to the screen only, and the
+  hand-off line said "run `/foundry:post-upgrade` in your next session". A session that was already
+  running stayed on the old plugin and never learned of the upgrade, so stale command names stayed and
+  the settings the updater wrote stayed uncommitted. `.foundry/upgrade-report.json` now has
+  `run_id`, `retired_verbs` (each old command, the version that removed it, its replacement and up to
+  five files, then `refs_more`), `retired_verbs_incomplete`, `retired_artifacts.refused_paths` (up to 20
+  paths, then `refused_paths_more`). Every completed run also writes `.foundry/upgrade-prompt.md`
+  (overwritten each run, gitignored) and prints it between two marker lines. Its first line is the bare
+  command `/foundry:post-upgrade`: pasted as a message, it runs the skill, which the model cannot start
+  itself. The prompt lists at most 10 paths for each finding, then a count, and each path or name is cut
+  at 200 characters. A `--dry-run` prints the block labelled `PREVIEW — do not paste` and writes nothing.
+  `/foundry:post-upgrade` builds its numbered items from the report's typed fields only, checks the
+  prompt's run id against the report (a consistency check, not an authenticity check), rebuilds the work
+  order from the report if the prompt file is missing or does not match, refuses a `.foundry` symlink,
+  never takes a grant from the prompt, and ends by checking that every item is fixed or named under "For
+  the operator". The report and the prompt are written with mode 0644 and without following a symlink,
+  also in a container whose umask is 0000.
+  Docs: cli-update/README.md, docs/how-to/post-upgrade.md
+
+Security review: done on the diff, no Block; 4 Risks fixed.
+
 ## v1.28.0 — 2026-12-20
 
 ### Added
