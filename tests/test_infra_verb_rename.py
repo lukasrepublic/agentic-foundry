@@ -390,8 +390,8 @@ def test_changelog_v1_22_0_has_rename_table_and_stub_removal():
 PINNED = {
     "core_version": "1.28.1",
     "infra_version": "1.28.1",
-    "foundry": {"version": "1.28.1", "ref": "v1.28.1", "sha": "e87673bac6e90ebd06307cf7f95e7fee3d5eba32"},
-    "foundry-infra": {"version": "1.28.1", "ref": "v1.28.1", "sha": "e87673bac6e90ebd06307cf7f95e7fee3d5eba32"},
+    "foundry": {"version": "1.28.1", "ref": "v1.28.1", "sha": "46b606befb8733e118b4128369192e8f9cf0b5e0"},
+    "foundry-infra": {"version": "1.28.1", "ref": "v1.28.1", "sha": "46b606befb8733e118b4128369192e8f9cf0b5e0"},
 }
 
 
