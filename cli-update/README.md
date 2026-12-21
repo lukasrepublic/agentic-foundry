@@ -93,13 +93,19 @@ and want it to stay that way, disable it again after the update, or migrate that
    when the tracked file carries the wildcard `ask` row that replaces it), written by the same
    rename-install that keeps the file's mode bits, previewed like every other write, and is
    otherwise untouched.
-5. **The report and the hand-off** — every completed run writes `.foundry/upgrade-report.json`
-   (`schema_version`, `ran_at`, `from_plugin_version` / `to_plugin_version`, the phase verdicts,
-   what the Amendments backfill did, whether the policy file was `created` or `kept`, the drifted
-   paths) and ends with one line: `next: run /foundry:post-upgrade in your next session`. That
-   plugin skill owns the judgement half of an upgrade — standing grants into policy,
-   `requires_capabilities` on unfrozen contracts, a truth pass over your own prose, branch garbage
-   collection — and refuses without this report. `.foundry/` is gitignored; the report stays local.
+5. **The report, the session prompt and the hand-off** — every completed run writes
+   `.foundry/upgrade-report.json` (`schema_version`, `ran_at` and `run_id`, `from_plugin_version` /
+   `to_plugin_version`, the phase verdicts, what the Amendments backfill did, whether the policy file
+   was `created` or `kept`, the drifted paths, the `retired_verbs` the scan found and the paths of
+   refused retired artifacts). It also writes `.foundry/upgrade-prompt.md`: a short work order built
+   from the report, with the same run id. The updater prints the prompt between two delimiter lines
+   and ends with one line: `next: paste the prompt above into the agent session for this workspace`.
+   A session that started before the upgrade still runs the old plugin, so start a new session in
+   the workspace if `/foundry:post-upgrade` is not in its skill list. A bare `/foundry:post-upgrade`
+   loads the prompt file itself. That plugin skill owns the judgement half of an upgrade — standing
+   grants into policy, `requires_capabilities` on unfrozen contracts, a truth pass over your own
+   prose, branch garbage collection — and refuses without the report. `.foundry/` is gitignored;
+   both files stay local. On `--dry-run` the prompt is printed and nothing is written.
 
 Every run previews every `claude` invocation and every path it will touch **before** the first one
 happens, and ends with a per-phase summary (`changed` / `already current` / `skipped: <reason>`).

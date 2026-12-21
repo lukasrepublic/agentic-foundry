@@ -382,7 +382,7 @@ test('every completed run writes .foundry/upgrade-report.json and ends with the 
   const { res, text } = await invokeUpdate({ cwd, configDir });
   assert.notEqual(res.exitCode, 1, res.output);
   const lines = res.output.trimEnd().split('\n');
-  assert.equal(lines[lines.length - 1], 'next: run /foundry:post-upgrade in your next session (report: .foundry/upgrade-report.json)', text);
+  assert.equal(lines[lines.length - 1], 'next: paste the prompt above into the agent session for this workspace (prompt: .foundry/upgrade-prompt.md, report: .foundry/upgrade-report.json)', text);
   const report = JSON.parse(fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-report.json'), 'utf-8'));
   assert.equal(report.schema_version, 1);
   assert.equal(report.to_plugin_version, PINS.plugin_version);
@@ -444,7 +444,7 @@ test('Phase 4 reports a retired artifact every run, removes it only under --clea
   assert.deepEqual(local.permissions.deny, ['Bash(rm -rf:*)'], 'an operator deny row was touched or a retired literal survived');
   assert.equal(fs.statSync(path.join(cwd, '.claude', 'settings.local.json')).mode & 0o777, 0o600, 'Risk 5: mode preserved');
   const report = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
-  assert.deepEqual(report.retired_artifacts, { present: ['.foundry/wiring-hash.pin'], removed: 0, refused: 0 });
+  assert.deepEqual(report.retired_artifacts, { present: ['.foundry/wiring-hash.pin'], removed: 0, refused: 0, refused_paths: [] });
   assert.equal(report.settings_local_retired, 5);
 
   const cleaned = await invokeUpdate({ cwd, configDir, argv: ['--cleanup'] });
@@ -510,7 +510,47 @@ test('the report lists every path the run wrote, and a second run over the resul
   const report2 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
   assert.deepEqual(report2.written, [], `the second run wrote: ${JSON.stringify(report2.written)}`);
   const after = treeSnapshot(cwd);
-  delete between['.foundry/upgrade-report.json']; delete after['.foundry/upgrade-report.json'];
+  for (const f of ['.foundry/upgrade-report.json', '.foundry/upgrade-prompt.md']) { delete between[f]; delete after[f]; }
   assert.deepEqual(after, between, 'the second run changed a file');
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+// ── the session prompt (v1.28.1) ───────────────────────────────────────────────────────────────
+
+test('a run writes .foundry/upgrade-prompt.md with the report\'s run id, prints it, and a re-run overwrites it', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-run-');
+  fs.writeFileSync(path.join(cwd, 'README.md'), 'Start with /foundry:sd-debug.\n');
+  const first = await invokeUpdate({ cwd, configDir });
+  assert.notEqual(first.res.exitCode, 1, first.res.output);
+  const report = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.ok(report.retired_verbs.some((v) => v.name === 'sd-debug' && v.refs.includes('README.md')), JSON.stringify(report.retired_verbs));
+  const promptPath = path.join(cwd, '.foundry', 'upgrade-prompt.md');
+  const prompt = fs.readFileSync(promptPath, 'utf-8');
+  assert.ok(prompt.includes(`Run id: ${report.run_id}`), prompt);
+  assert.ok(prompt.startsWith('Run /foundry:post-upgrade in this workspace.'));
+  assert.match(prompt, /`\/foundry:sd-debug`.*`README\.md`/);
+  const lines = first.res.output.split('\n');
+  const b = lines.indexOf('----- BEGIN SESSION PROMPT (paste everything between the lines) -----');
+  const e = lines.indexOf('----- END SESSION PROMPT -----');
+  assert.ok(b >= 0 && e > b);
+  assert.equal(lines.slice(b + 1, e).join('\n'), prompt.trimEnd());
+  assert.equal(lines[lines.length - 1].startsWith('next: paste the prompt above into the agent session for this workspace'), true);
+  // a re-run overwrites with its own run id
+  fs.writeFileSync(promptPath, 'stale\n');
+  await new Promise((r) => setTimeout(r, 5));
+  await invokeUpdate({ cwd, configDir });
+  const report2 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  const prompt2 = fs.readFileSync(promptPath, 'utf-8');
+  assert.ok(prompt2.includes(`Run id: ${report2.run_id}`) && !prompt2.includes('stale'));
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('--dry-run prints the prompt it would write and writes no prompt file', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-dry-');
+  const { res, text } = await invokeUpdate({ cwd, configDir, argv: ['--dry-run'] });
+  assert.notEqual(res.exitCode, 1, res.output);
+  assert.match(text, /would write \.foundry\/upgrade-prompt\.md/);
+  assert.match(text, /----- BEGIN SESSION PROMPT/);
+  assert.equal(fs.existsSync(path.join(cwd, '.foundry', 'upgrade-prompt.md')), false);
   fs.rmSync(root, { recursive: true, force: true });
 });

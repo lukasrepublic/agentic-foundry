@@ -364,7 +364,8 @@ class TestDocs:
     def test_topmost_changelog_section_names_check_and_bullet(self):
         text = _read("CHANGELOG.md")
         heads = list(re.finditer(r"^## .+$", text, re.M))
-        top = text[heads[0].end():heads[1].start()]
+        i = next(n for n, h in enumerate(heads) if h.group(0).startswith("## v1.28.0"))  # the section this release pins
+        top = text[heads[i].end():heads[i + 1].start()]
         assert "ARCH-CONFORMANCE:" in top and "**Architecture conformance**" in top
 
 

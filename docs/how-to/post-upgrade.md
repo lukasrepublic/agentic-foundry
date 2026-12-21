@@ -14,12 +14,20 @@ managed files (never overwriting one you edited), seeds `.foundry/permissions.ya
 every `claude` call and every path before the first write, prints one row per phase, and ends with:
 
 ```
-next: run /foundry:post-upgrade in your next session (report: .foundry/upgrade-report.json)
+----- BEGIN SESSION PROMPT (paste everything between the lines) -----
+...
+----- END SESSION PROMPT -----
+next: paste the prompt above into the agent session for this workspace (prompt: .foundry/upgrade-prompt.md, report: .foundry/upgrade-report.json)
 ```
 
-That report carries the version it upgraded from and to, the phase verdicts, what the backfill did,
-whether the policy file was created or kept, and which managed files were drifted. `.foundry/` is
-gitignored, so it stays local.
+The report carries the version it upgraded from and to, the phase verdicts, what the backfill did,
+whether the policy file was created or kept, which managed files were drifted, the old commands the
+workspace still names (`retired_verbs`) and the retired artifacts the updater refused to remove. The
+prompt is a short work order built from the report, with the same run id. Both files are written on
+every completed run. `.foundry/` is gitignored, so they stay local. A session that started before the
+upgrade still runs the old plugin: if `/foundry:post-upgrade` is not in its skill list, start a new
+session in the workspace and paste the prompt there. A bare `/foundry:post-upgrade` loads the prompt
+file itself, and rebuilds the work order from the report if the file is missing.
 
 ## 2. The judgement half — a skill
 

@@ -319,7 +319,8 @@ class TestChangelog:
     def test_topmost_section_names_the_pieces(self):
         t = read("CHANGELOG.md")
         heads = [m for m in re.finditer(r"^## ", t, re.M)]
-        top = t[heads[0].start(): heads[1].start()]
+        i = next(n for n, m in enumerate(heads) if t.startswith("## v1.28.0", m.start()))  # the section this release pins
+        top = t[heads[i].start(): heads[i + 1].start()]
         flat = " ".join(top.split())
         assert "## Architecture rules first" in flat
         assert "containment block" in flat

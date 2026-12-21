@@ -8,6 +8,24 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.28.1 — Unreleased
+
+### Fixed
+
+- **An upgrade now ends with a prompt for the agent session, and the report records the old commands a
+  workspace still names.** The updater printed `[retired verb]` rows to the screen only, and the
+  hand-off line said "run `/foundry:post-upgrade` in your next session". A session that was already
+  running stayed on the old plugin and never learned of the upgrade, so stale command names stayed and
+  the settings the updater wrote stayed uncommitted. `.foundry/upgrade-report.json` now has
+  `retired_verbs` (each old command, the version that removed it, its replacement and up to five
+  files, then a count), `retired_verbs_incomplete`, `retired_artifacts.refused_paths` and `run_id`.
+  Every completed run also writes `.foundry/upgrade-prompt.md` (overwritten each run, gitignored) and
+  prints it between two delimiter lines. A `--dry-run` prints it and writes nothing. `/foundry:post-upgrade`
+  loads the prompt file, checks its run id against the report, rebuilds the work order from the report
+  if the file is missing or does not match, and ends by checking that every item is fixed or named
+  under "For the operator".
+  Docs: cli-update/README.md, docs/how-to/post-upgrade.md
+
 ## v1.28.0 — 2026-12-20
 
 ### Added
