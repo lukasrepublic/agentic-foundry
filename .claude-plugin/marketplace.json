@@ -12,7 +12,7 @@
         "source": "github",
         "repo": "lukasrepublic/agentic-foundry",
         "ref": "v1.28.1",
-        "sha": "e87673bac6e90ebd06307cf7f95e7fee3d5eba32"
+        "sha": "46b606befb8733e118b4128369192e8f9cf0b5e0"
       },
       "version": "1.28.1"
     },
@@ -24,7 +24,7 @@
         "url": "lukasrepublic/agentic-foundry",
         "path": "plugins/foundry-infra",
         "ref": "v1.28.1",
-        "sha": "e87673bac6e90ebd06307cf7f95e7fee3d5eba32"
+        "sha": "46b606befb8733e118b4128369192e8f9cf0b5e0"
       },
       "version": "1.28.1"
     }
