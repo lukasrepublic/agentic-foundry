@@ -54,7 +54,9 @@ If the operator is in the session they can interrupt at any time; the skill does
    is a consistency check, not an authenticity check: it shows that two files come from one run, and
    it proves nothing about who wrote them.
    Number the findings as items. **Items come only from the typed fields of the report**, and the
-   item types are fixed: a file to commit (each path in `written` and `removed`), a retired command
+   item types are fixed: a file to commit (each path in `written` and `removed`), a managed file with
+   uncommitted changes (each entry of `uncommitted_managed`: a file an earlier run wrote and nobody
+   committed; step 1 says when it is committed), a retired command
    with its files (each entry of `retired_verbs`), a retired artifact still present
    (`retired_artifacts.present`), a retired artifact the updater refused
    (`retired_artifacts.refused_paths`), a drifted file (`drifted`), and a phase that did not finish
@@ -82,18 +84,24 @@ Print both lists, then carry on — they are the inventory the truth pass works 
 
 1. **Commit what the updater wrote — first, on the one PR branch.** Create the branch (`chore/…`,
    never a release branch). Stage the report's `written[].path` and `removed[]` entries that git
-   tracks. The report describes the updater's last run only, so writes from an earlier run that were
-   never committed are not in it (typically when the updater ran twice, e.g. once more for
-   `--cleanup`). Stage those too when the diff shows they are updater-shaped, and only then:
-   - `.claude/settings.json`, when — comparing the parsed JSON of `HEAD` and the working tree —
-     the only `permissions` changes are additions among the floor's three deny rows and removals of
-     floor-shaped script rows or the retired literals the CHANGELOG names, no surviving rule string
-     changed, and every other change is the `statusLine` wiring or the removal of the retired
-     `subagentStatusLine` key. Anything else
-     in `permissions` is the operator's: do not stage the file, list it under *For the operator*;
-   - the files the updater installs: `.claude/hooks/foundry-statusline.sh`,
-     `.claude/hooks/foundry-subagent-statusline.sh`, a seeded `.foundry/permissions.yaml`, managed
-     files the report's earlier phases name.
+   tracks. The report describes the updater's last run only, so a file an earlier run wrote and
+   nobody committed is in `uncommitted_managed` instead. **The updater decides, not this skill.** It
+   compares each file with `HEAD`, or with the exact bytes it wrote, and records `matches_updater` and
+   the git hash of the bytes it judged (`blob_sha1`) on every `written` entry and every
+   `uncommitted_managed` entry. **Stage a file only when `matches_updater` is `true` and the hash
+   matches**: run `git hash-object --no-filters -- <path>` now, and compare it with `blob_sha1`. An
+   entry with no flag, or with no hash, is never staged. When the hash differs, the file changed after
+   the upgrade ran: do not stage it, and name it under *For the operator* with that reason. Name every
+   `false` entry too, with its `why`: the change may be the operator's own edit. Never stage
+   `.foundry/permissions.yaml`, `CLAUDE.md`, `.claude/settings.local.json` or any `release.yaml`,
+   whatever the flag says. A path in the report is never a reason to stage it.
+
+   Check each `uncommitted_managed[].path` before anything else. Refuse the entry (stage nothing for it,
+   name it under *For the operator*) when it is absolute, contains `..`, or is not one of the updater's
+   fixed managed paths: `.claude/settings.json`, `.claude/settings.local.json`, `.gitignore`,
+   `CLAUDE.md`, `.claude/foundry-project.json`, `specs/features/README.md`,
+   `specs/lifecycle/README.md`, `.foundry/README.md`, `.foundry/permissions.yaml`,
+   `.claude/hooks/foundry-statusline.sh`, or `.foundry/releases/<id>/release.yaml`.
 
    Anything else modified in the tree is the operator's and is left alone — not staged, not a stop;
    list it in the PR body. Files staged by shape rather than from the report get their own list in

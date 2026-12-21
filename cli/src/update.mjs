@@ -16,8 +16,9 @@ import { planManagedFiles, applyPlan } from './reconcile.mjs';
 import {
   resolveTarget, readTarget, refusalLineOf, applyAdditions, planReconcile, writeTargetAtomically, renderPlan,
 } from './floorReconcile.mjs';
-import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from './gitignoreReconcile.mjs';
+import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow, loadDesiredInterior } from './gitignoreReconcile.mjs';
 import { planManifestTrueUp, applyManifestTrueUp, renderManifestTrueUpRows } from './manifestTrueUp.mjs';
+import { findUncommittedManaged } from './uncommittedManaged.mjs';
 import { buildSessionPrompt, renderPromptBlock, renderPreviewBlock, writeUpgradePrompt, PROMPT_REL } from './upgradePrompt.mjs';
 import { buildUpgradeReport, writeUpgradeReport, installedVersionBefore, versionOrNull, NEXT_LINE, NEXT_LINE_NO_PROMPT_FILE } from './upgradeReport.mjs';
 import { planStatuslineWiring, applyStatuslineWiring, renderStatuslineRows, statuslineChanged } from './statuslineWiring.mjs';
@@ -535,12 +536,25 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     // post-upgrade-skill (AC-PUS-1): the hand-off to the judgement half. Written on every
     // completed run (overwritten — a report, not a managed file; `.foundry/*` is gitignored), and
     // named in the LAST line so the operator's next step is never a guess.
+    // A file an EARLIER run wrote and nobody committed is in no `written` list; ask git (never fatal).
+    const expectedBytes = new Map();
+    for (const f of filePlan) if (!f.seed && f.relPath !== '.claude/settings.json') expectedBytes.set(f.relPath, f.bytes);
+    for (const f of statuslinePlan.files || []) if (f.bytes) expectedBytes.set(f.rel, f.bytes);
+    let desiredInterior = null;
+    try { desiredInterior = loadDesiredInterior(templatesDir); } catch { /* the .gitignore stays unmatched */ }
+    const uncommitted = findUncommittedManaged({
+      physicalRoot, filePlan, written, env: spawnEnv, expected: expectedBytes,
+      floorDeny: map.entries.filter((e) => e.tier === 'deny').map((e) => e.rule), pins, desiredInterior,
+    });
+    // Every path THIS run wrote carries the updater's judgement and the hash of the judged bytes, so
+    // the skill applies one rule whichever list names the file.
+    for (const w of written) Object.assign(w, uncommitted.judged[w.path] || {});
     const report = buildUpgradeReport({
       installedBefore, installedAfter, afterEntry, toPluginVersion: pins.plugin_version, phases, filePlan,
       written, removed, configDir, hostname: os.hostname(), pythonDeps,
       updaterVersion, coreVersion: corePkg.version, updaterPluginVersion: pins.plugin_version,
       retiredArtifacts: { present: retiredPlan.rows.filter((r) => r.state === 'stale').map((r) => r.relPath), removed: retiredRemoved, refused: retiredPlan.refused },
-      localRetired, retiredVerbs: retiredVerbPlan,
+      localRetired, retiredVerbs: retiredVerbPlan, uncommitted,
       refusedPaths: retiredPlan.rows.filter((r) => r.state === 'refused').map((r) => r.relPath),
     });
     const reportPath = writeUpgradeReport(physicalRoot, report);

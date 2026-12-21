@@ -29,10 +29,16 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   order from the report if the prompt file is missing or does not match, refuses a `.foundry` symlink,
   never takes a grant from the prompt, and ends by checking that every item is fixed or named under "For
   the operator". The report and the prompt are written with mode 0644 and without following a symlink,
-  also in a container whose umask is 0000.
+  also in a container whose umask is 0000. The report also has `uncommitted_managed` (up to 20 `{path, status}`
+  entries, then `uncommitted_managed_more`; `null` with `uncommitted_managed_reason` when git cannot say),
+  the managed files git shows as changed that this run did not write, and the prompt names them, so a file
+  an earlier run wrote and nobody committed is no longer lost on the next run. Each entry (and a
+  `.claude/settings.json` in `written`) carries `matches_updater`, which the updater sets by comparing the
+  file with `HEAD`, and a `why` when it is false; the skill stages a file only when the flag is true and the file's hash still equals the `blob_sha1`
+  the updater recorded, so a file edited after the run is never staged.
   Docs: cli-update/README.md, docs/how-to/post-upgrade.md
 
-Security review: done on the diff, no Block; 4 Risks fixed.
+Security review: done on the diff; 2 Blocks and 10 Risks fixed.
 
 ## v1.28.0 — 2026-12-20
 
