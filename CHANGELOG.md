@@ -8,7 +8,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## v1.28.1 — Unreleased
+## v1.28.1 — 2026-12-20
 
 ### Changed
 
@@ -36,7 +36,14 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   `.claude/settings.json` in `written`) carries `matches_updater`, which the updater sets by comparing the
   file with `HEAD`, and a `why` when it is false; the skill stages a file only when the flag is true and the file's hash still equals the `blob_sha1`
   the updater recorded, so a file edited after the run is never staged.
-  Docs: cli-update/README.md, docs/how-to/post-upgrade.md
+  Docs: cli-update/README.md, docs/how-to/post-upgrade.md, handbook:docs/SETUP.md
+
+### Packages
+
+`create-agentic-workspace` moves to 0.28.1 with the plugin pin; its permission floor follows the plugin.
+`update-agentic-workspace` moves to 0.9.1: it lists the managed files with uncommitted changes and ends an upgrade
+with a prompt for the agent session. Run `npx update-agentic-workspace@latest` from the workspace root, then
+restart Claude Code.
 
 Security review: done on the diff; 2 Blocks and 10 Risks fixed.
 
