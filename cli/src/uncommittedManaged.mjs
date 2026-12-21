@@ -5,6 +5,7 @@
 // asks git once, over the fixed list of paths the updater can write, and returns what is modified,
 // staged or untracked. It never fails the run: if git cannot answer, the result is `null` with a reason.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WRAPPERS } from './statuslineWiring.mjs';
@@ -34,6 +35,8 @@ export function managedPaths({ filePlan = [], physicalRoot }) {
 
 /** Paths the skill never stages, whatever their bytes: operator-owned or judged by hand. */
 export const NEVER_STAGED = Object.freeze(['.foundry/permissions.yaml', 'CLAUDE.md', '.claude/settings.local.json']);
+// Out of scope: a repo-local clean filter or hook in .git/config. Whoever can write .git/config can
+// already run code through hooks, so this module does not defend against it.
 const FIXED_GIT_ARGS = ['--literal-pathspecs', '-c', 'core.fsmonitor=false'];
 const MAX_BYTES = 1024 * 1024;
 
@@ -45,7 +48,8 @@ export function gitChildEnv(env) {
     if (/^GIT_CONFIG_(KEY|VALUE)_/.test(k)) delete out[k];
   }
   for (const k of ['GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GIT_CONFIG_NOSYSTEM',
-    'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX']) delete out[k];
+    'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX',
+    'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES']) delete out[k];
   return out;
 }
 
@@ -106,7 +110,8 @@ export function settingsDiffIsUpdaterOnly({ head, work, floorDeny, pins }) {
     if (!has(H, 'env') && Object.keys(W.env).length === 0) delete W.env;
   }
   // statusLine exactly the value the updater writes
-  if (deepEq(W.statusLine, STATUSLINE_VALUE)) { delete W.statusLine; delete H.statusLine; }
+  // only where HEAD had no statusLine: the operator's own value is never overwritten silently
+  if (!has(H, 'statusLine') && deepEq(W.statusLine, STATUSLINE_VALUE)) delete W.statusLine;
   // permissions.deny: only floor deny rows added, none removed; allow and ask unchanged
   const wp = isObj(W.permissions) ? W.permissions : null;
   const hp = isObj(H.permissions) ? H.permissions : null;
@@ -154,15 +159,24 @@ function parseJson(buf) {
   try { return JSON.parse(buf.toString('utf-8')); } catch { return null; }
 }
 
-/** The HEAD bytes of one path, or null when HEAD has none (untracked, or no commit yet). */
+/** The git blob hash of some bytes (what `git hash-object --no-filters` prints for them). */
+export function blobSha1(buf) {
+  return createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
+}
+
+/** The HEAD bytes of one path, read as `HEAD:./<rel>` so that a workspace below the repository root
+ * works. Returns null when HEAD has no such file (untracked, or no commit yet). THROWS when git
+ * cannot answer: the caller then judges the file false, never as "absent". */
 function headBytes(rel, runOpts) {
-  try {
-    return Buffer.from(git(['show', `HEAD:${rel}`], runOpts), 'utf-8');
-  } catch { return null; }
+  if (runOpts.gitOk === false) throw new Error('not a git work tree');
+  try { git(['rev-parse', '--verify', '-q', 'HEAD'], runOpts); } catch { return null; } // no commit yet
+  const listed = git(['ls-tree', '-z', '--name-only', 'HEAD', '--', rel], runOpts);
+  if (listed === '') return null;
+  return Buffer.from(git(['show', `HEAD:./${rel}`], runOpts), 'utf-8');
 }
 
 /** Decide `matches_updater` for one path. `expected` maps a path to the bytes the updater writes for it. */
-export function assessPath(rel, { physicalRoot, runOpts, expected, floorDeny, pins, desiredInterior }) {
+function judgePath(rel, { physicalRoot, runOpts, expected, floorDeny, pins, desiredInterior }) {
   if (NEVER_STAGED.includes(rel) || /^\.foundry\/releases\/[^/]+\/release\.yaml$/.test(rel)) {
     return { matches_updater: false, why: 'the operator owns this file; decide by hand' };
   }
@@ -192,36 +206,46 @@ export function assessPath(rel, { physicalRoot, runOpts, expected, floorDeny, pi
   return { matches_updater: false, why: 'the bytes are not exactly what the updater writes' };
 }
 
+/** The judgement for one path, with the blob hash of the bytes judged. A file whose bytes change after
+ * this run no longer matches its recorded `blob_sha1`, and the skill then refuses to stage it. */
+export function assessPath(rel, args) {
+  let r;
+  try { r = judgePath(rel, args); } catch { r = { matches_updater: false, why: 'git could not compare the file with HEAD' }; }
+  const work = readWorkBytes(args.physicalRoot, rel);
+  return { ...r, ...(work === null ? {} : { blob_sha1: blobSha1(work) }) };
+}
+
 /**
- * @returns {{ list: Array<{path:string,status:string,matches_updater:boolean,why:string|null}>|null,
- *   more: number, reason: string|null, settings: {matches_updater:boolean,why:string|null}|null }}
- * Paths already in `written` (this run) are left out of the list; `settings` is the assessment of
- * `.claude/settings.json`, which the caller records on the `written` entry when this run wrote it.
+ * @returns {{ list: Array<{path,status,matches_updater,why,blob_sha1}>|null, more: number,
+ *   reason: string|null, judged: Object<string,{matches_updater,why,blob_sha1}> }}
+ * Paths already in `written` (this run) are left out of `list`. `judged` holds the same judgement for
+ * EVERY path in `written`, which the caller records on each written entry.
  */
 export function findUncommittedManaged({
   physicalRoot, filePlan = [], written = [], env = process.env, expected = new Map(), floorDeny = [], pins = null, desiredInterior = null,
 }) {
-  const gitEnv = gitChildEnv(env);
-  const runOpts = { cwd: physicalRoot, env: gitEnv };
+  const runOpts = { cwd: physicalRoot, env: gitChildEnv(env), gitOk: false };
   const assessArgs = { physicalRoot, runOpts, expected, floorDeny, pins, desiredInterior };
+  const judgeWritten = () => {
+    const judged = {};
+    for (const w of written || []) judged[w.path] = assessPath(w.path, assessArgs);
+    return judged;
+  };
   try {
     const inside = git(['rev-parse', '--is-inside-work-tree'], runOpts).trim();
-    if (inside !== 'true') return { list: null, more: 0, reason: 'not a git work tree', settings: null };
+    if (inside !== 'true') return { list: null, more: 0, reason: 'not a git work tree', judged: judgeWritten() };
+    runOpts.gitOk = true;
     const prefix = git(['rev-parse', '--show-prefix'], runOpts).trim();
     const paths = managedPaths({ filePlan, physicalRoot });
     const out = git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', ...paths], runOpts);
     const skip = new Set((written || []).map((w) => w.path));
     const rows = parsePorcelainZ(out, prefix).filter((r) => !skip.has(r.path) && paths.includes(r.path));
     const list = rows.slice(0, UNCOMMITTED_CAP).map((r) => ({ ...r, ...assessPath(r.path, assessArgs) }));
-    const settings = (written || []).some((w) => w.path === '.claude/settings.json')
-      ? (() => { const a = assessPath('.claude/settings.json', assessArgs); return { matches_updater: a.matches_updater, why: a.why }; })()
-      : null;
-    return { list, more: Math.max(0, rows.length - UNCOMMITTED_CAP), reason: null, settings };
+    return { list, more: Math.max(0, rows.length - UNCOMMITTED_CAP), reason: null, judged: judgeWritten() };
   } catch (e) {
+    runOpts.gitOk = false;
     const msg = String((e && e.stderr) || (e && e.message) || e).split('\n')[0].trim().slice(0, 200);
     const reason = /not a git repository/i.test(msg) ? 'not a git work tree' : (msg || 'git failed');
-    const settings = (written || []).some((w) => w.path === '.claude/settings.json')
-      ? { matches_updater: false, why: 'git could not compare settings.json with HEAD' } : null;
-    return { list: null, more: 0, reason, settings };
+    return { list: null, more: 0, reason, judged: judgeWritten() };
   }
 }

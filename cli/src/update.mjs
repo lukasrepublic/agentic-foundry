@@ -546,11 +546,9 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
       physicalRoot, filePlan, written, env: spawnEnv, expected: expectedBytes,
       floorDeny: map.entries.filter((e) => e.tier === 'deny').map((e) => e.rule), pins, desiredInterior,
     });
-    // R5: a settings.json THIS run wrote carries the same flag on its `written` entry, so the skill
-    // applies one rule whichever list names the file.
-    if (uncommitted.settings) {
-      for (const w of written) if (w.path === '.claude/settings.json') Object.assign(w, uncommitted.settings);
-    }
+    // Every path THIS run wrote carries the updater's judgement and the hash of the judged bytes, so
+    // the skill applies one rule whichever list names the file.
+    for (const w of written) Object.assign(w, uncommitted.judged[w.path] || {});
     const report = buildUpgradeReport({
       installedBefore, installedAfter, afterEntry, toPluginVersion: pins.plugin_version, phases, filePlan,
       written, removed, configDir, hostname: os.hostname(), pythonDeps,

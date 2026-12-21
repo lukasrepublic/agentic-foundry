@@ -74,9 +74,11 @@ def test_skill_accepts_every_write_kind_the_updater_writes():
     assert kinds <= accepted, f"the skill refuses kinds the updater writes: {sorted(kinds - accepted)}"
 
 
-def test_skill_stages_an_uncommitted_entry_only_on_the_updaters_flag():
+def test_skill_stages_a_file_only_on_the_updaters_flag_and_a_matching_hash():
     assert "each entry of `uncommitted_managed`" in FLAT
-    assert "Stage an `uncommitted_managed` entry only when `matches_updater` is `true`" in FLAT
-    assert "a `.claude/settings.json` entry whose `matches_updater` is `false` is never staged" in FLAT
-    assert "never stage `.foundry/permissions.yaml`, `CLAUDE.md`" in FLAT.replace("Never stage", "never stage")
+    assert "Stage a file only when `matches_updater` is `true` and the hash matches" in FLAT
+    assert "git hash-object --no-filters -- <path>" in FLAT
+    assert "An entry with no flag, or with no hash, is never staged" in FLAT
+    assert "the file changed after the upgrade ran" in FLAT
+    assert "Never stage `.foundry/permissions.yaml`, `CLAUDE.md`" in FLAT
     assert "is absolute, contains `..`, or is not one of the updater's fixed managed paths" in FLAT

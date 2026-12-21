@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
-  parsePorcelainZ, settingsDiffIsUpdaterOnly, findUncommittedManaged, gitArgv, gitChildEnv,
+  parsePorcelainZ, settingsDiffIsUpdaterOnly, blobSha1, findUncommittedManaged, gitArgv, gitChildEnv,
 } from '../src/uncommittedManaged.mjs';
 import { STATUSLINE_VALUE } from '../src/permissionFloor.mjs';
 
@@ -95,7 +95,7 @@ test('an untracked settings.json with only updater keys is true; a tracked one w
   assert.equal(e.status, ' M');
   // the same file, but written by this run: the assessment comes back for the written entry
   const w = run(root, { written: [{ path: '.claude/settings.json', kind: 'permission-floor' }] });
-  assert.equal(w.settings.matches_updater, true);
+  assert.equal(w.judged['.claude/settings.json'].matches_updater, true);
   assert.equal(w.list.some((x) => x.path === '.claude/settings.json'), false);
   fs.rmSync(root, { recursive: true, force: true });
 });
@@ -125,4 +125,83 @@ test('git runs with literal pathspecs and no fsmonitor: argv, environment, and a
   assert.equal(fs.existsSync(marker), false, 'the repo-local fsmonitor command ran');
   fs.rmSync(root, { recursive: true, force: true });
   fs.rmSync(hook, { force: true });
+});
+
+test('R-C: a statusLine is accepted only where HEAD had none', () => {
+  const own = { type: 'command', command: 'my-own.sh' };
+  assert.equal(check({ ...BASE, statusLine: own }, { ...BASE, statusLine: { ...STATUSLINE_VALUE } }).ok, false);
+  assert.equal(check({ ...BASE, statusLine: { ...STATUSLINE_VALUE } }, { ...BASE, statusLine: { ...STATUSLINE_VALUE } }).ok, true);
+});
+
+test('R-A: every judged entry carries the blob hash, and it equals git hash-object --no-filters', () => {
+  const { root } = repo();
+  fs.mkdirSync(path.join(root, '.claude'), { recursive: true });
+  const sp = path.join(root, '.claude/settings.json');
+  fs.writeFileSync(sp, JSON.stringify({ permissions: { allow: [], ask: [], deny: [] }, autoCompactWindow: 250000 }));
+  const gitHash = () => execFileSync('git', ['-C', root, 'hash-object', '--no-filters', '--', '.claude/settings.json']).toString().trim();
+  const e = run(root).list.find((x) => x.path === '.claude/settings.json');
+  assert.equal(e.matches_updater, true);
+  assert.equal(e.blob_sha1, gitHash());
+  assert.equal(blobSha1(fs.readFileSync(sp)), gitHash());
+  // an edit after the run no longer matches the recorded hash
+  fs.writeFileSync(sp, JSON.stringify({ permissions: { allow: ['Bash(*)'], ask: [], deny: [] } }));
+  assert.notEqual(gitHash(), e.blob_sha1);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('R-B: every written path is judged: a merged .gitignore by the block rule, a created file by its exact bytes', () => {
+  const { root } = repo();
+  fs.mkdirSync(path.join(root, 'specs/features'), { recursive: true });
+  const rel = 'specs/features/README.md';
+  fs.writeFileSync(path.join(root, rel), 'hello\n');
+  fs.writeFileSync(path.join(root, '.gitignore'), 'node_modules\n\n# B\nx\n# E\n');
+  const interior = ['x'];
+  const written = [{ path: rel, kind: 'managed' }, { path: '.gitignore', kind: 'managed-block' }, { path: 'unknown.txt', kind: 'managed' }];
+  const r = run(root, {
+    written, expected: new Map([[rel, Buffer.from('hello\n')]]), desiredInterior: interior,
+  });
+  assert.equal(r.judged[rel].matches_updater, true);
+  assert.equal(r.judged[rel].blob_sha1, blobSha1(Buffer.from('hello\n')));
+  assert.equal(r.judged['.gitignore'].matches_updater, false); // sentinel-less file: not the block result
+  assert.equal(r.judged['unknown.txt'].matches_updater, false);
+  assert.equal(r.judged['unknown.txt'].blob_sha1, undefined);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('R-B: a merged .gitignore equal to the managed block applied to HEAD is true', () => {
+  const { root, g } = repo();
+  fs.writeFileSync(path.join(root, '.gitignore'), 'node_modules\n');
+  g('add', '-A'); g('commit', '-q', '-m', 'x');
+  const interior = ['.foundry/*'];
+  const BEGIN = '# FOUNDRY-RUNTIME-GITIGNORE-BEGIN (managed by scripts/foundry-apply-runtime-gitignore.sh -- do not edit by hand)';
+  const END = '# FOUNDRY-RUNTIME-GITIGNORE-END (re-run the applier to converge; do not edit by hand)';
+  fs.writeFileSync(path.join(root, '.gitignore'), ['node_modules', '', BEGIN, ...interior, END, ''].join('\n'));
+  const r = run(root, { written: [{ path: '.gitignore', kind: 'managed-block' }], desiredInterior: interior });
+  assert.equal(r.judged['.gitignore'].matches_updater, true, JSON.stringify(r.judged));
+  fs.writeFileSync(path.join(root, '.gitignore'), ['node_modules', '', BEGIN, ...interior, 'secret', END, ''].join('\n'));
+  assert.equal(run(root, { written: [{ path: '.gitignore', kind: 'managed-block' }], desiredInterior: interior }).judged['.gitignore'].matches_updater, false);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('R-D: a workspace below the repository root reads HEAD as HEAD:./<rel>', () => {
+  const { root, g } = repo();
+  const ws = path.join(root, 'ws');
+  fs.mkdirSync(path.join(ws, '.claude'), { recursive: true });
+  const sp = path.join(ws, '.claude/settings.json');
+  fs.writeFileSync(sp, JSON.stringify({ permissions: { allow: ['Read'], ask: [], deny: [] } }));
+  g('add', '-A'); g('commit', '-q', '-m', 'x');
+  fs.writeFileSync(sp, JSON.stringify({ permissions: { allow: ['Read'], ask: [], deny: [] }, autoCompactWindow: 250000 }));
+  const r = findUncommittedManaged({ physicalRoot: ws, floorDeny: DENY, pins: PINS, env: process.env });
+  const e = r.list.find((x) => x.path === '.claude/settings.json');
+  assert.ok(e, JSON.stringify(r));
+  assert.equal(e.matches_updater, true, JSON.stringify(e));
+  // the operator's own allow rule on top is still false (HEAD was read, not treated as absent)
+  fs.writeFileSync(sp, JSON.stringify({ permissions: { allow: ['Read', 'Bash(*)'], ask: [], deny: [] }, autoCompactWindow: 250000 }));
+  assert.equal(findUncommittedManaged({ physicalRoot: ws, floorDeny: DENY, pins: PINS, env: process.env }).list[0].matches_updater, false);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('R-E: the other git location variables are dropped from the child environment', () => {
+  const env = gitChildEnv({ PATH: 'p', GIT_COMMON_DIR: 'a', GIT_OBJECT_DIRECTORY: 'b', GIT_ALTERNATE_OBJECT_DIRECTORIES: 'c' });
+  assert.deepEqual(Object.keys(env).sort(), ['GIT_OPTIONAL_LOCKS', 'PATH']);
 });

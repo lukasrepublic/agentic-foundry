@@ -34,10 +34,11 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   the managed files git shows as changed that this run did not write, and the prompt names them, so a file
   an earlier run wrote and nobody committed is no longer lost on the next run. Each entry (and a
   `.claude/settings.json` in `written`) carries `matches_updater`, which the updater sets by comparing the
-  file with `HEAD`, and a `why` when it is false; the skill stages a file only when the flag is true.
+  file with `HEAD`, and a `why` when it is false; the skill stages a file only when the flag is true and the file's hash still equals the `blob_sha1`
+  the updater recorded, so a file edited after the run is never staged.
   Docs: cli-update/README.md, docs/how-to/post-upgrade.md
 
-Security review: done on the diff; 2 Blocks and 5 Risks fixed.
+Security review: done on the diff; 2 Blocks and 10 Risks fixed.
 
 ## v1.28.0 — 2026-12-20
 

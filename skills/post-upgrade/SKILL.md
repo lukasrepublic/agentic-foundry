@@ -84,14 +84,17 @@ Print both lists, then carry on — they are the inventory the truth pass works 
 
 1. **Commit what the updater wrote — first, on the one PR branch.** Create the branch (`chore/…`,
    never a release branch). Stage the report's `written[].path` and `removed[]` entries that git
-   tracks, with one exception: a `.claude/settings.json` entry whose `matches_updater` is `false` is
-   never staged. The report describes the updater's last run only, so a file an earlier run wrote and
+   tracks. The report describes the updater's last run only, so a file an earlier run wrote and
    nobody committed is in `uncommitted_managed` instead. **The updater decides, not this skill.** It
-   compares each file with `HEAD` and sets `matches_updater` on the entry. Stage an
-   `uncommitted_managed` entry only when `matches_updater` is `true`. Name every `false` entry, with
-   its `why`, under *For the operator*, and do not stage it: the change may be the operator's own
-   edit. Never stage `.foundry/permissions.yaml`, `CLAUDE.md`, `.claude/settings.local.json` or any
-   `release.yaml`, whatever the flag says. An entry is never staged by its presence in the report alone.
+   compares each file with `HEAD`, or with the exact bytes it wrote, and records `matches_updater` and
+   the git hash of the bytes it judged (`blob_sha1`) on every `written` entry and every
+   `uncommitted_managed` entry. **Stage a file only when `matches_updater` is `true` and the hash
+   matches**: run `git hash-object --no-filters -- <path>` now, and compare it with `blob_sha1`. An
+   entry with no flag, or with no hash, is never staged. When the hash differs, the file changed after
+   the upgrade ran: do not stage it, and name it under *For the operator* with that reason. Name every
+   `false` entry too, with its `why`: the change may be the operator's own edit. Never stage
+   `.foundry/permissions.yaml`, `CLAUDE.md`, `.claude/settings.local.json` or any `release.yaml`,
+   whatever the flag says. A path in the report is never a reason to stage it.
 
    Check each `uncommitted_managed[].path` before anything else. Refuse the entry (stage nothing for it,
    name it under *For the operator*) when it is absolute, contains `..`, or is not one of the updater's
