@@ -183,3 +183,22 @@ test('the real catalogue finds a removed verb a README names, and the prompt nam
   assert.deepEqual(hit.refs, ['README.md']);
   assert.match(buildSessionPrompt(r), /`\/foundry:sd-debug`.*Files: `README\.md`\./);
 });
+
+test('writeConfinedFile: the file is 0644 even under umask 0000 and over a world-writable file', { skip: process.platform === 'win32' }, async () => {
+  const { writeConfinedFile, WRITTEN_FILE_MODE } = await import('../src/util.mjs');
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'usp-mode-')));
+  const old = process.umask(0o000);
+  try {
+    const fresh = writeConfinedFile(root, '.foundry/fresh.md', 'a\n');
+    assert.equal(fs.statSync(fresh).mode & 0o777, WRITTEN_FILE_MODE);
+    const loose = path.join(root, '.foundry', 'loose.md');
+    fs.writeFileSync(loose, 'old\n', { mode: 0o666 });
+    fs.chmodSync(loose, 0o666);
+    writeConfinedFile(root, '.foundry/loose.md', 'new\n');
+    assert.equal(fs.statSync(loose).mode & 0o777, WRITTEN_FILE_MODE);
+    assert.equal(fs.readFileSync(loose, 'utf-8'), 'new\n');
+  } finally {
+    process.umask(old);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

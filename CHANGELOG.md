@@ -28,7 +28,8 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   prompt's run id against the report (a consistency check, not an authenticity check), rebuilds the work
   order from the report if the prompt file is missing or does not match, refuses a `.foundry` symlink,
   never takes a grant from the prompt, and ends by checking that every item is fixed or named under "For
-  the operator".
+  the operator". The report and the prompt are written with mode 0644 and without following a symlink,
+  also in a container whose umask is 0000.
   Docs: cli-update/README.md, docs/how-to/post-upgrade.md
 
 Security review: done on the diff, no Block; 4 Risks fixed.

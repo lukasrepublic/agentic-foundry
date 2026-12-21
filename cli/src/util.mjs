@@ -89,6 +89,18 @@ export function writeConfinedFile(physicalRoot, relPath, content) {
   const lst = fs.lstatSync(abs, { throwIfNoEntry: false });
   if (lst && !lst.isFile()) return null;
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(abs, content, 'utf-8');
+  // O_NOFOLLOW: a symlink planted after the lstat above is refused, not followed. The mode is set
+  // explicitly, because a container's umask can be 0000: an agent reads these files as its work
+  // order, so no other user may write them.
+  const fd = fs.openSync(abs, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | fs.constants.O_NOFOLLOW, WRITTEN_FILE_MODE);
+  try {
+    fs.fchmodSync(fd, WRITTEN_FILE_MODE);
+    fs.writeFileSync(fd, content, 'utf-8');
+  } finally {
+    fs.closeSync(fd);
+  }
   return abs;
 }
+
+/** The mode of a file written by `writeConfinedFile`: owner read-write, everyone else read-only. */
+export const WRITTEN_FILE_MODE = 0o644;
