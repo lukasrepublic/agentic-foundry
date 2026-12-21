@@ -74,7 +74,9 @@ def test_skill_accepts_every_write_kind_the_updater_writes():
     assert kinds <= accepted, f"the skill refuses kinds the updater writes: {sorted(kinds - accepted)}"
 
 
-def test_skill_lists_uncommitted_managed_as_an_item_with_a_shape_test():
+def test_skill_stages_an_uncommitted_entry_only_on_the_updaters_flag():
     assert "each entry of `uncommitted_managed`" in FLAT
-    assert "never staged by its presence in the report alone" in FLAT
-    assert "name it under *For the operator*" in FLAT
+    assert "Stage an `uncommitted_managed` entry only when `matches_updater` is `true`" in FLAT
+    assert "a `.claude/settings.json` entry whose `matches_updater` is `false` is never staged" in FLAT
+    assert "never stage `.foundry/permissions.yaml`, `CLAUDE.md`" in FLAT.replace("Never stage", "never stage")
+    assert "is absolute, contains `..`, or is not one of the updater's fixed managed paths" in FLAT

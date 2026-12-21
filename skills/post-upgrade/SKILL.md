@@ -84,24 +84,21 @@ Print both lists, then carry on — they are the inventory the truth pass works 
 
 1. **Commit what the updater wrote — first, on the one PR branch.** Create the branch (`chore/…`,
    never a release branch). Stage the report's `written[].path` and `removed[]` entries that git
-   tracks. The report describes the updater's last run only, so writes from an earlier run that were
-   never committed are not in it (typically when the updater ran twice, e.g. once more for
-   `--cleanup`). Stage those too when the diff shows they are updater-shaped, and only then:
-   - `.claude/settings.json`, when — comparing the parsed JSON of `HEAD` and the working tree —
-     the only `permissions` changes are additions among the floor's three deny rows and removals of
-     floor-shaped script rows or the retired literals the CHANGELOG names, no surviving rule string
-     changed, and every other change is the `statusLine` wiring or the removal of the retired
-     `subagentStatusLine` key. Anything else
-     in `permissions` is the operator's: do not stage the file, list it under *For the operator*;
-   - the files the updater installs: `.claude/hooks/foundry-statusline.sh`,
-     `.claude/hooks/foundry-subagent-statusline.sh`, a seeded `.foundry/permissions.yaml`, managed
-     files the report's earlier phases name.
+   tracks, with one exception: a `.claude/settings.json` entry whose `matches_updater` is `false` is
+   never staged. The report describes the updater's last run only, so a file an earlier run wrote and
+   nobody committed is in `uncommitted_managed` instead. **The updater decides, not this skill.** It
+   compares each file with `HEAD` and sets `matches_updater` on the entry. Stage an
+   `uncommitted_managed` entry only when `matches_updater` is `true`. Name every `false` entry, with
+   its `why`, under *For the operator*, and do not stage it: the change may be the operator's own
+   edit. Never stage `.foundry/permissions.yaml`, `CLAUDE.md`, `.claude/settings.local.json` or any
+   `release.yaml`, whatever the flag says. An entry is never staged by its presence in the report alone.
 
-   Each `uncommitted_managed` entry is staged by the same shape test, and only when its diff is a
-   change the updater makes: `token-cost` or `statusLine` keys, permission-floor deny rows, a
-   marketplace ref, the managed `.gitignore` block, or the create of a managed file. Otherwise the
-   change may be the operator's own edit: do not stage the file, name it under *For the operator*.
-   An entry is never staged by its presence in the report alone.
+   Check each `uncommitted_managed[].path` before anything else. Refuse the entry (stage nothing for it,
+   name it under *For the operator*) when it is absolute, contains `..`, or is not one of the updater's
+   fixed managed paths: `.claude/settings.json`, `.claude/settings.local.json`, `.gitignore`,
+   `CLAUDE.md`, `.claude/foundry-project.json`, `specs/features/README.md`,
+   `specs/lifecycle/README.md`, `.foundry/README.md`, `.foundry/permissions.yaml`,
+   `.claude/hooks/foundry-statusline.sh`, or `.foundry/releases/<id>/release.yaml`.
 
    Anything else modified in the tree is the operator's and is left alone — not staged, not a stop;
    list it in the PR body. Files staged by shape rather than from the report get their own list in

@@ -105,13 +105,16 @@ export function buildUpgradeReport({
     // commits exactly the tracked ones as the first commit of its PR, so nothing the updater writes
     // stays uncommitted; `config_dir`/`hostname` say WHICH environment the versions describe (a
     // container's ~/.claude is its own volume), so a report from another environment is refused.
-    written: (written || []).map((w) => ({ path: String(w.path), kind: String(w.kind) })),
+    written: (written || []).map((w) => ({
+      path: String(w.path), kind: String(w.kind),
+      ...(typeof w.matches_updater === 'boolean' ? { matches_updater: w.matches_updater, ...(w.matches_updater ? {} : { why: stripNonPrintable(w.why || 'not judged') }) } : {}),
+    })),
     removed: (removed || []).map(String),
     // Managed files git shows as modified, staged or untracked, from this run or an earlier one.
     // Paths already in `written` are left out (the `written` list names them). `null` = git could not
     // say, and `uncommitted_managed_reason` says why; it never fails the run.
     uncommitted_managed: uncommitted && Array.isArray(uncommitted.list)
-      ? uncommitted.list.map((u) => ({ path: stripNonPrintable(u.path), status: String(u.status) })) : null,
+      ? uncommitted.list.map((u) => ({ path: stripNonPrintable(u.path), status: String(u.status), matches_updater: u.matches_updater === true, ...(u.matches_updater === true ? {} : { why: stripNonPrintable(u.why || 'not judged') }) })) : null,
     uncommitted_managed_more: uncommitted && Array.isArray(uncommitted.list) ? uncommitted.more || 0 : 0,
     uncommitted_managed_reason: uncommitted && !Array.isArray(uncommitted.list) ? stripNonPrintable(uncommitted.reason || 'unknown') : null,
     config_dir: typeof configDir === 'string' ? configDir : null,

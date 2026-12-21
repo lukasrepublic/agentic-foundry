@@ -16,7 +16,7 @@ import { planManagedFiles, applyPlan } from './reconcile.mjs';
 import {
   resolveTarget, readTarget, refusalLineOf, applyAdditions, planReconcile, writeTargetAtomically, renderPlan,
 } from './floorReconcile.mjs';
-import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from './gitignoreReconcile.mjs';
+import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow, loadDesiredInterior } from './gitignoreReconcile.mjs';
 import { planManifestTrueUp, applyManifestTrueUp, renderManifestTrueUpRows } from './manifestTrueUp.mjs';
 import { findUncommittedManaged } from './uncommittedManaged.mjs';
 import { buildSessionPrompt, renderPromptBlock, renderPreviewBlock, writeUpgradePrompt, PROMPT_REL } from './upgradePrompt.mjs';
@@ -537,7 +537,20 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     // completed run (overwritten — a report, not a managed file; `.foundry/*` is gitignored), and
     // named in the LAST line so the operator's next step is never a guess.
     // A file an EARLIER run wrote and nobody committed is in no `written` list; ask git (never fatal).
-    const uncommitted = findUncommittedManaged({ physicalRoot, filePlan, written, env: spawnEnv });
+    const expectedBytes = new Map();
+    for (const f of filePlan) if (!f.seed && f.relPath !== '.claude/settings.json') expectedBytes.set(f.relPath, f.bytes);
+    for (const f of statuslinePlan.files || []) if (f.bytes) expectedBytes.set(f.rel, f.bytes);
+    let desiredInterior = null;
+    try { desiredInterior = loadDesiredInterior(templatesDir); } catch { /* the .gitignore stays unmatched */ }
+    const uncommitted = findUncommittedManaged({
+      physicalRoot, filePlan, written, env: spawnEnv, expected: expectedBytes,
+      floorDeny: map.entries.filter((e) => e.tier === 'deny').map((e) => e.rule), pins, desiredInterior,
+    });
+    // R5: a settings.json THIS run wrote carries the same flag on its `written` entry, so the skill
+    // applies one rule whichever list names the file.
+    if (uncommitted.settings) {
+      for (const w of written) if (w.path === '.claude/settings.json') Object.assign(w, uncommitted.settings);
+    }
     const report = buildUpgradeReport({
       installedBefore, installedAfter, afterEntry, toPluginVersion: pins.plugin_version, phases, filePlan,
       written, removed, configDir, hostname: os.hostname(), pythonDeps,

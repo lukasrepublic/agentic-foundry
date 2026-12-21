@@ -644,6 +644,9 @@ test('a second run lists a file the first run wrote and nobody committed; a clea
   const hit = r2.uncommitted_managed.find((u) => u.path === '.claude/settings.json');
   assert.ok(hit, JSON.stringify(r2.uncommitted_managed));
   assert.match(hit.status, /^\?\?$/);
+  assert.equal(hit.matches_updater, true, JSON.stringify(hit));
+  assert.equal(r2.uncommitted_managed.find((u) => u.path === '.foundry/permissions.yaml').matches_updater, false);
+  assert.equal(r1.written.find((w) => w.path === '.claude/settings.json').matches_updater, true);
   assert.equal(r2.uncommitted_managed_more, 0);
   assert.ok(r2.uncommitted_managed.some((u) => u.path === '.claude/hooks/foundry-statusline.sh'));
   const prompt = fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8');
