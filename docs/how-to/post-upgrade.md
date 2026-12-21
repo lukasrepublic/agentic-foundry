@@ -49,7 +49,8 @@ stopping: every step has a default, and anything you should see goes in the PR b
 mid-walk question:
 
 0. a work order: the numbered items from the report (files to commit, old commands still named,
-   retired artifacts present or refused, drifted files, phases that did not finish), fixed for the run;
+   retired artifacts present or refused, managed files with uncommitted changes, drifted files,
+   phases that did not finish), fixed for the run;
 1. a commit of what the updater wrote (the report lists its last run; earlier uncommitted runs are
    recognised by their shape), first on the PR branch — so the workspace's `main` matches what its
    sessions run. A local check that trips on those writes is usually a stale copy of a plugin function,

@@ -62,6 +62,7 @@ test('buildUpgradeReport: every field, from a full run', () => {
     config_dir: '/home/op/.claude',
     hostname: 'box',
     python_deps: null,
+    uncommitted_managed: null, uncommitted_managed_more: 0, uncommitted_managed_reason: null,
   });
 });
 

@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -612,4 +613,66 @@ test('a refused prompt write alone prints a distinct next line that does not nam
   assert.ok(!last.includes('upgrade-prompt.md'));
   assert.equal(fs.readFileSync(outside, 'utf-8'), 'keep');
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+// ── managed files with uncommitted changes (v1.28.1) ───────────────────────────────────────────
+
+function gitInit(cwd) {
+  const g = (...a) => execFileSync('git', ['-C', cwd, ...a], { stdio: 'pipe' });
+  g('init', '--quiet');
+  g('config', 'user.email', 't@example.invalid');
+  g('config', 'user.name', 't');
+  g('config', 'commit.gpgsign', 'false');
+  return g;
+}
+
+test('a second run lists a file the first run wrote and nobody committed; a clean tree lists none', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-unc-');
+  const g = gitInit(cwd);
+  const first = await invokeUpdate({ cwd, configDir });
+  assert.notEqual(first.res.exitCode, 1, first.res.output);
+  const r1 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.ok(r1.written.some((w) => w.path === '.claude/settings.json'), JSON.stringify(r1.written));
+  // paths this run wrote are left out of the list (the `written` list names them)
+  assert.deepEqual(r1.uncommitted_managed, []);
+  assert.equal(r1.uncommitted_managed_reason, null);
+  // nobody commits; the second run writes nothing, and must still name the file
+  const second = await invokeUpdate({ cwd, configDir });
+  assert.equal(second.res.exitCode, 0, second.res.output);
+  const r2 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.deepEqual(r2.written, []);
+  const hit = r2.uncommitted_managed.find((u) => u.path === '.claude/settings.json');
+  assert.ok(hit, JSON.stringify(r2.uncommitted_managed));
+  assert.match(hit.status, /^\?\?$/);
+  assert.equal(r2.uncommitted_managed_more, 0);
+  assert.ok(r2.uncommitted_managed.some((u) => u.path === '.claude/hooks/foundry-statusline.sh'));
+  const prompt = fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8');
+  assert.match(prompt, /- Files the updater manages that have uncommitted changes \(from this or an earlier run\): \d+: .*`\.claude\/settings\.json`/);
+  // commit everything the updater manages: the next run reports none
+  g('add', '-A', '--', '.');
+  g('commit', '-q', '-m', 'managed');
+  await invokeUpdate({ cwd, configDir });
+  const r3 = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.deepEqual(r3.uncommitted_managed, []);
+  assert.doesNotMatch(fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8'), /uncommitted changes/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a directory that is not a git work tree gives uncommitted_managed null with a reason, and the run succeeds', async () => {
+  const { root, cwd, configDir } = steadyStateFixture('usp-nogit-');
+  const res = await invokeUpdate({ cwd, configDir });
+  assert.notEqual(res.res.exitCode, 1, res.res.output);
+  const r = readJson(path.join(cwd, '.foundry', 'upgrade-report.json'));
+  assert.equal(r.uncommitted_managed, null);
+  assert.equal(r.uncommitted_managed_more, 0);
+  assert.equal(r.uncommitted_managed_reason, 'not a git work tree');
+  assert.doesNotMatch(fs.readFileSync(path.join(cwd, '.foundry', 'upgrade-prompt.md'), 'utf-8'), /uncommitted changes/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('the prompt line caps the list and says how many more', async () => {
+  const { buildSessionPrompt } = await import('../src/upgradePrompt.mjs');
+  const list = Array.from({ length: 12 }, (_, i) => ({ path: `f${i}`, status: ' M' }));
+  const p = buildSessionPrompt({ uncommitted_managed: list, uncommitted_managed_more: 3 });
+  assert.match(p, /\(from this or an earlier run\): 15: `f0`, .*`f9`, and 5 more\./);
 });

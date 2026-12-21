@@ -18,6 +18,7 @@ import {
 } from './floorReconcile.mjs';
 import { reconcileGitignorePlan, applyGitignorePlan, renderGitignoreRow } from './gitignoreReconcile.mjs';
 import { planManifestTrueUp, applyManifestTrueUp, renderManifestTrueUpRows } from './manifestTrueUp.mjs';
+import { findUncommittedManaged } from './uncommittedManaged.mjs';
 import { buildSessionPrompt, renderPromptBlock, renderPreviewBlock, writeUpgradePrompt, PROMPT_REL } from './upgradePrompt.mjs';
 import { buildUpgradeReport, writeUpgradeReport, installedVersionBefore, versionOrNull, NEXT_LINE, NEXT_LINE_NO_PROMPT_FILE } from './upgradeReport.mjs';
 import { planStatuslineWiring, applyStatuslineWiring, renderStatuslineRows, statuslineChanged } from './statuslineWiring.mjs';
@@ -535,12 +536,14 @@ export async function runUpdate(argv, { cwd, configDir, homeDir, pkgDir, output,
     // post-upgrade-skill (AC-PUS-1): the hand-off to the judgement half. Written on every
     // completed run (overwritten — a report, not a managed file; `.foundry/*` is gitignored), and
     // named in the LAST line so the operator's next step is never a guess.
+    // A file an EARLIER run wrote and nobody committed is in no `written` list; ask git (never fatal).
+    const uncommitted = findUncommittedManaged({ physicalRoot, filePlan, written, env: spawnEnv });
     const report = buildUpgradeReport({
       installedBefore, installedAfter, afterEntry, toPluginVersion: pins.plugin_version, phases, filePlan,
       written, removed, configDir, hostname: os.hostname(), pythonDeps,
       updaterVersion, coreVersion: corePkg.version, updaterPluginVersion: pins.plugin_version,
       retiredArtifacts: { present: retiredPlan.rows.filter((r) => r.state === 'stale').map((r) => r.relPath), removed: retiredRemoved, refused: retiredPlan.refused },
-      localRetired, retiredVerbs: retiredVerbPlan,
+      localRetired, retiredVerbs: retiredVerbPlan, uncommitted,
       refusedPaths: retiredPlan.rows.filter((r) => r.state === 'refused').map((r) => r.relPath),
     });
     const reportPath = writeUpgradeReport(physicalRoot, report);

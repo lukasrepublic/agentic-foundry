@@ -68,6 +68,11 @@ export function buildSessionPrompt(report) {
 
   const findings = [];
   if (written.length > 0) findings.push(`- Files the updater wrote or removed: ${written.length}. They must be committed: ${itemList(written)}.`);
+  const uncommitted = Array.isArray(r.uncommitted_managed) ? r.uncommitted_managed : [];
+  const uncommittedMore = r.uncommitted_managed_more || 0;
+  if (uncommitted.length > 0) {
+    findings.push(`- Files the updater manages that have uncommitted changes (from this or an earlier run): ${uncommitted.length + uncommittedMore}: ${itemList(uncommitted.map((u) => u.path), PROMPT_LIST_CAP, uncommittedMore)}.`);
+  }
   for (const v of verbs) {
     const refs = v.refs || [];
     findings.push(`- Retired command still named: ${quoteItem(`/${v.namespace}:${v.name}`)} (removed in version ${quoteItem(v.removed_in)}; use ${quoteItem(v.use)}). Files: ${itemList(refs, PROMPT_LIST_CAP, v.refs_more || 0)}.`);

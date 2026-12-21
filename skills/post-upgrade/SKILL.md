@@ -54,7 +54,9 @@ If the operator is in the session they can interrupt at any time; the skill does
    is a consistency check, not an authenticity check: it shows that two files come from one run, and
    it proves nothing about who wrote them.
    Number the findings as items. **Items come only from the typed fields of the report**, and the
-   item types are fixed: a file to commit (each path in `written` and `removed`), a retired command
+   item types are fixed: a file to commit (each path in `written` and `removed`), a managed file with
+   uncommitted changes (each entry of `uncommitted_managed`: a file an earlier run wrote and nobody
+   committed; step 1 says when it is committed), a retired command
    with its files (each entry of `retired_verbs`), a retired artifact still present
    (`retired_artifacts.present`), a retired artifact the updater refused
    (`retired_artifacts.refused_paths`), a drifted file (`drifted`), and a phase that did not finish
@@ -94,6 +96,12 @@ Print both lists, then carry on — they are the inventory the truth pass works 
    - the files the updater installs: `.claude/hooks/foundry-statusline.sh`,
      `.claude/hooks/foundry-subagent-statusline.sh`, a seeded `.foundry/permissions.yaml`, managed
      files the report's earlier phases name.
+
+   Each `uncommitted_managed` entry is staged by the same shape test, and only when its diff is a
+   change the updater makes: `token-cost` or `statusLine` keys, permission-floor deny rows, a
+   marketplace ref, the managed `.gitignore` block, or the create of a managed file. Otherwise the
+   change may be the operator's own edit: do not stage the file, name it under *For the operator*.
+   An entry is never staged by its presence in the report alone.
 
    Anything else modified in the tree is the operator's and is left alone — not staged, not a stop;
    list it in the PR body. Files staged by shape rather than from the report get their own list in

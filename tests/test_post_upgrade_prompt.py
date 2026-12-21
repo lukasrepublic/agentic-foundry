@@ -72,3 +72,9 @@ def test_skill_accepts_every_write_kind_the_updater_writes():
     assert m, "the skill's list of allowed write kinds is gone"
     accepted = set(re.findall(r"`([a-z-]+)`", m.group(1)))
     assert kinds <= accepted, f"the skill refuses kinds the updater writes: {sorted(kinds - accepted)}"
+
+
+def test_skill_lists_uncommitted_managed_as_an_item_with_a_shape_test():
+    assert "each entry of `uncommitted_managed`" in FLAT
+    assert "never staged by its presence in the report alone" in FLAT
+    assert "name it under *For the operator*" in FLAT
