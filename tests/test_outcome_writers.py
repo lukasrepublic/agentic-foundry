@@ -907,6 +907,23 @@ def test_merge_enrichment_change_class_ci_first_pass_and_caps(tmp_path, proj, mw
                    runs={c1: {"total_count": 2, "check_runs": [{"conclusion": None},
                                                                {"conclusion": "cancelled"}]}})
     assert d["ci_first_pass"] is False
+    # (d2) a failing label-gated check does not count; any other failing check still does
+    for gated in ("security-path-base", "security-path"):
+        d, _ = _merged(*args, commits=[(c1, 1)],
+                       runs={c1: {"total_count": 2, "check_runs": [
+                           {"name": "selftests", "conclusion": "success"},
+                           {"name": gated, "conclusion": "failure"}]}})
+        assert d["ci_first_pass"] is True
+    d, _ = _merged(*args, commits=[(c1, 1)],
+                   runs={c1: {"total_count": 2, "check_runs": [
+                       {"name": "security-path-base", "conclusion": "failure"},
+                       {"name": "selftests", "conclusion": "failure"}]}})
+    assert d["ci_first_pass"] is False
+    d, _ = _merged(*args, commits=[(c1, 1)],
+                   runs={c1: {"total_count": 2, "check_runs": [
+                       {"name": "security-path-base", "conclusion": "failure"},
+                       {"name": "selftests", "conclusion": None}]}})
+    assert "ci_first_pass" not in d
     # (e) a 100-entry commit list omits commits, fix_rounds and ci_first_pass
     hundred = [(f"{i:040x}", 1) for i in range(100)]
     d, _ = _merged(*args, commits=hundred, runs={f"{0:040x}": OK_RUN})

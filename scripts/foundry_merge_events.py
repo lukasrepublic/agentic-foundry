@@ -32,6 +32,10 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}\Z")
 REVERTS_RE = re.compile(r"This reverts commit ([0-9a-fA-F]{40})(?![0-9a-fA-F])")
 PASS_CONCLUSIONS = frozenset({"success", "skipped", "neutral"})
 MAX_CHECK_RUN_QUERIES = 10
+# Checks whose verdict waits for a label that is applied only after the head is pushed: the
+# security-review label names the head commit, so the first push fails these by design. Their
+# result does not count toward ci_first_pass, so the first-pass rate measures defects only.
+LABEL_GATED_CHECKS = frozenset({"security-path", "security-path-base"})
 
 
 def _ow():
@@ -154,7 +158,8 @@ def checks_done_at(doc):
 
 def ci_enrichment(repo, pr, budget, commits=None):
     """commits, fix_rounds and ci_first_pass from the PR commit list and check runs. A key that cannot
-    be derived is omitted. `commits` is the list the caller already read."""
+    be derived is omitted. `commits` is the list the caller already read. A run named in
+    LABEL_GATED_CHECKS does not count toward ci_first_pass."""
     out = {}
     if not isinstance(commits, list) or len(commits) >= 100:
         return out
@@ -180,7 +185,8 @@ def ci_enrichment(repo, pr, budget, commits=None):
             continue
         runs = doc.get("check_runs") if isinstance(doc.get("check_runs"), list) else []
         out["fix_rounds"] = len(non_merge) - 1 - i
-        conclusions = [r.get("conclusion") for r in runs if isinstance(r, dict)]
+        conclusions = [r.get("conclusion") for r in runs
+                       if isinstance(r, dict) and r.get("name") not in LABEL_GATED_CHECKS]
         if any(c is not None and c not in PASS_CONCLUSIONS for c in conclusions):
             out["ci_first_pass"] = False
         elif total <= len(runs) and all(c is not None for c in conclusions):
