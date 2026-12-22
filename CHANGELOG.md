@@ -29,6 +29,11 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ### Changed
 
+- **The first-pass CI rate no longer counts the wait for the security-review label.** The
+  `security-path` and `security-path-base` checks fail on the first push of a security-path PR
+  until the review label, which names the head commit, is applied. The ingest now leaves these two
+  checks out of `ci_first_pass`, so the rate measures real CI failures. Merge events already in the
+  ledger keep their recorded value, so the series changes at this release.
 - **The release retro now runs in every workspace, and a release without one is reported incomplete.**
   The retro ran only at step 8 of `/foundry:cut-release`, so an adopter workspace that closes releases
   with `/foundry:release close` never ran it, and in this workspace it had not run since 1.26.0.
