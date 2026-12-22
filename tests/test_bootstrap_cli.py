@@ -430,6 +430,7 @@ def test_the_update_package_manifest_has_no_lifecycle_scripts():
         "0.26.0": "0.7.0",  # v1.26.0 -- minor: retro stage times and adopter data, quality capture by release id, agents read adopter architecture skills.
         "0.27.1": "0.8.1",  # v1.27.1 -- patch: removed-agent scan reads active release dirs; release ruleset allows branch create.
         "0.28.1": "0.9.1",  # v1.28.1 -- patch: the updater lists uncommitted managed files and ends with a prompt; the upgrader pin moves with the scaffolder.
+        "0.29.0": "0.10.0",  # v1.29.0 -- minor: retro records harness audits and runs at release close; the upgrader pin moves with the scaffolder.
         "0.28.0": "0.9.0",  # v1.28.0 -- minor: token-cost controls; the scaffolder's settings writer and the upgrader's pin move together.
     }
     pin = deps["create-agentic-workspace"]
@@ -601,6 +602,7 @@ def test_the_plugin_pin_block_matches_the_marketplace_manifest():
         "1.27.0": "0.27.0",
         "1.27.1": "0.27.1",
         "1.28.1": "0.28.1",  # v1.28.1 -- patch: the scaffolder pin follows the plugin; the updater report and prompt change.
+        "1.29.0": "0.29.0",  # v1.29.0 -- minor: the scaffolder pin follows the plugin.
         "1.28.0": "0.28.0",  # v1.28.0 -- minor: token-cost controls land in the scaffolder (settings writer, new tests).
     }
     expected_tarball = TARBALL_VERSION_BY_PLUGIN_PIN.get(pins["plugin_version"])
