@@ -972,3 +972,80 @@ def test_print_status_uses_display_state(capsys):
     rel = release.Release("r-x", "d", "planned", [], [])
     release._print_status(rel, None)
     assert "state=Ready [planned]" in capsys.readouterr().out
+
+
+# ── charter retro-release-invocation: AC-RRI-4, AC-RRI-5 ─────────────────────────────────────────────
+def _retro_project(tmp_path, *, source=None, target_version="1.2.3", tag_pin_event=True, rel_id="rel-a",
+                   state="completed"):
+    import foundry_outcome_writers as ow
+    proj = str(tmp_path)
+    rel_dir = _write_minimal_release(proj, rel_id)
+    path = os.path.join(rel_dir, "release.yaml")
+    with open(path, encoding="utf-8") as f:
+        doc = yaml.safe_load(f)
+    doc["state"] = state
+    if target_version is not None:
+        doc["target_version"] = target_version
+    with open(path, "w", encoding="utf-8") as f:
+        yaml.safe_dump(doc, f, sort_keys=False)
+    if source:
+        os.makedirs(os.path.join(proj, ".claude"), exist_ok=True)
+        with open(os.path.join(proj, ".claude", "foundry-project.json"), "w", encoding="utf-8") as f:
+            json.dump({"retro": {"release_source": source}}, f)
+    if tag_pin_event:
+        ow.record("release.verify", {"version": "1.2.3", "check": "tag-pin", "ok": True},
+                  {"release": rel_id}, source="test", project_dir=proj)
+    return proj
+
+
+def _write_analysis(proj, key, doc=None):
+    p = os.path.join(proj, ".foundry", "retro", key, "analysis.json")
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(doc if doc is not None else {"version": key, "findings": [], "recommendations": []}, f)
+
+
+class TestRetroKey:
+    def test_tag_pin_returns_the_target_version_when_the_event_exists(self, tmp_path):
+        proj = _retro_project(tmp_path)
+        assert release.retro_key(proj, "rel-a") == ("1.2.3", None)
+
+    def test_tag_pin_without_event_has_a_reason(self, tmp_path):
+        proj = _retro_project(tmp_path, tag_pin_event=False)
+        assert release.retro_key(proj, "rel-a") == (None, "no-tag-pin-event")
+
+    def test_tag_pin_without_target_version_has_a_reason(self, tmp_path):
+        proj = _retro_project(tmp_path, target_version=None)
+        assert release.retro_key(proj, "rel-a") == (None, "no-target-version")
+
+    def test_tag_pin_with_a_bad_target_version_is_an_invalid_key(self, tmp_path):
+        proj = _retro_project(tmp_path, target_version="../x")
+        assert release.retro_key(proj, "rel-a") == (None, "invalid-key")
+
+    def test_release_closed_returns_the_release_id(self, tmp_path):
+        proj = _retro_project(tmp_path, source="release-closed", tag_pin_event=False, target_version=None)
+        assert release.retro_key(proj, "rel-a") == ("rel-a", None)
+
+
+class TestStatusRetroLine:
+    def _status(self, proj, capsys):
+        assert release.main(["status", "rel-a", "--project-dir", proj]) == 0
+        return [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("retro: ")]
+
+    def test_done_missing_and_no_key(self, tmp_path, capsys):
+        proj = _retro_project(tmp_path)
+        assert self._status(proj, capsys) == ["retro: missing 1.2.3"]
+        _write_analysis(proj, "1.2.3")
+        assert self._status(proj, capsys) == ["retro: done 1.2.3"]
+        (tmp_path / "b").mkdir()
+        bad = _retro_project(tmp_path / "b", target_version=None)
+        assert self._status(bad, capsys) == ["retro: no key no-target-version"]
+
+    def test_release_closed_keys_by_release_id(self, tmp_path, capsys):
+        proj = _retro_project(tmp_path, source="release-closed")
+        _write_analysis(proj, "rel-a")
+        assert self._status(proj, capsys) == ["retro: done rel-a"]
+
+    def test_no_line_while_the_release_is_not_completed(self, tmp_path, capsys):
+        proj = _retro_project(tmp_path, state="active")
+        assert self._status(proj, capsys) == []

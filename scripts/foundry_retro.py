@@ -989,6 +989,53 @@ def _load_analysis(root, version):
         return None
 
 
+ANALYSIS_MAX_BYTES = 1 << 20
+
+
+def analysis_status(project_dir, key):
+    """Charter retro-release-invocation, AC-RRI-3: `present`, `missing` or `invalid` for
+    `<ledger root>/.foundry/retro/<key>/analysis.json`. Read-only: no write, no lock, no network.
+    `invalid` covers a bad key, a symlink in any part of the path, a file that is not a regular file,
+    and content that is not a JSON object with `version` == key and list `findings`/`recommendations`."""
+    import stat as _stat
+    if not isinstance(key, str) or not (VERSION_RE.match(key) or RELEASE_ID_RE.match(key)):
+        return "invalid"
+    cur = _project_root(project_dir)
+    for part in (".foundry", "retro", key, "analysis.json"):
+        cur = os.path.join(cur, part)
+        try:
+            st = os.lstat(cur)
+        except FileNotFoundError:
+            return "missing"
+        except OSError:
+            return "invalid"
+        if _stat.S_ISLNK(st.st_mode):
+            return "invalid"
+    if not _stat.S_ISREG(st.st_mode) or st.st_size > ANALYSIS_MAX_BYTES:
+        return "invalid"
+    try:
+        fd = os.open(cur, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
+                     | getattr(os, "O_NONBLOCK", 0))
+        try:
+            if not _stat.S_ISREG(os.fstat(fd).st_mode):
+                return "invalid"
+            with os.fdopen(fd, "rb", closefd=False) as fh:
+                obj = json.loads(fh.read(ANALYSIS_MAX_BYTES + 1).decode("utf-8"))
+        finally:
+            os.close(fd)
+    except (OSError, ValueError, UnicodeDecodeError):
+        return "invalid"
+    if (isinstance(obj, dict) and obj.get("version") == key and isinstance(obj.get("findings"), list)
+            and isinstance(obj.get("recommendations"), list)):
+        return "present"
+    return "invalid"
+
+
+def analysis_present(project_dir, key):
+    """AC-RRI-3: true only when `analysis_status` is `present`."""
+    return analysis_status(project_dir, key) == "present"
+
+
 def release_report(project_dir=None, version=None, now=None, decks=None, items=None, events=None, repo=None):
     now = check_ts(now) if now else utc_now_ts()
     root = _project_root(project_dir)

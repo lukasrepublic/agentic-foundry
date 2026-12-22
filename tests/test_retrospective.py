@@ -1377,3 +1377,40 @@ def test_analysis_refuses_a_symlinked_retro_directory(proj, tmp_path):
     assert list(outside.iterdir()) == []
     if before is not None:
         assert open(store, "rb").read() == before
+
+
+# ------------------------------------------------------------------ analysis_present (charter retro-release-invocation, AC-RRI-3)
+class TestAnalysisPresent:
+    def _put(self, root, key, doc):
+        p = root / ".foundry" / "retro" / key / "analysis.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(doc if isinstance(doc, str) else json.dumps(doc))
+        return p
+
+    def test_present_missing_and_invalid(self, tmp_path):
+        good = {"version": "2.0.1", "findings": [], "recommendations": []}
+        assert fr.analysis_status(str(tmp_path), "2.0.1") == "missing"
+        self._put(tmp_path, "2.0.1", good)
+        assert fr.analysis_present(str(tmp_path), "2.0.1") is True
+        self._put(tmp_path, "2.0.2", dict(good, version="2.0.1"))           # names another version
+        assert fr.analysis_status(str(tmp_path), "2.0.2") == "invalid"
+        self._put(tmp_path, "2.0.3", dict(good, version="2.0.3", findings="x"))
+        assert fr.analysis_status(str(tmp_path), "2.0.3") == "invalid"
+        self._put(tmp_path, "2.0.4", "[1, 2]")
+        assert fr.analysis_status(str(tmp_path), "2.0.4") == "invalid"
+
+    def test_a_release_id_key_works_and_a_traversal_key_does_not(self, tmp_path):
+        self._put(tmp_path, "rel-a.1", {"version": "rel-a.1", "findings": [], "recommendations": []})
+        assert fr.analysis_present(str(tmp_path), "rel-a.1") is True
+        assert fr.analysis_present(str(tmp_path), "../rel-a.1") is False
+        assert fr.analysis_present(str(tmp_path), "Rel") is False
+
+    def test_a_symlink_anywhere_in_the_path_is_invalid_and_nothing_is_written(self, tmp_path):
+        p = self._put(tmp_path, "3.0.0", {"version": "3.0.0", "findings": [], "recommendations": []})
+        (tmp_path / ".foundry" / "retro" / "3.0.1").symlink_to(p.parent)
+        assert fr.analysis_status(str(tmp_path), "3.0.1") == "invalid"
+        link_dir = tmp_path / "other"
+        link_dir.mkdir()
+        (link_dir / ".foundry").symlink_to(tmp_path / ".foundry")
+        assert fr.analysis_status(str(link_dir), "3.0.0") == "invalid"
+        assert sorted(os.listdir(tmp_path / ".foundry" / "retro")) == ["3.0.0", "3.0.1"]
