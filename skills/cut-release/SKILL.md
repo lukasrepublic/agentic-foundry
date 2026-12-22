@@ -150,7 +150,9 @@ A configurable item that is `SKIPPED` makes the verdict incomplete.
 
 Pass `--allow-skipped` only when the operator tells you to, naming each item.
 
-That is a practice, not a control; the verdict line names every allowed skip. `quality-capture` and `retro` are optional and always show `SKIPPED`.
+That is a practice, not a control; the verdict line names every allowed skip. `quality-capture` is optional and always shows `SKIPPED`.
+
+`retro` is observed: it is `PASS` when `.foundry/retro/X.Y.Z/analysis.json` is present and well formed, and `FAIL` when it is missing or malformed. The file is gitignored, so the check reads the working tree of the project directory. `--allow-skipped retro` turns a missing file into `SKIPPED`, never a malformed one. `--next` reports phase `AWAIT-RETRO` until the file is present and well formed. With `--allow-skipped retro` it moves on only when the file is missing; a malformed or symlinked file still gives `AWAIT-RETRO`.
 
 ## Procedure
 

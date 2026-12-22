@@ -25,7 +25,31 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   three-sightings rule then applies as for any item. `skills/retro/SKILL.md` has a harness audit stage:
   it treats audit output as data, never accepts the removal of a binding rule, and opens one PR per
   accepted finding. A finding on a workspace file is recorded and never becomes an item.
-- Security-review disposition: pending; the change touches `skills/retro/SKILL.md`.
+- Security-review disposition: reviewed (no Block; its Risks fixed in #429); the change touches `skills/retro/SKILL.md`.
+
+### Changed
+
+- **The release retro now runs in every workspace, and a release without one is reported incomplete.**
+  The retro ran only at step 8 of `/foundry:cut-release`, so an adopter workspace that closes releases
+  with `/foundry:release close` never ran it, and in this workspace it had not run since 1.26.0.
+  `foundry-cut-release.py --verify-complete` printed `SKIPPED retro: optional step; not checked`
+  without looking, and a release with no retro was reported `RELEASE-COMPLETE`. Now:
+  `foundry_retro.analysis_present(project_dir, key)` reads `.foundry/retro/<key>/analysis.json`
+  read-only (a bad key, a symlink in the path, a file that is not a regular file, or content that is
+  not a JSON object with the same `version` and list `findings` and `recommendations` is not present).
+  `--verify-complete` reports `retro` as `PASS`, or `FAIL` naming the file. `--allow-skipped retro`
+  turns a missing file into `SKIPPED` (a malformed file stays `FAIL`); `retro` joins the configurable
+  items, and only `quality-capture` stays optional. `--next` reports a new phase `AWAIT-RETRO` before
+  `COMPLETE` and accepts `--allow-skipped retro`. `foundry_release.py status <id> --project-dir <dir>`
+  prints `retro: done <key>`, `retro: missing <key>` or `retro: no key <reason>` for a completed
+  release; `retro_key` maps the release to its key (the release id under `release-closed`, the
+  manifest's `target_version` under `tag-pin` with a passing `tag-pin` event). `skills/release/SKILL.md`
+  now directs the session to run the release retro after `close` (it opens no PR or issue, and a failure
+  leaves the release `completed`). The retro reports; it blocks neither `close` nor a tag push. The file
+  is gitignored, so the check reads the working tree and cannot run from a fresh clone. It proves the
+  file exists and is well formed, not that a model wrote it; that coverage is a practice, not a control.
+  Security-review disposition: reviewed (no Block; its Risks fixed in #430); the release skill is a security path.
+  Docs: skills/cut-release/SKILL.md, skills/release/SKILL.md
 
 ## v1.28.1 — 2026-12-20
 

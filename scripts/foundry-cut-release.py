@@ -928,8 +928,8 @@ import foundry_release_notes as _rn          # noqa: E402 -- the ONLY code that 
 ITEMS = ("tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names",
          "docs-repos", "workspace-mentions", "quality-capture", "retro")
 TAG_BOUND = ("npm", "github-release", "docs-impact", "readme-surface", "retired-names")
-CONFIGURABLE = ("docs-repos", "workspace-mentions")
-OPTIONAL = ("quality-capture", "retro")
+CONFIGURABLE = ("docs-repos", "workspace-mentions", "retro")
+OPTIONAL = ("quality-capture",)
 PASS, FAIL, SKIPPED = "PASS", "FAIL", "SKIPPED"
 
 _GIT_BASE = ["git", "-c", "core.fsmonitor=false", "--literal-pathspecs"]
@@ -1645,6 +1645,31 @@ def _tag_docs_checks(rs, ref):
             "retired-names": check_retired_names(rs.tree, ref)}
 
 
+def retro_path(version):
+    return f".foundry/retro/{version}/analysis.json"
+
+
+def _retro_command(rs):
+    return (f"CLAUDE_PROJECT_DIR={shlex.quote(rs.project_dir)} "
+            f"python3 {shlex.quote(os.path.join(HERE, 'foundry-retro.py'))} release {rs.version}")
+
+
+def item_retro(rs, allow=()):
+    """Charter retro-release-invocation, AC-RRI-1/2: PASS when the retro's analysis file is present and
+    well formed; SKIPPED only for a missing file under `--allow-skipped retro`; FAIL otherwise. The file is
+    gitignored, so this reads the working tree of the project, not the tag."""
+    import foundry_retro as fr
+    path = retro_path(rs.version)
+    status = fr.analysis_status(rs.project_dir, rs.version)
+    if status == "present":
+        return PASS, path
+    if status == "missing":
+        if "retro" in allow:
+            return SKIPPED, f"{path} is missing; allowed by --allow-skipped"
+        return FAIL, f"{path} is missing; run: {_retro_command(rs)}, then accept the analysis with foundry-retro.py analysis {rs.version} --file <path>"
+    return FAIL, f"{path} is malformed, a symlink or not a regular file"
+
+
 def _status(pair):
     ok, detail = pair
     return (PASS if ok else FAIL), detail
@@ -1682,6 +1707,7 @@ def verify_complete(rs, allow=()):
     cfg_ref = exists or "HEAD"
     guarded("docs-repos", lambda: check_docs_repos(rs.tree, cfg_ref, rs.version, rs.project_dir))
     guarded("workspace-mentions", lambda: check_workspace_mentions(rs.tree, rs.version, rs.project_dir))
+    guarded("retro", lambda: item_retro(rs, allow))
     for item in OPTIONAL:
         rows[item] = (SKIPPED, "optional step; not checked")
     lines = [f"{rows[i][0]} {i}: {_clean(rows[i][1], 500)}" for i in ITEMS]
@@ -1702,7 +1728,7 @@ class Refused(Exception):
 
 
 PHASES = ("PREP", "AWAIT-RELEASE-PR", "AWAIT-REPIN-PR", "AWAIT-TAG", "POST-TAG-DOCS-FAIL", "AWAIT-PUSH",
-          "AWAIT-PUBLISH", "AWAIT-GITHUB-RELEASE", "AWAIT-COMPANION-DOCS", "COMPLETE")
+          "AWAIT-PUBLISH", "AWAIT-GITHUB-RELEASE", "AWAIT-COMPANION-DOCS", "AWAIT-RETRO", "COMPLETE")
 
 
 def _open_pr_note(rs):
@@ -1725,7 +1751,7 @@ def _run_url_note(rs):
     return " No npm-publish run found yet."
 
 
-def compute_phase(rs):
+def compute_phase(rs, allow=()):
     """(phase, step, executor, command) from observations only."""
     tree, v, tag = rs.tree, rs.version, rs.tag
     q = shlex.quote
@@ -1795,14 +1821,19 @@ def compute_phase(rs):
     if any(s == FAIL for s, _d in ws):
         return ("AWAIT-COMPANION-DOCS", "Steps 10-11: fix the named files in their repos through PRs: "
                 + " | ".join(d for s, d in ws if s == FAIL), "agent", f"{me} --verify-complete")
+    if item_retro(rs, allow)[0] not in (PASS, SKIPPED):
+        return ("AWAIT-RETRO", "Run the release retro (skills/retro/SKILL.md, \"Release retro\", or /foundry:retro), "
+                "then write the analysis file and accept it with `foundry-retro.py analysis "
+                f"{v} --file <path>`; it never blocks the push", "agent", _retro_command(rs))
+    allow_flag = f" --allow-skipped {','.join(allow)}" if allow else ""
     return ("COMPLETE", "Step 12: run --verify-complete and report its output", "agent",
-            f"{me} --verify-complete")
+            f"{me} --verify-complete{allow_flag}")
 
 
-def next_step(rs):
+def next_step(rs, allow=()):
     """(lines, exit_code)."""
     try:
-        phase, step, executor, command = compute_phase(rs)
+        phase, step, executor, command = compute_phase(rs, allow)
     except Refused as e:
         return [f"REFUSED: {_clean(e, 600)}"], 2
     except ObserveError as e:
@@ -2005,11 +2036,11 @@ def _selftest():
     flags = {a for act in _build_parser()._actions for a in act.option_strings}
     section = "## v1.0.0 \u2014 2026-01-01\n\n- **A change.**\n  Docs: README.md, h:docs/a.md\n\n## v0.9.0\n"
     entry_ok = parse_docs_line(parse_entries(section)[0][1]) == ("cites", ["README.md", "h:docs/a.md"])
-    emit("cut-release-flag-next", "--next" in flags and PHASES[0] == "PREP" and len(PHASES) == 10)
+    emit("cut-release-flag-next", "--next" in flags and PHASES[0] == "PREP" and len(PHASES) == 11)
     emit("cut-release-flag-verify-complete", "--verify-complete" in flags and len(ITEMS) == 10)
     emit("cut-release-flag-project-dir", "--project-dir" in flags and _confined_rel("a/b") and not _confined_rel("../b"))
     emit("cut-release-flag-branch", "--branch" in flags and bool(_BRANCH_RE.fullmatch("release/1.26")))
-    emit("cut-release-flag-allow-skipped", "--allow-skipped" in flags and CONFIGURABLE == ("docs-repos", "workspace-mentions"))
+    emit("cut-release-flag-allow-skipped", "--allow-skipped" in flags and CONFIGURABLE == ("docs-repos", "workspace-mentions", "retro"))
     emit("cut-release-flag-repo", "--repo" in flags and bool(_REPO_RE.fullmatch("o/n")) and entry_ok)
 
     print("foundry-cut-release self-test:")
@@ -2073,8 +2104,9 @@ def _build_parser():
     ap.add_argument("--project-dir", help="the adopter workspace holding .claude/foundry-project.json")
     ap.add_argument("--branch", default="main", help="the release line (default main)")
     ap.add_argument("--allow-skipped", default="",
-                    help="comma-separated configurable item ids (docs-repos, workspace-mentions) the operator "
-                         "allows to stay SKIPPED")
+                    help="comma-separated configurable item ids (docs-repos, workspace-mentions, retro) the "
+                         "operator allows to stay SKIPPED; for retro it turns a missing analysis file "
+                         "from FAIL into SKIPPED")
     ap.add_argument("--repo", help="<owner>/<name> of the GitHub repository when origin is not a GitHub URL")
     return ap
 
@@ -2102,11 +2134,11 @@ def main(argv=None):
         allow = [a for a in args.allow_skipped.split(",") if a]
         if any(a not in CONFIGURABLE for a in allow):
             ap.error(f"--allow-skipped accepts only: {', '.join(CONFIGURABLE)}")
-        if allow and not args.verify_complete:
-            ap.error("--allow-skipped belongs to --verify-complete")
+        if allow and args.next and allow != ["retro"]:
+            ap.error("--allow-skipped with --next accepts only: retro")
         rs = RelState(os.path.abspath(args.tree), args.version, os.path.abspath(args.project_dir),
                   branch=args.branch, repo=args.repo)
-        lines, code = verify_complete(rs, allow) if args.verify_complete else next_step(rs)
+        lines, code = verify_complete(rs, allow) if args.verify_complete else next_step(rs, allow)
         print("\n".join(lines))
         return code
     if args.allow_skipped:

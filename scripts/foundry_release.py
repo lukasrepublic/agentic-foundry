@@ -858,6 +858,59 @@ def _save_state_in_place(release, project_dir):
 
 # ── CLI (the /foundry:release operator surface) ──────────────────────────────────────────────────────
 
+def _retro_lib():
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import foundry_retro
+    return foundry_retro
+
+
+def retro_key(project_dir, release_id):
+    """Charter retro-release-invocation, AC-RRI-4: `(key, reason)`. The key is the release id under the
+    `release-closed` source, and the manifest's `target_version` under `tag-pin` when the ledger holds a
+    passing `release.verify` `tag-pin` event for it. Otherwise `(None, reason)` with reason
+    `no-tag-pin-event`, `no-target-version` or `invalid-key`. Read-only."""
+    fr = _retro_lib()
+    project_dir = _project_dir(project_dir)          # resolved once: manifest, ledger and config share it
+    fo = fr._sibling("foundry_outcomes")
+    events, _skipped = fo.read_events(project_dir)
+    source = fr.choose_source(events, fr.configured_source(project_dir))
+    if source == "release-closed":
+        ok = (isinstance(release_id, str) and len(release_id) <= fr.RELEASE_ID_MAX
+              and fr.RELEASE_ID_RE.match(release_id))
+        return (release_id, None) if ok else (None, "invalid-key")
+    try:
+        with open(release_path(release_id, project_dir), encoding="utf-8") as f:
+            doc = _yl.safe_load(f)
+    except (OSError, yaml.YAMLError):
+        doc = None
+    target = doc.get("target_version") if isinstance(doc, dict) else None
+    if target is None or target == "":
+        return None, "no-target-version"
+    if not isinstance(target, str) or not fr.VERSION_RE.match(target):
+        return None, "invalid-key"
+    for e in events:
+        d = e["data"]
+        if e["type"] == "release.verify" and d.get("check") == "tag-pin" and d.get("ok") is True \
+                and d.get("version") == target:
+            return target, None
+    return None, "no-tag-pin-event"
+
+
+def _print_retro_line(release, project_dir):
+    project_dir = _project_dir(project_dir)
+    try:
+        key, reason = retro_key(project_dir, release.id)
+        if key is None:
+            print(f"retro: no key {reason}")
+        else:
+            state = "done" if _retro_lib().analysis_present(project_dir, key) else "missing"
+            print(f"retro: {state} {key}")
+    except Exception as e:  # noqa: BLE001 -- a status line is information; it never fails the verb
+        print("retro: no key invalid-key")
+
+
 def _print_status(release, project_dir):
     print(f"release {release.id}: state={display_state(release.state)}  atoms={len(release.atoms)}  "
           f"(wave order: {', '.join(release.order)})")
@@ -865,6 +918,8 @@ def _print_status(release, project_dir):
         for v in derive_closure(release, project_dir=project_dir):
             mark = "CLOSED" if v["closed"] else f"open (missing: {', '.join(v['missing'])})"
             print(f"  - {v['atom_id']}: {mark}")
+    if release.state == "completed":
+        _print_retro_line(release, project_dir)
 
 
 # ── run-state (feat-foundry-release-run-state, AC-RRS-1..8): a per-atom, machine-derived run ────────
@@ -1301,6 +1356,7 @@ atoms:
 def shape(id, *, project_dir=None):
     """RA shaping: scaffold a `release.yaml` TEMPLATE if none exists (so the operator can author the atom
     set), else load + validate + show the existing manifest. Returns 0; never writes over an existing one."""
+    project_dir = _project_dir(project_dir)
     path = release_path(id, project_dir)
     if not os.path.isfile(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1320,6 +1376,9 @@ def main(argv=None):
         sp = sub.add_parser(v)
         sp.add_argument("id")
         sp.add_argument("--branch", default="main")
+        if v == "status":
+            sp.add_argument("--project-dir", default=None,
+                            help="the workspace holding .foundry/ (default: the current project)")
     sp_rs = sub.add_parser("run-state")
     sp_rs.add_argument("id")
     sp_rs.add_argument("--branch", default="main")
@@ -1355,13 +1414,14 @@ def main(argv=None):
             return 0
         # AC-RRS-1: a <release-id> that resolves to no manifest is a hard error (non-zero, no
         # emission) — load_release() raises BEFORE any run-state output is printed.
-        rel = load_release(args.id)
+        pdir = _project_dir(getattr(args, "project_dir", None))
+        rel = load_release(args.id, project_dir=pdir)
     except ReleaseError as e:
         print(f"release error: {e}", file=sys.stderr)
         return 2
     try:
         if args.verb == "status":
-            _print_status(rel, None)
+            _print_status(rel, pdir)
             return 0
         if args.verb == "run-state":
             return _cli_run_state(rel, branch=args.branch, summary=args.summary, strict=args.strict)
