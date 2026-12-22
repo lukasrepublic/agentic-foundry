@@ -198,9 +198,8 @@ is treated as a fail-closed `gate-unrunnable` not-ready result; an unrunnable or
 never a pass (AC-WDG-4, enforced independently by both the script's own exit code and
 `normalizeSelfGateResult()`'s pure-compute floor in `release-wave.js`).
 
-**Anti-spoof (AC-WDG-1 mechanization).** There is no bespoke merge-gate module for a worker to shadow —
-`scripts/foundry_merge_gate.py` does not exist (it does not exist). The spoof-resistance
-instead comes from invocation shape: the self-gate step is a separate, framework-authored `agent()` call
+**Anti-spoof (AC-WDG-1 mechanization).** There is no bespoke merge-gate module for a worker to shadow.
+The spoof-resistance comes from invocation shape: the self-gate step is a separate, framework-authored `agent()` call
 with a fixed prompt (`release-wave.js`, never assembled from anything the implement worker said), so a
 worker cannot talk its way past it, and `normalizeSelfGateResult()` treats any malformed/absent/never-
 produced return as `gate-unrunnable` (fail-closed) rather than a silent pass.
@@ -285,9 +284,8 @@ regression is checkable against that number:
 - **foundry-owned (this atom + AC-WCD-1/-2/-3):** the claim-check I/O rule — dispatch prompts
   reference specs/contracts/evidence by PATH (never inlined beyond the per-artifact cap), and workers
   return pointers + structured fields, never full artifact bodies. This is the transport cost per
-  dispatch/fan-out, and it is what a growing corpus scales with if left unchecked (the 0.9.1
-  large-spec-inlined-into-args defect re-bought the same 39K-token spec 5× per audit pass before the
-  0.9.2 path-based Claim Check fixed that call site).
+  dispatch/fan-out, and it is what a growing corpus scales with if left unchecked: inlining a large
+  spec into args re-buys its tokens on every dispatch.
 - **harness-owned, outside foundry's control (documented + upstreamable, not reimplemented here):**
   **deferred tool/skill loading** — the full plugin surface (skills, tool schemas) is loaded into a
   worker's preamble whether or not the dispatched task needs it; and **preamble/system-prompt size**
