@@ -26,7 +26,9 @@ squash merge leaves the remote branch behind even when it is.
 2. **Local-green before the first push.** Commits go to `atom/<id>` first. The atom's full local
    suite (and `foundry-doctor.py`) must pass BEFORE the first `git push` — **one push per atom,
    never a work-in-progress push.** A red local run is a reason to keep iterating locally, not to
-   push and let CI find it.
+   push and let CI find it. The full local suite is every command that the repo's required CI
+   jobs run (read them from the CI workflow files), not only the tests for the changed files:
+   self-tests, shell parse checks and release acceptance checks fail CI as often as unit tests.
 3. **The atom's PR targets the release branch, not `main`.** `gh pr create --base
    release/<version>` (NOT `--base main`) whenever the release manifest names an
    `integration_branch` (`scripts/foundry_release.py`'s optional field — see
