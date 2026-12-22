@@ -4,6 +4,7 @@
   foundry-outcome.py query [--type <type>]... [--since <ts>] [--json]
   foundry-outcome.py build --atom <release>/<atom> --result <path|->
   foundry-outcome.py review --pr-url <url> --findings <path|->
+  foundry-outcome.py audit --run-id <release-version> --findings <path|-> --claude-code-version <v>
   foundry-outcome.py tick --deck <id> --agents-started <n> --longest-calls <c> --items-closed <k>
   foundry-outcome.py ingest-merges [--repo <owner/repo>]... [--since <ts>] [--max <n>] [--max-seconds <s>]
   foundry-outcome.py ingest-releases
@@ -125,6 +126,36 @@ def cmd_review(args):
             "basis": "session-reported"}
     prov = {"pr_url": args.pr_url, "repo": ow.repo_rule(args.pr_url)}
     ow.record("review.result", data, prov, source="foundry-outcome")
+    return 0
+
+
+def cmd_audit(args):
+    """Record the release audits: one audit.finding event per finding, then one audit.run event."""
+    ow = _writers()
+    try:
+        findings, runs = ow.load_audit(args.findings, args.run_id, args.claude_code_version)
+    except ow.FindingsError as e:
+        return _refuse(f"the audit input is invalid ({e})")
+    if fo is None:
+        return _refuse("the ledger library is unavailable")
+    events, _skipped = fo.read_events(types=["audit.finding", "audit.run"])
+    have = {(e["data"].get("run_id"), e["data"].get("id")) for e in events if e["type"] == "audit.finding"}
+    has_run = any(e["type"] == "audit.run" and e["data"].get("run_id") == args.run_id for e in events)
+    prov = {"release": args.run_id}
+    for f in findings:
+        if (args.run_id, f["id"]) in have:
+            continue
+        data = dict(f, run_id=args.run_id, claude_code_version=args.claude_code_version)
+        event, _reason = ow.record("audit.finding", data, prov, source="foundry-outcome")
+        if event is None:
+            print(f"outcome: audit: not written: {f['id']}", file=sys.stderr)
+            return 1
+    if not has_run:
+        data = {"run_id": args.run_id, "claude_code_version": args.claude_code_version, "runs": runs}
+        event, _reason = ow.record("audit.run", data, prov, source="foundry-outcome")
+        if event is None:
+            print("outcome: audit: not written: audit.run", file=sys.stderr)
+            return 1
     return 0
 
 
@@ -422,6 +453,11 @@ def main(argv=None):
     r.add_argument("--pr-url", required=True)
     r.add_argument("--findings", required=True, help="path of a findings file, or -")
     r.set_defaults(fn=cmd_review)
+    a = sub.add_parser("audit", help="append audit.finding events and one audit.run event")
+    a.add_argument("--run-id", required=True, help="the release version")
+    a.add_argument("--findings", required=True, help="path of an audit file, or -")
+    a.add_argument("--claude-code-version", required=True)
+    a.set_defaults(fn=cmd_audit)
     t = sub.add_parser("tick", help="append a deck.tick event")
     t.add_argument("--deck", required=True)
     t.add_argument("--agents-started", required=True, type=_count)

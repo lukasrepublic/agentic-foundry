@@ -108,7 +108,8 @@ ITEM_KEYS = (
     "seen", "helpful", "harmful", "status", "unmeasured", "trending", "created_ts", "last_seen_ts",
     "proposal", "adopted_release", "checked_releases",
 )
-RULES = ("revert-or-hotfix", "ci-fail", "review-block", "spec-review-long", "escalation")
+RULES = ("revert-or-hotfix", "ci-fail", "review-block", "spec-review-long", "escalation",
+         "audit-finding")
 VOTING_STATUSES = ("adopted", "effective", "flagged-revert")
 
 
@@ -379,6 +380,11 @@ class _Ledger:
             return "spec-review-long" if d.get("rounds", 0) > 2 or d.get("verdict") == "needs-operator" else None
         if t == "escalation":
             return "escalation"
+        if t == "audit.finding":
+            # a deferred finding on a plugin file; a finding on any other file is recorded, never an item
+            if d.get("decision") == "defer" and valid_target(d.get("target"), getattr(self, "root", None)) is None:
+                return "audit-finding"
+            return None
         return None
 
 
@@ -1128,9 +1134,12 @@ def add_item(project_dir, event_id, target, text, root=None, repo=None):
         raise RetroError("event is not in the ledger")
     with Store(project_dir) as s:
         L = new_ledger(events, repo, improvement_keys(s.items), project_dir, root)
+        L.root = root
         rule = L.rule(ev)
         if rule is None:
             raise RetroError("event matches no trigger rule")
+        if rule == "audit-finding" and target != ev["data"]["target"]:
+            raise RetroError("target must equal the target of the audit finding")
         if any(event_id in i["source_event_ids"] for i in s.items):
             raise RetroError("event is already linked to an item")
         why = valid_target(target, root)

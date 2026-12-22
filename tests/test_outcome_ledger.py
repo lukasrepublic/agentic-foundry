@@ -117,7 +117,7 @@ def test_schema_envelope_and_provenance_keys():
     assert schema["properties"]["redacted"] == {"const": True}
     assert schema["additionalProperties"] is False
     assert schema["properties"]["schema_version"] == {"const": 1}
-    assert len(schema["properties"]["type"]["enum"]) == 9
+    assert len(schema["properties"]["type"]["enum"]) == 11
     prov = schema["properties"]["provenance"]  # (b)
     assert set(prov["properties"]) == {"repo", "commit", "pr", "pr_url", "atom", "release", "spec_ref", "session"}
     assert prov["additionalProperties"] is False
@@ -374,7 +374,7 @@ def test_schema_required_and_optional_keys_per_event_type():
     for etype in FIX:
         test_schema_required_and_optional_keys_per_event_type_each(etype)
     sch = json.load(open(SCHEMA))
-    assert len(FIX) == 8 and len(sch["properties"]["type"]["enum"]) == 9
+    assert len(FIX) == 8 and len(sch["properties"]["type"]["enum"]) == 11
     mreq, mopt, mprov = FIX["merge.result"]
     bad = envelope("merge.result", mreq, dict(repo="acme/other"))  # (e)
     assert errors(bad) and fo.structural_errors(bad)
