@@ -87,7 +87,8 @@ multi-atom fan-out).
      > `release/<version>` (never `main`) whenever the release manifest names one. After your local
      > suite is green, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" capture --scope pr --commit HEAD
      > --base <PR target branch>` to record the quality snapshot (a failure of this step never blocks the PR). Then cut the PR via
-     > `gh pr create`; the merge floor (branch protection / required CI checks, plus
+     > `gh pr create`, with a body line `Spec: <workspace spec path>` that names the atom's spec,
+     > so the spec-link gate (`docs/merge-floor.md`) passes on the first push; the merge floor (branch protection / required CI checks, plus
      > `hooks/foundry-git-discipline.sh` within sessions) decides the merge. Return the structured result per the
      > worker return contract below (pointers only).
 3. **Consume the structured return** (native) — `{branch, pr_url, files_touched, seam_verdict, summary}`. No `result.json` polling; the `Agent` tool returns it directly. Record the build outcome: write the structured return to a file and run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" build --atom <release>/<atom> --result <file>` (it keeps only `status`, `seam_verdict`, `branch` and `pr_url`).
