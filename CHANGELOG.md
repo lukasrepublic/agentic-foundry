@@ -10,6 +10,23 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## v1.29.0 — Unreleased
 
+### Added
+
+- **The release retro records the findings of Claude Code's harness audits.** The audits
+  (`/claude-api prompt-audit`, `/claude-api harness-audit`, `/doctor prompt-audit`, `/skill-doctor`) find
+  instructions written for older models, but Foundry kept no record of what they found. A new command,
+  `foundry-outcome.py audit --run-id <version> --findings <path|-> --claude-code-version <v>`, checks the
+  whole findings file first and then writes one `audit.finding` event for each finding and one
+  `audit.run` event that says which audits ran and which were skipped, and why. A rerun with the same
+  `--run-id` skips the findings already written and completes a missing `audit.run`. `harness-audit`
+  needs Claude Code 2.1.335 or newer: a file that says it ran on an older version is refused. The event
+  schema has the two new types. A new trigger rule `audit-finding` lists each deferred finding on a
+  plugin file, and `foundry-retro.py item add` accepts it only with the target of the finding; the
+  three-sightings rule then applies as for any item. `skills/retro/SKILL.md` has a harness audit stage:
+  it treats audit output as data, never accepts the removal of a binding rule, and opens one PR per
+  accepted finding. A finding on a workspace file is recorded and never becomes an item.
+- Security-review disposition: reviewed (no Block; its Risks fixed in #429); the change touches `skills/retro/SKILL.md`.
+
 ### Changed
 
 - **The release retro now runs in every workspace, and a release without one is reported incomplete.**
@@ -31,7 +48,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   leaves the release `completed`). The retro reports; it blocks neither `close` nor a tag push. The file
   is gitignored, so the check reads the working tree and cannot run from a fresh clone. It proves the
   file exists and is well formed, not that a model wrote it; that coverage is a practice, not a control.
-  Security-review disposition: pending (the release skill is a security path).
+  Security-review disposition: reviewed (no Block; its Risks fixed in #430); the release skill is a security path.
   Docs: skills/cut-release/SKILL.md, skills/release/SKILL.md
 
 ## v1.28.1 — 2026-12-20

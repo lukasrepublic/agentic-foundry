@@ -27,6 +27,8 @@
     },
     "type": {
       "enum": [
+        "audit.finding",
+        "audit.run",
         "build.result",
         "deck.tick",
         "escalation",
@@ -819,6 +821,155 @@
             "required": [
               "spec_ref"
             ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "audit.finding"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "audit",
+              "claude_code_version",
+              "decision",
+              "id",
+              "run_id",
+              "severity",
+              "target",
+              "text"
+            ],
+            "properties": {
+              "run_id": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)*$",
+                "maxLength": 64
+              },
+              "claude_code_version": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)*$",
+                "maxLength": 64
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+              },
+              "audit": {
+                "enum": [
+                  "prompt-audit",
+                  "harness-audit",
+                  "doctor-prompt-audit",
+                  "skill-doctor"
+                ]
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "severity": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "decision": {
+                "enum": [
+                  "accept",
+                  "defer",
+                  "reject"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "audit.run"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "claude_code_version",
+              "run_id",
+              "runs"
+            ],
+            "properties": {
+              "run_id": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)*$",
+                "maxLength": 64
+              },
+              "claude_code_version": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)*$",
+                "maxLength": 64
+              },
+              "runs": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "audit",
+                    "status"
+                  ],
+                  "properties": {
+                    "audit": {
+                      "enum": [
+                        "prompt-audit",
+                        "harness-audit",
+                        "doctor-prompt-audit",
+                        "skill-doctor"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "ran",
+                        "skipped"
+                      ]
+                    },
+                    "reason": {
+                      "enum": [
+                        "claude-code-below-minimum",
+                        "operator-not-run"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
