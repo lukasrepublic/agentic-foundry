@@ -25,7 +25,8 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   three-sightings rule then applies as for any item. `skills/retro/SKILL.md` has a harness audit stage:
   it treats audit output as data, never accepts the removal of a binding rule, and opens one PR per
   accepted finding. A finding on a workspace file is recorded and never becomes an item.
-- Security-review disposition: reviewed (no Block; its Risks fixed in #429); the change touches `skills/retro/SKILL.md`.
+  Security-review disposition: reviewed (no Block; its Risks fixed in #429); the change touches `skills/retro/SKILL.md`.
+  Docs: skills/retro/SKILL.md
 - **The cut gate sweeps every doc that names something the release changed.** The `docs-impact` and
   `docs-repos` items check only the docs that a CHANGELOG entry cites, so a doc that no entry cites was
   never looked at. A new script, `scripts/foundry_docs_sweep.py`, lists each markdown doc in the plugin
@@ -36,8 +37,8 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   cut gate (and `--next` reports `PREP`, or `POST-TAG-DOCS-FAIL` after the tag) until each listed doc has a
   verdict that the repository supports, and `--verify-complete` checks it again at the tag. The check
   cannot prove that a `not-affected` verdict is right; the reviewer and the operator's test pass cover that.
+  Security-review disposition: reviewed (no Block; its Risks fixed in #436); the change adds `scripts/foundry_docs_sweep.py` and reads git objects of companion repos.
   Docs: skills/cut-release/SKILL.md, docs/how-to/cut-a-release.md
-- Security-review disposition: reviewed (no Block; its Risks fixed in this release); the change adds `scripts/foundry_docs_sweep.py` and reads git objects of companion repos.
 
 ### Changed
 
@@ -45,7 +46,8 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   `security-path` and `security-path-base` checks fail on the first push of a security-path PR
   until the review label, which names the head commit, is applied. The ingest now leaves these two
   checks out of `ci_first_pass`, so the rate measures real CI failures. Merge events already in the
-  ledger keep their recorded value, so the series changes at this release.
+  ledger keep their recorded value, so the series changes at this release (#433).
+  Docs: none — a measurement change inside the ingest; this entry is its record.
 - **The release retro now runs in every workspace, and a release without one is reported incomplete.**
   The retro ran only at step 8 of `/foundry:cut-release`, so an adopter workspace that closes releases
   with `/foundry:release close` never ran it, and in this workspace it had not run since 1.26.0.
@@ -70,6 +72,19 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ### Documentation
 
+- **The local suite is every command the repo's required CI jobs run.** `context/branch-discipline.md`
+  rule 2 now says to read the commands from the CI workflow files: self-tests, shell parse checks and
+  release acceptance checks fail CI as often as unit tests (#431, from the release retro).
+  Docs: context/branch-discipline.md
+- **A worker's PR body carries a `Spec:` line.** The dispatch worker contract asks for a body line
+  `Spec: specs/features/<…>` that names the atom's Ready spec by its workspace-relative path, which the
+  spec-link gate reads (#432, from the release retro).
+  Docs: skills/dispatch/SKILL.md
+- **Skills state their rules without the retired audit engine and without history narratives.**
+  `spec-review`, `dispatch`, `spec-new` and `AGENTS.md` lose text about removed machinery;
+  `certify-local` makes its programme-file pointer conditional; the spec-lint docstring drops the
+  retired engine (#425, #426, #427, #428, from the 1.28.1 harness audit).
+  Docs: skills/spec-review/SKILL.md, skills/dispatch/SKILL.md, skills/spec-new/SKILL.md, skills/certify-local/SKILL.md
 - **The docs describe the 1.29.0 retro, audit events and CI rate.** The release retro is checked by the
   cut-release verdict and runs after `/foundry:release close`; the outcome ledger lists the audit events
   and the `audit-finding` trigger; the CI first-pass rate leaves out the label-gated security checks.
