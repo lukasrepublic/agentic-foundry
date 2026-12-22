@@ -154,9 +154,9 @@ and always exits 0 whether the verdict is PASS or OPEN — it gates nothing, exa
 of the instrument.
 
 A `CERTIFY-OPEN` names what stays open; it is not a failure to fix inside this skill, it is a
-finding to carry back to the programme's own state — see
-`docs/programs/autonomy-continuation/PROGRAM.md` for what each named ratio means and what closes
-it. As with certify-local above, this verdict is machine-derived evidence, never the delivery
+finding to carry back to the programme's own state (a workspace that runs the programme keeps
+`docs/programs/autonomy-continuation/PROGRAM.md`, which says what each named ratio means and what
+closes it; this repo has no such file). As with certify-local above, this verdict is machine-derived evidence, never the delivery
 sign-off itself: per CLAUDE.md's "Delivery sign-off — operator-held, the terminal step," the
 operator's own test pass over the real 30-day window remains the terminal judgement that closes
 the programme, whichever way this verdict reads.
