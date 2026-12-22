@@ -90,6 +90,12 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   and the `audit-finding` trigger; the CI first-pass rate leaves out the label-gated security checks.
   Docs: docs/how-to/cut-a-release.md, docs/how-to/measure-and-improve.md, docs/TERMINOLOGY.md, docs/VERBS-QUICK-REF.md, skills/retro/SKILL.md, skills/cut-release/SKILL.md, skills/release/SKILL.md, skills/spec-review/SKILL.md, skills/research-capture/SKILL.md
 
+### Packages
+
+`create-agentic-workspace` moves to 0.29.0 with the plugin pin; its permission floor follows the plugin.
+`update-agentic-workspace` moves to 0.10.0, pinned to the new scaffolder. Run `npx update-agentic-workspace@latest`
+from the workspace root, then restart Claude Code.
+
 ## v1.28.1 — 2026-12-20
 
 ### Changed
