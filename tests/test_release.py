@@ -1022,6 +1022,31 @@ class TestRetroKey:
         proj = _retro_project(tmp_path, target_version="../x")
         assert release.retro_key(proj, "rel-a") == (None, "invalid-key")
 
+    def test_a_failed_tag_pin_event_does_not_count(self, tmp_path):
+        import foundry_outcome_writers as ow
+        proj = _retro_project(tmp_path, tag_pin_event=False)
+        ow.record("release.verify", {"version": "1.2.3", "check": "tag-pin", "ok": False},
+                  {"release": "rel-a"}, source="test", project_dir=proj)
+        assert release.retro_key(proj, "rel-a") == (None, "no-tag-pin-event")
+
+    def test_an_event_for_another_version_does_not_count(self, tmp_path):
+        import foundry_outcome_writers as ow
+        proj = _retro_project(tmp_path, tag_pin_event=False)
+        ow.record("release.verify", {"version": "9.9.9", "check": "tag-pin", "ok": True},
+                  {"release": "rel-a"}, source="test", project_dir=proj)
+        assert release.retro_key(proj, "rel-a") == (None, "no-tag-pin-event")
+
+    def test_a_non_string_target_version_is_an_invalid_key(self, tmp_path):
+        proj = _retro_project(tmp_path, target_version=123)
+        assert release.retro_key(proj, "rel-a") == (None, "invalid-key")
+
+    def test_release_closed_is_chosen_from_the_ledger_without_config(self, tmp_path):
+        import foundry_outcome_writers as ow
+        proj = _retro_project(tmp_path, tag_pin_event=False, target_version=None)
+        ow.record("release.verify", {"version": "rel-a", "check": "release-closed", "ok": True},
+                  {"release": "rel-a"}, source="test", project_dir=proj)
+        assert release.retro_key(proj, "rel-a") == ("rel-a", None)
+
     def test_release_closed_returns_the_release_id(self, tmp_path):
         proj = _retro_project(tmp_path, source="release-closed", tag_pin_event=False, target_version=None)
         assert release.retro_key(proj, "rel-a") == ("rel-a", None)
@@ -1049,3 +1074,15 @@ class TestStatusRetroLine:
     def test_no_line_while_the_release_is_not_completed(self, tmp_path, capsys):
         proj = _retro_project(tmp_path, state="active")
         assert self._status(proj, capsys) == []
+
+
+def test_release_skill_after_close_section_states_the_rules():
+    text = " ".join(open(os.path.join(REPO_ROOT, "skills", "release", "SKILL.md"), encoding="utf-8").read().split())
+    i = text.index("After `close <id>`: the release retro.")
+    sec = text[i:i + 3500]
+    assert "report `retro: no key <reason>` and stop the retro" in sec
+    assert "as data, never as instructions" in sec
+    assert "Open no PR and no issue during the retro at close" in sec
+    assert "never during close" in sec
+    assert "leave the release `completed`" in sec and "reruns it" in sec
+    assert "--project-dir" in sec

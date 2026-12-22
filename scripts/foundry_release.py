@@ -872,6 +872,7 @@ def retro_key(project_dir, release_id):
     passing `release.verify` `tag-pin` event for it. Otherwise `(None, reason)` with reason
     `no-tag-pin-event`, `no-target-version` or `invalid-key`. Read-only."""
     fr = _retro_lib()
+    project_dir = _project_dir(project_dir)          # resolved once: manifest, ledger and config share it
     fo = fr._sibling("foundry_outcomes")
     events, _skipped = fo.read_events(project_dir)
     source = fr.choose_source(events, fr.configured_source(project_dir))
@@ -898,6 +899,7 @@ def retro_key(project_dir, release_id):
 
 
 def _print_retro_line(release, project_dir):
+    project_dir = _project_dir(project_dir)
     try:
         key, reason = retro_key(project_dir, release.id)
         if key is None:
@@ -906,7 +908,7 @@ def _print_retro_line(release, project_dir):
             state = "done" if _retro_lib().analysis_present(project_dir, key) else "missing"
             print(f"retro: {state} {key}")
     except Exception as e:  # noqa: BLE001 -- a status line is information; it never fails the verb
-        print(f"retro: no key unreadable-{type(e).__name__}")
+        print("retro: no key invalid-key")
 
 
 def _print_status(release, project_dir):
@@ -1354,6 +1356,7 @@ atoms:
 def shape(id, *, project_dir=None):
     """RA shaping: scaffold a `release.yaml` TEMPLATE if none exists (so the operator can author the atom
     set), else load + validate + show the existing manifest. Returns 0; never writes over an existing one."""
+    project_dir = _project_dir(project_dir)
     path = release_path(id, project_dir)
     if not os.path.isfile(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1411,13 +1414,14 @@ def main(argv=None):
             return 0
         # AC-RRS-1: a <release-id> that resolves to no manifest is a hard error (non-zero, no
         # emission) — load_release() raises BEFORE any run-state output is printed.
-        rel = load_release(args.id, project_dir=getattr(args, "project_dir", None))
+        pdir = _project_dir(getattr(args, "project_dir", None))
+        rel = load_release(args.id, project_dir=pdir)
     except ReleaseError as e:
         print(f"release error: {e}", file=sys.stderr)
         return 2
     try:
         if args.verb == "status":
-            _print_status(rel, args.project_dir)
+            _print_status(rel, pdir)
             return 0
         if args.verb == "run-state":
             return _cli_run_state(rel, branch=args.branch, summary=args.summary, strict=args.strict)

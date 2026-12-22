@@ -1649,6 +1649,11 @@ def retro_path(version):
     return f".foundry/retro/{version}/analysis.json"
 
 
+def _retro_command(rs):
+    return (f"CLAUDE_PROJECT_DIR={shlex.quote(rs.project_dir)} "
+            f"python3 {shlex.quote(os.path.join(HERE, 'foundry-retro.py'))} release {rs.version}")
+
+
 def item_retro(rs, allow=()):
     """Charter retro-release-invocation, AC-RRI-1/2: PASS when the retro's analysis file is present and
     well formed; SKIPPED only for a missing file under `--allow-skipped retro`; FAIL otherwise. The file is
@@ -1661,7 +1666,7 @@ def item_retro(rs, allow=()):
     if status == "missing":
         if "retro" in allow:
             return SKIPPED, f"{path} is missing; allowed by --allow-skipped"
-        return FAIL, f"{path} is missing; run: python3 scripts/foundry-retro.py release {rs.version}"
+        return FAIL, f"{path} is missing; run: {_retro_command(rs)}, then accept the analysis with foundry-retro.py analysis {rs.version} --file <path>"
     return FAIL, f"{path} is malformed, a symlink or not a regular file"
 
 
@@ -1816,12 +1821,13 @@ def compute_phase(rs, allow=()):
     if any(s == FAIL for s, _d in ws):
         return ("AWAIT-COMPANION-DOCS", "Steps 10-11: fix the named files in their repos through PRs: "
                 + " | ".join(d for s, d in ws if s == FAIL), "agent", f"{me} --verify-complete")
-    if "retro" not in allow and item_retro(rs)[0] != PASS:
-        return ("AWAIT-RETRO", "Step 8: run the release retro (skills/retro/SKILL.md, \"Release retro\"), then "
-                "write and accept the analysis file; it never blocks the push", "agent",
-                f"python3 scripts/foundry-retro.py release {v}")
+    if item_retro(rs, allow)[0] not in (PASS, SKIPPED):
+        return ("AWAIT-RETRO", "Run the release retro (skills/retro/SKILL.md, \"Release retro\", or /foundry:retro), "
+                "then write the analysis file and accept it with `foundry-retro.py analysis "
+                f"{v} --file <path>`; it never blocks the push", "agent", _retro_command(rs))
+    allow_flag = f" --allow-skipped {','.join(allow)}" if allow else ""
     return ("COMPLETE", "Step 12: run --verify-complete and report its output", "agent",
-            f"{me} --verify-complete")
+            f"{me} --verify-complete{allow_flag}")
 
 
 def next_step(rs, allow=()):

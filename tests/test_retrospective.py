@@ -1414,3 +1414,12 @@ class TestAnalysisPresent:
         (link_dir / ".foundry").symlink_to(tmp_path / ".foundry")
         assert fr.analysis_status(str(link_dir), "3.0.0") == "invalid"
         assert sorted(os.listdir(tmp_path / ".foundry" / "retro")) == ["3.0.0", "3.0.1"]
+
+    def test_a_directory_or_an_oversized_file_is_not_present(self, tmp_path):
+        d = tmp_path / ".foundry" / "retro" / "4.0.0" / "analysis.json"
+        d.mkdir(parents=True)
+        assert fr.analysis_present(str(tmp_path), "4.0.0") is False
+        p = self._put(tmp_path, "4.0.1", {"version": "4.0.1", "findings": [], "recommendations": []})
+        p.write_text(json.dumps({"version": "4.0.1", "findings": ["x" * (fr.ANALYSIS_MAX_BYTES + 1)],
+                                 "recommendations": []}))
+        assert fr.analysis_status(str(tmp_path), "4.0.1") == "invalid"

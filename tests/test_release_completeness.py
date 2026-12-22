@@ -602,13 +602,28 @@ class TestRetroItem:
         assert fx.lines(fx.verify())["retro"].startswith("FAIL retro: ")
 
     def test_a_later_ledger_event_does_not_break_a_present_analysis(self, fxdir):
+        import foundry_outcome_writers as ow
         fx = Fx(fxdir).build("COMPLETE", companion=True)
         add_retro(fx)
-        ledger = os.path.join(fx.project, ".foundry", "ledger")
-        os.makedirs(ledger, exist_ok=True)
-        with open(os.path.join(ledger, "later.jsonl"), "w", encoding="utf-8") as fh:
-            fh.write("{}\n")
+        ow.record("release.verify", {"version": "1.28.0", "check": "tag-pin", "ok": True},
+                  {"release": "later"}, source="test", project_dir=fx.project)
+        events, _ = ow.lib().read_events(fx.project, ["release.verify"])
+        assert len(events) == 1
         assert fx.lines(fx.verify())["retro"].startswith("PASS retro: ")
+
+    def test_next_with_allow_skipped_retro_and_a_malformed_file_is_still_await_retro(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        add_retro(fx, doc="{broken")
+        assert fx.run("--next", "--allow-skipped", "retro").stdout.splitlines()[0] == "phase: AWAIT-RETRO"
+
+    def test_await_retro_names_the_project_dir_and_complete_carries_the_allow_list(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        out = fx.next().stdout.splitlines()
+        assert out[3].startswith("command: CLAUDE_PROJECT_DIR=") and fx.project in out[3]
+        assert "foundry-retro.py" in out[3] and out[3].endswith(" release 1.28.0")
+        assert "Step 8" not in out[1] and "analysis 1.28.0 --file" in out[1]
+        done = fx.run("--next", "--allow-skipped", "retro").stdout.splitlines()
+        assert done[0] == "phase: COMPLETE" and done[3].endswith("--verify-complete --allow-skipped retro")
 
     def test_the_check_reads_the_project_dir_not_the_tree(self, fxdir):
         fx = Fx(fxdir).build("COMPLETE", companion=True)
@@ -638,7 +653,7 @@ class TestRetroItem:
         assert r.returncode == 0, r.stdout + r.stderr
         out = r.stdout.splitlines()
         assert out[0] == "phase: AWAIT-RETRO" and out[2] == "executor: agent"
-        assert out[3] == "command: python3 scripts/foundry-retro.py release 1.28.0"
+        assert out[3].startswith("command: CLAUDE_PROJECT_DIR=") and out[3].endswith("foundry-retro.py release 1.28.0")
         assert fx.run("--next", "--allow-skipped", "retro").stdout.splitlines()[0] == "phase: COMPLETE"
         add_retro(fx)
         assert fx.next().stdout.splitlines()[0] == "phase: COMPLETE"
