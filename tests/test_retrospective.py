@@ -1377,3 +1377,44 @@ def test_analysis_refuses_a_symlinked_retro_directory(proj, tmp_path):
     assert list(outside.iterdir()) == []
     if before is not None:
         assert open(store, "rb").read() == before
+
+
+# ------------------------------------------------------------------------------------------ AC-RAI-3, -4
+def audit_finding(w, ts, fid, target, decision="defer", run_id="1.29.0", severity="medium"):
+    return w.add("audit.finding", ts,
+                 {"run_id": run_id, "id": fid, "audit": "harness-audit", "target": target, "severity": severity,
+                  "decision": decision, "text": "an old instruction", "claude_code_version": "2.1.340"}, {})
+
+
+def test_audit_finding_triggers_list_only_deferred_findings_on_plugin_files(proj, plug):
+    now = D(100)
+    w = W(proj)
+    ok = audit_finding(w, D(90), "f1", TARGET)
+    audit_finding(w, D(90), "f2", TARGET, decision="accept")
+    audit_finding(w, D(90), "f3", TARGET, decision="reject")
+    audit_finding(w, D(90), "f4", "CLAUDE.md")                # a workspace file: recorded, never an item
+    audit_finding(w, D(90), "f5", "skills/missing/SKILL.md")  # not an existing plugin file
+    audit_finding(w, D(1), "f6", TARGET)                      # older than the trigger window
+    linked = audit_finding(w, D(91), "f7", "skills/other/SKILL.md")
+    w.flush()
+    put_store(proj, [new_item(source_event_ids=[linked], rule="audit-finding", target="skills/other/SKILL.md")])
+    rows = fr.list_triggers(proj, now)
+    assert [(r["event_id"], r["rule"]) for r in rows] == [(ok, "audit-finding")]
+
+
+def test_audit_finding_item_add_needs_the_event_target_and_reaches_proposal_due(proj, plug):
+    w = W(proj)
+    ids = [audit_finding(w, D(90 + i), f"f{i}", TARGET, run_id=f"1.{i}.0") for i in range(3)]
+    w.tag(D(150), "1.0.0")
+    w.flush()
+    rc, _o, err = run("item", "add", "--event", ids[0], "--target", "skills/other/SKILL.md", "--text", "t")
+    assert rc != 0 and "target must equal" in err
+    assert not os.path.exists(os.path.join(proj, ".foundry", "learning-items.json")) \
+        or get_store(proj)["items"] == []
+    for eid in ids:
+        assert run("item", "add", "--event", eid, "--target", TARGET, "--text", "old instruction")[0] == 0
+    (item,) = get_store(proj)["items"]
+    assert item["rule"] == "audit-finding" and item["seen"] == 3 and item["status"] == "open"
+    assert run("curate", "1.0.0")[0] == 0
+    (item,) = get_store(proj)["items"]
+    assert item["status"] == "proposal-due"
