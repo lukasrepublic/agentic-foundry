@@ -233,6 +233,7 @@ RUN_STATUSES = ("ran", "skipped")
 SKIP_REASONS = ("claude-code-below-minimum", "operator-not-run")
 HARNESS_AUDIT_MIN = (2, 1, 335)
 TARGET_MAX = 200
+VERSION_MAX = 64
 _FINDING_FIELDS = ("id", "audit", "target", "severity", "decision", "text")
 
 
@@ -249,7 +250,7 @@ def audit_from_obj(obj, run_id, claude_code_version):
     Nothing is written here: the caller writes only after the whole file passed."""
     retro = _retro()
     for name, value in (("--run-id", run_id), ("--claude-code-version", claude_code_version)):
-        if not isinstance(value, str) or not retro.VERSION_RE.match(value):
+        if not isinstance(value, str) or len(value) > VERSION_MAX or not retro.VERSION_RE.match(value):
             raise FindingsError(f"{name} is not a version")
     if not isinstance(obj, dict) or not isinstance(obj.get("findings"), list) \
             or not isinstance(obj.get("runs"), list):
@@ -276,7 +277,7 @@ def audit_from_obj(obj, run_id, claude_code_version):
             raise FindingsError(f"finding {fid} has a bad decision")
         target = item["target"]
         if not target or target.startswith("/") or ".." in target.split("/") or len(target) > TARGET_MAX \
-                or _has_hidden_char(target):
+                or _has_hidden_char(target) or retro.valid_text(target):
             raise FindingsError(f"finding {fid} has a bad target")
         if retro.valid_text(item["text"]) or _has_hidden_char(item["text"]):
             raise FindingsError(f"finding {fid} has a bad text")
@@ -302,6 +303,10 @@ def audit_from_obj(obj, run_id, claude_code_version):
                 and _version_key(claude_code_version) < HARNESS_AUDIT_MIN:
             raise FindingsError("harness-audit needs Claude Code 2.1.335 or newer")
         runs.append({"audit": audit, "status": status, **({"reason": reason} if status == "skipped" else {})})
+    ran = {r["audit"] for r in runs if r["status"] == "ran"}
+    for f in findings:
+        if f["audit"] not in ran:
+            raise FindingsError(f"finding {f['id']} names audit {f['audit']}, which has no runs entry with status ran")
     return findings, runs
 
 

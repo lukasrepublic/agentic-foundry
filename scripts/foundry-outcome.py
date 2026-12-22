@@ -16,6 +16,11 @@ The ledger root follows `foundry_outcomes.ledger_root` (CLAUDE_PROJECT_DIR, else
 comes from the session, so each event carries `basis: session-reported`. Each verb keeps only enum
 fields and counts. A refused input prints a line that starts with `outcome: refused:` to stderr, exits 2
 and writes nothing. A failed ledger write exits 0.
+
+`audit` (feat-foundry-learning-retro-audit-input) differs: it exits 0 when every event is written, 1
+when a write fails (stderr names the first id not written, or `audit.run`), and 2 when the input is
+refused (nothing is written). A rerun with the same `--run-id` writes only the findings not yet written.
+After a complete run it adds only new findings and does not rewrite the `audit.run` event.
 """
 from __future__ import annotations
 

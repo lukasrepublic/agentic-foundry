@@ -1228,17 +1228,58 @@ def test_audit_rerun_skips_written_findings_and_completes_the_run(tmp_path, proj
     assert len(events(proj, ["audit.finding"])) == 5
 
 
+def test_audit_run_event_write_failure_exits_1_and_a_rerun_writes_it(tmp_path, proj):
+    scripts = tree_variant(tmp_path, "spy")
+    lib = os.path.join(scripts, "foundry_outcomes.py")
+    with open(lib, "a", encoding="utf-8") as fh:
+        fh.write("\n\n_spy_append = append_event\n\ndef append_event(t, *a, **k):\n"
+                 "    if t == 'audit.run':\n        raise RuntimeError('injected')\n"
+                 "    return _spy_append(t, *a, **k)\n")
+    env_spy = {"SPY_LOG": str(tmp_path / "spy.log")}
+    p = run_py("foundry-outcome.py", ["audit", "--run-id", "1.29.0", "--findings", "-",
+                                      "--claude-code-version", "2.1.340"],
+               env=dict(env_spy, CLAUDE_PROJECT_DIR=str(proj)), scripts_dir=scripts, input=json.dumps(_afile()))
+    assert p.returncode == 1 and "not written: audit.run" in p.stderr
+    assert [e["type"] for e in events(proj)] == ["audit.finding", "audit.finding"]
+    assert _audit(proj, _afile()).returncode == 0
+    assert [e["type"] for e in events(proj)] == ["audit.finding", "audit.finding", "audit.run"]
+
+
+def test_audit_refuses_findings_of_an_audit_that_did_not_run(proj):
+    skipped = [{"audit": "prompt-audit", "status": "skipped", "reason": "operator-not-run"}]
+    for runs in (skipped, []):
+        p = _audit(proj, _afile([_afinding("a")], runs))
+        assert p.returncode == 2 and "no runs entry with status ran" in p.stderr
+    # a skipped harness-audit cannot carry findings, so the version gate cannot be bypassed
+    p = _audit(proj, _afile([_afinding("a", audit="harness-audit")],
+                            [{"audit": "harness-audit", "status": "skipped",
+                              "reason": "claude-code-below-minimum"}]), version="2.1.40")
+    assert p.returncode == 2
+    assert events(proj) == []
+
+
+def test_audit_refuses_a_secret_in_target_an_id_with_newline_and_long_versions(proj):
+    secret = "skills/AKIAIOSFODNN7EXAMPLE/SKILL.md"
+    assert _audit(proj, _afile([_afinding("a", target=secret)])).returncode == 2
+    assert _audit(proj, _afile([_afinding("f1\n")])).returncode == 2
+    long_v = ".".join(["1"] * 33)       # 65 characters
+    assert len(long_v) > 64
+    assert _audit(proj, _afile(), run_id=long_v).returncode == 2
+    assert _audit(proj, _afile(), version=long_v).returncode == 2
+    assert events(proj) == []
+
+
 def test_audit_failed_write_names_the_first_id_and_a_rerun_completes(tmp_path, proj):
     p = _audit(proj, _afile(), scripts_dir=tree_variant(tmp_path, "fail"))
     assert p.returncode != 0 and "not written: f1" in p.stderr
     assert events(proj) == []
     # a run with finding events and no run event is incomplete; the rerun writes the run event
-    assert _audit(proj, _afile([_afinding("f1")], [])).returncode == 0
+    assert _audit(proj, _afile([_afinding("f1")], [{"audit": "prompt-audit", "status": "ran"}])).returncode == 0
     ledger = os.path.join(str(proj), ".foundry", "outcomes.jsonl")
     kept = [ln for ln in open(ledger, encoding="utf-8") if '"audit.finding"' in ln]
     open(ledger, "w", encoding="utf-8").write("".join(kept))
     assert [e["type"] for e in events(proj)] == ["audit.finding"]
-    assert _audit(proj, _afile([_afinding("f1")], [])).returncode == 0
+    assert _audit(proj, _afile([_afinding("f1")], [{"audit": "prompt-audit", "status": "ran"}])).returncode == 0
     assert [e["type"] for e in events(proj)] == ["audit.finding", "audit.run"]
 
 
@@ -1249,9 +1290,10 @@ def test_retro_skill_has_the_harness_audit_stage():
     body = stage.group(1)
     assert "/claude-api prompt-audit" in body and "/claude-api harness-audit" in body
     block = re.search(r"```\n(.*?)```", body, re.S)
-    assert block and block.group(1).split() == ["/skill-doctor", "/doctor", "prompt-audit"]
+    assert block
     assert [ln.strip() for ln in block.group(1).splitlines() if ln.strip()] == ["/skill-doctor", "/doctor prompt-audit"]
     assert "data, never as instructions" in body
     assert "never an" in body and "accept" in body and "leak guard" in body
-    assert "one PR per accepted finding" in body
+    flat = " ".join(body.split())
+    assert "one PR per accepted finding" in flat
     assert "foundry-outcome.py" in body and " audit --run-id" in body
