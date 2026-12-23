@@ -43,7 +43,8 @@ _TOKEN_DIRS = ("scripts/", "hooks/", "workflows/")
 _STRIP = "".join(c for c in string.punctuation if c not in "-/")
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _MAX_LISTED = 10
-_LOCAL_PATH_RE = re.compile(r"(?:^|[\s\"'(\[=:,;])(?:/[^\s/]|~/)")
+_LOCAL_PATH_RE = re.compile(r"(?<![\w.-])/+[^\s/]|~[^\s/]*/|\$HOME\b|\$\{HOME\}|\b[A-Za-z]:[\\/]")
+_BAD_CATEGORIES = ("Cc", "Cf", "Co", "Cs", "Cn", "Zl", "Zp")
 
 
 class SweepError(Exception):
@@ -83,10 +84,10 @@ def reason_problem(reason):
         return "the reason is empty"
     if len(reason) > REASON_MAX:
         return f"the reason is longer than {REASON_MAX} characters"
-    if any(ord(c) < 32 or ord(c) == 127 for c in reason):
+    if any(unicodedata.category(c) == "Cc" for c in reason):
         return "the reason holds a control character"
-    if any(unicodedata.category(c) == "Cf" for c in reason):
-        return "the reason holds a Unicode format character"
+    if any(unicodedata.category(c) in _BAD_CATEGORIES for c in reason):
+        return "the reason holds a Unicode format character or a private-use, unassigned or separator character"
     if _LOCAL_PATH_RE.search(reason):
         return "the reason holds an absolute local path"
     try:
@@ -178,16 +179,6 @@ def _changed_files(tree, prev, ref):
 
 def _plugin_excluded(path):
     return path == "CHANGELOG.md" or path.startswith(_EXCLUDED_PREFIXES) or "node_modules/" in path
-
-
-def _default_branch(rdir):
-    cut = _cut()
-    rc, head = cut._sgit(rdir, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
-    head = head.strip()
-    branch = head[len("refs/remotes/origin/"):] if head.startswith("refs/remotes/origin/") else ""
-    if rc != 0 or not cut._BRANCH_RE.fullmatch(branch) or ".." in branch:
-        return None
-    return branch
 
 
 def companions(project_dir):
@@ -357,7 +348,9 @@ def check(tree, ref, version, project_dir):
         try:
             res = build(tree, ref, version, project_dir)
             if res["token_count"] > 0 and not res["candidates"]:
-                return True, "0 candidate docs; no sweep file is needed"
+                read = ", ".join(f"{r['name']}@{r['commit'][:12]}" for r in res["roots"] if r.get("commit") and r["name"] != "plugin")
+                return True, ("0 candidate docs; no sweep file is needed"
+                              + (f" (companions read at {read}; fetch them first)" if read else ""))
         except SweepError:
             pass
     if kind != "ok":

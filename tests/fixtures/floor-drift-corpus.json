@@ -86,6 +86,10 @@
             "origin": "settings.json"
           },
           {
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py candidates:*)",
+            "origin": "settings.json"
+          },
+          {
             "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-native-todo-discipline.py:*)",
             "origin": "settings.json"
           },
@@ -229,6 +233,10 @@
         "ask": [
           {
             "rule": "Bash(claude plugin tag:*)",
+            "origin": "settings.json"
+          },
+          {
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py verdict:*)",
             "origin": "settings.json"
           },
           {
@@ -406,6 +414,10 @@
             "origin": "settings.json"
           },
           {
+            "rule": "Bash(/home/testuser/.claude/plugins/cache/agentic-foundry/foundry/1.3.1/scripts/foundry_docs_sweep.py candidates:*)",
+            "origin": "settings.json"
+          },
+          {
             "rule": "Bash(/home/testuser/.claude/plugins/cache/agentic-foundry/foundry/1.3.1/scripts/foundry-native-todo-discipline.py:*)",
             "origin": "settings.json"
           },
@@ -549,6 +561,10 @@
         "ask": [
           {
             "rule": "Bash(claude plugin tag:*)",
+            "origin": "settings.json"
+          },
+          {
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py verdict:*)",
             "origin": "settings.json"
           },
           {
@@ -1144,6 +1160,10 @@
             "origin": "settings.json"
           },
           {
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py verdict:*)",
+            "origin": "settings.json"
+          },
+          {
             "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-authorize.py:*)",
             "origin": "settings.json"
           },
@@ -1431,6 +1451,10 @@
         "ask": [
           {
             "rule": "Bash(claude plugin tag:*)",
+            "origin": "settings.json"
+          },
+          {
+            "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py verdict:*)",
             "origin": "settings.json"
           },
           {

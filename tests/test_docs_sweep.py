@@ -333,6 +333,14 @@ class TestVerdict:
         ({"doc": "plugin:docs/a.md", "reason": "kept in ~/notes"}, "absolute local path"),
         ({"doc": "plugin:docs/a.md", "reason": "zero\u200bwidth"}, "format character"),
         ({"doc": "plugin:docs/a.md", "reason": "bidi \u202e text"}, "format character"),
+        ({"doc": "plugin:docs/a.md", "reason": "see file:///Users/x"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "see `/Users/x` here"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "a|/home/x"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "in ~user/x"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "in $HOME/x"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "in C:\\Users\\x"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "c1 \u009b escape"}, "control"),
+        ({"doc": "plugin:docs/a.md", "reason": "line\u2028sep"}, "separator"),
     ])
     def test_refuses_and_leaves_no_file(self, env, kw, why):
         args = {"doc": "plugin:docs/a.md", "verdict": "updated", "reason": "ok"}
