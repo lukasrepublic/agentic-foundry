@@ -15,7 +15,7 @@ import sys
 import pytest
 import yaml
 
-from release_fixture import Fx, git, mini_repo, write
+from release_fixture import Fx as _BaseFx, git, mini_repo, write
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(REPO_ROOT, "scripts")
@@ -26,6 +26,7 @@ DOCTOR = os.path.join(SCRIPTS, "foundry-doctor.py")
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)
 import foundry_release_notes as rn  # noqa: E402
+import foundry_docs_sweep as ds  # noqa: E402
 
 
 def _load(name, path):
@@ -38,8 +39,41 @@ def _load(name, path):
 cut = _load("cut_release_under_test", CUT)
 doctor = _load("doctor_under_test", DOCTOR)
 
-ITEM_ORDER = ["tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names",
+ITEM_ORDER = ["tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names", "docs-sweep",
               "docs-repos", "workspace-mentions", "quality-capture", "retro"]
+
+SWEEP_SOURCE = "scripts/sweepthing.py"
+SWEEP_DOC = "docs/guide.md"
+
+
+class Fx(_BaseFx):
+    """The shared release fixture plus the docs sweep (charter release-docs-sweep). R changes a script and a
+    doc that names it, so the sweep has one candidate; the sweep file is the last commit of R. Pass
+    `sweep=False` for a release with no sweep file, or `sweep_reason=` to change the recorded reason."""
+
+    sweep_on = True
+
+    def build(self, stage, *args, sweep=True, **kw):
+        self.sweep_on = sweep
+        extra = dict(kw.pop("extra_r", None) or {})
+        extra.setdefault(SWEEP_SOURCE, "print('x')\n")
+        extra.setdefault(SWEEP_DOC, "guide v2 names sweepthing.py\n")
+        return super().build(stage, *args, extra_r=extra, **kw)
+
+    def commit_files(self, files, msg, date):
+        sha = super().commit_files(files, msg, date)
+        if msg != "R" or not self.sweep_on or self.first or not os.path.isdir(os.path.join(self.project, ".git")):
+            return sha
+        if os.path.isdir(self.handbook):
+            git(self.handbook, "update-ref", "refs/remotes/origin/main", "HEAD")
+        res = ds.build(self.tree, "HEAD", self.version, self.project)
+        if not res["candidates"]:
+            return sha
+        for cand in res["candidates"]:
+            ds.record_verdict(self.tree, self.version, self.project, cand["doc"], "updated", "fixture: changed")
+        self.t("add", "-A")
+        self.t("commit", "-qm", "sweep", date=date)
+        return self.t("rev-parse", "HEAD")
 
 
 @pytest.fixture
@@ -211,8 +245,9 @@ class TestNextPhase:
         fx.init_project(False)
         fx.t("checkout", "-q", "-b", "release/1.26", "v1.26.0")
         from release_fixture import manifests
-        entries = "- **Backport fix.**\n  Docs: none \u2014 backport\n"
+        entries = "- **Backport fix.** Fixes `fixed-thing.py`.\n  Docs: none \u2014 backport\n"
         r = fx.commit_files({"CHANGELOG.md": fx.changelog(entries, "1.26.1", "1.26.0"),
+                             "docs/guide.md": "guide names fixed-thing.py\n",
                              **manifests("1.26.1", "1.26.1", "v1.26.1", "0" * 40)}, "R", "2026-03-01T00:00:00+0000")
         fx.commit_files(manifests("1.26.1", "1.26.1", "v1.26.1", r), "R2", "2026-03-02T00:00:00+0000")
         fx.t("tag", "-a", "v1.26.1", "-m", "x", date="2026-03-02T00:00:00+0000")
@@ -839,7 +874,7 @@ class TestRetiredNames:
 
 # ------------------------------------------------------------------------------------------------ #
 def _safe_git_ok(lines):
-    return all(ln.startswith("-c core.fsmonitor=false --literal-pathspecs -C ") for ln in lines)
+    return all(ln.startswith("-c core.fsmonitor=false -c log.showSignature=false --literal-pathspecs -C ") for ln in lines)
 
 
 class TestDocsRepos:
@@ -1200,3 +1235,72 @@ class TestReviewFixes:
         assert r.returncode == 0, r.stdout + r.stderr
         assert [c for c in fx.gh_calls() if c[:2] == ["release", "create"]]
         assert list(tmp.glob("release-notes-*")) == []
+
+
+# ------------------------------------------------------------------------------------------------ #
+class TestDocsSweepWiring:
+    """Charter release-docs-sweep, AC-RDS-5 (the check itself is covered in tests/test_docs_sweep.py)"""
+
+    def test_the_item_is_listed_tag_bound_and_not_configurable(self):
+        assert "docs-sweep" in cut.ITEMS and "docs-sweep" in cut.TAG_BOUND
+        assert "docs-sweep" not in cut.CONFIGURABLE
+        assert len(cut.ITEMS) == 11
+
+    def test_the_cut_gate_refuses_without_the_sweep_file_and_passes_the_item_with_it(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR", sweep=False)
+        r = fx.run()
+        assert r.returncode == 2 and "state=REFUSED" in r.stdout
+        assert re.search(r"\[XX \] docs-sweep: .*missing", r.stdout), r.stdout
+        fx2 = Fx(fxdir.parent / "fx2").build("AWAIT-RELEASE-PR")
+        rows = cut.preflight(fx2.tree, fx2.version, suite_runner=lambda _t: (0, "1 passed", ""),
+                             project_dir=fx2.project)
+        sweep_rows = [row for row in rows if row[0].startswith("docs-sweep")]
+        assert len(sweep_rows) == 1 and sweep_rows[0][1] is True, sweep_rows
+
+    def test_next_reports_prep_before_the_tag(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR", sweep=False)
+        r = fx.next()
+        assert r.returncode == 0, r.stdout + r.stderr
+        out = r.stdout.splitlines()
+        assert out[0] == "phase: PREP" and "docs-sweep FAIL" in out[1]
+
+    def test_next_reports_post_tag_docs_fail_after_the_tag(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-PUSH", sweep=False)
+        r = fx.next()
+        assert r.returncode == 0, r.stdout + r.stderr
+        out = r.stdout.splitlines()
+        assert out[0] == "phase: POST-TAG-DOCS-FAIL" and "docs-sweep" in out[1]
+
+    def test_verify_complete_reports_the_item_at_the_tag_and_allow_skipped_cannot_hide_it(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True, sweep=False)
+        add_retro(fx)
+        r = fx.verify()
+        assert r.returncode == 1
+        line = fx.lines(r)["docs-sweep"]
+        assert line.startswith("FAIL docs-sweep: ")
+        r2 = fx.verify("--allow-skipped", "docs-repos,workspace-mentions,retro")
+        assert r2.returncode == 1 and fx.lines(r2)["docs-sweep"].startswith("FAIL ")
+        r3 = fx.verify("--allow-skipped", "docs-sweep")
+        assert r3.returncode == 2 and "--allow-skipped accepts only" in r3.stderr
+
+    def test_verify_complete_passes_the_item_with_a_sweep_file_at_the_tag(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        add_retro(fx)
+        r = fx.verify()
+        assert fx.lines(r)["docs-sweep"].startswith("PASS docs-sweep: "), r.stdout
+        assert r.returncode == 0, r.stdout
+
+    def test_the_item_is_skipped_before_a_tag_exists(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR")
+        assert fx.lines(fx.verify())["docs-sweep"].startswith("SKIPPED docs-sweep: no tag yet")
+
+    def test_the_docs_checks_return_a_boolean_ok_for_docs_sweep(self, fxdir):
+        """Round-2 build note: `_tag_docs_checks` and `compute_phase` test a boolean, never the string FAIL."""
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR")
+        rs = cut.RelState(fx.tree, fx.version, fx.project, branch="main", repo="o/n")
+        ok, _detail = cut._tag_docs_checks(rs, "HEAD")["docs-sweep"]
+        assert ok is True
+        fx2 = Fx(fxdir.parent / "fx2").build("AWAIT-RELEASE-PR", sweep=False)
+        rs2 = cut.RelState(fx2.tree, fx2.version, fx2.project, branch="main", repo="o/n")
+        ok2, detail2 = cut._tag_docs_checks(rs2, "HEAD")["docs-sweep"]
+        assert ok2 is False and isinstance(detail2, str) and ok2 != "FAIL"

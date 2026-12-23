@@ -598,7 +598,8 @@ def test_doctor_green_regression(tmp_path):
 # /foundry:spec-review (feat-foundry-packaging-skill-consolidation, AC-SKC-13)
 # the foundry_ceremony_tier.py rationale names /foundry:spec-new (feat-foundry-spec-skill-names)
 # the foundry_release_notes.py notes allow row is added (feat-foundry-release-completeness, AC-RCM-4)
-MERGE_BASE_ENTRIES_DIGEST = "94b40a6aaa5e557535d8ad204fe04e8d67e056bbbb3eeeeb59a4b965be988ba6"
+# the foundry_docs_sweep.py candidates (allow) and verdict (ask) rows are added (charter release-docs-sweep)
+MERGE_BASE_ENTRIES_DIGEST = "267ec8c50d85aab39194912847d91c71fb5fa9e79cc71c0b40892095da31389b"
 
 
 def _entries_digest(entries):

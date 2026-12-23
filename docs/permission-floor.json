@@ -234,6 +234,16 @@
       "rationale": "release-completeness (AC-RCM-4): the notes subcommand reads CHANGELOG.md from a git ref and writes only to stdout or to a NEW file under the system temp dir; the github-release subcommand has no row, so the agent asks before it runs"
     },
     {
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py candidates:*)",
+      "tier": "allow",
+      "rationale": "release-docs-sweep (AC-RDS-7): the candidates subcommand reads git objects only, makes no network call and writes nothing; it prints JSON to stdout"
+    },
+    {
+      "rule": "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py verdict:*)",
+      "tier": "ask",
+      "rationale": "release-docs-sweep (AC-RDS-3): the verdict subcommand writes one file, docs/releases/v<version>-docs-sweep.json, in the release tree; the session records each verdict deliberately"
+    },
+    {
       "rule": "Bash(~/.claude/plugins/cache/*/foundry-infra/*/scripts/foundry-decommission.py gate-check:*)",
       "tier": "ask",
       "rationale": "ceremony: leading subcommand, gate-checks a decommission"
