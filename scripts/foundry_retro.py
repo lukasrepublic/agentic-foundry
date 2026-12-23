@@ -48,7 +48,7 @@ TEXT_MAX = 280
 TS_FMT = "%Y-%m-%dT%H:%M:%SZ"
 TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 VERSION_RE = re.compile(r"^\d+(\.\d+)*\Z")
-ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}\Z")
 TARGET_RE = re.compile(r"^(skills|context|scripts|hooks|agents|schema|templates|workflows|docs)/")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 RELEASE_ID_RE = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)*\Z")
@@ -108,7 +108,8 @@ ITEM_KEYS = (
     "seen", "helpful", "harmful", "status", "unmeasured", "trending", "created_ts", "last_seen_ts",
     "proposal", "adopted_release", "checked_releases",
 )
-RULES = ("revert-or-hotfix", "ci-fail", "review-block", "spec-review-long", "escalation")
+RULES = ("revert-or-hotfix", "ci-fail", "review-block", "spec-review-long", "escalation",
+         "audit-finding")
 VOTING_STATUSES = ("adopted", "effective", "flagged-revert")
 
 
@@ -379,6 +380,11 @@ class _Ledger:
             return "spec-review-long" if d.get("rounds", 0) > 2 or d.get("verdict") == "needs-operator" else None
         if t == "escalation":
             return "escalation"
+        if t == "audit.finding":
+            # a deferred finding on a plugin file; a finding on any other file is recorded, never an item
+            if d.get("decision") == "defer" and valid_target(d.get("target"), getattr(self, "root", None)) is None:
+                return "audit-finding"
+            return None
         return None
 
 
@@ -989,6 +995,53 @@ def _load_analysis(root, version):
         return None
 
 
+ANALYSIS_MAX_BYTES = 1 << 20
+
+
+def analysis_status(project_dir, key):
+    """Charter retro-release-invocation, AC-RRI-3: `present`, `missing` or `invalid` for
+    `<ledger root>/.foundry/retro/<key>/analysis.json`. Read-only: no write, no lock, no network.
+    `invalid` covers a bad key, a symlink in any part of the path, a file that is not a regular file,
+    and content that is not a JSON object with `version` == key and list `findings`/`recommendations`."""
+    import stat as _stat
+    if not isinstance(key, str) or not (VERSION_RE.match(key) or RELEASE_ID_RE.match(key)):
+        return "invalid"
+    cur = _project_root(project_dir)
+    for part in (".foundry", "retro", key, "analysis.json"):
+        cur = os.path.join(cur, part)
+        try:
+            st = os.lstat(cur)
+        except FileNotFoundError:
+            return "missing"
+        except OSError:
+            return "invalid"
+        if _stat.S_ISLNK(st.st_mode):
+            return "invalid"
+    if not _stat.S_ISREG(st.st_mode) or st.st_size > ANALYSIS_MAX_BYTES:
+        return "invalid"
+    try:
+        fd = os.open(cur, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
+                     | getattr(os, "O_NONBLOCK", 0))
+        try:
+            if not _stat.S_ISREG(os.fstat(fd).st_mode):
+                return "invalid"
+            with os.fdopen(fd, "rb", closefd=False) as fh:
+                obj = json.loads(fh.read(ANALYSIS_MAX_BYTES + 1).decode("utf-8"))
+        finally:
+            os.close(fd)
+    except (OSError, ValueError, UnicodeDecodeError):
+        return "invalid"
+    if (isinstance(obj, dict) and obj.get("version") == key and isinstance(obj.get("findings"), list)
+            and isinstance(obj.get("recommendations"), list)):
+        return "present"
+    return "invalid"
+
+
+def analysis_present(project_dir, key):
+    """AC-RRI-3: true only when `analysis_status` is `present`."""
+    return analysis_status(project_dir, key) == "present"
+
+
 def release_report(project_dir=None, version=None, now=None, decks=None, items=None, events=None, repo=None):
     now = check_ts(now) if now else utc_now_ts()
     root = _project_root(project_dir)
@@ -1128,9 +1181,12 @@ def add_item(project_dir, event_id, target, text, root=None, repo=None):
         raise RetroError("event is not in the ledger")
     with Store(project_dir) as s:
         L = new_ledger(events, repo, improvement_keys(s.items), project_dir, root)
+        L.root = root
         rule = L.rule(ev)
         if rule is None:
             raise RetroError("event matches no trigger rule")
+        if rule == "audit-finding" and target != ev["data"]["target"]:
+            raise RetroError("target must equal the target of the audit finding")
         if any(event_id in i["source_event_ids"] for i in s.items):
             raise RetroError("event is already linked to an item")
         why = valid_target(target, root)

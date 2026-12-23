@@ -15,7 +15,7 @@ import sys
 import pytest
 import yaml
 
-from release_fixture import Fx, git, mini_repo, write
+from release_fixture import Fx as _BaseFx, git, mini_repo, write
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(REPO_ROOT, "scripts")
@@ -26,6 +26,7 @@ DOCTOR = os.path.join(SCRIPTS, "foundry-doctor.py")
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)
 import foundry_release_notes as rn  # noqa: E402
+import foundry_docs_sweep as ds  # noqa: E402
 
 
 def _load(name, path):
@@ -38,13 +39,58 @@ def _load(name, path):
 cut = _load("cut_release_under_test", CUT)
 doctor = _load("doctor_under_test", DOCTOR)
 
-ITEM_ORDER = ["tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names",
+ITEM_ORDER = ["tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names", "docs-sweep",
               "docs-repos", "workspace-mentions", "quality-capture", "retro"]
+
+SWEEP_SOURCE = "scripts/sweepthing.py"
+SWEEP_DOC = "docs/guide.md"
+
+
+class Fx(_BaseFx):
+    """The shared release fixture plus the docs sweep (charter release-docs-sweep). R changes a script and a
+    doc that names it, so the sweep has one candidate; the sweep file is the last commit of R. Pass
+    `sweep=False` for a release with no sweep file, or `sweep_reason=` to change the recorded reason."""
+
+    sweep_on = True
+
+    def build(self, stage, *args, sweep=True, **kw):
+        self.sweep_on = sweep
+        extra = dict(kw.pop("extra_r", None) or {})
+        extra.setdefault(SWEEP_SOURCE, "print('x')\n")
+        extra.setdefault(SWEEP_DOC, "guide v2 names sweepthing.py\n")
+        return super().build(stage, *args, extra_r=extra, **kw)
+
+    def commit_files(self, files, msg, date):
+        sha = super().commit_files(files, msg, date)
+        if msg != "R" or not self.sweep_on or self.first or not os.path.isdir(os.path.join(self.project, ".git")):
+            return sha
+        if os.path.isdir(self.handbook):
+            git(self.handbook, "update-ref", "refs/remotes/origin/main", "HEAD")
+        res = ds.build(self.tree, "HEAD", self.version, self.project)
+        if not res["candidates"]:
+            return sha
+        for cand in res["candidates"]:
+            ds.record_verdict(self.tree, self.version, self.project, cand["doc"], "updated", "fixture: changed")
+        self.t("add", "-A")
+        self.t("commit", "-qm", "sweep", date=date)
+        return self.t("rev-parse", "HEAD")
 
 
 @pytest.fixture
 def fxdir(tmp_path):
     return tmp_path / "fx"
+
+
+def add_retro(fx, version=None, doc=None, version_dir=None):
+    """Write the retro analysis file the `retro` item observes (charter retro-release-invocation)."""
+    v = version or fx.version
+    body = doc if doc is not None else {"version": v, "report_core_sha256": "0" * 64,
+                                        "findings": [], "recommendations": []}
+    path = os.path.join(fx.project, ".foundry", "retro", version_dir or v, "analysis.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(body if isinstance(body, str) else json.dumps(body))
+    return path
 
 
 def read(rel):
@@ -157,8 +203,11 @@ class TestNextPhase:
         assert "Steps 10-11" in out[1] and "handbook" in out[1]
 
     def test_complete(self, fxdir):
-        _, out = _phase_test(fxdir, "COMPLETE")
-        assert "Step 12" in out[1] and "--verify-complete" in out[3]
+        fx = Fx(fxdir).build("COMPLETE")
+        add_retro(fx)
+        r = fx.next()
+        out = r.stdout.splitlines()
+        assert out[0] == "phase: COMPLETE" and "Step 12" in out[1] and "--verify-complete" in out[3]
 
     def test_incoherent_local_tag_is_refused_and_exit_2(self, fxdir):
         fx = Fx(fxdir).build("AWAIT-PUSH")
@@ -196,8 +245,9 @@ class TestNextPhase:
         fx.init_project(False)
         fx.t("checkout", "-q", "-b", "release/1.26", "v1.26.0")
         from release_fixture import manifests
-        entries = "- **Backport fix.**\n  Docs: none \u2014 backport\n"
+        entries = "- **Backport fix.** Fixes `fixed-thing.py`.\n  Docs: none \u2014 backport\n"
         r = fx.commit_files({"CHANGELOG.md": fx.changelog(entries, "1.26.1", "1.26.0"),
+                             "docs/guide.md": "guide names fixed-thing.py\n",
                              **manifests("1.26.1", "1.26.1", "v1.26.1", "0" * 40)}, "R", "2026-03-01T00:00:00+0000")
         fx.commit_files(manifests("1.26.1", "1.26.1", "v1.26.1", r), "R2", "2026-03-02T00:00:00+0000")
         fx.t("tag", "-a", "v1.26.1", "-m", "x", date="2026-03-02T00:00:00+0000")
@@ -500,6 +550,7 @@ class TestChecklistFormat:
 
     def test_a_fail_gives_release_incomplete_and_exit_1(self, fxdir):
         fx = Fx(fxdir).build("COMPLETE", companion=True)
+        add_retro(fx)
         fx.set_gh(releases={})
         r = fx.verify()
         assert r.returncode == 1
@@ -507,6 +558,7 @@ class TestChecklistFormat:
 
     def test_a_configurable_skip_not_allowed_gives_release_incomplete(self, fxdir):
         fx = Fx(fxdir).build("COMPLETE")
+        add_retro(fx)
         r = fx.verify()
         assert r.returncode == 1
         assert r.stdout.splitlines()[-1] == ("RELEASE-INCOMPLETE v1.28.0 (0 FAIL; not allowed SKIPPED: "
@@ -514,12 +566,14 @@ class TestChecklistFormat:
 
     def test_allowed_skips_give_release_complete_listing_them(self, fxdir):
         fx = Fx(fxdir).build("COMPLETE")
+        add_retro(fx)
         r = fx.verify("--allow-skipped", "docs-repos,workspace-mentions")
         assert r.returncode == 0, r.stdout
         assert r.stdout.splitlines()[-1] == "RELEASE-COMPLETE v1.28.0 (allowed SKIPPED: docs-repos, workspace-mentions)"
 
     def test_plain_release_complete_with_nothing_skipped(self, fxdir):
         fx = Fx(fxdir).build("COMPLETE", companion=True)
+        add_retro(fx)
         r = fx.verify()
         assert r.returncode == 0, r.stdout
         assert r.stdout.splitlines()[-1] == "RELEASE-COMPLETE v1.28.0"
@@ -528,13 +582,121 @@ class TestChecklistFormat:
         fx = Fx(fxdir).build("COMPLETE")
         r = fx.verify("--allow-skipped", "tag")
         assert r.returncode == 2 and "--allow-skipped accepts only" in r.stderr
-        assert fx.verify("--allow-skipped", "retro").returncode == 2
+        assert fx.verify("--allow-skipped", "quality-capture").returncode == 2
+        assert fx.verify("--allow-skipped", "retro").returncode == 1     # accepted now: a missing file, not an error
 
-    def test_quality_capture_and_retro_are_always_skipped(self, fxdir):
+    def test_quality_capture_is_always_skipped_and_retro_is_observed(self, fxdir):
         fx = Fx(fxdir).build("COMPLETE", companion=True)
+        add_retro(fx)
         lines = fx.lines(fx.verify())
         assert lines["quality-capture"] == "SKIPPED quality-capture: optional step; not checked"
-        assert lines["retro"] == "SKIPPED retro: optional step; not checked"
+        assert lines["retro"] == "PASS retro: .foundry/retro/1.28.0/analysis.json"
+
+
+class TestRetroItem:
+    """AC-RRI-1, AC-RRI-2, AC-RRI-3, AC-RRI-6"""
+
+    def test_missing_file_fails_naming_the_path_and_the_release_is_incomplete(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        r = fx.verify()
+        assert r.returncode == 1
+        assert fx.lines(r)["retro"].startswith("FAIL retro: .foundry/retro/1.28.0/analysis.json is missing")
+        assert r.stdout.splitlines()[-1] == "RELEASE-INCOMPLETE v1.28.0 (1 FAIL; not allowed SKIPPED: none)"
+
+    def test_allow_skipped_retro_turns_a_missing_file_into_skipped_and_names_it(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        r = fx.verify("--allow-skipped", "retro")
+        assert r.returncode == 0, r.stdout
+        assert fx.lines(r)["retro"].startswith("SKIPPED retro: ")
+        assert r.stdout.splitlines()[-1] == "RELEASE-COMPLETE v1.28.0 (allowed SKIPPED: retro)"
+
+    @pytest.mark.parametrize("doc", ["{not json", "[]", json.dumps({"version": "9.9.9", "findings": [],
+                                                                    "recommendations": []}),
+                                     json.dumps({"version": "1.28.0", "findings": {}, "recommendations": []})])
+    def test_malformed_file_fails_even_with_allow_skipped(self, fxdir, doc):
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        add_retro(fx, doc=doc)
+        for extra in ((), ("--allow-skipped", "retro")):
+            r = fx.verify(*extra)
+            assert r.returncode == 1
+            assert fx.lines(r)["retro"].startswith("FAIL retro: .foundry/retro/1.28.0/analysis.json is malformed")
+
+    def test_a_symlinked_analysis_file_fails(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        real = add_retro(fx, version_dir="elsewhere")
+        link = os.path.join(fx.project, ".foundry", "retro", "1.28.0", "analysis.json")
+        os.makedirs(os.path.dirname(link))
+        os.symlink(real, link)
+        assert fx.lines(fx.verify())["retro"].startswith("FAIL retro: ")
+
+    def test_a_symlinked_directory_in_the_path_fails(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        add_retro(fx, version_dir="elsewhere", doc={"version": "1.28.0", "findings": [], "recommendations": []})
+        os.symlink(os.path.join(fx.project, ".foundry", "retro", "elsewhere"),
+                   os.path.join(fx.project, ".foundry", "retro", "1.28.0"))
+        assert fx.lines(fx.verify())["retro"].startswith("FAIL retro: ")
+
+    def test_a_later_ledger_event_does_not_break_a_present_analysis(self, fxdir):
+        import foundry_outcome_writers as ow
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        add_retro(fx)
+        ow.record("release.verify", {"version": "1.28.0", "check": "tag-pin", "ok": True},
+                  {"release": "later"}, source="test", project_dir=fx.project)
+        events, _ = ow.lib().read_events(fx.project, ["release.verify"])
+        assert len(events) == 1
+        assert fx.lines(fx.verify())["retro"].startswith("PASS retro: ")
+
+    def test_next_with_allow_skipped_retro_and_a_malformed_file_is_still_await_retro(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        add_retro(fx, doc="{broken")
+        assert fx.run("--next", "--allow-skipped", "retro").stdout.splitlines()[0] == "phase: AWAIT-RETRO"
+
+    def test_await_retro_names_the_project_dir_and_complete_carries_the_allow_list(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        out = fx.next().stdout.splitlines()
+        assert out[3].startswith("command: CLAUDE_PROJECT_DIR=") and fx.project in out[3]
+        assert "foundry-retro.py" in out[3] and out[3].endswith(" release 1.28.0")
+        assert "Step 8" not in out[1] and "analysis 1.28.0 --file" in out[1]
+        done = fx.run("--next", "--allow-skipped", "retro").stdout.splitlines()
+        assert done[0] == "phase: COMPLETE" and done[3].endswith("--verify-complete --allow-skipped retro")
+
+    def test_the_check_reads_the_project_dir_not_the_tree(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        os.makedirs(os.path.join(fx.tree, ".foundry", "retro", "1.28.0"))
+        with open(os.path.join(fx.tree, ".foundry", "retro", "1.28.0", "analysis.json"), "w") as fh:
+            json.dump({"version": "1.28.0", "findings": [], "recommendations": []}, fh)
+        assert fx.lines(fx.verify())["retro"].startswith("FAIL retro: ")
+        add_retro(fx)
+        assert fx.lines(fx.verify())["retro"].startswith("PASS retro: ")
+
+    def test_analysis_present_is_a_pure_predicate_over_the_key(self, tmp_path):
+        import foundry_retro as fr
+        proj = str(tmp_path)
+        for key in ("../x", "1.2.3/../4", "", None, "A.B", "1.2.3\n"):
+            assert fr.analysis_present(proj, key) is False
+        assert fr.analysis_status(proj, "1.2.3") == "missing"
+        p = os.path.join(proj, ".foundry", "retro", "1.2.3", "analysis.json")
+        os.makedirs(os.path.dirname(p))
+        with open(p, "w") as fh:
+            json.dump({"version": "1.2.3", "findings": [], "recommendations": []}, fh)
+        assert fr.analysis_present(proj, "1.2.3") is True
+        assert not os.path.exists(os.path.join(proj, ".foundry", "retro", ".lock"))
+
+    def test_next_reports_await_retro_before_complete_and_allow_skipped_gives_complete(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        r = fx.next()
+        assert r.returncode == 0, r.stdout + r.stderr
+        out = r.stdout.splitlines()
+        assert out[0] == "phase: AWAIT-RETRO" and out[2] == "executor: agent"
+        assert out[3].startswith("command: CLAUDE_PROJECT_DIR=") and out[3].endswith("foundry-retro.py release 1.28.0")
+        assert fx.run("--next", "--allow-skipped", "retro").stdout.splitlines()[0] == "phase: COMPLETE"
+        add_retro(fx)
+        assert fx.next().stdout.splitlines()[0] == "phase: COMPLETE"
+
+    def test_next_accepts_only_retro_in_allow_skipped(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE")
+        r = fx.run("--next", "--allow-skipped", "docs-repos")
+        assert r.returncode == 2 and "accepts only: retro" in r.stderr
 
     def test_no_tag_gives_tag_fail_and_tag_bound_items_skipped(self, fxdir):
         fx = Fx(fxdir).build("AWAIT-TAG")
@@ -712,7 +874,7 @@ class TestRetiredNames:
 
 # ------------------------------------------------------------------------------------------------ #
 def _safe_git_ok(lines):
-    return all(ln.startswith("-c core.fsmonitor=false --literal-pathspecs -C ") for ln in lines)
+    return all(ln.startswith("-c core.fsmonitor=false -c log.showSignature=false --literal-pathspecs -C ") for ln in lines)
 
 
 class TestDocsRepos:
@@ -1073,3 +1235,72 @@ class TestReviewFixes:
         assert r.returncode == 0, r.stdout + r.stderr
         assert [c for c in fx.gh_calls() if c[:2] == ["release", "create"]]
         assert list(tmp.glob("release-notes-*")) == []
+
+
+# ------------------------------------------------------------------------------------------------ #
+class TestDocsSweepWiring:
+    """Charter release-docs-sweep, AC-RDS-5 (the check itself is covered in tests/test_docs_sweep.py)"""
+
+    def test_the_item_is_listed_tag_bound_and_not_configurable(self):
+        assert "docs-sweep" in cut.ITEMS and "docs-sweep" in cut.TAG_BOUND
+        assert "docs-sweep" not in cut.CONFIGURABLE
+        assert len(cut.ITEMS) == 11
+
+    def test_the_cut_gate_refuses_without_the_sweep_file_and_passes_the_item_with_it(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR", sweep=False)
+        r = fx.run()
+        assert r.returncode == 2 and "state=REFUSED" in r.stdout
+        assert re.search(r"\[XX \] docs-sweep: .*missing", r.stdout), r.stdout
+        fx2 = Fx(fxdir.parent / "fx2").build("AWAIT-RELEASE-PR")
+        rows = cut.preflight(fx2.tree, fx2.version, suite_runner=lambda _t: (0, "1 passed", ""),
+                             project_dir=fx2.project)
+        sweep_rows = [row for row in rows if row[0].startswith("docs-sweep")]
+        assert len(sweep_rows) == 1 and sweep_rows[0][1] is True, sweep_rows
+
+    def test_next_reports_prep_before_the_tag(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR", sweep=False)
+        r = fx.next()
+        assert r.returncode == 0, r.stdout + r.stderr
+        out = r.stdout.splitlines()
+        assert out[0] == "phase: PREP" and "docs-sweep FAIL" in out[1]
+
+    def test_next_reports_post_tag_docs_fail_after_the_tag(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-PUSH", sweep=False)
+        r = fx.next()
+        assert r.returncode == 0, r.stdout + r.stderr
+        out = r.stdout.splitlines()
+        assert out[0] == "phase: POST-TAG-DOCS-FAIL" and "docs-sweep" in out[1]
+
+    def test_verify_complete_reports_the_item_at_the_tag_and_allow_skipped_cannot_hide_it(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True, sweep=False)
+        add_retro(fx)
+        r = fx.verify()
+        assert r.returncode == 1
+        line = fx.lines(r)["docs-sweep"]
+        assert line.startswith("FAIL docs-sweep: ")
+        r2 = fx.verify("--allow-skipped", "docs-repos,workspace-mentions,retro")
+        assert r2.returncode == 1 and fx.lines(r2)["docs-sweep"].startswith("FAIL ")
+        r3 = fx.verify("--allow-skipped", "docs-sweep")
+        assert r3.returncode == 2 and "--allow-skipped accepts only" in r3.stderr
+
+    def test_verify_complete_passes_the_item_with_a_sweep_file_at_the_tag(self, fxdir):
+        fx = Fx(fxdir).build("COMPLETE", companion=True)
+        add_retro(fx)
+        r = fx.verify()
+        assert fx.lines(r)["docs-sweep"].startswith("PASS docs-sweep: "), r.stdout
+        assert r.returncode == 0, r.stdout
+
+    def test_the_item_is_skipped_before_a_tag_exists(self, fxdir):
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR")
+        assert fx.lines(fx.verify())["docs-sweep"].startswith("SKIPPED docs-sweep: no tag yet")
+
+    def test_the_docs_checks_return_a_boolean_ok_for_docs_sweep(self, fxdir):
+        """Round-2 build note: `_tag_docs_checks` and `compute_phase` test a boolean, never the string FAIL."""
+        fx = Fx(fxdir).build("AWAIT-RELEASE-PR")
+        rs = cut.RelState(fx.tree, fx.version, fx.project, branch="main", repo="o/n")
+        ok, _detail = cut._tag_docs_checks(rs, "HEAD")["docs-sweep"]
+        assert ok is True
+        fx2 = Fx(fxdir.parent / "fx2").build("AWAIT-RELEASE-PR", sweep=False)
+        rs2 = cut.RelState(fx2.tree, fx2.version, fx2.project, branch="main", repo="o/n")
+        ok2, detail2 = cut._tag_docs_checks(rs2, "HEAD")["docs-sweep"]
+        assert ok2 is False and isinstance(detail2, str) and ok2 != "FAIL"

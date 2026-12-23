@@ -289,7 +289,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "7d68a2b41336dd10415574f55edd483d02dd7832ab3fa3ad58cafe594ac8cc0b"  # 66 rules, 32 scripts (1.28.0: the foundry_release_notes.py notes allow row; before it 65 rules; 1.27.0: the foundry-audit-prepare.py allow row became a library row; 1.28.0: the one-shot migration script is a not-invoked row)
+FLOOR_DIGEST_AT_BASE = "9cdb0f17adc1660417d3babbe6c79a60e6d14a40b9765c9dcf4003a49b58547d"  # 68 rules, 32 scripts (1.29.0: the foundry_docs_sweep.py candidates and verdict rows; before them 66; 1.28.0: the foundry_release_notes.py notes allow row; before it 65 rules; 1.27.0: the foundry-audit-prepare.py allow row became a library row; 1.28.0: the one-shot migration script is a not-invoked row)
 
 
 def _floor_digest(path):
@@ -297,7 +297,7 @@ def _floor_digest(path):
         d = json.load(fh)
     rules = sorted(e["rule"] for e in d["entries"])
     scripts = sorted(e["script"] for e in d["not_invoked"])
-    assert (len(rules), len(scripts)) == (66, 32)
+    assert (len(rules), len(scripts)) == (68, 32)
     return hashlib.sha256(json.dumps([rules, scripts]).encode()).hexdigest()
 
 
@@ -388,10 +388,10 @@ def test_changelog_v1_22_0_has_rename_table_and_stub_removal():
 
 # Values read at 03d583e (pinned literals; the operator's version-bump commit deletes or updates this test).
 PINNED = {
-    "core_version": "1.28.1",
-    "infra_version": "1.28.1",
-    "foundry": {"version": "1.28.1", "ref": "v1.28.1", "sha": "46b606befb8733e118b4128369192e8f9cf0b5e0"},
-    "foundry-infra": {"version": "1.28.1", "ref": "v1.28.1", "sha": "46b606befb8733e118b4128369192e8f9cf0b5e0"},
+    "core_version": "1.29.0",
+    "infra_version": "1.29.0",
+    "foundry": {"version": "1.29.0", "ref": "v1.29.0", "sha": "46b606befb8733e118b4128369192e8f9cf0b5e0"},
+    "foundry-infra": {"version": "1.29.0", "ref": "v1.29.0", "sha": "46b606befb8733e118b4128369192e8f9cf0b5e0"},
 }
 
 
@@ -424,5 +424,5 @@ def test_meta_pin_guard_convicts_a_bumped_version(tmp_path):
         shutil.copy(os.path.join(REPO, rel), tmp_path / rel)
     assert _pin_problems(str(tmp_path)) == []
     p = tmp_path / ".claude-plugin" / "plugin.json"
-    p.write_text(p.read_text(encoding="utf-8").replace("1.28.1", "9.9.9"), encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace("1.29.0", "9.9.9"), encoding="utf-8")
     assert _pin_problems(str(tmp_path)) == ["core plugin.json version"]

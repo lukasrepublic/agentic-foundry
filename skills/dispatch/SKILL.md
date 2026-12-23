@@ -87,7 +87,9 @@ multi-atom fan-out).
      > `release/<version>` (never `main`) whenever the release manifest names one. After your local
      > suite is green, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-quality.py" capture --scope pr --commit HEAD
      > --base <PR target branch>` to record the quality snapshot (a failure of this step never blocks the PR). Then cut the PR via
-     > `gh pr create`; the merge floor (branch protection / required CI checks, plus
+     > `gh pr create`, with a body line `Spec: specs/features/<…>` that names the atom's Ready spec
+     > by its workspace-relative path, never an absolute path (the spec-link gate in
+     > `docs/merge-floor.md` reads it); the merge floor (branch protection / required CI checks, plus
      > `hooks/foundry-git-discipline.sh` within sessions) decides the merge. Return the structured result per the
      > worker return contract below (pointers only).
 3. **Consume the structured return** (native) — `{branch, pr_url, files_touched, seam_verdict, summary}`. No `result.json` polling; the `Agent` tool returns it directly. Record the build outcome: write the structured return to a file and run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" build --atom <release>/<atom> --result <file>` (it keeps only `status`, `seam_verdict`, `branch` and `pr_url`).
@@ -198,9 +200,8 @@ is treated as a fail-closed `gate-unrunnable` not-ready result; an unrunnable or
 never a pass (AC-WDG-4, enforced independently by both the script's own exit code and
 `normalizeSelfGateResult()`'s pure-compute floor in `release-wave.js`).
 
-**Anti-spoof (AC-WDG-1 mechanization).** There is no bespoke merge-gate module for a worker to shadow —
-`scripts/foundry_merge_gate.py` does not exist (it does not exist). The spoof-resistance
-instead comes from invocation shape: the self-gate step is a separate, framework-authored `agent()` call
+**Anti-spoof (AC-WDG-1 mechanization).** There is no bespoke merge-gate module for a worker to shadow.
+The spoof-resistance comes from invocation shape: the self-gate step is a separate, framework-authored `agent()` call
 with a fixed prompt (`release-wave.js`, never assembled from anything the implement worker said), so a
 worker cannot talk its way past it, and `normalizeSelfGateResult()` treats any malformed/absent/never-
 produced return as `gate-unrunnable` (fail-closed) rather than a silent pass.
@@ -285,9 +286,8 @@ regression is checkable against that number:
 - **foundry-owned (this atom + AC-WCD-1/-2/-3):** the claim-check I/O rule — dispatch prompts
   reference specs/contracts/evidence by PATH (never inlined beyond the per-artifact cap), and workers
   return pointers + structured fields, never full artifact bodies. This is the transport cost per
-  dispatch/fan-out, and it is what a growing corpus scales with if left unchecked (the 0.9.1
-  large-spec-inlined-into-args defect re-bought the same 39K-token spec 5× per audit pass before the
-  0.9.2 path-based Claim Check fixed that call site).
+  dispatch/fan-out, and it is what a growing corpus scales with if left unchecked: inlining a large
+  spec into args re-buys its tokens on every dispatch.
 - **harness-owned, outside foundry's control (documented + upstreamable, not reimplemented here):**
   **deferred tool/skill loading** — the full plugin surface (skills, tool schemas) is loaded into a
   worker's preamble whether or not the dispatched task needs it; and **preamble/system-prompt size**

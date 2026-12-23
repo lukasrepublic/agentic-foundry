@@ -413,6 +413,8 @@ BASE = os.path.join(REPO, "tests", "fixtures", "post-upgrade-migrations", "permi
 NEW_RULE = "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-migrations.py:*)"
 PREPARE_RULE = "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry-audit-prepare.py:*)"
 NOTES_RULE = "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_release_notes.py notes:*)"
+SWEEP_RULES = ["Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py candidates:*)",
+               "Bash(~/.claude/plugins/cache/*/foundry/*/scripts/foundry_docs_sweep.py verdict:*)"]
 
 
 def test_floor_gains_exactly_one_allow_row_and_is_byte_identical():
@@ -420,10 +422,11 @@ def test_floor_gains_exactly_one_allow_row_and_is_byte_identical():
     cur = json.load(open(os.path.join(REPO, "cli", "permission-floor.json"), encoding="utf-8"))
     rules = sorted(e["rule"] for e in cur["entries"])
     # feat-foundry-release-completeness (AC-RCM-4) later added the foundry_release_notes.py notes allow row
-    assert sorted(set(rules) - set(base["rules"])) == sorted([NEW_RULE, NOTES_RULE])
+    # charter release-docs-sweep later added the foundry_docs_sweep.py candidates (allow) and verdict (ask) rows
+    assert sorted(set(rules) - set(base["rules"])) == sorted([NEW_RULE, NOTES_RULE] + SWEEP_RULES)
     # the 1.27.0 skill consolidation later removed the foundry-audit-prepare.py row (AC-SKC-13)
     assert set(base["rules"]) - set(rules) == {PREPARE_RULE}
-    assert len(rules) == len(set(rules)) == len(base["rules"]) + 1
+    assert len(rules) == len(set(rules)) == len(base["rules"]) + 3
     tiers = {e["rule"]: e["tier"] for e in cur["entries"]}
     assert tiers[NEW_RULE] == "allow" and tiers[NOTES_RULE] == "allow"
     assert {r: tiers[r] for r in base["rules"] if r != PREPARE_RULE} == {r: t for r, t in base["tiers"].items() if r != PREPARE_RULE}

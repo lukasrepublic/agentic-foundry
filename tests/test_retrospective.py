@@ -1377,3 +1377,90 @@ def test_analysis_refuses_a_symlinked_retro_directory(proj, tmp_path):
     assert list(outside.iterdir()) == []
     if before is not None:
         assert open(store, "rb").read() == before
+
+
+# ------------------------------------------------------------------ analysis_present (charter retro-release-invocation, AC-RRI-3)
+class TestAnalysisPresent:
+    def _put(self, root, key, doc):
+        p = root / ".foundry" / "retro" / key / "analysis.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(doc if isinstance(doc, str) else json.dumps(doc))
+        return p
+
+    def test_present_missing_and_invalid(self, tmp_path):
+        good = {"version": "2.0.1", "findings": [], "recommendations": []}
+        assert fr.analysis_status(str(tmp_path), "2.0.1") == "missing"
+        self._put(tmp_path, "2.0.1", good)
+        assert fr.analysis_present(str(tmp_path), "2.0.1") is True
+        self._put(tmp_path, "2.0.2", dict(good, version="2.0.1"))           # names another version
+        assert fr.analysis_status(str(tmp_path), "2.0.2") == "invalid"
+        self._put(tmp_path, "2.0.3", dict(good, version="2.0.3", findings="x"))
+        assert fr.analysis_status(str(tmp_path), "2.0.3") == "invalid"
+        self._put(tmp_path, "2.0.4", "[1, 2]")
+        assert fr.analysis_status(str(tmp_path), "2.0.4") == "invalid"
+
+    def test_a_release_id_key_works_and_a_traversal_key_does_not(self, tmp_path):
+        self._put(tmp_path, "rel-a.1", {"version": "rel-a.1", "findings": [], "recommendations": []})
+        assert fr.analysis_present(str(tmp_path), "rel-a.1") is True
+        assert fr.analysis_present(str(tmp_path), "../rel-a.1") is False
+        assert fr.analysis_present(str(tmp_path), "Rel") is False
+
+    def test_a_symlink_anywhere_in_the_path_is_invalid_and_nothing_is_written(self, tmp_path):
+        p = self._put(tmp_path, "3.0.0", {"version": "3.0.0", "findings": [], "recommendations": []})
+        (tmp_path / ".foundry" / "retro" / "3.0.1").symlink_to(p.parent)
+        assert fr.analysis_status(str(tmp_path), "3.0.1") == "invalid"
+        link_dir = tmp_path / "other"
+        link_dir.mkdir()
+        (link_dir / ".foundry").symlink_to(tmp_path / ".foundry")
+        assert fr.analysis_status(str(link_dir), "3.0.0") == "invalid"
+        assert sorted(os.listdir(tmp_path / ".foundry" / "retro")) == ["3.0.0", "3.0.1"]
+
+    def test_a_directory_or_an_oversized_file_is_not_present(self, tmp_path):
+        d = tmp_path / ".foundry" / "retro" / "4.0.0" / "analysis.json"
+        d.mkdir(parents=True)
+        assert fr.analysis_present(str(tmp_path), "4.0.0") is False
+        p = self._put(tmp_path, "4.0.1", {"version": "4.0.1", "findings": [], "recommendations": []})
+        p.write_text(json.dumps({"version": "4.0.1", "findings": ["x" * (fr.ANALYSIS_MAX_BYTES + 1)],
+                                 "recommendations": []}))
+        assert fr.analysis_status(str(tmp_path), "4.0.1") == "invalid"
+
+
+# ------------------------------------------------------------------------------------------ AC-RAI-3, -4
+def audit_finding(w, ts, fid, target, decision="defer", run_id="1.29.0", severity="medium"):
+    return w.add("audit.finding", ts,
+                 {"run_id": run_id, "id": fid, "audit": "harness-audit", "target": target, "severity": severity,
+                  "decision": decision, "text": "an old instruction", "claude_code_version": "2.1.340"}, {})
+
+
+def test_audit_finding_triggers_list_only_deferred_findings_on_plugin_files(proj, plug):
+    now = D(100)
+    w = W(proj)
+    ok = audit_finding(w, D(90), "f1", TARGET)
+    audit_finding(w, D(90), "f2", TARGET, decision="accept")
+    audit_finding(w, D(90), "f3", TARGET, decision="reject")
+    audit_finding(w, D(90), "f4", "CLAUDE.md")                # a workspace file: recorded, never an item
+    audit_finding(w, D(90), "f5", "skills/missing/SKILL.md")  # not an existing plugin file
+    audit_finding(w, D(1), "f6", TARGET)                      # older than the trigger window
+    linked = audit_finding(w, D(91), "f7", "skills/other/SKILL.md")
+    w.flush()
+    put_store(proj, [new_item(source_event_ids=[linked], rule="audit-finding", target="skills/other/SKILL.md")])
+    rows = fr.list_triggers(proj, now)
+    assert [(r["event_id"], r["rule"]) for r in rows] == [(ok, "audit-finding")]
+
+
+def test_audit_finding_item_add_needs_the_event_target_and_reaches_proposal_due(proj, plug):
+    w = W(proj)
+    ids = [audit_finding(w, D(90 + i), f"f{i}", TARGET, run_id=f"1.{i}.0") for i in range(3)]
+    w.tag(D(150), "1.0.0")
+    w.flush()
+    rc, _o, err = run("item", "add", "--event", ids[0], "--target", "skills/other/SKILL.md", "--text", "t")
+    assert rc != 0 and "target must equal" in err
+    assert not os.path.exists(os.path.join(proj, ".foundry", "learning-items.json")) \
+        or get_store(proj)["items"] == []
+    for eid in ids:
+        assert run("item", "add", "--event", eid, "--target", TARGET, "--text", "old instruction")[0] == 0
+    (item,) = get_store(proj)["items"]
+    assert item["rule"] == "audit-finding" and item["seen"] == 3 and item["status"] == "open"
+    assert run("curate", "1.0.0")[0] == 0
+    (item,) = get_store(proj)["items"]
+    assert item["status"] == "proposal-due"

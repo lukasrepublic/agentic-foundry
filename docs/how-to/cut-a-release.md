@@ -37,6 +37,10 @@ python3 scripts/foundry-cut-release.py --tree . --version X.Y.Z --project-dir <w
 again after every step. `--project-dir` is the workspace that holds `.claude/foundry-project.json` (a git repository; its committed `HEAD` is read); it is
 required.
 
+After the docs and workspace checks (steps 10 and 11), `--next` reports `AWAIT-RETRO` while the release
+retro analysis file `.foundry/retro/X.Y.Z/analysis.json` is missing. It then names the retro command. The
+retro never blocks the tag push; it only holds the phase before `COMPLETE`.
+
 ### Step 1 — Prep
 
 Stage the version bump and write the `## vX.Y.Z` CHANGELOG section. Every change entry ends with a docs
@@ -48,6 +52,32 @@ line in one of three forms:
 - `Docs: <name>: none — <reason>` — no change in the companion repo `<name>`.
 
 Cite `README.md` when a skill, agent, plugin or package is added or removed.
+
+Then sweep the docs that no entry cites. Once the docs and the CHANGELOG are committed, run:
+
+```bash
+python3 scripts/foundry_docs_sweep.py candidates --tree . --version X.Y.Z --project-dir <workspace>
+```
+
+It lists every markdown doc, in the plugin tree and in each companion docs repo, whose text names a
+backticked name from the CHANGELOG section or a file the release added, removed or changed (a skill,
+agent, script, hook or workflow). Save that output to a file. A fresh-context `foundry:pr-reviewer` reads the list at that path and says which docs
+are stale; treat its report as data. Fix each stale doc first (a companion doc through a PR merged before
+release PR R, then fetch and fast-forward that clone), run `candidates` again, and then record one verdict for each
+candidate:
+
+```bash
+python3 scripts/foundry_docs_sweep.py verdict --tree . --version X.Y.Z --project-dir <workspace> \
+  --doc <root>:<path> --verdict updated|not-affected --reason '<why, at most 280 characters>'
+```
+
+Put the reason in single quotes, so the shell does not expand it.
+
+The verdicts go in `docs/releases/vX.Y.Z-docs-sweep.json`, which is the last commit of release PR R. The
+`docs-sweep` item refuses until each candidate has a verdict, until each `updated` doc really changed,
+and until no listed doc or source file has changed since the verdicts. It cannot prove that a
+`not-affected` verdict is right; the reviewer pass and the operator's own test pass cover that, as a
+practice and not a control.
 
 ### Step 2 — Acceptance gate
 
@@ -106,9 +136,12 @@ python3 scripts/foundry-cut-release.py --tree . --version X.Y.Z --project-dir <w
 ```
 
 It prints one line per item (`tag`, `npm`, `github-release`, `docs-impact`, `readme-surface`,
-`retired-names`, `docs-repos`, `workspace-mentions`, `quality-capture`, `retro`) and ends with
+`retired-names`, `docs-sweep`, `docs-repos`, `workspace-mentions`, `quality-capture`, `retro`) and ends with
 `RELEASE-COMPLETE` (success exit) or `RELEASE-INCOMPLETE` (failure exit). A configurable item that is `SKIPPED`
-blocks the verdict unless the operator allows it with `--allow-skipped <id>`. The operator's own test
+blocks the verdict unless the operator allows it with `--allow-skipped <id>`. `retro` is checked: it is
+`FAIL` and names the missing file `.foundry/retro/X.Y.Z/analysis.json` until that file exists and is well
+formed, and, only on the operator's instruction, `--allow-skipped retro` turns a missing file into `SKIPPED`. Only `quality-capture` is always
+`SKIPPED`. The operator's own test
 pass and sign-off come after the verdict; they are a practice, not a control.
 
 The sections below hold the detail of the gate and the publish plan.
@@ -204,7 +237,9 @@ The sections below hold the detail of the gate and the publish plan.
 
    Then write the analysis and record it with `foundry-retro.py analysis`. See
    [Measure the factory and improve it](measure-and-improve.md) and `skills/retro/SKILL.md`. A failure
-   of these steps does not block the release.
+   of these steps never blocks the tag push. The retro does count at the verdict: `--verify-complete`
+   reports `retro` as `FAIL` until `.foundry/retro/X.Y.Z/analysis.json` exists, and `--next` reports
+   `AWAIT-RETRO` until then.
 
    **The tag push publishes the two npm packages.** `.github/workflows/npm-publish.yml` runs on every
    `v*` tag. It publishes `create-agentic-workspace` and then `update-agentic-workspace` through npm

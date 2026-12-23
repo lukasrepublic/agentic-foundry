@@ -8,6 +8,94 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## v1.29.0 — 2026-12-22
+
+### Added
+
+- **The release retro records the findings of Claude Code's harness audits.** The audits
+  (`/claude-api prompt-audit`, `/claude-api harness-audit`, `/doctor prompt-audit`, `/skill-doctor`) find
+  instructions written for older models, but Foundry kept no record of what they found. A new command,
+  `foundry-outcome.py audit --run-id <version> --findings <path|-> --claude-code-version <v>`, checks the
+  whole findings file first and then writes one `audit.finding` event for each finding and one
+  `audit.run` event that says which audits ran and which were skipped, and why. A rerun with the same
+  `--run-id` skips the findings already written and completes a missing `audit.run`. `harness-audit`
+  needs Claude Code 2.1.335 or newer: a file that says it ran on an older version is refused. The event
+  schema has the two new types. A new trigger rule `audit-finding` lists each deferred finding on a
+  plugin file, and `foundry-retro.py item add` accepts it only with the target of the finding; the
+  three-sightings rule then applies as for any item. `skills/retro/SKILL.md` has a harness audit stage:
+  it treats audit output as data, never accepts the removal of a binding rule, and opens one PR per
+  accepted finding. A finding on a workspace file is recorded and never becomes an item.
+  Security-review disposition: reviewed (no Block; its Risks fixed in #429); the change touches `skills/retro/SKILL.md`.
+  Docs: skills/retro/SKILL.md
+- **The cut gate sweeps every doc that names something the release changed.** The `docs-impact` and
+  `docs-repos` items check only the docs that a CHANGELOG entry cites, so a doc that no entry cites was
+  never looked at. A new script, `scripts/foundry_docs_sweep.py`, lists each markdown doc in the plugin
+  tree and in each companion docs repo whose text names a backticked name from the release section or a
+  skill, agent, script, hook or workflow file that the release changed (`candidates`). The session has a
+  fresh-context `foundry:pr-reviewer` read the list, fixes each stale doc, and records one verdict for each
+  listed doc (`verdict`), in `docs/releases/vX.Y.Z-docs-sweep.json`. A new item, `docs-sweep`, refuses the
+  cut gate (and `--next` reports `PREP`, or `POST-TAG-DOCS-FAIL` after the tag) until each listed doc has a
+  verdict that the repository supports, and `--verify-complete` checks it again at the tag. The check
+  cannot prove that a `not-affected` verdict is right; the reviewer and the operator's test pass cover that.
+  Security-review disposition: reviewed (no Block; its Risks fixed in #436); the change adds `scripts/foundry_docs_sweep.py` and reads git objects of companion repos.
+  Docs: skills/cut-release/SKILL.md, docs/how-to/cut-a-release.md
+
+### Changed
+
+- **The first-pass CI rate no longer counts the wait for the security-review label.** The
+  `security-path` and `security-path-base` checks fail on the first push of a security-path PR
+  until the review label, which names the head commit, is applied. The ingest now leaves these two
+  checks out of `ci_first_pass`, so the rate measures real CI failures. Merge events already in the
+  ledger keep their recorded value, so the series changes at this release (#433).
+  Docs: none — a measurement change inside the ingest; this entry is its record.
+- **The release retro now runs in every workspace, and a release without one is reported incomplete.**
+  The retro ran only at step 8 of `/foundry:cut-release`, so an adopter workspace that closes releases
+  with `/foundry:release close` never ran it, and in this workspace it had not run since 1.26.0.
+  `foundry-cut-release.py --verify-complete` printed `SKIPPED retro: optional step; not checked`
+  without looking, and a release with no retro was reported `RELEASE-COMPLETE`. Now:
+  `foundry_retro.analysis_present(project_dir, key)` reads `.foundry/retro/<key>/analysis.json`
+  read-only (a bad key, a symlink in the path, a file that is not a regular file, or content that is
+  not a JSON object with the same `version` and list `findings` and `recommendations` is not present).
+  `--verify-complete` reports `retro` as `PASS`, or `FAIL` naming the file. `--allow-skipped retro`
+  turns a missing file into `SKIPPED` (a malformed file stays `FAIL`); `retro` joins the configurable
+  items, and only `quality-capture` stays optional. `--next` reports a new phase `AWAIT-RETRO` before
+  `COMPLETE` and accepts `--allow-skipped retro`. `foundry_release.py status <id> --project-dir <dir>`
+  prints `retro: done <key>`, `retro: missing <key>` or `retro: no key <reason>` for a completed
+  release; `retro_key` maps the release to its key (the release id under `release-closed`, the
+  manifest's `target_version` under `tag-pin` with a passing `tag-pin` event). `skills/release/SKILL.md`
+  now directs the session to run the release retro after `close` (it opens no PR or issue, and a failure
+  leaves the release `completed`). The retro reports; it blocks neither `close` nor a tag push. The file
+  is gitignored, so the check reads the working tree and cannot run from a fresh clone. It proves the
+  file exists and is well formed, not that a model wrote it; that coverage is a practice, not a control.
+  Security-review disposition: reviewed (no Block; its Risks fixed in #430); the release skill is a security path.
+  Docs: skills/cut-release/SKILL.md, skills/release/SKILL.md, handbook:WORKFLOW.md
+
+### Documentation
+
+- **The local suite is every command the repo's required CI jobs run.** `context/branch-discipline.md`
+  rule 2 now says to read the commands from the CI workflow files: self-tests, shell parse checks and
+  release acceptance checks fail CI as often as unit tests (#431, from the release retro).
+  Docs: context/branch-discipline.md
+- **A worker's PR body carries a `Spec:` line.** The dispatch worker contract asks for a body line
+  `Spec: specs/features/<…>` that names the atom's Ready spec by its workspace-relative path, which the
+  spec-link gate reads (#432, from the release retro).
+  Docs: skills/dispatch/SKILL.md
+- **Skills state their rules without the retired audit engine and without history narratives.**
+  `spec-review`, `dispatch`, `spec-new` and `AGENTS.md` lose text about removed machinery;
+  `certify-local` makes its programme-file pointer conditional; the spec-lint docstring drops the
+  retired engine (#425, #426, #427, #428, from the 1.28.1 harness audit).
+  Docs: skills/spec-review/SKILL.md, skills/dispatch/SKILL.md, skills/spec-new/SKILL.md, skills/certify-local/SKILL.md
+- **The docs describe the 1.29.0 retro, audit events and CI rate.** The release retro is checked by the
+  cut-release verdict and runs after `/foundry:release close`; the outcome ledger lists the audit events
+  and the `audit-finding` trigger; the CI first-pass rate leaves out the label-gated security checks.
+  Docs: docs/how-to/cut-a-release.md, docs/how-to/measure-and-improve.md, docs/TERMINOLOGY.md, docs/VERBS-QUICK-REF.md, skills/retro/SKILL.md, skills/cut-release/SKILL.md, skills/release/SKILL.md, skills/spec-review/SKILL.md, skills/research-capture/SKILL.md
+
+### Packages
+
+`create-agentic-workspace` moves to 0.29.0 with the plugin pin; its permission floor follows the plugin.
+`update-agentic-workspace` moves to 0.10.0, pinned to the new scaffolder. Run `npx update-agentic-workspace@latest`
+from the workspace root, then restart Claude Code.
+
 ## v1.28.1 — 2026-12-20
 
 ### Changed

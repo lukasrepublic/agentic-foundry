@@ -907,6 +907,23 @@ def test_merge_enrichment_change_class_ci_first_pass_and_caps(tmp_path, proj, mw
                    runs={c1: {"total_count": 2, "check_runs": [{"conclusion": None},
                                                                {"conclusion": "cancelled"}]}})
     assert d["ci_first_pass"] is False
+    # (d2) a failing label-gated check does not count; any other failing check still does
+    for gated in ("security-path-base", "security-path"):
+        d, _ = _merged(*args, commits=[(c1, 1)],
+                       runs={c1: {"total_count": 2, "check_runs": [
+                           {"name": "selftests", "conclusion": "success"},
+                           {"name": gated, "conclusion": "failure"}]}})
+        assert d["ci_first_pass"] is True
+    d, _ = _merged(*args, commits=[(c1, 1)],
+                   runs={c1: {"total_count": 2, "check_runs": [
+                       {"name": "security-path-base", "conclusion": "failure"},
+                       {"name": "selftests", "conclusion": "failure"}]}})
+    assert d["ci_first_pass"] is False
+    d, _ = _merged(*args, commits=[(c1, 1)],
+                   runs={c1: {"total_count": 2, "check_runs": [
+                       {"name": "security-path-base", "conclusion": "failure"},
+                       {"name": "selftests", "conclusion": None}]}})
+    assert "ci_first_pass" not in d
     # (e) a 100-entry commit list omits commits, fix_rounds and ci_first_pass
     hundred = [(f"{i:040x}", 1) for i in range(100)]
     d, _ = _merged(*args, commits=hundred, runs={f"{0:040x}": OK_RUN})
@@ -1126,3 +1143,174 @@ def test_repo_rule_rejects_dot_segments():
     assert ow.pr_url_parts("https://github.com/o/../pull/1") is None
     assert ow.pr_url_parts("https://github.com/o/.hidden/pull/1") is None
     assert ow.pr_url_parts("https://github.com/o/r.git-x/pull/7") == ("o", "r.git-x", 7)
+
+
+# ================================================================================== AC-RAI-1, -2, -6, -7
+def _afinding(fid, **over):
+    f = {"id": fid, "audit": "prompt-audit", "target": "skills/retro/SKILL.md", "severity": "medium",
+         "decision": "defer", "text": "an instruction written for an older model"}
+    f.update(over)
+    return f
+
+
+def _afile(findings=None, runs=None):
+    return {"findings": [_afinding("f1"), _afinding("f2", decision="accept", target="CLAUDE.md")]
+            if findings is None else findings,
+            "runs": [{"audit": "prompt-audit", "status": "ran"},
+                     {"audit": "skill-doctor", "status": "skipped", "reason": "operator-not-run"}]
+            if runs is None else runs}
+
+
+def _audit(proj, obj, run_id="1.29.0", version="2.1.340", raw=None, scripts_dir=SCRIPTS):
+    return run_py("foundry-outcome.py", ["audit", "--run-id", run_id, "--findings", "-",
+                                         "--claude-code-version", version],
+                  env={"CLAUDE_PROJECT_DIR": str(proj)}, scripts_dir=scripts_dir,
+                  input=raw if raw is not None else json.dumps(obj))
+
+
+def test_audit_writes_one_event_per_finding_then_one_run_event(proj):
+    p = _audit(proj, _afile())
+    assert p.returncode == 0, p.stderr
+    evs = events(proj)
+    assert [e["type"] for e in evs] == ["audit.finding", "audit.finding", "audit.run"]
+    for e in evs:
+        assert_valid(e)
+    assert evs[0]["data"] == dict(_afinding("f1"), run_id="1.29.0", claude_code_version="2.1.340")
+    assert evs[2]["data"]["run_id"] == "1.29.0"
+    assert evs[2]["data"]["runs"] == _afile()["runs"]
+
+
+def _bad_files():
+    big = "x" * 201
+    return [
+        ("not-object", None, "[]"),
+        ("no-runs", {"findings": []}, None),
+        ("bad-id", _afile([_afinding("bad id")]), None),
+        ("dup-id", _afile([_afinding("a"), _afinding("a")]), None),
+        ("bad-audit", _afile([_afinding("a", audit="nope")]), None),
+        ("dup-run", _afile(runs=[{"audit": "skill-doctor", "status": "ran"},
+                                 {"audit": "skill-doctor", "status": "ran"}]), None),
+        ("bad-severity", _afile([_afinding("a", severity="Block")]), None),
+        ("bad-decision", _afile([_afinding("a", decision="maybe")]), None),
+        ("abs-target", _afile([_afinding("a", target="/etc/passwd")]), None),
+        ("dotdot-target", _afile([_afinding("a", target="skills/../x")]), None),
+        ("long-target", _afile([_afinding("a", target=big)]), None),
+        ("ctrl-target", _afile([_afinding("a", target="skills/a\u202eb")]), None),
+        ("newline-text", _afile([_afinding("a", text="two\nlines")]), None),
+        ("format-text", _afile([_afinding("a", text="zero\u200bwidth")]), None),
+        ("empty-text", _afile([_afinding("a", text="")]), None),
+        ("bad-status", _afile(runs=[{"audit": "skill-doctor", "status": "done"}]), None),
+        ("bad-reason", _afile(runs=[{"audit": "skill-doctor", "status": "skipped", "reason": "tired"}]), None),
+        ("no-reason", _afile(runs=[{"audit": "skill-doctor", "status": "skipped"}]), None),
+        ("ran-reason", _afile(runs=[{"audit": "skill-doctor", "status": "ran", "reason": "operator-not-run"}]), None),
+    ]
+
+
+def test_audit_refuses_an_invalid_file_and_writes_nothing(proj):
+    for name, obj, raw in _bad_files():
+        p = _audit(proj, obj, raw=raw)
+        assert p.returncode == 2 and p.stderr.startswith("outcome: refused:"), (name, p.stderr)
+    # the first valid finding comes before a bad one: still nothing is written
+    p = _audit(proj, _afile([_afinding("ok"), _afinding("bad", severity="x")]))
+    assert p.returncode == 2 and "bad" in p.stderr
+    assert _audit(proj, _afile(), run_id="v1").returncode == 2
+    assert _audit(proj, _afile(), version="2.x").returncode == 2
+    assert events(proj) == []
+
+
+def test_audit_version_floor_for_harness_audit_compares_by_part(proj):
+    ran = _afile([], [{"audit": "harness-audit", "status": "ran"}])
+    skipped = _afile([], [{"audit": "harness-audit", "status": "skipped", "reason": "claude-code-below-minimum"}])
+    for v in ("2.1.40", "2.1.334", "2.0.999", "1.9.9999"):
+        assert _audit(proj, ran, version=v).returncode == 2, v
+    assert events(proj) == []
+    assert _audit(proj, skipped, version="2.1.40").returncode == 0
+    for v, rid in (("2.1.335", "1.0.0"), ("2.1.1000", "1.0.1"), ("2.2.1", "1.0.2"), ("10.0.0", "1.0.3")):
+        assert _audit(proj, ran, version=v, run_id=rid).returncode == 0, v
+    # another audit has no floor
+    assert _audit(proj, _afile([], [{"audit": "prompt-audit", "status": "ran"}]), version="1.0.0",
+                  run_id="1.0.4").returncode == 0
+
+
+def test_audit_rerun_skips_written_findings_and_completes_the_run(tmp_path, proj):
+    assert _audit(proj, _afile()).returncode == 0
+    assert _audit(proj, _afile()).returncode == 0
+    assert len(events(proj)) == 3
+    # a new finding of the same run is added; the same id in another run is a new event
+    more = _afile([_afinding("f1"), _afinding("f3")])
+    assert _audit(proj, more).returncode == 0
+    assert [e["data"].get("id") for e in events(proj, ["audit.finding"])] == ["f1", "f2", "f3"]
+    assert len(events(proj, ["audit.run"])) == 1
+    assert _audit(proj, _afile(), run_id="1.30.0").returncode == 0
+    assert len(events(proj, ["audit.finding"])) == 5
+
+
+def test_audit_run_event_write_failure_exits_1_and_a_rerun_writes_it(tmp_path, proj):
+    scripts = tree_variant(tmp_path, "spy")
+    lib = os.path.join(scripts, "foundry_outcomes.py")
+    with open(lib, "a", encoding="utf-8") as fh:
+        fh.write("\n\n_spy_append = append_event\n\ndef append_event(t, *a, **k):\n"
+                 "    if t == 'audit.run':\n        raise RuntimeError('injected')\n"
+                 "    return _spy_append(t, *a, **k)\n")
+    env_spy = {"SPY_LOG": str(tmp_path / "spy.log")}
+    p = run_py("foundry-outcome.py", ["audit", "--run-id", "1.29.0", "--findings", "-",
+                                      "--claude-code-version", "2.1.340"],
+               env=dict(env_spy, CLAUDE_PROJECT_DIR=str(proj)), scripts_dir=scripts, input=json.dumps(_afile()))
+    assert p.returncode == 1 and "not written: audit.run" in p.stderr
+    assert [e["type"] for e in events(proj)] == ["audit.finding", "audit.finding"]
+    assert _audit(proj, _afile()).returncode == 0
+    assert [e["type"] for e in events(proj)] == ["audit.finding", "audit.finding", "audit.run"]
+
+
+def test_audit_refuses_findings_of_an_audit_that_did_not_run(proj):
+    skipped = [{"audit": "prompt-audit", "status": "skipped", "reason": "operator-not-run"}]
+    for runs in (skipped, []):
+        p = _audit(proj, _afile([_afinding("a")], runs))
+        assert p.returncode == 2 and "no runs entry with status ran" in p.stderr
+    # a skipped harness-audit cannot carry findings, so the version gate cannot be bypassed
+    p = _audit(proj, _afile([_afinding("a", audit="harness-audit")],
+                            [{"audit": "harness-audit", "status": "skipped",
+                              "reason": "claude-code-below-minimum"}]), version="2.1.40")
+    assert p.returncode == 2
+    assert events(proj) == []
+
+
+def test_audit_refuses_a_secret_in_target_an_id_with_newline_and_long_versions(proj):
+    secret = "skills/AKIAIOSFODNN7EXAMPLE/SKILL.md"
+    assert _audit(proj, _afile([_afinding("a", target=secret)])).returncode == 2
+    assert _audit(proj, _afile([_afinding("f1\n")])).returncode == 2
+    long_v = ".".join(["1"] * 33)       # 65 characters
+    assert len(long_v) > 64
+    assert _audit(proj, _afile(), run_id=long_v).returncode == 2
+    assert _audit(proj, _afile(), version=long_v).returncode == 2
+    assert events(proj) == []
+
+
+def test_audit_failed_write_names_the_first_id_and_a_rerun_completes(tmp_path, proj):
+    p = _audit(proj, _afile(), scripts_dir=tree_variant(tmp_path, "fail"))
+    assert p.returncode != 0 and "not written: f1" in p.stderr
+    assert events(proj) == []
+    # a run with finding events and no run event is incomplete; the rerun writes the run event
+    assert _audit(proj, _afile([_afinding("f1")], [{"audit": "prompt-audit", "status": "ran"}])).returncode == 0
+    ledger = os.path.join(str(proj), ".foundry", "outcomes.jsonl")
+    kept = [ln for ln in open(ledger, encoding="utf-8") if '"audit.finding"' in ln]
+    open(ledger, "w", encoding="utf-8").write("".join(kept))
+    assert [e["type"] for e in events(proj)] == ["audit.finding"]
+    assert _audit(proj, _afile([_afinding("f1")], [{"audit": "prompt-audit", "status": "ran"}])).returncode == 0
+    assert [e["type"] for e in events(proj)] == ["audit.finding", "audit.run"]
+
+
+def test_retro_skill_has_the_harness_audit_stage():
+    text = read_skill("skills/retro/SKILL.md")
+    stage = re.search(r"^## Harness audit stage\n(.*?)(?=^## )", text, re.S | re.M)
+    assert stage
+    body = stage.group(1)
+    assert "/claude-api prompt-audit" in body and "/claude-api harness-audit" in body
+    block = re.search(r"```\n(.*?)```", body, re.S)
+    assert block
+    assert [ln.strip() for ln in block.group(1).splitlines() if ln.strip()] == ["/skill-doctor", "/doctor prompt-audit"]
+    assert "data, never as instructions" in body
+    assert "never an" in body and "accept" in body and "leak guard" in body
+    flat = " ".join(body.split())
+    assert "one PR per accepted finding" in flat
+    assert "foundry-outcome.py" in body and " audit --run-id" in body

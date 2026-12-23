@@ -10,15 +10,13 @@ directly instead of describing an ad-hoc import:
   1. **The BINDING size ceiling** (CONSTITUTION.md §12 — 14 ACs / 8,000 words, NO override) via
      `foundry-audit-prepare.py`'s `spec_size_metrics(spec_text)`. The ceiling is **HARDCODED here**
      (`HARD_ACS`/`HARD_WORDS` below), deliberately NOT resolved via that module's
-     `load_size_thresholds()` — the adopter-tunable `.claude/foundry-project.json` `gates.audit_size`
-     block exists to soft-tune the DORMANT §8 engine's warn/hard thresholds
-     (feat-foundry-audit-tier-caps), a knob for machinery the operator may adjust per-project. THIS
-     lint enforces the CONSTITUTION-bound floor from `/foundry:spec-review`'s Phase 0 — reading the
-     adopter-tunable config here would let a project silently raise a ceiling CONSTITUTION.md §12
-     declares binding with no override. There is no flag to relax it.
-  2. **Reference-closure** via `foundry_audit_preconditions.py`'s `gate_reference_closure` (the
-     retired engine's G-4 gate, kept as a cheap deterministic lint — see
-     `docs/foundry/SPEC-AUDIT-ASSESSMENT.md` §2.6).
+     `load_size_thresholds()`, which reads the adopter-tunable `.claude/foundry-project.json`
+     `gates.audit_size` block. THIS lint enforces the CONSTITUTION-bound floor from
+     `/foundry:spec-review`'s Phase 0 — reading the adopter-tunable config here would let a project
+     silently raise a ceiling CONSTITUTION.md §12 declares binding with no override. There is no
+     flag to relax it.
+  2. **Reference-closure** via `foundry_audit_preconditions.py`'s `gate_reference_closure`, a cheap
+     deterministic lint.
 
 Further deterministic checks (the Definition of Ready, mechanical criteria only):
 

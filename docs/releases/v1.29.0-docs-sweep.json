@@ -1,0 +1,784 @@
+{
+  "version": "1.29.0",
+  "roots": [
+    {
+      "name": "plugin",
+      "commit": "a44a7902a2dcaa68e6f40e9da0d333df5cc445e4"
+    },
+    {
+      "name": "handbook",
+      "commit": "72ed3ccacefe1371a08bcfadfd2cf76d1a946f56"
+    }
+  ],
+  "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b",
+  "entries": [
+    {
+      "doc": "handbook:CLAUDE.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:CONTRIBUTING.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:README.md",
+      "verdict": "not-affected",
+      "reason": "Names --verify-complete, RELEASE-COMPLETE, certify-local, create-agentic-workspace, foundry:certify-local, foundry:cut-release; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:WORKFLOW.md",
+      "verdict": "updated",
+      "reason": "Updated for 1.29.0: retro after release close and in the completeness verdict, audit recording, local suite rule and the Spec: line.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:context/README.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:dispatch, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/CONVENTIONS.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, context/branch-discipline.md, foundry:certify-local, foundry:dispatch, foundry:spec-new, foundry:spec-rev; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/SETUP.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, create-agentic-workspace, foundry:certify-local, foundry:dispatch, foundry:spec-new, foundry:spec-review,; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/command-deck-watcher/tick-prompt.template.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/control-plane.md",
+      "verdict": "updated",
+      "reason": "Updated: spec-review now reads at most two fix rounds, as the shipped skill says.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/example-acme-links/BUILD-JOURNEY.md",
+      "verdict": "updated",
+      "reason": "Updated: the spec-review row now reads at most two fix rounds.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/example-acme-links/step-2-specs.md",
+      "verdict": "updated",
+      "reason": "Updated: the spec-review comment now reads at most two fix rounds.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/example-acme-links/step-3-design.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-review, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/example-acme-links/step-4-ready.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-review, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/example-acme-links/step-5-money-shot.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:certify-local; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:docs/example-acme-links/step-6-autonomous.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:certify-local; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:specs/features/acme-links/PRD.md",
+      "verdict": "not-affected",
+      "reason": "Shipped example record; its history line and the spec-review step it names are still accurate.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:specs/features/acme-links/PROMPTS.md",
+      "verdict": "not-affected",
+      "reason": "Shipped example record; its history line and the spec-review step it names are still accurate.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:specs/features/acme-links/auth/feat-handbook-acme-links-auth.md",
+      "verdict": "not-affected",
+      "reason": "Shipped example record; its history line and the spec-review step it names are still accurate.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:specs/features/acme-links/create-link/feat-handbook-acme-links-create-link.md",
+      "verdict": "not-affected",
+      "reason": "Shipped example record; its history line and the spec-review step it names are still accurate.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:specs/features/acme-links/dashboard/feat-handbook-acme-links-dashboard.md",
+      "verdict": "not-affected",
+      "reason": "Shipped example record; its history line and the spec-review step it names are still accurate.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:specs/features/acme-links/design/DESIGN-AUDIT-PROMPT.md",
+      "verdict": "not-affected",
+      "reason": "Shipped example record; its history line and the spec-review step it names are still accurate.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "handbook:specs/features/acme-links/resolve-redirect/feat-handbook-acme-links-resolve-redirect.md",
+      "verdict": "not-affected",
+      "reason": "Shipped example record; its history line and the spec-review step it names are still accurate.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:.github/ISSUE_TEMPLATE/enhancement-request.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, spec-new; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:AGENTS.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:README.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:agents/spec-reviewer.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, foundry:spec-review, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:cli-update/README.md",
+      "verdict": "not-affected",
+      "reason": "Names create-agentic-workspace, update-agentic-workspace, update-agentic-workspace@latest; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:cli/README.md",
+      "verdict": "not-affected",
+      "reason": "Names create-agentic-workspace, update-agentic-workspace; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:cli/templates/specs-features-README.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, spec-new; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:cli/test/fixtures/spec-skill-names/workspace/NEW.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, foundry:spec-review, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:context/README.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-review, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:context/branch-discipline.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:context/charter-template.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry-spec-lint.py, foundry:spec-review, security-path, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:context/citation-grammar.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry-spec-lint.py, foundry:spec-review, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:context/constitution-template.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-review, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:context/glossary.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:certify-local; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:context/migrations/signing-model-to-ready.md",
+      "verdict": "not-affected",
+      "reason": "Names AGENTS.md, foundry-spec-lint.py, foundry:dispatch, foundry:retro, foundry:spec-review, foundry_release.py, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:context/staging-checklist-template.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/DESIGN.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, security-path, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/GOVERNANCE-BUDGET.md",
+      "verdict": "not-affected",
+      "reason": "Names doctor, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/QUICKSTART.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, create-agentic-workspace, foundry:certify-local, foundry:dispatch, foundry:release, foundry:spec-new, fou; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/README.md",
+      "verdict": "not-affected",
+      "reason": "Names update-agentic-workspace, update-agentic-workspace@latest; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/TERMINOLOGY.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/VERBS-QUICK-REF.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/architecture.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:certify-local, foundry:dispatch, foundry:spec-new, foundry:spec-review, security-path, security-p; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/comparison.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:certify-local; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/context-engineering.md",
+      "verdict": "not-affected",
+      "reason": "Names AGENTS.md, foundry-spec-lint.py, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/faq.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/glossary.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/harness-denial-fallback.md",
+      "verdict": "not-affected",
+      "reason": "Names skills/release/SKILL.md; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/adopt-on-an-existing-codebase.md",
+      "verdict": "not-affected",
+      "reason": "Names security-path, update-agentic-workspace, update-agentic-workspace@latest; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/adopter-architecture-skills.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/branching-and-cleanup.md",
+      "verdict": "not-affected",
+      "reason": "Names context/branch-discipline.md, foundry:spec-new, security-path, spec-new; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/cut-a-release.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/measure-and-improve.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/migrate-from-openspec.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:spec-new, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/migrate-from-spec-kit.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:spec-new, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/plugin-evals.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/post-upgrade.md",
+      "verdict": "not-affected",
+      "reason": "Names update-agentic-workspace, update-agentic-workspace@latest; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/recover-from-a-failed-gate.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:spec-review, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/standing-grants.md",
+      "verdict": "not-affected",
+      "reason": "Names create-agentic-workspace, update-agentic-workspace; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/token-cost-controls.md",
+      "verdict": "not-affected",
+      "reason": "Names create-agentic-workspace, spec-review, update-agentic-workspace, update-agentic-workspace@latest; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/how-to/upgrade-from-the-signing-model.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry-spec-lint.py, foundry:retro, foundry:spec-review, spec-review, update-agentic-workspace, update-agentic-workspac; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/merge-floor.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:certify-local, security-path, security-path-base; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:docs/troubleshooting.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, create-agentic-workspace, update-agentic-workspace, update-agentic-workspace@latest; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/README.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/au1/graders/fires-foundry-spec-review.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/au1/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/au2/graders/fires-foundry-spec-review.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/au2/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/au3/graders/fires-foundry-spec-review.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/au3/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/auN/graders/does-not-fire-foundry-spec-new.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/auN/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/seN/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sgN/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sn1/graders/fires-foundry-spec-new.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sn1/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sn2/graders/fires-foundry-spec-new.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sn2/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sn3/graders/fires-foundry-spec-new.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sn3/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/snN/graders/does-not-fire-foundry-spec-new.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/snN/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sr1/graders/fires-foundry-spec-review.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sr1/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sr2/graders/fires-foundry-spec-review.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sr2/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sr3/graders/fires-foundry-spec-review.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/sr3/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/srN/graders/does-not-fire-foundry-spec-review.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:evals/routing/srN/prompt.md",
+      "verdict": "not-affected",
+      "reason": "Routing eval or grader that names the skill only; the skill names and their trigger scope did not change in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:packs/stack-profiles/aws-eks-karpenter/conventions.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review or certify-local as a delivery step; that step is unchanged in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:packs/stack-profiles/aws-eks-karpenter/skills/implement-aws-eks-karpenter.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review or certify-local as a delivery step; that step is unchanged in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:packs/stack-profiles/node-web/conventions.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review or certify-local as a delivery step; that step is unchanged in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:packs/stack-profiles/node-web/skills/implement-node-web.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review or certify-local as a delivery step; that step is unchanged in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:packs/stack-profiles/python-uv-lib/conventions.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review or certify-local as a delivery step; that step is unchanged in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:packs/stack-profiles/python-uv-lib/skills/implement-python-uv-lib.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review or certify-local as a delivery step; that step is unchanged in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:packs/stack-profiles/python-uv-service/conventions.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review or certify-local as a delivery step; that step is unchanged in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:packs/stack-profiles/python-uv-service/skills/implement-python-uv-service.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review or certify-local as a delivery step; that step is unchanged in this release.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:plugins/foundry-infra/skills/architect/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-review, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:plugins/foundry-infra/skills/implement/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/certify-local/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/certify-staging/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:certify-local, foundry:release, foundry_release.py, skills/release/SKILL.md; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/command-deck/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names context/branch-discipline.md, foundry:dispatch, foundry:release, foundry:spec-new, spec-new; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/command-deck/tick-prompt.template.md",
+      "verdict": "not-affected",
+      "reason": "Names context/branch-discipline.md, foundry-outcome.py, foundry-retro.py, foundry:retro, release-closed, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/context/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:release; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/cut-release/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/dev-debug/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, spec-new; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/dev-discover/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, spec-new; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/dispatch/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/doctor/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names skills/release/SKILL.md, update-agentic-workspace; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/init/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, create-agentic-workspace, doctor, foundry:certify-local, foundry:dispatch, foundry:spec-new, foundry:spec; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/merge-when-green/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names context/branch-discipline.md; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/post-upgrade/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names update-agentic-workspace, update-agentic-workspace@latest; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/release/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/research-capture/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/research-first/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/retro/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/revert/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names certify-local, foundry:certify-local; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/review/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names --findings, foundry-outcome.py, foundry:spec-review, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/spec-extract/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, foundry:spec-review, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/spec-grounding/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:spec-new, spec-new; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/spec-new/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/spec-review/SKILL.md",
+      "verdict": "updated",
+      "reason": "Changed in this release; the sweep reviewer found no stale line left in it.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/upgrade/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names update-agentic-workspace, update-agentic-workspace@latest; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/upstream-submit/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names foundry:retro, foundry:spec-new, spec-new, spec-review; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    },
+    {
+      "doc": "plugin:skills/work-isolation/SKILL.md",
+      "verdict": "not-affected",
+      "reason": "Names context/branch-discipline.md, foundry:dispatch; what it says about them is still true after 1.29.0.",
+      "candidates_sha256": "1ec251c661305e3d23c3bcd1b480f6de0ce6fcee6006129a6463c92aca0b8f8b"
+    }
+  ]
+}

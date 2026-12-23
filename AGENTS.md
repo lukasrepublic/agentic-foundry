@@ -1,7 +1,7 @@
 # AGENTS.md — the standing rules for coding agents working in this repo
 
-Claude Code reads this file as the project's instructions when there is no `CLAUDE.md`
-(since 2.1.278, 2026-09-18); other agent tools read it by convention. It holds only the
+Claude Code reads this file as the project's instructions when there is no `CLAUDE.md`;
+other agent tools read it by convention. It holds only the
 invariant rules of this repo, each verifiable against the tree. Orchestration and
 session-specific prompts live elsewhere (`skills/`, the adopter's own workspace).
 

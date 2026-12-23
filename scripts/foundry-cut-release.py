@@ -776,6 +776,8 @@ def preflight(tree, version, *, suite_runner=None, project_dir=None):
                          + check_readme_surface(tree, "HEAD", version))
             cheap.append(("retired-names: no scanned doc names a removed verb or agent",)
                          + check_retired_names(tree, "HEAD"))
+            cheap.append(("docs-sweep: every doc that names a changed thing has a verdict",)
+                         + check_docs_sweep(tree, "HEAD", version, project_dir))
         except ObserveError as e:
             cheap.append(("docs checks could not run", False, _clean(e)))
     if not all(c[1] for c in cheap):
@@ -925,14 +927,14 @@ if HERE not in sys.path:
 import shlex                                   # noqa: E402
 import foundry_release_notes as _rn          # noqa: E402 -- the ONLY code that builds release notes
 
-ITEMS = ("tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names",
+ITEMS = ("tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names", "docs-sweep",
          "docs-repos", "workspace-mentions", "quality-capture", "retro")
-TAG_BOUND = ("npm", "github-release", "docs-impact", "readme-surface", "retired-names")
-CONFIGURABLE = ("docs-repos", "workspace-mentions")
-OPTIONAL = ("quality-capture", "retro")
+TAG_BOUND = ("npm", "github-release", "docs-impact", "readme-surface", "retired-names", "docs-sweep")
+CONFIGURABLE = ("docs-repos", "workspace-mentions", "retro")
+OPTIONAL = ("quality-capture",)
 PASS, FAIL, SKIPPED = "PASS", "FAIL", "SKIPPED"
 
-_GIT_BASE = ["git", "-c", "core.fsmonitor=false", "--literal-pathspecs"]
+_GIT_BASE = ["git", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "--literal-pathspecs"]
 _OBS_TIMEOUT_S = 60
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
@@ -976,8 +978,11 @@ def _clean(value, cap=400):
 
 
 def _run(argv, *, input=None, binary=False):
+    env = None
+    if argv and argv[0] == "git":
+        env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}   # a read never fetches a missing object from a remote
     try:
-        r = subprocess.run(argv, capture_output=True, timeout=_OBS_TIMEOUT_S, input=input)
+        r = subprocess.run(argv, capture_output=True, timeout=_OBS_TIMEOUT_S, input=input, env=env)
     except FileNotFoundError:
         raise ObserveError(argv[0], "is not installed")
     except subprocess.TimeoutExpired:
@@ -1018,6 +1023,23 @@ def _confined_real(root, rel):
         return False
 
 
+def docs_repo_root(project_dir, name, root):
+    """(rdir, branch, problem) for one `release.docs_repos` entry's root: confined, a git repo, with a known
+    default branch. `problem` is a text (and rdir and branch are None) when a check fails."""
+    if not _confined_real(project_dir, root):
+        return None, None, f"{name}: root is not a confined path under the project dir"
+    rdir = os.path.join(os.path.realpath(project_dir), root)
+    rc, top = _sgit(rdir, "rev-parse", "--show-toplevel")
+    if rc != 0 or os.path.realpath(top.strip()) != os.path.realpath(rdir):
+        return None, None, f"{name}: root is not a git repo"
+    rc, head = _sgit(rdir, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
+    head = head.strip()
+    branch = head[len("refs/remotes/origin/"):] if head.startswith("refs/remotes/origin/") else ""
+    if rc != 0 or not _BRANCH_RE.fullmatch(branch) or ".." in branch:
+        return None, None, f"{name}: the default branch is unknown (refs/remotes/origin/HEAD)"
+    return rdir, branch, None
+
+
 def _tree_entry(directory, ref, path):
     """(mode, type) of `path` at `ref`, or None when absent. A bad ref is an observation failure."""
     rc, out = _sgit(directory, "ls-tree", "-z", ref, "--", path.rstrip("/"))
@@ -1038,7 +1060,7 @@ def _blob(directory, ref, path):
     if entry[0] not in _REGULAR_MODES:
         return "notfile", ""
     # `./` makes the path relative to `-C <directory>`, so a project dir below the repository root works
-    rc, out = _sgit(directory, "show", f"{ref}:./{path}")
+    rc, out = _sgit(directory, "show", "--no-ext-diff", "--no-textconv", f"{ref}:./{path}")
     if rc != 0:
         raise ObserveError(f"git show {_clean(ref, 60)}:{_clean(path, 80)}", "exited non-zero")
     return "ok", out
@@ -1092,7 +1114,7 @@ def _commit_of(tree, rev):
 
 
 def _commit_date(tree, sha):
-    rc, out = _sgit(tree, "log", "-1", "--format=%cI", sha)
+    rc, out = _sgit(tree, "log", "-1", "--no-ext-diff", "--no-textconv", "--format=%cI", sha)
     if rc != 0 or not out.strip():
         raise ObserveError("the previous tag date", "git log exited non-zero")
     return out.strip()
@@ -1381,19 +1403,9 @@ def check_docs_repos(tree, ref, version, project_dir):
         if not (isinstance(name, str) and _NAME_RE.fullmatch(name)):
             problems.append("a docs_repos entry has no valid name")
             continue
-        if not _confined_real(project_dir, root):
-            problems.append(f"{name}: root is not a confined path under the project dir")
-            continue
-        rdir = os.path.join(os.path.realpath(project_dir), root)
-        rc, top = _sgit(rdir, "rev-parse", "--show-toplevel")
-        if rc != 0 or os.path.realpath(top.strip()) != os.path.realpath(rdir):
-            problems.append(f"{name}: root is not a git repo")
-            continue
-        rc, head = _sgit(rdir, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
-        head = head.strip()
-        branch = head[len("refs/remotes/origin/"):] if head.startswith("refs/remotes/origin/") else ""
-        if rc != 0 or not _BRANCH_RE.fullmatch(branch) or ".." in branch:
-            problems.append(f"{name}: the default branch is unknown (refs/remotes/origin/HEAD)")
+        rdir, branch, problem = docs_repo_root(project_dir, name, root)
+        if problem:
+            problems.append(problem)
             continue
         bref = f"refs/heads/{branch}"
         paths = cites.get(name, [])
@@ -1417,6 +1429,16 @@ def check_docs_repos(tree, ref, version, project_dir):
     if problems:
         return FAIL, "; ".join(problems)
     return PASS, f"{len(repos)} companion repo(s) answered and their cited docs changed"
+
+
+def check_docs_sweep(tree, ref, version, project_dir):
+    """(ok, detail) for `docs-sweep` (charter release-docs-sweep). `ok` is a boolean: `_tag_docs_checks` and
+    `compute_phase` test it as one, so this never returns the string FAIL."""
+    import types
+    import foundry_docs_sweep as ds
+    ds.bind(types.SimpleNamespace(**globals()))   # one ObserveError class for the caller and the sweep
+    ok, detail = ds.check(tree, ref, version, project_dir)
+    return bool(ok), detail
 
 
 def check_workspace_mentions(tree, version, project_dir):
@@ -1642,7 +1664,33 @@ def item_github_release(rs):
 def _tag_docs_checks(rs, ref):
     return {"docs-impact": check_docs_impact(rs.tree, ref, rs.version, rs.project_dir),
             "readme-surface": check_readme_surface(rs.tree, ref, rs.version),
-            "retired-names": check_retired_names(rs.tree, ref)}
+            "retired-names": check_retired_names(rs.tree, ref),
+            "docs-sweep": check_docs_sweep(rs.tree, ref, rs.version, rs.project_dir)}
+
+
+def retro_path(version):
+    return f".foundry/retro/{version}/analysis.json"
+
+
+def _retro_command(rs):
+    return (f"CLAUDE_PROJECT_DIR={shlex.quote(rs.project_dir)} "
+            f"python3 {shlex.quote(os.path.join(HERE, 'foundry-retro.py'))} release {rs.version}")
+
+
+def item_retro(rs, allow=()):
+    """Charter retro-release-invocation, AC-RRI-1/2: PASS when the retro's analysis file is present and
+    well formed; SKIPPED only for a missing file under `--allow-skipped retro`; FAIL otherwise. The file is
+    gitignored, so this reads the working tree of the project, not the tag."""
+    import foundry_retro as fr
+    path = retro_path(rs.version)
+    status = fr.analysis_status(rs.project_dir, rs.version)
+    if status == "present":
+        return PASS, path
+    if status == "missing":
+        if "retro" in allow:
+            return SKIPPED, f"{path} is missing; allowed by --allow-skipped"
+        return FAIL, f"{path} is missing; run: {_retro_command(rs)}, then accept the analysis with foundry-retro.py analysis {rs.version} --file <path>"
+    return FAIL, f"{path} is malformed, a symlink or not a regular file"
 
 
 def _status(pair):
@@ -1673,7 +1721,8 @@ def verify_complete(rs, allow=()):
         guarded("github-release", lambda: item_github_release(rs))
         fns = {"docs-impact": lambda: check_docs_impact(rs.tree, tagref, rs.version, rs.project_dir),
                "readme-surface": lambda: check_readme_surface(rs.tree, tagref, rs.version),
-               "retired-names": lambda: check_retired_names(rs.tree, tagref)}
+               "retired-names": lambda: check_retired_names(rs.tree, tagref),
+               "docs-sweep": lambda: check_docs_sweep(rs.tree, tagref, rs.version, rs.project_dir)}
         for item, fn in fns.items():
             guarded(item, lambda fn=fn: _status(fn()))
     else:
@@ -1682,6 +1731,7 @@ def verify_complete(rs, allow=()):
     cfg_ref = exists or "HEAD"
     guarded("docs-repos", lambda: check_docs_repos(rs.tree, cfg_ref, rs.version, rs.project_dir))
     guarded("workspace-mentions", lambda: check_workspace_mentions(rs.tree, rs.version, rs.project_dir))
+    guarded("retro", lambda: item_retro(rs, allow))
     for item in OPTIONAL:
         rows[item] = (SKIPPED, "optional step; not checked")
     lines = [f"{rows[i][0]} {i}: {_clean(rows[i][1], 500)}" for i in ITEMS]
@@ -1702,7 +1752,7 @@ class Refused(Exception):
 
 
 PHASES = ("PREP", "AWAIT-RELEASE-PR", "AWAIT-REPIN-PR", "AWAIT-TAG", "POST-TAG-DOCS-FAIL", "AWAIT-PUSH",
-          "AWAIT-PUBLISH", "AWAIT-GITHUB-RELEASE", "AWAIT-COMPANION-DOCS", "COMPLETE")
+          "AWAIT-PUBLISH", "AWAIT-GITHUB-RELEASE", "AWAIT-COMPANION-DOCS", "AWAIT-RETRO", "COMPLETE")
 
 
 def _open_pr_note(rs):
@@ -1725,7 +1775,7 @@ def _run_url_note(rs):
     return " No npm-publish run found yet."
 
 
-def compute_phase(rs):
+def compute_phase(rs, allow=()):
     """(phase, step, executor, command) from observations only."""
     tree, v, tag = rs.tree, rs.version, rs.tag
     q = shlex.quote
@@ -1795,14 +1845,19 @@ def compute_phase(rs):
     if any(s == FAIL for s, _d in ws):
         return ("AWAIT-COMPANION-DOCS", "Steps 10-11: fix the named files in their repos through PRs: "
                 + " | ".join(d for s, d in ws if s == FAIL), "agent", f"{me} --verify-complete")
+    if item_retro(rs, allow)[0] not in (PASS, SKIPPED):
+        return ("AWAIT-RETRO", "Run the release retro (skills/retro/SKILL.md, \"Release retro\", or /foundry:retro), "
+                "then write the analysis file and accept it with `foundry-retro.py analysis "
+                f"{v} --file <path>`; it never blocks the push", "agent", _retro_command(rs))
+    allow_flag = f" --allow-skipped {','.join(allow)}" if allow else ""
     return ("COMPLETE", "Step 12: run --verify-complete and report its output", "agent",
-            f"{me} --verify-complete")
+            f"{me} --verify-complete{allow_flag}")
 
 
-def next_step(rs):
+def next_step(rs, allow=()):
     """(lines, exit_code)."""
     try:
-        phase, step, executor, command = compute_phase(rs)
+        phase, step, executor, command = compute_phase(rs, allow)
     except Refused as e:
         return [f"REFUSED: {_clean(e, 600)}"], 2
     except ObserveError as e:
@@ -2005,11 +2060,13 @@ def _selftest():
     flags = {a for act in _build_parser()._actions for a in act.option_strings}
     section = "## v1.0.0 \u2014 2026-01-01\n\n- **A change.**\n  Docs: README.md, h:docs/a.md\n\n## v0.9.0\n"
     entry_ok = parse_docs_line(parse_entries(section)[0][1]) == ("cites", ["README.md", "h:docs/a.md"])
-    emit("cut-release-flag-next", "--next" in flags and PHASES[0] == "PREP" and len(PHASES) == 10)
-    emit("cut-release-flag-verify-complete", "--verify-complete" in flags and len(ITEMS) == 10)
+    emit("cut-release-flag-next", "--next" in flags and PHASES[0] == "PREP" and len(PHASES) == 11)
+    emit("cut-release-flag-verify-complete", "--verify-complete" in flags and len(ITEMS) == 11)
     emit("cut-release-flag-project-dir", "--project-dir" in flags and _confined_rel("a/b") and not _confined_rel("../b"))
     emit("cut-release-flag-branch", "--branch" in flags and bool(_BRANCH_RE.fullmatch("release/1.26")))
-    emit("cut-release-flag-allow-skipped", "--allow-skipped" in flags and CONFIGURABLE == ("docs-repos", "workspace-mentions"))
+    emit("cut-release-flag-allow-skipped", "--allow-skipped" in flags and CONFIGURABLE == ("docs-repos", "workspace-mentions", "retro"))
+    emit("cut-release-docs-sweep-item",
+         "docs-sweep" in ITEMS and "docs-sweep" in TAG_BOUND and "docs-sweep" not in CONFIGURABLE)
     emit("cut-release-flag-repo", "--repo" in flags and bool(_REPO_RE.fullmatch("o/n")) and entry_ok)
 
     print("foundry-cut-release self-test:")
@@ -2073,8 +2130,9 @@ def _build_parser():
     ap.add_argument("--project-dir", help="the adopter workspace holding .claude/foundry-project.json")
     ap.add_argument("--branch", default="main", help="the release line (default main)")
     ap.add_argument("--allow-skipped", default="",
-                    help="comma-separated configurable item ids (docs-repos, workspace-mentions) the operator "
-                         "allows to stay SKIPPED")
+                    help="comma-separated configurable item ids (docs-repos, workspace-mentions, retro) the "
+                         "operator allows to stay SKIPPED; for retro it turns a missing analysis file "
+                         "from FAIL into SKIPPED")
     ap.add_argument("--repo", help="<owner>/<name> of the GitHub repository when origin is not a GitHub URL")
     return ap
 
@@ -2102,11 +2160,11 @@ def main(argv=None):
         allow = [a for a in args.allow_skipped.split(",") if a]
         if any(a not in CONFIGURABLE for a in allow):
             ap.error(f"--allow-skipped accepts only: {', '.join(CONFIGURABLE)}")
-        if allow and not args.verify_complete:
-            ap.error("--allow-skipped belongs to --verify-complete")
+        if allow and args.next and allow != ["retro"]:
+            ap.error("--allow-skipped with --next accepts only: retro")
         rs = RelState(os.path.abspath(args.tree), args.version, os.path.abspath(args.project_dir),
                   branch=args.branch, repo=args.repo)
-        lines, code = verify_complete(rs, allow) if args.verify_complete else next_step(rs)
+        lines, code = verify_complete(rs, allow) if args.verify_complete else next_step(rs, allow)
         print("\n".join(lines))
         return code
     if args.allow_skipped:

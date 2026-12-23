@@ -11,6 +11,7 @@ so a missing library is a write failure and never an import error of a writer.
   repo_rule(pr_url, dir, timeout) -> "owner/repo" | None
   workspace_repos(root)           -> list["owner/repo"]       (the origin of root and of each repos{} entry)
   load_findings(path)             -> list[dict]               (raises FindingsError)
+  load_audit(path, run_id, v)     -> (findings, runs)         (raises FindingsError)
   record(type, data, prov, source) -> (event, reason)         (never raises)
   write_report(reason)            -> None                     (one stderr line)
 """
@@ -22,6 +23,7 @@ import re
 import stat
 import subprocess
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -221,6 +223,112 @@ def load_findings(path):
     except (OSError, ValueError, UnicodeDecodeError) as e:
         raise FindingsError(f"unreadable: {type(e).__name__}") from e
     return findings_from_obj(obj)
+
+
+# --- audit input (charter: foundry-learning-retro-audit-input) --------------------------------------
+AUDITS = ("prompt-audit", "harness-audit", "doctor-prompt-audit", "skill-doctor")
+AUDIT_SEVERITIES = ("high", "medium", "low")
+AUDIT_DECISIONS = ("accept", "defer", "reject")
+RUN_STATUSES = ("ran", "skipped")
+SKIP_REASONS = ("claude-code-below-minimum", "operator-not-run")
+HARNESS_AUDIT_MIN = (2, 1, 335)
+TARGET_MAX = 200
+VERSION_MAX = 64
+_FINDING_FIELDS = ("id", "audit", "target", "severity", "decision", "text")
+
+
+def _version_key(text):
+    return tuple(int(p) for p in text.split("."))
+
+
+def _has_hidden_char(text):
+    return any(unicodedata.category(c) in ("Cc", "Cf") for c in text)
+
+
+def audit_from_obj(obj, run_id, claude_code_version):
+    """Validate a parsed audit file; return (findings, runs) or raise FindingsError naming the first fault.
+    Nothing is written here: the caller writes only after the whole file passed."""
+    retro = _retro()
+    for name, value in (("--run-id", run_id), ("--claude-code-version", claude_code_version)):
+        if not isinstance(value, str) or len(value) > VERSION_MAX or not retro.VERSION_RE.match(value):
+            raise FindingsError(f"{name} is not a version")
+    if not isinstance(obj, dict) or not isinstance(obj.get("findings"), list) \
+            or not isinstance(obj.get("runs"), list):
+        raise FindingsError("not a JSON object with lists findings and runs")
+    seen = set()
+    findings = []
+    for i, item in enumerate(obj["findings"]):
+        if not isinstance(item, dict):
+            raise FindingsError(f"finding {i} is not an object")
+        for key in _FINDING_FIELDS:
+            if not isinstance(item.get(key), str):
+                raise FindingsError(f"finding {i} has no string {key}")
+        fid = item["id"]
+        if not retro.ID_RE.match(fid):
+            raise FindingsError(f"finding {i} has a bad id")
+        if fid in seen:
+            raise FindingsError(f"finding {i} repeats id {fid}")
+        seen.add(fid)
+        if item["audit"] not in AUDITS:
+            raise FindingsError(f"finding {fid} has an unknown audit")
+        if item["severity"] not in AUDIT_SEVERITIES:
+            raise FindingsError(f"finding {fid} has a bad severity")
+        if item["decision"] not in AUDIT_DECISIONS:
+            raise FindingsError(f"finding {fid} has a bad decision")
+        target = item["target"]
+        if not target or target.startswith("/") or ".." in target.split("/") or len(target) > TARGET_MAX \
+                or _has_hidden_char(target) or retro.valid_text(target):
+            raise FindingsError(f"finding {fid} has a bad target")
+        if retro.valid_text(item["text"]) or _has_hidden_char(item["text"]):
+            raise FindingsError(f"finding {fid} has a bad text")
+        findings.append({k: item[k] for k in _FINDING_FIELDS})
+    named = set()
+    runs = []
+    for i, item in enumerate(obj["runs"]):
+        if not isinstance(item, dict):
+            raise FindingsError(f"run {i} is not an object")
+        audit, status, reason = item.get("audit"), item.get("status"), item.get("reason")
+        if audit not in AUDITS:
+            raise FindingsError(f"run {i} has an unknown audit")
+        if audit in named:
+            raise FindingsError(f"run {audit} is named twice")
+        named.add(audit)
+        if status not in RUN_STATUSES:
+            raise FindingsError(f"run {audit} has a bad status")
+        if status == "skipped" and reason not in SKIP_REASONS:
+            raise FindingsError(f"run {audit} is skipped with a bad reason")
+        if status == "ran" and "reason" in item:
+            raise FindingsError(f"run {audit} ran and holds a reason")
+        if status == "ran" and audit == "harness-audit" \
+                and _version_key(claude_code_version) < HARNESS_AUDIT_MIN:
+            raise FindingsError("harness-audit needs Claude Code 2.1.335 or newer")
+        runs.append({"audit": audit, "status": status, **({"reason": reason} if status == "skipped" else {})})
+    ran = {r["audit"] for r in runs if r["status"] == "ran"}
+    for f in findings:
+        if f["audit"] not in ran:
+            raise FindingsError(f"finding {f['id']} names audit {f['audit']}, which has no runs entry with status ran")
+    return findings, runs
+
+
+def load_audit(path, run_id, claude_code_version):
+    """Read an audit file from a path or from stdin ('-') and validate it."""
+    try:
+        if path == "-":
+            raw = sys.stdin.read()
+        else:
+            with open(path, encoding="utf-8") as fh:
+                raw = fh.read()
+        obj = json.loads(raw)
+    except (OSError, ValueError, UnicodeDecodeError) as e:
+        raise FindingsError(f"unreadable: {type(e).__name__}") from e
+    return audit_from_obj(obj, run_id, claude_code_version)
+
+
+def _retro():
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import importlib
+    return importlib.import_module("foundry_retro")
 
 
 def write_report(reason):
