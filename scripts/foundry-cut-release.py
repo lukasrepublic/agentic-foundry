@@ -776,6 +776,8 @@ def preflight(tree, version, *, suite_runner=None, project_dir=None):
                          + check_readme_surface(tree, "HEAD", version))
             cheap.append(("retired-names: no scanned doc names a removed verb or agent",)
                          + check_retired_names(tree, "HEAD"))
+            cheap.append(("docs-sweep: every doc that names a changed thing has a verdict",)
+                         + check_docs_sweep(tree, "HEAD", version, project_dir))
         except ObserveError as e:
             cheap.append(("docs checks could not run", False, _clean(e)))
     if not all(c[1] for c in cheap):
@@ -925,9 +927,9 @@ if HERE not in sys.path:
 import shlex                                   # noqa: E402
 import foundry_release_notes as _rn          # noqa: E402 -- the ONLY code that builds release notes
 
-ITEMS = ("tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names",
+ITEMS = ("tag", "npm", "github-release", "docs-impact", "readme-surface", "retired-names", "docs-sweep",
          "docs-repos", "workspace-mentions", "quality-capture", "retro")
-TAG_BOUND = ("npm", "github-release", "docs-impact", "readme-surface", "retired-names")
+TAG_BOUND = ("npm", "github-release", "docs-impact", "readme-surface", "retired-names", "docs-sweep")
 CONFIGURABLE = ("docs-repos", "workspace-mentions", "retro")
 OPTIONAL = ("quality-capture",)
 PASS, FAIL, SKIPPED = "PASS", "FAIL", "SKIPPED"
@@ -1419,6 +1421,16 @@ def check_docs_repos(tree, ref, version, project_dir):
     return PASS, f"{len(repos)} companion repo(s) answered and their cited docs changed"
 
 
+def check_docs_sweep(tree, ref, version, project_dir):
+    """(ok, detail) for `docs-sweep` (charter release-docs-sweep). `ok` is a boolean: `_tag_docs_checks` and
+    `compute_phase` test it as one, so this never returns the string FAIL."""
+    import types
+    import foundry_docs_sweep as ds
+    ds.bind(types.SimpleNamespace(**globals()))   # one ObserveError class for the caller and the sweep
+    ok, detail = ds.check(tree, ref, version, project_dir)
+    return bool(ok), detail
+
+
 def check_workspace_mentions(tree, version, project_dir):
     """(status, detail) for `workspace-mentions` (AC-RCM-12)."""
     entries = project_release_config(project_dir).get("workspace_mentions")
@@ -1642,7 +1654,8 @@ def item_github_release(rs):
 def _tag_docs_checks(rs, ref):
     return {"docs-impact": check_docs_impact(rs.tree, ref, rs.version, rs.project_dir),
             "readme-surface": check_readme_surface(rs.tree, ref, rs.version),
-            "retired-names": check_retired_names(rs.tree, ref)}
+            "retired-names": check_retired_names(rs.tree, ref),
+            "docs-sweep": check_docs_sweep(rs.tree, ref, rs.version, rs.project_dir)}
 
 
 def retro_path(version):
@@ -1698,7 +1711,8 @@ def verify_complete(rs, allow=()):
         guarded("github-release", lambda: item_github_release(rs))
         fns = {"docs-impact": lambda: check_docs_impact(rs.tree, tagref, rs.version, rs.project_dir),
                "readme-surface": lambda: check_readme_surface(rs.tree, tagref, rs.version),
-               "retired-names": lambda: check_retired_names(rs.tree, tagref)}
+               "retired-names": lambda: check_retired_names(rs.tree, tagref),
+               "docs-sweep": lambda: check_docs_sweep(rs.tree, tagref, rs.version, rs.project_dir)}
         for item, fn in fns.items():
             guarded(item, lambda fn=fn: _status(fn()))
     else:
@@ -2037,10 +2051,12 @@ def _selftest():
     section = "## v1.0.0 \u2014 2026-01-01\n\n- **A change.**\n  Docs: README.md, h:docs/a.md\n\n## v0.9.0\n"
     entry_ok = parse_docs_line(parse_entries(section)[0][1]) == ("cites", ["README.md", "h:docs/a.md"])
     emit("cut-release-flag-next", "--next" in flags and PHASES[0] == "PREP" and len(PHASES) == 11)
-    emit("cut-release-flag-verify-complete", "--verify-complete" in flags and len(ITEMS) == 10)
+    emit("cut-release-flag-verify-complete", "--verify-complete" in flags and len(ITEMS) == 11)
     emit("cut-release-flag-project-dir", "--project-dir" in flags and _confined_rel("a/b") and not _confined_rel("../b"))
     emit("cut-release-flag-branch", "--branch" in flags and bool(_BRANCH_RE.fullmatch("release/1.26")))
     emit("cut-release-flag-allow-skipped", "--allow-skipped" in flags and CONFIGURABLE == ("docs-repos", "workspace-mentions", "retro"))
+    emit("cut-release-docs-sweep-item",
+         "docs-sweep" in ITEMS and "docs-sweep" in TAG_BOUND and "docs-sweep" not in CONFIGURABLE)
     emit("cut-release-flag-repo", "--repo" in flags and bool(_REPO_RE.fullmatch("o/n")) and entry_ok)
 
     print("foundry-cut-release self-test:")

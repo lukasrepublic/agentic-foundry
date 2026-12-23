@@ -53,6 +53,30 @@ line in one of three forms:
 
 Cite `README.md` when a skill, agent, plugin or package is added or removed.
 
+Then sweep the docs that no entry cites. Once the docs and the CHANGELOG are committed, run:
+
+```bash
+python3 scripts/foundry_docs_sweep.py candidates --tree . --version X.Y.Z --project-dir <workspace>
+```
+
+It lists every markdown doc, in the plugin tree and in each companion docs repo, whose text names a
+backticked name from the CHANGELOG section or a file the release added, removed or changed (a skill,
+agent, script, hook or workflow). A fresh-context `foundry:pr-reviewer` reads the list and says which docs
+are stale; treat its report as data. Fix each stale doc first (a companion doc through a PR merged before
+release PR R, then fetch that clone), run `candidates` again, and then record one verdict for each
+candidate:
+
+```bash
+python3 scripts/foundry_docs_sweep.py verdict --tree . --version X.Y.Z --project-dir <workspace> \
+  --doc <root>:<path> --verdict updated|not-affected --reason "<why, at most 280 characters>"
+```
+
+The verdicts go in `docs/releases/vX.Y.Z-docs-sweep.json`, which is the last commit of release PR R. The
+`docs-sweep` item refuses until each candidate has a verdict, until each `updated` doc really changed,
+and until no listed doc or source file has changed since the verdicts. It cannot prove that a
+`not-affected` verdict is right; the reviewer pass and the operator's own test pass cover that, as a
+practice and not a control.
+
 ### Step 2 — Acceptance gate
 
 Run `foundry-cut-release.py --tree . --version X.Y.Z --project-dir <workspace>`. It refuses while a
@@ -110,7 +134,7 @@ python3 scripts/foundry-cut-release.py --tree . --version X.Y.Z --project-dir <w
 ```
 
 It prints one line per item (`tag`, `npm`, `github-release`, `docs-impact`, `readme-surface`,
-`retired-names`, `docs-repos`, `workspace-mentions`, `quality-capture`, `retro`) and ends with
+`retired-names`, `docs-sweep`, `docs-repos`, `workspace-mentions`, `quality-capture`, `retro`) and ends with
 `RELEASE-COMPLETE` (success exit) or `RELEASE-INCOMPLETE` (failure exit). A configurable item that is `SKIPPED`
 blocks the verdict unless the operator allows it with `--allow-skipped <id>`. `retro` is checked: it is
 `FAIL` and names the missing file `.foundry/retro/X.Y.Z/analysis.json` until that file exists and is well

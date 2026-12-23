@@ -26,6 +26,17 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   it treats audit output as data, never accepts the removal of a binding rule, and opens one PR per
   accepted finding. A finding on a workspace file is recorded and never becomes an item.
 - Security-review disposition: reviewed (no Block; its Risks fixed in #429); the change touches `skills/retro/SKILL.md`.
+- **The cut gate sweeps every doc that names something the release changed.** The `docs-impact` and
+  `docs-repos` items check only the docs that a CHANGELOG entry cites, so a doc that no entry cites was
+  never looked at. A new script, `scripts/foundry_docs_sweep.py`, lists each markdown doc in the plugin
+  tree and in each companion docs repo whose text names a backticked name from the release section or a
+  skill, agent, script, hook or workflow file that the release changed (`candidates`). The session has a
+  fresh-context `foundry:pr-reviewer` read the list, fixes each stale doc, and records one verdict for each
+  listed doc (`verdict`), in `docs/releases/vX.Y.Z-docs-sweep.json`. A new item, `docs-sweep`, refuses the
+  cut gate (and `--next` reports `PREP`, or `POST-TAG-DOCS-FAIL` after the tag) until each listed doc has a
+  verdict that the repository supports, and `--verify-complete` checks it again at the tag. The check
+  cannot prove that a `not-affected` verdict is right; the reviewer and the operator's test pass cover that.
+  Docs: skills/cut-release/SKILL.md, docs/how-to/cut-a-release.md
 
 ### Changed
 
