@@ -1,6 +1,6 @@
 ---
 name: retro
-description: 'Run the event retro and the release retro (/foundry:retro): link failure events to short learning items, read the release metrics, and open one small improvement PR per due item. Use for "run a retro" or after a release tag.'
+description: 'Run the event retro and the release retro (/foundry:retro): link failure events to short learning items, read the release metrics, and open one small improvement PR per due item. Use for "run a retro", after /foundry:release close or after a release tag.'
 ---
 
 # /foundry:retro
