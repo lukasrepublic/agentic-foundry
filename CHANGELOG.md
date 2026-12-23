@@ -68,7 +68,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   is gitignored, so the check reads the working tree and cannot run from a fresh clone. It proves the
   file exists and is well formed, not that a model wrote it; that coverage is a practice, not a control.
   Security-review disposition: reviewed (no Block; its Risks fixed in #430); the release skill is a security path.
-  Docs: skills/cut-release/SKILL.md, skills/release/SKILL.md
+  Docs: skills/cut-release/SKILL.md, skills/release/SKILL.md, handbook:WORKFLOW.md
 
 ### Documentation
 
