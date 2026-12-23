@@ -132,6 +132,13 @@ local clone, so update that clone first.
 Phase `AWAIT-COMPANION-DOCS`, part 2: when the project config has `release.workspace_mentions`, make each
 listed workspace file (README, ROADMAP) mention the new version in a committed change.
 
+### Retro (between steps 11 and 12)
+
+Phase `AWAIT-RETRO`: `--next` reports it when the docs and workspace checks pass and
+`.foundry/retro/X.Y.Z/analysis.json` is missing, malformed or a symlink. Run the release retro (`skills/retro/SKILL.md`, "Release
+retro"), then write the analysis file and accept it with `foundry-retro.py analysis X.Y.Z --file <path>`.
+The retro never blocks the tag push. Only on the operator's instruction, `--allow-skipped retro` lets a missing file stay `SKIPPED`.
+
 ### Step 12 — Completeness verdict
 
 Run:

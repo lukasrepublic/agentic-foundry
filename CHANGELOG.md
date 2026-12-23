@@ -56,6 +56,13 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   Security-review disposition: reviewed (no Block; its Risks fixed in #430); the release skill is a security path.
   Docs: skills/cut-release/SKILL.md, skills/release/SKILL.md
 
+### Documentation
+
+- **The docs describe the 1.29.0 retro, audit events and CI rate.** The release retro is checked by the
+  cut-release verdict and runs after `/foundry:release close`; the outcome ledger lists the audit events
+  and the `audit-finding` trigger; the CI first-pass rate leaves out the label-gated security checks.
+  Docs: docs/how-to/cut-a-release.md, docs/how-to/measure-and-improve.md, docs/TERMINOLOGY.md, docs/VERBS-QUICK-REF.md, skills/retro/SKILL.md, skills/cut-release/SKILL.md, skills/release/SKILL.md, skills/spec-review/SKILL.md, skills/research-capture/SKILL.md
+
 ## v1.28.1 — 2026-12-20
 
 ### Changed
