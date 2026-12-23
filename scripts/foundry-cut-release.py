@@ -934,7 +934,7 @@ CONFIGURABLE = ("docs-repos", "workspace-mentions", "retro")
 OPTIONAL = ("quality-capture",)
 PASS, FAIL, SKIPPED = "PASS", "FAIL", "SKIPPED"
 
-_GIT_BASE = ["git", "-c", "core.fsmonitor=false", "--literal-pathspecs"]
+_GIT_BASE = ["git", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "--literal-pathspecs"]
 _OBS_TIMEOUT_S = 60
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
@@ -978,8 +978,11 @@ def _clean(value, cap=400):
 
 
 def _run(argv, *, input=None, binary=False):
+    env = None
+    if argv and argv[0] == "git":
+        env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}   # a read never fetches a missing object from a remote
     try:
-        r = subprocess.run(argv, capture_output=True, timeout=_OBS_TIMEOUT_S, input=input)
+        r = subprocess.run(argv, capture_output=True, timeout=_OBS_TIMEOUT_S, input=input, env=env)
     except FileNotFoundError:
         raise ObserveError(argv[0], "is not installed")
     except subprocess.TimeoutExpired:
@@ -1020,6 +1023,23 @@ def _confined_real(root, rel):
         return False
 
 
+def docs_repo_root(project_dir, name, root):
+    """(rdir, branch, problem) for one `release.docs_repos` entry's root: confined, a git repo, with a known
+    default branch. `problem` is a text (and rdir and branch are None) when a check fails."""
+    if not _confined_real(project_dir, root):
+        return None, None, f"{name}: root is not a confined path under the project dir"
+    rdir = os.path.join(os.path.realpath(project_dir), root)
+    rc, top = _sgit(rdir, "rev-parse", "--show-toplevel")
+    if rc != 0 or os.path.realpath(top.strip()) != os.path.realpath(rdir):
+        return None, None, f"{name}: root is not a git repo"
+    rc, head = _sgit(rdir, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
+    head = head.strip()
+    branch = head[len("refs/remotes/origin/"):] if head.startswith("refs/remotes/origin/") else ""
+    if rc != 0 or not _BRANCH_RE.fullmatch(branch) or ".." in branch:
+        return None, None, f"{name}: the default branch is unknown (refs/remotes/origin/HEAD)"
+    return rdir, branch, None
+
+
 def _tree_entry(directory, ref, path):
     """(mode, type) of `path` at `ref`, or None when absent. A bad ref is an observation failure."""
     rc, out = _sgit(directory, "ls-tree", "-z", ref, "--", path.rstrip("/"))
@@ -1040,7 +1060,7 @@ def _blob(directory, ref, path):
     if entry[0] not in _REGULAR_MODES:
         return "notfile", ""
     # `./` makes the path relative to `-C <directory>`, so a project dir below the repository root works
-    rc, out = _sgit(directory, "show", f"{ref}:./{path}")
+    rc, out = _sgit(directory, "show", "--no-ext-diff", "--no-textconv", f"{ref}:./{path}")
     if rc != 0:
         raise ObserveError(f"git show {_clean(ref, 60)}:{_clean(path, 80)}", "exited non-zero")
     return "ok", out
@@ -1094,7 +1114,7 @@ def _commit_of(tree, rev):
 
 
 def _commit_date(tree, sha):
-    rc, out = _sgit(tree, "log", "-1", "--format=%cI", sha)
+    rc, out = _sgit(tree, "log", "-1", "--no-ext-diff", "--no-textconv", "--format=%cI", sha)
     if rc != 0 or not out.strip():
         raise ObserveError("the previous tag date", "git log exited non-zero")
     return out.strip()
@@ -1383,19 +1403,9 @@ def check_docs_repos(tree, ref, version, project_dir):
         if not (isinstance(name, str) and _NAME_RE.fullmatch(name)):
             problems.append("a docs_repos entry has no valid name")
             continue
-        if not _confined_real(project_dir, root):
-            problems.append(f"{name}: root is not a confined path under the project dir")
-            continue
-        rdir = os.path.join(os.path.realpath(project_dir), root)
-        rc, top = _sgit(rdir, "rev-parse", "--show-toplevel")
-        if rc != 0 or os.path.realpath(top.strip()) != os.path.realpath(rdir):
-            problems.append(f"{name}: root is not a git repo")
-            continue
-        rc, head = _sgit(rdir, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
-        head = head.strip()
-        branch = head[len("refs/remotes/origin/"):] if head.startswith("refs/remotes/origin/") else ""
-        if rc != 0 or not _BRANCH_RE.fullmatch(branch) or ".." in branch:
-            problems.append(f"{name}: the default branch is unknown (refs/remotes/origin/HEAD)")
+        rdir, branch, problem = docs_repo_root(project_dir, name, root)
+        if problem:
+            problems.append(problem)
             continue
         bref = f"refs/heads/{branch}"
         paths = cites.get(name, [])

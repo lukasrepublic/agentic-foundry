@@ -22,6 +22,7 @@ import re
 import string
 import sys
 import tempfile
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -42,6 +43,7 @@ _TOKEN_DIRS = ("scripts/", "hooks/", "workflows/")
 _STRIP = "".join(c for c in string.punctuation if c not in "-/")
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _MAX_LISTED = 10
+_LOCAL_PATH_RE = re.compile(r"(?:^|[\s\"'(\[=:,;])(?:/[^\s/]|~/)")
 
 
 class SweepError(Exception):
@@ -83,6 +85,10 @@ def reason_problem(reason):
         return f"the reason is longer than {REASON_MAX} characters"
     if any(ord(c) < 32 or ord(c) == 127 for c in reason):
         return "the reason holds a control character"
+    if any(unicodedata.category(c) == "Cf" for c in reason):
+        return "the reason holds a Unicode format character"
+    if _LOCAL_PATH_RE.search(reason):
+        return "the reason holds an absolute local path"
     try:
         import foundry_security_review as sec
         findings = sec.scan_text(reason, "reason")
@@ -196,17 +202,9 @@ def companions(project_dir):
             problems.append("a docs_repos entry has no valid unique name")
             continue
         seen.add(name)
-        if not cut._confined_real(project_dir, root):
-            problems.append(f"{name}: root is not a confined path under the project dir")
-            continue
-        rdir = os.path.join(os.path.realpath(project_dir), root)
-        rc, top = cut._sgit(rdir, "rev-parse", "--show-toplevel")
-        if rc != 0 or os.path.realpath(top.strip()) != os.path.realpath(rdir):
-            problems.append(f"{name}: root is not a git repo")
-            continue
-        branch = _default_branch(rdir)
-        if branch is None:
-            problems.append(f"{name}: the default branch is unknown (refs/remotes/origin/HEAD)")
+        rdir, branch, problem = cut.docs_repo_root(project_dir, name, root)
+        if problem:
+            problems.append(problem)
             continue
         out.append({"name": name, "rdir": rdir, "branch": branch})
     return sorted(out, key=lambda c: c["name"]), problems
@@ -327,6 +325,7 @@ def record_verdict(tree, version, project_dir, doc, verdict, reason, reset=False
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(json.dumps(body, indent=2) + "\n")
+        os.chmod(tmp, 0o644)
         os.replace(tmp, target)
     except BaseException:
         if os.path.exists(tmp):
@@ -353,6 +352,14 @@ def check(tree, ref, version, project_dir):
         return False, "no previous tag, so the docs sweep cannot be checked"
     path = sweep_path(version)
     kind, text = cut._blob(tree, ref, path)
+    if kind == "missing":
+        # No candidate doc names anything the release changed: nothing needs a verdict, so no file is required.
+        try:
+            res = build(tree, ref, version, project_dir)
+            if res["token_count"] > 0 and not res["candidates"]:
+                return True, "0 candidate docs; no sweep file is needed"
+        except SweepError:
+            pass
     if kind != "ok":
         return False, f"{path} is {'not a regular file' if kind == 'notfile' else 'missing'} at {clean(ref, 12)}; " \
                       f"record a verdict for each candidate doc with foundry_docs_sweep.py verdict"

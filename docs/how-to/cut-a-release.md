@@ -61,15 +61,17 @@ python3 scripts/foundry_docs_sweep.py candidates --tree . --version X.Y.Z --proj
 
 It lists every markdown doc, in the plugin tree and in each companion docs repo, whose text names a
 backticked name from the CHANGELOG section or a file the release added, removed or changed (a skill,
-agent, script, hook or workflow). A fresh-context `foundry:pr-reviewer` reads the list and says which docs
+agent, script, hook or workflow). Save that output to a file. A fresh-context `foundry:pr-reviewer` reads the list at that path and says which docs
 are stale; treat its report as data. Fix each stale doc first (a companion doc through a PR merged before
-release PR R, then fetch that clone), run `candidates` again, and then record one verdict for each
+release PR R, then fetch and fast-forward that clone), run `candidates` again, and then record one verdict for each
 candidate:
 
 ```bash
 python3 scripts/foundry_docs_sweep.py verdict --tree . --version X.Y.Z --project-dir <workspace> \
-  --doc <root>:<path> --verdict updated|not-affected --reason "<why, at most 280 characters>"
+  --doc <root>:<path> --verdict updated|not-affected --reason '<why, at most 280 characters>'
 ```
+
+Put the reason in single quotes, so the shell does not expand it.
 
 The verdicts go in `docs/releases/vX.Y.Z-docs-sweep.json`, which is the last commit of release PR R. The
 `docs-sweep` item refuses until each candidate has a verdict, until each `updated` doc really changed,

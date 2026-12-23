@@ -66,10 +66,7 @@ class Fx(_BaseFx):
             return sha
         if os.path.isdir(self.handbook):
             git(self.handbook, "update-ref", "refs/remotes/origin/main", "HEAD")
-        try:
-            res = ds.build(self.tree, "HEAD", self.version, self.project)
-        except Exception:  # noqa: BLE001 -- a hand-built release that has no previous tag has nothing to sweep
-            return sha
+        res = ds.build(self.tree, "HEAD", self.version, self.project)
         if not res["candidates"]:
             return sha
         for cand in res["candidates"]:
@@ -877,7 +874,7 @@ class TestRetiredNames:
 
 # ------------------------------------------------------------------------------------------------ #
 def _safe_git_ok(lines):
-    return all(ln.startswith("-c core.fsmonitor=false --literal-pathspecs -C ") for ln in lines)
+    return all(ln.startswith("-c core.fsmonitor=false -c log.showSignature=false --literal-pathspecs -C ") for ln in lines)
 
 
 class TestDocsRepos:

@@ -37,6 +37,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   verdict that the repository supports, and `--verify-complete` checks it again at the tag. The check
   cannot prove that a `not-affected` verdict is right; the reviewer and the operator's test pass cover that.
   Docs: skills/cut-release/SKILL.md, docs/how-to/cut-a-release.md
+- Security-review disposition: reviewed (no Block; its Risks fixed in this release); the change adds `scripts/foundry_docs_sweep.py` and reads git objects of companion repos.
 
 ### Changed
 

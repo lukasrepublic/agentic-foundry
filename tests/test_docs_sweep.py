@@ -107,7 +107,7 @@ class Env:
         }
         for rel, text in files.items():
             write(self.tree, rel, text)
-        os.symlink("a.md", os.path.join(self.tree, "docs", "link.md"))
+        os.symlink("--frobnicate.md", os.path.join(self.tree, "docs", "link.md"))   # the target text holds a token
         os.remove(os.path.join(self.tree, "scripts", "old-tool.py"))
         git(self.tree, "add", "-A")
         git(self.tree, "commit", "-qm", "R", date=R_DATE)
@@ -123,6 +123,13 @@ class Env:
 
     def verdict(self, doc, verdict="updated", reason="fixture reason", **kw):
         return ds.record_verdict(self.tree, V, self.project, doc, verdict, reason, **kw)
+
+    def touch_handbook(self):
+        """A companion commit after the previous tag, on the origin ref, for an `updated` verdict."""
+        write(self.handbook, "docs/h.md", "handbook page about foo-bar, reworded\n")
+        git(self.handbook, "add", "-A")
+        git(self.handbook, "commit", "-qm", "reword", date=LATER)
+        git(self.handbook, "update-ref", "refs/remotes/origin/main", "HEAD")
 
     def sweep_file(self):
         return os.path.join(self.tree, "docs", "releases", f"v{V}-docs-sweep.json")
@@ -258,8 +265,9 @@ class TestCandidates:
         assert "plugin:docs/d.md" not in docs_of(env.build())
 
     def test_no_previous_tag_is_an_error(self, env):
+        env.commit({"CHANGELOG.md": CHANGELOG_R.split("## v1.27.0")[0]})   # a first release: no older section
         git(env.tree, "tag", "-d", "v1.27.0")
-        with pytest.raises(Exception):
+        with pytest.raises(ds.SweepError, match="no previous tag below v1.28.0"):
             env.build()
         r = env.cli("candidates")
         assert r.returncode != 0
@@ -320,6 +328,11 @@ class TestVerdict:
         ({"doc": "plugin:docs/a.md", "reason": "x" * 281}, "longer"),
         ({"doc": "plugin:docs/a.md", "reason": "line\nbreak"}, "control"),
         ({"doc": "plugin:docs/a.md", "reason": "key AKIA" + "ABCDEFGHIJKLMNOP"}, "secret"),
+        ({"doc": "plugin:docs/a.md", "reason": "see /Users/someone/notes.md"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "/etc/hosts was read"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "kept in ~/notes"}, "absolute local path"),
+        ({"doc": "plugin:docs/a.md", "reason": "zero\u200bwidth"}, "format character"),
+        ({"doc": "plugin:docs/a.md", "reason": "bidi \u202e text"}, "format character"),
     ])
     def test_refuses_and_leaves_no_file(self, env, kw, why):
         args = {"doc": "plugin:docs/a.md", "verdict": "updated", "reason": "ok"}
@@ -327,6 +340,15 @@ class TestVerdict:
         with pytest.raises(ds.SweepError, match=why):
             ds.record_verdict(env.tree, V, env.project, args["doc"], args["verdict"], args["reason"])
         assert not os.path.exists(env.sweep_file())
+
+    @pytest.mark.parametrize("reason", ["the and/or rule", "see docs/a.md for details", "ratio 3/4 of items",
+                                        "a ~tilde is fine"])
+    def test_a_reason_with_a_relative_path_or_a_slash_is_accepted(self, reason):
+        assert ds.reason_problem(reason) is None
+
+    def test_the_sweep_file_is_world_readable(self, env):
+        env.verdict("plugin:docs/a.md")
+        assert stat.S_IMODE(os.stat(env.sweep_file()).st_mode) == 0o644
 
     def test_a_280_character_reason_is_accepted(self, env):
         env.verdict("plugin:docs/a.md", reason="r" * 280)
@@ -400,6 +422,46 @@ class TestCheck:
         assert ok is False
         self.swept(env)
         assert env.check()[0] is True
+
+    def _no_candidates(self, env):
+        """A release whose changed names appear in no doc: tokens exist, candidates are empty."""
+        write(env.tree, "CHANGELOG.md", CHANGELOG_PREV.replace("# Changelog\n\n", "# Changelog\n\n## v1.28.0 \u2014 "
+              "2026-02-01\n\n- **Thing.** Adds `--zzunique-flag`.\n  Docs: none \u2014 fixture\n\n"))
+        for rel in ("docs/a.md", "docs/b.md", "docs/c.md"):
+            write(env.tree, rel, "nothing relevant\n")
+        git(env.tree, "rm", "-q", "--cached", "-r", "docs/releases") if os.path.isdir(
+            os.path.join(env.tree, "docs", "releases")) else None
+        for rel in ("skills/newskill/SKILL.md", "agents/rev.md", "scripts/foo_tool.py", "hooks/h.sh"):
+            git(env.tree, "rm", "-qf", rel)
+        git(env.tree, "add", "-A")
+        git(env.tree, "commit", "-qm", "prune", date=R_DATE)
+        # a script change whose name no doc cites
+        write(env.tree, "scripts/lonely_tool_xyz.py", "print(1)\n")
+        git(env.tree, "add", "-A")
+        git(env.tree, "commit", "-qm", "lonely", date=R_DATE)
+        res = env.build()
+        assert res["token_count"] > 0 and res["candidates"] == [], res["candidates"]
+
+    def test_zero_candidates_pass_without_a_sweep_file(self, env):
+        self._no_candidates(env)
+        ok, detail = env.check()
+        assert ok is True and "0 candidate" in detail, detail
+
+    def test_zero_candidates_with_a_sweep_file_still_check_it(self, env):
+        self._no_candidates(env)
+        res = env.build()
+        body = {"version": V, "roots": res["roots"], "candidates_sha256": res["candidates_sha256"], "entries": []}
+        write(env.tree, f"docs/releases/v{V}-docs-sweep.json", json.dumps(body))
+        env.commit_sweep()
+        assert env.check()[0] is True
+        body["candidates_sha256"] = "0" * 64
+        body["entries"] = [{"doc": "plugin:docs/a.md", "verdict": "updated", "reason": "x",
+                            "candidates_sha256": res["candidates_sha256"]}]
+        write(env.tree, f"docs/releases/v{V}-docs-sweep.json", json.dumps(body))
+        git(env.tree, "add", "-A")
+        git(env.tree, "commit", "-qm", "bad", date=LATER)
+        ok, detail = env.check()
+        assert not ok and "not a candidate" in detail
 
     def test_missing_file(self, env):
         ok, detail = env.check()
@@ -582,7 +644,8 @@ class TestRead:
         bindir.mkdir()
         log = tmp_path / "git.log"
         wrapper = bindir / "git"
-        wrapper.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nexec '{REAL_GIT}' \"$@\"\n")
+        wrapper.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\n"
+                           f"printf '%s\\n' \"$GIT_NO_LAZY_FETCH\" >> '{log}.env'\nexec '{REAL_GIT}' \"$@\"\n")
         wrapper.chmod(wrapper.stat().st_mode | stat.S_IEXEC)
         return str(bindir), log
 
@@ -597,7 +660,9 @@ class TestRead:
         return snap
 
     def test_candidates_and_check_write_nothing_and_run_only_safe_git_reads(self, env, tmp_path):
+        env.touch_handbook()
         env.sweep_all()
+        env.verdict("handbook:docs/h.md", "updated", "reworded")   # makes the check run the companion log path
         env.commit_sweep()
         bindir, log = self._logging_git(tmp_path)
         before = self.snapshot(env.tree, env.project)
@@ -618,12 +683,30 @@ class TestRead:
         calls = [ln for ln in log.read_text().splitlines() if ln.strip()]
         assert calls
         for ln in calls:
-            assert ln.startswith("-c core.fsmonitor=false --literal-pathspecs -C "), ln
+            assert ln.startswith("-c core.fsmonitor=false -c log.showSignature=false --literal-pathspecs -C "), ln
             sub = ln.split(" -C ", 1)[1].split(" ", 1)[1].split()[0]
             assert sub in {"ls-tree", "cat-file", "diff", "log", "show", "rev-parse", "tag", "merge-base",
                            "symbolic-ref"}, ln
-            if sub in ("diff", "log"):
+            if sub in ("diff", "log", "show"):
                 assert "--no-ext-diff" in ln and "--no-textconv" in ln, ln
+
+    def test_every_git_call_has_lazy_fetch_off_and_the_companion_log_ran(self, env, tmp_path):
+        env.touch_handbook()
+        env.sweep_all()
+        env.verdict("handbook:docs/h.md", "updated", "reworded")
+        env.commit_sweep()
+        bindir, log = self._logging_git(tmp_path)
+        run_env = dict(os.environ, PATH=bindir + os.pathsep + os.environ["PATH"])
+        run_env.pop("GIT_NO_LAZY_FETCH", None)
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import foundry_docs_sweep as d; "
+                "ok, detail = d.check(sys.argv[2], 'HEAD', sys.argv[3], sys.argv[4]); print(ok, detail)")
+        r = subprocess.run([sys.executable, "-c", code, SCRIPTS, env.tree, V, env.project],
+                           capture_output=True, text=True, env=run_env)
+        assert r.stdout.startswith("True"), r.stdout + r.stderr
+        envs = [ln for ln in open(str(log) + ".env").read().splitlines()]
+        assert envs and set(envs) == {"1"}
+        lines = log.read_text().splitlines()
+        assert any(" log " in ln and "--since=" in ln and "-n 1" in ln for ln in lines), lines
 
     def test_a_companion_is_read_only_when_its_root_is_confined(self, tmp_path):
         e = Env(tmp_path)
@@ -634,6 +717,20 @@ class TestRead:
         with pytest.raises(ds.SweepError, match="confined"):
             e.build()
         ok, detail = ds.check(e.tree, "HEAD", V, e.project)
+        assert not ok
+
+    def test_a_companion_root_that_is_a_symlink_out_of_the_project_is_refused(self, tmp_path):
+        e = Env(tmp_path)
+        outside = tmp_path / "elsewhere"
+        shutil.copytree(e.handbook, str(outside))
+        os.symlink(str(outside), os.path.join(e.project, "escape"))
+        write(e.project, ".claude/foundry-project.json", json.dumps(
+            {"schema_version": 1, "release": {"docs_repos": [{"name": "handbook", "root": "escape"}]}}))
+        git(e.project, "add", "-f", "-A")
+        git(e.project, "commit", "-qm", "cfg", date=LATER)
+        with pytest.raises(ds.SweepError, match="confined"):
+            e.build()
+        ok, _detail = ds.check(e.tree, "HEAD", V, e.project)
         assert not ok
 
     def test_only_regular_blobs_are_read(self, env):
