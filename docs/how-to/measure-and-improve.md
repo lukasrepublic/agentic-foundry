@@ -109,9 +109,12 @@ it opens the PR. The cut-release steps run the release capture. A value that can
   events with no learning item: a revert or hotfix, a failed CI first pass, a review Block, a long
   spec review, an escalation, a deferred audit finding on a plugin file (`audit-finding`). The session writes one short, blameless item for each one.
 - **The release retro** runs in the cut-release steps, after `--verify-tag`. It also runs after
-  `/foundry:release close`. The cut-release verdict checks it: `retro` is `FAIL` until
-  `.foundry/retro/<key>/analysis.json` exists. `foundry_release.py status <id> --project-dir <dir>` prints
-  `retro: done <key>`, `retro: missing <key>` or `retro: no key <reason>`. `curate` updates the items.
+  `/foundry:release close`. The cut-release verdict checks the file for the version: `retro` is `FAIL`
+  until `.foundry/retro/X.Y.Z/analysis.json` exists. The close-time retro writes
+  `.foundry/retro/<key>/analysis.json`; under `retro.release_source: release-closed` the key is the release
+  id, so that file satisfies the verdict only when the release id is the version. For a `completed`
+  release, `foundry_release.py status <id> --project-dir <dir>` prints `retro: done <key>`,
+  `retro: missing <key>` or `retro: no key <reason>`. `curate` updates the items.
   `release --json` computes the delivery and quality metrics and compares them with earlier releases on
   an XmR chart. The LLM analysis runs after that and reads only the report.
 

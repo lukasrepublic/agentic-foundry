@@ -53,7 +53,7 @@ matter on day one, see the `## Start here` table in [README.md](../README.md).
 | `/foundry:certify-local` | Deploys a release once locally and runs every atom's tagged journeys against it |
 | `/foundry:certify-staging` | Runs the same journey suite against a shared staging deployment |
 | `/foundry:verify` | Runs your stack's static validation and tests — the format/lint/typecheck/build and test recipes the active stack profile declares. `/foundry:verify static` runs only the checks, `/foundry:verify tests` only the tests. Skips when no stack profile is locked |
-| `/foundry:release` | Shapes a release (manifest + dependency graph) and drives its backlog→planned→active→completed state machine. Closure is re-derived from per-atom evidence and **refused on assertion** — it will not take your word for it. After `close`, it runs the release retro |
+| `/foundry:release` | Shapes a release (manifest + dependency graph) and drives its backlog→planned→active→completed state machine. Closure is re-derived from per-atom evidence and **refused on assertion** — it will not take your word for it. After `close`, the session runs the release retro |
 | `/foundry:cut-release` | Verifies the release preconditions you staged (both manifests bumped, the changelog section written), refuses until the acceptance gate is green, then emits a publish plan **for you to run** — it never tags or pushes. Start it only on your explicit instruction naming the version. `--next` prints the one next step, and `--verify-complete` prints the checklist (including the `retro` item) and `RELEASE-COMPLETE` or `RELEASE-INCOMPLETE` |
 | `/foundry:upstream-submit` | Prepares a change for submission back to an upstream project |
 

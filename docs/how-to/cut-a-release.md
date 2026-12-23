@@ -114,7 +114,7 @@ It prints one line per item (`tag`, `npm`, `github-release`, `docs-impact`, `rea
 `RELEASE-COMPLETE` (success exit) or `RELEASE-INCOMPLETE` (failure exit). A configurable item that is `SKIPPED`
 blocks the verdict unless the operator allows it with `--allow-skipped <id>`. `retro` is checked: it is
 `FAIL` and names the missing file `.foundry/retro/X.Y.Z/analysis.json` until that file exists and is well
-formed, and `--allow-skipped retro` turns a missing file into `SKIPPED`. Only `quality-capture` is always
+formed, and, only on the operator's instruction, `--allow-skipped retro` turns a missing file into `SKIPPED`. Only `quality-capture` is always
 `SKIPPED`. The operator's own test
 pass and sign-off come after the verdict; they are a practice, not a control.
 

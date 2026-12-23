@@ -8,7 +8,7 @@ description: 'Review a spec before Definition of Ready, from a quick once-over t
 > **Scope and triggers** (kept out of the frontmatter description so the skill listing stays small): Glossary term Refinement. Also trigger on "refine this Story". The single-pass spec review (/foundry:spec-review) — the default review verb before Definition of Ready. Also the verb for a deep, adversarial or red-team spec review: the steel-man+adversarial question is that lens. Phase 0 deterministic pre-lints (the CONSTITUTION.md §12 binding size ceiling, no override; reference-closure; normative-region presence) — a REFUSE stops here, before any LLM spend. Phase 1 fans out three fresh-context questions via the spec-reviewer agent (prior-art / steel-man+adversarial consolidated / per-AC rubric) plus a conditional one-shot security question for security-flagged specs. Phase 2 caps remediation at two rounds — a third requires an operator decision recorded in the spec Clarifications — and downgrades a locator-less Block to Risk. Phase 3 records the review evidence; the committed spec is Ready when it meets the Definition of Ready. Trigger when a spec is drafted/refined and needs review before it is Ready.
 
 The single-pass review follows the industry-consensus shape (Spec-Kit/Kiro).
-The review has at most two fix rounds; there is no multi-pass engine.
+The review has at most two fix rounds without a recorded operator decision; there is no multi-pass engine.
 **`/foundry:spec-review` is the one spec review verb**, also for a request for a deep,
 adversarial or red-team review: its steel-man+adversarial question is that lens, and a third
 round needs a recorded operator decision (Phase 2).
