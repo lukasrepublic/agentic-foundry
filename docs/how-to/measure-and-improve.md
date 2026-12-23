@@ -35,6 +35,7 @@ The outcome ledger is `.foundry/outcomes.jsonl` at the workspace root. It is loc
 | Release | `release.verify` | `foundry-cut-release.py --verify-tag` |
 | Escalation | `escalation` | `foundry_blocker_check.py` |
 | Quality | `quality.snapshot` | `foundry-quality.py capture` |
+| Harness audit | `audit.finding` (one for each finding), `audit.run` (one for each run) | `foundry-outcome.py audit` |
 
 A failed write never blocks work. It prints one line and appears in the doctor's `outcome-ledger` row.
 
@@ -106,8 +107,11 @@ it opens the PR. The cut-release steps run the release capture. A value that can
 
 - **The event retro** runs at each command-deck tick. `foundry-retro.py triggers` lists the failure
   events with no learning item: a revert or hotfix, a failed CI first pass, a review Block, a long
-  spec review, an escalation. The session writes one short, blameless item for each one.
-- **The release retro** runs in the cut-release steps, after `--verify-tag`. `curate` updates the items.
+  spec review, an escalation, a deferred audit finding on a plugin file (`audit-finding`). The session writes one short, blameless item for each one.
+- **The release retro** runs in the cut-release steps, after `--verify-tag`. It also runs after
+  `/foundry:release close`. The cut-release verdict checks it: `retro` is `FAIL` until
+  `.foundry/retro/<key>/analysis.json` exists. `foundry_release.py status <id> --project-dir <dir>` prints
+  `retro: done <key>`, `retro: missing <key>` or `retro: no key <reason>`. `curate` updates the items.
   `release --json` computes the delivery and quality metrics and compares them with earlier releases on
   an XmR chart. The LLM analysis runs after that and reads only the report.
 
@@ -179,6 +183,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/foundry-outcome.py" ingest-merges --repo 
   nothing to GitHub.
 - It is safe to run again. A PR with a merged event is skipped, so the deck tick runs it at each tick,
   and one run fills in the past (`--since`).
+- Checks `security-path` and `security-path-base` are left out of `ci_first_pass`. Their verdict waits
+  for a security-review label that exists only after the push, so the first push fails them by design.
 - The event time is the time the PR merged. The event has the source `foundry-outcome-ingest`.
 - `--max` limits the PRs listed for each repo. `--max-seconds` stops the run before the next PR. A later
   run continues where a stopped run ended. The last line of output shows the counts and whether the run

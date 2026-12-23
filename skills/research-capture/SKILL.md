@@ -16,14 +16,12 @@ way** — a durable **template** + an **author convention**, exactly as the ADR 
 does (adr-tools / log4brains / MADR ship `new`/`link` scaffolders + templates; **none** ship a
 byte-identical emitter or a fail-closed completeness classifier).
 
-## It is a discipline, not a code helper (the deep-spec-audit re-ground)
+## It is a discipline, not a code helper
 
-The v1 design — a deterministic byte-identical *capture helper* + a fail-closed *completeness validator* —
-was **novel machinery for a solved problem** (a deep-spec-audit category-error). Determinism / byte-identity has **no
-prior-art basis** for a human-read prose doc (it governs machine-consumed attestations, not narratives).
-The hand-written `.foundry/research/wf_c3c6df43-3b5-machinery-view.md` — complete, with a *Refuted/Killed*
-section + both-way ADR links, authored with **zero** new code — is the decisive disproof. So capture is
-**authoring from a template**; capture ships no code (see the note below).
+Capture is **authoring from a template**; it ships no code (see the note below). No byte-identical
+emitter or completeness validator exists: determinism governs machine-consumed attestations, not a
+human-read prose document. A hand-written trail with a *Refuted/Killed* section and both-way ADR links
+is complete.
 
 ## The discipline
 

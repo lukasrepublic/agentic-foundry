@@ -179,8 +179,8 @@ no evidence ledger this section re-invents:
    (the provisional window of the release so far). It shows the delivery metrics with their XmR signals,
    the open learning items, the improvement PRs of the window, the items flagged `flagged-revert`, the
    `trending` items, and the derived sign-off outcome of earlier releases. It is information for you. It
-   is not a gate and it writes no file. After the release is tagged, `/foundry:retro` runs the
-   fixed-window retro (see `skills/cut-release/SKILL.md`).
+   is not a gate and it writes no file. After `close <id>`, and again after the release is tagged,
+   the release retro runs (see the close-then-retro step above and `skills/cut-release/SKILL.md`).
 4. **`/foundry:release accept <id> --operator <op> --verdict accepted --note "…"`** — once the
    operator has run their own test pass (the constitution's "operator sign-off is the terminal gate" principle — context/constitution-template.md §I.5, "Delivery sign-off — operator-held, the
    terminal step" — the certify-local evidence feeds this judgement, it does not substitute for

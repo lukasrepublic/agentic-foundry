@@ -9,7 +9,7 @@ description: 'Run the event retro and the release retro (/foundry:retro): link f
 > retro turns outcome-ledger events into short, blameless learning items, and turns the release metrics
 > into findings and recommendations. Scripts compute every number and every status. The session writes
 > only short texts. Trigger on the deck tick step that lists unlinked triggers, after the release tag,
-> and on "run a retro" or "run a retrospective".
+> after `/foundry:release close`, and on "run a retro" or "run a retrospective".
 
 Two scripts do the computing: `scripts/foundry-retro.py` (the CLI) and `scripts/foundry_retro.py` (the
 library). They read the outcome ledger through `foundry_outcomes.read_events`. They keep the learning
@@ -43,7 +43,8 @@ Run it from the deck tick, or on demand.
 
 ## Release retro
 
-Run it after `foundry-cut-release.py --verify-tag` and the release quality capture.
+Run it after `foundry-cut-release.py --verify-tag` and the release quality capture. Run it also after
+`/foundry:release close`, where `skills/release/SKILL.md` calls it.
 
 0. Run the harness audit stage (the next section) before step 1, so that its deferred findings are in the
    ledger when the items are curated.
