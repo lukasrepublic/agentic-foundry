@@ -10,6 +10,14 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## Unreleased
 
+### Added
+
+- **A required CI check `done-when` runs the done_when locators of a built atom.** `.github/workflows/done-when.yml`
+  and `scripts/foundry_done_when_check.py` add a `pull_request_target` workflow with three jobs: `plan` (holds the
+  read token, reads the contract at the pinned workspace commit), `run` (runs the `test:`, `cli:`, `file:` and
+  `checkpoint:` locators with no secret) and `done-when` (fails unless both succeeded). The `TaskCompleted` hook
+  stays. The operator creates the GitHub App and the environment `done-when`; see `docs/merge-floor.md`.
+
 ### Changed
 
 - **The plugin sets a Claude Code version floor, and the four guard hooks fail closed.** `.claude-plugin/plugin.json`
