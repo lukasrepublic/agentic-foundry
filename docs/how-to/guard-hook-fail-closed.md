@@ -77,7 +77,7 @@ blocks the call. Install Git for Windows, or set `CLAUDE_CODE_GIT_BASH_PATH` to 
 ## 6. What `onFailure` does not close
 
 `onFailure` closes process-level failures only: the hook cannot start, exits with a bad code, times out, or prints
-invalid output. The guard scripts keep their own deliberate exit-0 paths, and this change does not touch them. For
+invalid output. The guard scripts keep their own deliberate `exit-0` paths, and this change does not touch them. For
 example, the cloud-CLI guard is inert when it cannot resolve a wrapper, and the git-discipline guard exits with success on an
 empty payload. The control for pushes and merges stays the GitHub branch rules and the required checks.
 
