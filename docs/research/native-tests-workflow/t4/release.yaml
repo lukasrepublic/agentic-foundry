@@ -1,0 +1,19 @@
+id: rel-x
+program: ntw
+version: 0.0.1
+state: active
+target_repo: scratch
+target_version: 0.0.1
+integration_branch: release/0.0.1
+value: ["x"]
+lane: charter
+description: throwaway
+atoms:
+  - id: good
+    lane: charter
+    charter_ref: specs/charter-good.md
+    depends_on: []
+  - id: notready
+    lane: charter
+    charter_ref: specs/charter-notready.md
+    depends_on: []

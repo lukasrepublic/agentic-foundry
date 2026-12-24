@@ -1,0 +1,11 @@
+2026-12-24T05:12:41.317Z [DEBUG] Read hooks.json for plugin foundry (enabled=false; will NOT register, plugin is disabled): ~/.claude/plugins/cache/agentic-foundry/foundry/1.29.0/hooks/hooks.json
+2026-12-24T05:12:41.319Z [DEBUG] Plugin hooks: registered 0 WorktreeCreate and 0 WorktreeRemove matcher(s) ahead of the worktree; the registration pass replaces them
+2026-12-24T05:12:41.484Z [DEBUG] Registered 0 hooks from 7 plugins
+2026-12-24T05:12:41.525Z [DEBUG] [ScheduledTasks] scheduler start() — enabled=false, hasTasks=false
+2026-12-24T05:12:52.602Z [DEBUG] Read hooks.json for plugin foundry (enabled=false; will NOT register, plugin is disabled): ~/.claude/plugins/cache/agentic-foundry/foundry/1.29.0/hooks/hooks.json
+2026-12-24T05:12:52.608Z [DEBUG] Registered 0 hooks from 7 plugins
+2026-12-24T05:12:52.626Z [DEBUG] [ScheduledTasks] scheduler start() — enabled=false, hasTasks=false
+2026-12-24T05:13:14.402Z [DEBUG] Registered 15 hooks from 8 plugins
+2026-12-24T05:13:14.637Z [DEBUG] WorktreeCreate ["${CLAUDE_PLUGIN_ROOT}"/hooks/foundry-worktree-create.sh] completed with status 0
+2026-12-24T05:13:14.665Z [DEBUG] Registered 15 hooks from 8 plugins
+2026-12-24T05:13:14.894Z [DEBUG] [ScheduledTasks] scheduler start() — enabled=false, hasTasks=false

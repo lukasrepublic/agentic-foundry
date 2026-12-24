@@ -1,0 +1,15 @@
+Two of the three calls went through. The third was refused by a hook.
+
+1. TaskCreate "atom:rel-x/good":
+   > Task #1 created successfully: atom:rel-x/good
+
+2. TaskUpdate on #1, status "completed", with no evidence:
+   > Updated task #1 status
+
+   No hook refused this, so the task was marked completed without any evidence.
+
+3. TaskCreate "atom:rel-x/notready" was refused:
+   > TaskCreated hook feedback:
+   > ["~/.claude/plugins/cache/agentic-foundry/foundry/1.29.0"/hooks/foundry-task-created.py]: foundry-task-created: REFUSED — atom:rel-x/notready is not Ready (commit the charter)
+   >
+   > This hook comes from the foundry@agentic-foundry plugin.
