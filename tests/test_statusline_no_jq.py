@@ -55,4 +55,4 @@ def test_renderer_renders_tok_without_jq(tmp_path):
     p = subprocess.run([shutil.which("bash"), str(RENDERER)], input=payload, text=True, capture_output=True,
                        env=env, cwd=str(ws))
     assert p.returncode == 0
-    assert "tok " in p.stdout and " 6%" in p.stdout, p.stdout
+    assert "tok " in p.stdout and " 5%" in p.stdout, p.stdout

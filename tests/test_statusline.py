@@ -49,6 +49,13 @@ class TestStatuslineRenderer:
         assert rc == 0
         assert "tok " in out  # the pressure-bar segment renders (label + space, as rendered).
 
+    def test_bar_shows_native_percentage_without_a_second_buffer(self):
+        # Since Claude Code 2.1.336 remaining_percentage is already relative to the auto-compact
+        # window. 32% remaining must render 68%, not the 81% a second 16.5% buffer produced.
+        rc, out = _run(STATUSLINE, _payload(REPO_ROOT, 32))
+        assert rc == 0
+        assert " 68%" in out and " 81%" not in out, out
+
     def test_fails_open_on_malformed_json(self):
         rc, out = _run(STATUSLINE, "not json {{")
         assert rc == 0  # fail-open is the floor — never breaks a prompt.
