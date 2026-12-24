@@ -8,6 +8,25 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## Unreleased
+
+### Added
+
+- **A managed-settings template refuses dangerous git commands for every session on a machine.** The plugin ships
+  `managed-settings/managed-settings.json`. It holds one list, `permissions.deny`. You install it once as a Claude
+  Code managed settings file with `sudo`. A session, a plugin or a project file cannot turn it off. It refuses force
+  push (`--force`, `-f`, `+<refspec>`, `--mirror`; `--force-with-lease` is admitted), deletion of `main` and
+  `release/*`, `gh pr merge --admin`, `--no-verify`, `core.hooksPath` changes, `git filter-repo`, `git filter-branch`
+  and `rm -rf .git`, also behind `env`, `sudo`, `nice`, `timeout`, `xargs`, a path-qualified program and git global
+  options. It also denies the agent's `Edit` and `Write` on the user and project settings files and on
+  `~/.claude/plugins/**`, so you change those files from your own terminal. A new advisory doctor row,
+  `managed-deny`, reads the installed file and the `managed-settings.d/` folder and prints `MISSING`, `DRIFT` or
+  `OK`. It never changes the doctor verdict. The git-discipline hook stays as an early warning. A deny rule is text
+  matching: `bash -c`, `eval`, variables and written scripts are not matched, and the GitHub branch rules and
+  required CI checks stay the control. Template sha256: `79eb11a7560458fde1ec91487b6674f716c363cbd7c2eb4fdc46ae16e6eb4101`.
+  Security-review disposition: security review required (it governs which commands an agent may run).
+  Docs: docs/how-to/install-managed-git-deny.md
+
 ## v1.29.0 — 2026-12-22
 
 ### Added
