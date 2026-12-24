@@ -29,6 +29,8 @@ PRE_CHANGE_ROWS = [
     "merge-floor-tier", "merge-floor-token",
     # feat-foundry-release-completeness (AC-RCM-14): one more advisory row, after the merge-floor rows.
     "release-tag-rule",
+    # feat-foundry-managed-git-deny (AC-MGD-8): one more advisory row, after the release-tag-rule row.
+    "managed-deny",
 ]
 ROW = "architecture-skills"
 
