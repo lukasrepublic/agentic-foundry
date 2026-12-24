@@ -125,7 +125,10 @@ class TestDrift:
         _write(d / "managed-settings.json", TEMPLATE)
         _write(d / "managed-settings.d" / "99-bad.json", raw="nope")
         ok, detail = _row(doctor, d)
-        assert detail.startswith("DRIFT") and "99-bad.json" in detail and "missing:" not in detail
+        # The doctor shortens the detail line, and a long temporary path (a parallel run) can cut the
+        # file extension, so check the stem and the reason, not the full file name.
+        assert detail.startswith("DRIFT") and "99-bad" in detail and "missing:" not in detail
+        assert "not valid JSON" in detail or "1 file problem(s)" in detail
 
     def test_file_not_owned_by_root(self, doctor, tmp_path):
         d = _folder(tmp_path)
