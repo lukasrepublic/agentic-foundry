@@ -1,0 +1,6 @@
+I created `from-a.txt` with the content `a`. I used an absolute path and did not change directory.
+
+- **Directory where I wrote it:** `/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t3/repo2`. Git confirms this directory is the top of that repo.
+- **Output of `pwd`:** `/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t3/ws/.claude/worktrees/ntw-a`
+
+I did not stage or commit the file.
