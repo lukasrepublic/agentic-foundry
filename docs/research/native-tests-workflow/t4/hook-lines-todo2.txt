@@ -1,0 +1,8 @@
+2026-12-24T05:12:17.129Z [DEBUG] Hooks: TaskCreated [/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t4/log-hook.sh] finished with status 0 (50ms)
+2026-12-24T05:12:17.174Z [DEBUG] Hooks: TaskCreated ["~/.claude/plugins/cache/agentic-foundry/foundry/1.29.0"/hooks/foundry-task-created.py] (plugin foundry@agentic-foundry) finished with status 0 (94ms)
+2026-12-24T05:12:18.213Z [DEBUG] Hooks: TaskCompleted [/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t4/log-hook.sh] finished with status 0 (47ms)
+2026-12-24T05:12:18.239Z [DEBUG] Hooks: TaskCompleted ["~/.claude/plugins/cache/agentic-foundry/foundry/1.29.0"/hooks/foundry-task-completed.py] (plugin foundry@agentic-foundry) finished with status 2 (72ms)
+2026-12-24T05:12:18.239Z [ERROR] "Hook TaskCompleted (TaskCompleted) error: status code 2\nstderr:\nfoundry-task-completed: REFUSED task_subject='atom:rel-x/good' — no evidence record at /private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t4/.foundry/evidence/good.json: [Errno 2] No such file or directory: '/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t4/.foundry/evidence/good.json'"
+2026-12-24T05:12:19.275Z [DEBUG] Hooks: TaskCreated [/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t4/log-hook.sh] finished with status 0 (44ms)
+2026-12-24T05:12:19.313Z [DEBUG] Hooks: TaskCreated ["~/.claude/plugins/cache/agentic-foundry/foundry/1.29.0"/hooks/foundry-task-created.py] (plugin foundry@agentic-foundry) finished with status 2 (81ms)
+2026-12-24T05:12:19.313Z [ERROR] "Hook TaskCreated (TaskCreated) error: status code 2\nstderr:\nfoundry-task-created: REFUSED — atom:rel-x/notready is not Ready (commit the charter)"

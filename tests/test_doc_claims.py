@@ -91,6 +91,7 @@ REASONS = {"historical-record", "archived", "generated", "third-party"}
 
 EXCLUDED_DOCS = {
     "docs/archive/**": "archived",
+    "docs/research/**": "historical-record",
     "docs/DESIGN.md": "historical-record",
     "docs/glossary.md": "historical-record",
     "docs/GOVERNANCE-BUDGET.md": "historical-record",
@@ -100,6 +101,7 @@ EXCLUDED_DOCS = {
 # reviewer sees any addition/removal of an exclusion as a two-place diff in this module.
 EXPECTED_EXCLUSIONS = {
     "docs/archive/**": "archived",
+    "docs/research/**": "historical-record",
     "docs/DESIGN.md": "historical-record",
     "docs/glossary.md": "historical-record",
     "docs/GOVERNANCE-BUDGET.md": "historical-record",
