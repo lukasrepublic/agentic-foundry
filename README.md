@@ -14,6 +14,19 @@ the running app, and your sign-off.
 **Status: v1.29.0.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
 you can install was itself specced, Ready-gated, floor-gated, and acceptance-tested through it.
 
+## Requirements
+
+Foundry needs Claude Code 2.1.323 or later. The plugin manifest sets `engines` to `>=2.1.323`, and the four guard
+hooks set `"onFailure": "block"`, so a guard that cannot run refuses the action instead of letting it through.
+What happens on older versions:
+
+- Claude Code 2.0.15 to 2.1.75 reject the plugin manifest and do not load the plugin. Stay on Foundry 1.29.0 or
+  upgrade Claude Code.
+- Claude Code 2.1.76 to 2.1.322 load the plugin without enforcing the floor.
+- On Claude Code below 2.1.295 the guard hooks are not fail-closed.
+
+If a guard breaks, see [Recover from a guard hook that fails closed](docs/how-to/guard-hook-fail-closed.md).
+
 ## The model
 
 1. **Write a spec.** `/foundry:spec-new` turns a fuzzy ask into an atomic spec with stable

@@ -31,6 +31,7 @@ Four kinds of page, four kinds of question. Start where your question lives:
 - [Token-cost controls](how-to/token-cost-controls.md) — the compaction window, the foreground-wait warning and the subagent model: what Foundry sets, how to change it, how to remove it
 - [Run a multi-repo control plane](how-to/multi-repo-control-plane.md) — **the mode Foundry is built for**: one workspace governing several code repos, and why you run Claude from the control plane rather than inside a repo
 - [Install the managed git deny rules](how-to/install-managed-git-deny.md) — a root-owned Claude Code managed-settings file that refuses force push, admin merge, hook bypass and history rewrite, and blocks agent edits of settings files
+- [Recover from a guard hook that fails closed](how-to/guard-hook-fail-closed.md) — which four hooks block the action when they fail, the two messages, and the operator-only break-glass steps
 - [Cut a release](how-to/cut-a-release.md)
 - [Measure the factory and improve it](how-to/measure-and-improve.md) — the outcome ledger, quality snapshots, the event and release retros, improvement PRs
 - [Migrate from Spec Kit](how-to/migrate-from-spec-kit.md) · [Migrate from OpenSpec](how-to/migrate-from-openspec.md)

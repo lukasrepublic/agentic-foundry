@@ -377,7 +377,7 @@ class TestHowTo:
 # sha256 of the two files at the base commit of this Story's PR (release/1.30.0 at 04a189b).
 BASE_SHA256 = {
     "hooks/foundry-git-discipline.sh": "66072f2713662f8070f0dcbbdb226b2c7285128c5d4113cc22ef4544902ab234",
-    "hooks/hooks.json": "64a636ae3174bc12c6f63259f008256c76ce75dec2c063841c018cd70bc3fc93",
+    "hooks/hooks.json": "f88e2930ae1842c2699b348e5c9cc67917b78721bc2089a09011edd0844f4fbc",
 }
 
 

@@ -25,5 +25,8 @@
     "./agents/security-reviewer.md",
     "./agents/app-engineer.md",
     "./agents/spec-reviewer.md"
-  ]
+  ],
+  "engines": {
+    "claude-code": ">=2.1.323"
+  }
 }
