@@ -289,7 +289,7 @@ def test_meta_pack_hash_guard_convicts_a_perturbed_ledger_sha(tmp_path):
 
 # ------------------------------------------------------------------------------------------ AC-IVR-8
 
-FLOOR_DIGEST_AT_BASE = "da9a88b6c71d75530a2ad364b6e1a13d17dd8b96e18589b74ce9b5c8445f398c"  # 68 rules, 33 scripts (1.30.0: the foundry_ready_pin_check.py CI-only library row; 1.29.0: the foundry_docs_sweep.py candidates and verdict rows; before them 66; 1.28.0: the foundry_release_notes.py notes allow row; before it 65 rules; 1.27.0: the foundry-audit-prepare.py allow row became a library row; 1.28.0: the one-shot migration script is a not-invoked row)
+FLOOR_DIGEST_AT_BASE = "860d971db3a31ff6632713058793b52ab698df1016a59ebc6750ab15a2aa0b35"  # 68 rules, 34 scripts (1.30.0: the foundry_done_when_check.py CI-only library row; the foundry_ready_pin_check.py CI-only library row; 1.29.0: the foundry_docs_sweep.py candidates and verdict rows; before them 66; 1.28.0: the foundry_release_notes.py notes allow row; before it 65 rules; 1.27.0: the foundry-audit-prepare.py allow row became a library row; 1.28.0: the one-shot migration script is a not-invoked row)
 
 
 def _floor_digest(path):
@@ -297,7 +297,7 @@ def _floor_digest(path):
         d = json.load(fh)
     rules = sorted(e["rule"] for e in d["entries"])
     scripts = sorted(e["script"] for e in d["not_invoked"])
-    assert (len(rules), len(scripts)) == (68, 33)
+    assert (len(rules), len(scripts)) == (68, 34)
     return hashlib.sha256(json.dumps([rules, scripts]).encode()).hexdigest()
 
 
