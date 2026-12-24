@@ -178,3 +178,5 @@ the light lane from your copy of the workflow — it is four lines of shell.
   certification tail's job (`/foundry:certify-local` — deploy once, run the real
   journeys), and whether it ships is the operator's sign-off. Three different questions,
   three different mechanisms, none pretending to be the others.
+
+A managed-settings deny list adds a local layer that a session cannot turn off. It refuses force push, `gh pr merge --admin`, `--no-verify` and history rewrites at once, and blocks agent edits of the settings files. See [Install the managed git deny rules](how-to/install-managed-git-deny.md); the server rules above stay the control.

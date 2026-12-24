@@ -308,7 +308,7 @@ Honest full comparison: **[docs/comparison.md](docs/comparison.md)**.
 
 ## Built with itself (the numbers)
 
-More than 2000 pytest tests · doctor green in under a second · every third-party GitHub Action
+More than 2500 pytest tests · doctor green in under a second · every third-party GitHub Action
 SHA-pinned · every release specced, reviewed, Ready-gated, floor-gated, and acceptance-tested
 through the tool itself · the changelog documents every security-review disposition per release.
 These claims are **CI-locked** — a doc-drift test fails the build when they stop being true.

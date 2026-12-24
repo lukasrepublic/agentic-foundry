@@ -1926,6 +1926,95 @@ def check_release_tag_rule(project_dir=None):
                       f"anyone who can push a tag can start a release run; template: {template}")
 
 
+# ---- managed-deny (feat-foundry-managed-git-deny, AC-MGD-8..11) ----
+# One advisory row, default mode only. It reads the managed settings file and the `managed-settings.d/*.json`
+# drop-ins (read-only, no write, no network, no subprocess) and compares their `permissions.deny` arrays
+# with the template `managed-settings/managed-settings.json`. It prints MISSING, DRIFT or OK and never
+# changes the doctor verdict.
+_MD_HOWTO = "docs/how-to/install-managed-git-deny.md"
+_MD_PATHS = {"Darwin": "/Library/Application Support/ClaudeCode", "Linux": "/etc/claude-code"}
+
+
+def _md_trust_problem(path, trusted_uid):
+    """Why `path` (a managed file or folder) is not trusted, or None. A read-only lstat/realpath."""
+    try:
+        st = os.lstat(path)
+    except OSError as e:
+        return f"unreadable ({e.strerror or 'error'})"
+    if stat.S_ISLNK(st.st_mode):
+        real, parent = os.path.realpath(path), os.path.realpath(os.path.dirname(path))
+        if real != parent and not real.startswith(parent.rstrip(os.sep) + os.sep):
+            return "symbolic link out of the system folder"
+        try:
+            st = os.stat(path)
+        except OSError as e:
+            return f"unreadable ({e.strerror or 'error'})"
+    if st.st_uid != trusted_uid:
+        return "not owned by root"
+    if st.st_mode & 0o022:
+        return "group-writable or world-writable"
+    return None
+
+
+def check_managed_deny(project_dir=None, plugin_root=None, system=None, managed_dir=None, trusted_uid=0):
+    """`managed-deny` row (AC-MGD-8..11): is the Foundry managed deny list installed and current?"""
+    import platform
+    system = system or platform.system()
+    mdir = managed_dir or _MD_PATHS.get(system)
+    if not mdir:
+        return None, "n/a (managed settings paths are known for macOS and Linux only)"
+    root = plugin_root or PLUGIN_ROOT
+    try:
+        with open(os.path.join(root, "managed-settings", "managed-settings.json"), encoding="utf-8") as f:
+            template = [e for e in json.load(f)["permissions"]["deny"] if isinstance(e, str)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ADVISORY, "template managed-settings/managed-settings.json unreadable; cannot compare"
+    dropin = os.path.join(mdir, "managed-settings.d")
+    files = []
+    main_file = os.path.join(mdir, "managed-settings.json")
+    if os.path.lexists(main_file):
+        files.append(main_file)
+    try:
+        files += sorted(os.path.join(dropin, n) for n in os.listdir(dropin) if n.endswith(".json"))
+    except OSError:
+        pass
+    folders = [d for d in (mdir, dropin) if os.path.lexists(d)] if files else []
+    problems, found = [], set()
+    for path in folders + files:
+        why = _md_trust_problem(path, trusted_uid)
+        if why:
+            problems.append(f"{_floor_text(path, 160)}: {why}")
+    for path in files:
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            problems.append(f"{_floor_text(path, 160)}: not valid JSON")
+            continue
+        if not isinstance(data, dict):
+            problems.append(f"{_floor_text(path, 160)}: not a JSON object")
+            continue
+        perms = data.get("permissions")
+        deny = perms.get("deny") if isinstance(perms, dict) else None
+        if isinstance(deny, list):
+            found.update(e for e in deny if isinstance(e, str))
+    present = [e for e in template if e in found]
+    absent = [e for e in template if e not in found]
+    if problems:
+        lines = [f"DRIFT; {len(problems)} file problem(s), {len(absent)} of {len(template)} entries missing; "
+                 f"see {_MD_HOWTO}"]
+        lines += [f"file: {p}" for p in problems]
+        lines += [f"missing: {_floor_text(e, 160)}" for e in absent]
+        return ADVISORY, "\n".join(lines)
+    if not present:
+        return ADVISORY, f"MISSING; the managed deny rules are not installed; install: {_MD_HOWTO}"
+    if absent:
+        lines = [f"DRIFT; {len(absent)} of {len(template)} entries missing; update: {_MD_HOWTO}"]
+        lines += [f"missing: {_floor_text(e, 160)}" for e in absent]
+        return ADVISORY, "\n".join(lines)
+    return True, f"OK; all {len(template)} entries installed in {_floor_text(mdir, 120)}"
+
+
 def main():
     ap = argparse.ArgumentParser(description="foundry-doctor — thin health probe")
     ap.add_argument("--session-start", action="store_true",
@@ -2078,7 +2167,8 @@ def main():
         for row_name, fn, unknown in (
                 ("merge-floor-tier", check_merge_floor_tier, f"tier unknown (probe crashed); {_FLOOR_EARLY}"),
                 ("merge-floor-token", check_merge_floor_token, "token bypass unknown (probe crashed)"),
-                ("release-tag-rule", check_release_tag_rule, "release tag rule unknown (probe crashed)")):
+                ("release-tag-rule", check_release_tag_rule, "release tag rule unknown (probe crashed)"),
+                ("managed-deny", check_managed_deny, "managed deny state unknown (probe crashed)")):
             try:
                 row_ok, row_detail = fn(project_dir=project_dir)
             except Exception:  # noqa: BLE001 — the rows never change the verdict
