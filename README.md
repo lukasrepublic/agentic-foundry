@@ -24,6 +24,9 @@ What happens on older versions:
   upgrade Claude Code.
 - Claude Code 2.1.76 to 2.1.322 load the plugin without enforcing the floor.
 - On Claude Code below 2.1.295 the guard hooks are not fail-closed.
+- Claude Code 2.1.295 to 2.1.322 support `onFailure`, so the guard hooks are fail-closed there. They strip `engines`.
+- Claude Code 2.1.76 to 2.1.294 do not know `onFailure`. They may ignore the setting, or they may not load
+  `hooks/hooks.json` at all. This is not verified.
 
 If a guard breaks, see [Recover from a guard hook that fails closed](docs/how-to/guard-hook-fail-closed.md).
 
@@ -88,7 +91,7 @@ The core loop, as you would type it:
 > /foundry:dispatch feat-api-rate-limit
   … implementer persona builds it in an isolated worktree → opens a PR
   … your CI + branch protection decide the merge (the plugin's git-discipline hook
-    refuses --admin bypasses and merges ahead of green checks — fail-closed)
+    refuses --admin bypasses and is an early warning; the server branch rules enforce green checks)
 
 > /foundry:certify-local api-v2
   … deploys the release ONCE locally, runs every Story's tagged Playwright journeys

@@ -303,6 +303,8 @@ def guard_problem(cfg, key):
         return str(exc)
     if obj.get("onFailure") != "block":
         return "onFailure is not 'block' on the hook object"
+    if obj.get("timeout") != 30 or type(obj.get("timeout")) is not int:
+        return "timeout is not the integer 30 on the hook object"
     return None
 
 
@@ -352,7 +354,7 @@ class TestGuardTimeouts:
         cfg = _load(HOOKS_JSON)
         _e, _g, obj = hook_by_key(cfg, GUARD_KEYS[0])
         obj["timeout"] = 600
-        assert obj["timeout"] != 30
+        assert guard_problem(cfg, GUARD_KEYS[0]) is not None
 
 
 class TestAdvisoryStaysOpen:

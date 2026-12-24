@@ -20,7 +20,10 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   set `"onFailure": "continue"`. No hook script changes. This needs Claude Code 2.1.323 or later.
   Claude Code 2.0.15 to 2.1.75 reject the plugin manifest and do not load the plugin.
   Claude Code 2.1.76 to 2.1.322 load the plugin without enforcing the floor.
-  On Claude Code below 2.1.295 the guard hooks are not fail-closed. Only the operator can lift a block, from a
+  On Claude Code below 2.1.295 the guard hooks are not fail-closed.
+  Claude Code 2.1.295 to 2.1.322 support `onFailure` and strip `engines`.
+  Claude Code 2.1.76 to 2.1.294 do not know `onFailure`. They may ignore the setting, or they may not load
+  `hooks/hooks.json` at all. This is not verified. Only the operator can lift a block, from a
   terminal outside the session: see docs/how-to/guard-hook-fail-closed.md.
   Security-review disposition: security review required (it changes how floor hooks fail).
 

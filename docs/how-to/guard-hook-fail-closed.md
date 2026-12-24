@@ -66,8 +66,9 @@ cache, and it must not start a session with hooks off.
 - Where no managed settings are installed, this is a practice, not a control. An agent with `Edit` or `Write` can
   still change those files, because the write-jail admits them.
 - Where the managed deny rules are installed (see [Install the managed git deny rules](install-managed-git-deny.md)),
-  it is backed by those managed deny rules. They deny agent `Edit` and `Write` on the user and project settings
-  files and on `~/.claude/plugins/**`.
+  it is partly backed by those managed deny rules. They deny only the agent `Edit` and `Write` tools on the user and
+  project settings files and on `~/.claude/plugins/**`. They do not deny a write made with `Bash` to those paths.
+  That Bash write stays a practice, not a control.
 
 ## 5. Windows without Git Bash
 
@@ -83,5 +84,11 @@ empty payload. The control for pushes and merges stays the GitHub branch rules a
 
 ## Which Claude Code versions
 
-The plugin needs Claude Code 2.1.323 or later. On older versions the guards are not fail-closed. See the
-[README](../../README.md#requirements).
+- Claude Code 2.1.323 and later loads the plugin and enforces `engines`. The guard hooks are fail-closed.
+- Claude Code 2.1.295 to 2.1.322 loads the plugin and strips `engines`. It supports `onFailure`, so the guard hooks
+  are fail-closed, but the version floor is not enforced.
+- Claude Code 2.1.76 to 2.1.294 loads the plugin. It does not know `onFailure`. It may ignore the setting, or it
+  may not load `hooks/hooks.json` at all. This is not verified. The guard hooks are not fail-closed.
+- Claude Code 2.0.15 to 2.1.75 does not load the plugin.
+
+See the [README](../../README.md#requirements).
