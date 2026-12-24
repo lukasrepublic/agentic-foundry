@@ -23,7 +23,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   `managed-deny`, reads the installed file and the `managed-settings.d/` folder and prints `MISSING`, `DRIFT` or
   `OK`. It never changes the doctor verdict. The git-discipline hook stays as an early warning. A deny rule is text
   matching: `bash -c`, `eval`, variables and written scripts are not matched, and the GitHub branch rules and
-  required CI checks stay the control. Template sha256: `c680f90d9e41c1ef0a80bc9e8caf9c30a9e71cf8e299af421b1cf5d5afab65c9`.
+  required CI checks stay the control. Template sha256: `79eb11a7560458fde1ec91487b6674f716c363cbd7c2eb4fdc46ae16e6eb4101`.
   Security-review disposition: security review required (it governs which commands an agent may run).
   Docs: docs/how-to/install-managed-git-deny.md
 

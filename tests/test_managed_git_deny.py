@@ -60,6 +60,8 @@ def _expand_home(path):
 def path_match(pattern, path):
     """`**` matches any text including `/`; a single `*` matches any text except `/`; leading `~/` is home."""
     pat, p = _expand_home(pattern), _expand_home(path)
+    if pat.startswith("//"):  # `//` anchors the rule at the filesystem root, not at the working folder
+        pat = pat[1:]
     rx = "".join(".*" if tok == "**" else "[^/]*" if tok == "*" else re.escape(tok)
                  for tok in re.split(r"(\*\*|\*)", pat))
     return re.fullmatch(rx, p, re.S) is not None
@@ -113,6 +115,7 @@ _SETTINGS_PATHS = [
     "~/.claude/settings.json", "~/.claude/settings.local.json",
     "~/.claude/plugins/cache/foundry/hooks/hooks.json", "/work/proj/.claude/settings.json",
     ".claude/settings.json", ".claude/settings.local.json",
+    "/outside/other-proj/.claude/settings.json", "/outside/other-proj/.claude/settings.local.json",
 ]
 SETTINGS_FILES = [f"{tool}({p})" for tool in ("Edit", "Write") for p in _SETTINGS_PATHS]
 
@@ -196,7 +199,8 @@ class TestTemplateShape:
 
     def test_every_settings_path_has_edit_and_write_entries(self, template):
         for path in ("~/.claude/settings.json", "~/.claude/settings.local.json", "~/.claude/plugins/**",
-                     "**/.claude/settings.json", "**/.claude/settings.local.json"):
+                     "**/.claude/settings.json", "**/.claude/settings.local.json",
+                     "//**/.claude/settings.json", "//**/.claude/settings.local.json"):
             for tool in ("Edit", "Write"):
                 assert f"{tool}({path})" in template
 
@@ -258,6 +262,12 @@ class TestHookBypassAndHistory:
     def test_settings_and_plugin_files_denied(self, template, call):
         assert matching(template, call), call
 
+    @pytest.mark.parametrize("tool", ["Edit", "Write"])
+    @pytest.mark.parametrize("name", ["settings.json", "settings.local.json"])
+    def test_target_outside_the_working_folder_hits_an_absolute_form(self, template, tool, name):
+        hits = matching(template, f"{tool}(/outside/other-proj/.claude/{name})")
+        assert f"{tool}(//**/.claude/{name})" in hits, hits
+
 
 class TestWrappedForms:
     def test_the_wrapped_list_has_the_pinned_size(self):
@@ -302,8 +312,20 @@ class TestHowTo:
 
     def test_sha256_check_before_the_copy(self):
         t = _howto()
-        assert "sha256" in t and "CHANGELOG" in t
+        assert "sha256" in t and "git show v" in t
+        assert "$PLUGIN/CHANGELOG" not in t
         assert t.index("sha256") < t.index("sudo install -m 0644")
+
+    def test_dropin_is_the_default_target(self):
+        t = _howto()
+        assert "managed-settings.d/foundry-git-deny.json" in t
+        assert "exists: use the drop-in" in t
+        assert not re.search(r"^sudo rm .*managed-settings\.json\"?\s*(#.*)?$", t, re.M)
+
+    def test_overmatch_and_lock_notes(self):
+        t = _howto()
+        for text in ("gh pr create --body", "--body-file", "core.hooksPath", "git config --get", "index.lock"):
+            assert text in t
 
     def test_status_check(self):
         t = _howto()
@@ -425,7 +447,7 @@ class TestMatcher:
     def test_form_list_is_a_superset_of_the_spec_tables(self):
         assert (len(FORCE_PUSH), len(DELETE_REF), len(ADMIN_MERGE), len(HOOK_BYPASS), len(HISTORY_REWRITE)) \
             >= (12, 13, 5, 12, 10)
-        assert len(SETTINGS_FILES) >= 12 and len(WRAPPED) >= 468
+        assert len(SETTINGS_FILES) >= 16 and len(WRAPPED) >= 468
         assert "git push --force-with-lease origin feat/x" not in BASH_CLASSES
 
     def test_admit_list_is_a_superset_of_the_spec_table(self):

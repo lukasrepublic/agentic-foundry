@@ -15,7 +15,8 @@ The rules refuse these commands:
 
 The rules also refuse the agent's built-in `Edit` and `Write` tools on the user and project settings files
 (`~/.claude/settings.json`, `~/.claude/settings.local.json`, `**/.claude/settings.json`,
-`**/.claude/settings.local.json`) and on the plugin cache (`~/.claude/plugins/**`). Without this part, an agent
+`**/.claude/settings.local.json`, and the absolute forms `//**/.claude/settings.json` and
+`//**/.claude/settings.local.json`) and on the plugin cache (`~/.claude/plugins/**`). Without this part, an agent
 could lift a guard by editing a settings file or a hook file. **You change those files from your own terminal.** The
 agent cannot help you edit them.
 
@@ -29,17 +30,22 @@ control for pushes and merges. The plugin never writes the system folder. You ru
 | macOS | `/Library/Application Support/ClaudeCode/managed-settings.json` | `/Library/Application Support/ClaudeCode/managed-settings.d/` |
 | Linux and WSL | `/etc/claude-code/managed-settings.json` | `/etc/claude-code/managed-settings.d/` |
 
-Claude Code merges the file with the `*.json` files in the drop-in folder. If your organisation already has a
-managed file, put the Foundry list in a drop-in file instead (for example `foundry-git-deny.json`) so the two do
-not overwrite each other.
+Claude Code merges the file with the `*.json` files in the drop-in folder. The Foundry list goes into the drop-in
+file `managed-settings.d/foundry-git-deny.json`. This is the default target for install, update and remove. A
+drop-in file never overwrites a managed file that your organisation already has.
 
 ## Install
 
 Set the plugin folder in your own terminal. Use the installed version folder, for example
 `PLUGIN=~/.claude/plugins/cache/agentic-foundry/foundry/<version>`.
 
-First check the template. The plugin cache copy is writable by your own user, so do not trust it blindly. Compare
-its sha256 with the one in the CHANGELOG entry of the release, or diff it against the tagged release:
+First check the template. The plugin cache copy is writable by the same user that could tamper with it, so do not
+trust it. Do not read the expected sha256 from the plugin folder (for example the CHANGELOG file there): that file sits
+next to the template and has the same risk. Use one of these two sources instead:
+
+- Read the sha256 from the tagged release page on GitHub, and compare it with the output of the command below.
+- Or make a fresh clone of the repository, and compare the two files:
+  `git show vX.Y.Z:managed-settings/managed-settings.json` (use the release tag for `vX.Y.Z`) against the plugin copy.
 
 ```sh
 shasum -a 256 "$PLUGIN/managed-settings/managed-settings.json"    # macOS
@@ -48,26 +54,33 @@ sha256sum "$PLUGIN/managed-settings/managed-settings.json"        # Linux
 
 If the two sha256 values differ, stop. Do not install the file.
 
-Then copy it. The parent folder is `0755`, and the file is owned by root and is `0644`.
+Then copy it into the drop-in folder. The parent folders are `0755`, and the file is owned by root and is `0644`.
 
 macOS:
 
 ```sh
-sudo install -d -m 0755 -o root -g wheel "/Library/Application Support/ClaudeCode"
+sudo install -d -m 0755 -o root -g wheel "/Library/Application Support/ClaudeCode/managed-settings.d"
 sudo install -m 0644 -o root -g wheel "$PLUGIN/managed-settings/managed-settings.json" \
-  "/Library/Application Support/ClaudeCode/managed-settings.json"
+  "/Library/Application Support/ClaudeCode/managed-settings.d/foundry-git-deny.json"
 ```
 
 Linux and WSL:
 
 ```sh
-sudo install -d -m 0755 -o root -g root /etc/claude-code
+sudo install -d -m 0755 -o root -g root /etc/claude-code/managed-settings.d
 sudo install -m 0644 -o root -g root "$PLUGIN/managed-settings/managed-settings.json" \
-  /etc/claude-code/managed-settings.json
+  /etc/claude-code/managed-settings.d/foundry-git-deny.json
 ```
 
-If you use a drop-in file, give `install` that file name in the `managed-settings.d/` folder, and keep the folder at
-`0755` and root-owned too.
+Use the single file `managed-settings.json` only if your system has no managed file yet and you do not want a
+drop-in folder. Run the guard first, so that you never overwrite a file that is there. On Linux and WSL:
+
+```sh
+test -e /etc/claude-code/managed-settings.json && echo "exists: use the drop-in" && exit 1
+```
+
+On macOS, use the same guard with the path `"/Library/Application Support/ClaudeCode/managed-settings.json"`. Run
+the `sudo install` command for the single file only after the guard prints nothing.
 
 ## Verify
 
@@ -86,19 +99,21 @@ MDM profile (or a registry policy) rank above a file. If your organisation uses 
 ## Update
 
 When a new Foundry release changes the template, the doctor row reads `DRIFT` and names each missing entry. Verify
-the new template as above (sha256 from the CHANGELOG entry of that release), and run the same `sudo install`
-command again. Entries that your organisation added to the file stay valid for the row: extra entries do not change
-`OK`. If you added entries to the Foundry file itself, merge them by hand first.
+the new template as above (sha256 from the tagged release on GitHub, or from `git show` in a fresh clone), and run
+the same `sudo install` command for the drop-in file again. Entries that your organisation added to other files stay
+valid for the row: extra entries do not change `OK`. If you added entries to the Foundry drop-in file itself, merge
+them by hand first.
 
 ## Remove
 
 ```sh
-sudo rm "/Library/Application Support/ClaudeCode/managed-settings.json"    # macOS
-sudo rm /etc/claude-code/managed-settings.json                              # Linux and WSL
+sudo rm "/Library/Application Support/ClaudeCode/managed-settings.d/foundry-git-deny.json"    # macOS
+sudo rm /etc/claude-code/managed-settings.d/foundry-git-deny.json                              # Linux and WSL
 ```
 
-Remove the drop-in file in the same way, if you used one. A new session then runs without the managed rules. The
-doctor row reads `MISSING`.
+This removes only the Foundry drop-in file. It never removes a managed file that your organisation owns. If you
+used the single-file path, check that the file holds only the Foundry list before you remove it. A new session
+then runs without the managed rules. The doctor row reads `MISSING`.
 
 ## What a deny rule cannot match
 
@@ -121,6 +136,18 @@ list on `main` and `release/*`, a token that is not an admin, and a required mer
 
 A text rule over-matches a commit message that holds ` -n ` or `--no-verify` as text, for example
 `git commit -m "explain -n"`. Reword the message.
+
+The rules also refuse these harmless commands, because the text looks like a guarded command:
+
+- `gh pr create --body "..."` when the body text names a force push;
+- `grep` or `rg` on a file whose name contains "git", when the search text is `core.hooksPath` or `--no-verify`;
+- `git config --get core.hooksPath` and `git config --unset core.hooksPath`.
+
+The workaround for the first case is `--body-file` (or `-F`) with a file. For the other cases, run the command in
+your own terminal.
+
+The rules refuse `rm -f .git/index.lock`, because the text matches the `rm .git` rules. If git reports a stale lock,
+remove the lock file from your own terminal.
 
 In a container, the session user can have passwordless `sudo` and so can replace the managed file there. The GitHub
 branch rules stay the control for pushes.

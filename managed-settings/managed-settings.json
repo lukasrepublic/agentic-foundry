@@ -85,6 +85,8 @@
       "Edit(**/.claude/plugins/**)",
       "Edit(.claude/settings.json)",
       "Edit(.claude/settings.local.json)",
+      "Edit(//**/.claude/settings.json)",
+      "Edit(//**/.claude/settings.local.json)",
       "Write(~/.claude/settings.json)",
       "Write(~/.claude/settings.local.json)",
       "Write(~/.claude/plugins/**)",
@@ -92,7 +94,9 @@
       "Write(**/.claude/settings.local.json)",
       "Write(**/.claude/plugins/**)",
       "Write(.claude/settings.json)",
-      "Write(.claude/settings.local.json)"
+      "Write(.claude/settings.local.json)",
+      "Write(//**/.claude/settings.json)",
+      "Write(//**/.claude/settings.local.json)"
     ]
   }
 }
