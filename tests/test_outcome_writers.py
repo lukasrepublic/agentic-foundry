@@ -986,6 +986,9 @@ def test_cut_release_verify_steps_record_release_verify(tmp_path, proj, monkeypa
     assert fev["data"] == {"version": "1.2.3", "check": "tag-pin", "ok": False}
     assert fev["provenance"]["repo"] == "o/r"
     monkeypatch.undo()
+    # undo() also reverts the autouse fixture's delenv, so the inherited session id returns; the
+    # subprocess below would stamp it into provenance. Drop it again.
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     shutil.rmtree(os.path.join(str(proj), ".foundry"))
     tree = make_repo(tmp_path / "tree", "https://user:pw@github.com/o/r.git")
     # (a) --verify-tag, pass
