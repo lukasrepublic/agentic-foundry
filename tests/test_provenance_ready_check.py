@@ -603,13 +603,26 @@ class TestReusableAndUniqueName:
                   f"inline Spec: {SPEC_A}", "Spec: \n", "Spec:specs/x.md",
                   "Spec: TBD", "Spec: docs/readme.md", "Spec: ./specs/x.md",
                   "Spec: \r\n", "a\r\nSpec: \r\nb", "Spec: \x0bTBD", "Spec: \u2028x", "Spec: \x85x",
-                  "Spec: \x0cx", "x\rSpec: specs/x.md"]
+                  "Spec: \x0cx", "x\rSpec: specs/x.md", "Spec\x00: specs/x.md", "\x00Spec: specs/x.md",
+                  "Spec: specs/x.md\r\n"]
         for b in bodies:
-            assert bool(prc.spec_lines(b)) == bool(spec_link.search(b)), b
+            # spec-link-base reads the body through bash command substitution, which drops NUL bytes.
+            assert bool(prc.spec_lines(b)) == bool(spec_link.search(b.replace("\x00", ""))), repr(b)
 
 
 class TestTrailerAndRefCharacters:
     """Second security review: control characters in a Spec line or a marker spec_ref."""
+
+    def test_crlf_body_keeps_the_value(self):
+        assert prc.spec_lines("intro\r\nSpec: specs/a.md\r\nmore\r\n") == ["specs/a.md"]
+
+    def test_crlf_empty_value_still_counts_and_fails(self):
+        assert prc.spec_lines("Spec: \r\n") == [""]
+        assert not prc._normalized_spec_ref("")
+
+    def test_nul_bytes_are_dropped_like_bash(self):
+        assert prc.spec_lines("Spec\x00: TBD\n") == ["TBD"]
+        assert prc.spec_lines("\x00Spec: specs/a.md") == ["specs/a.md"]
 
     def test_spec_ref_with_control_character_is_not_normalized(self):
         for ref in ["specs/a\n::error::x.md", "specs/a\r.md", "specs/a\x1b.md", "specs/a\u2028.md"]:

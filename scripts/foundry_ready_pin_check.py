@@ -82,11 +82,14 @@ def spec_lines(body: str) -> list[str]:
 
     grep splits lines on LF only, so this does too: `str.splitlines()` also splits on CR, VT, FF, NEL and
     U+2028/U+2029, which let a line pass spec-link-base here and be missed (`not applicable`) by this check.
-    A value is kept as it stands (CR included), so an empty or padded value fails `_normalized_spec_ref`."""
+    spec-link-base reads the body through bash command substitution, which drops NUL bytes, so they are
+    dropped here too. One trailing CR (a CRLF body from the web editor) is removed from the value; any other
+    padding is kept, so an empty or padded value still counts as a Spec line and fails `_normalized_spec_ref`."""
     out = []
-    for line in (body or "").split("\n"):
+    for line in (body or "").replace("\x00", "").split("\n"):
         if line.startswith("Spec: ") and len(line) > len("Spec: "):
-            out.append(line[len("Spec: "):])
+            value = line[len("Spec: "):]
+            out.append(value[:-1] if value.endswith("\r") else value)
     return out
 
 
