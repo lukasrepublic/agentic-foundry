@@ -1450,7 +1450,7 @@ COVERED_CLAIMS = [
         # (which carried the "1900"/"1000" tokens) is retired -- the claim is now the single
         # literal "2000", the largest round number that stays inside the test-count-band's
         # [half-derived, derived] window (suite ~2024 at authoring time).
-        "tokens": frozenset({"2000"}),
+        "tokens": frozenset({"3000"}),
         "derive": _derive_test_count,
         "check": _check_test_count,
         "make_mutated": _mutate_test_count,

@@ -8,7 +8,7 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
-## Unreleased (1.30.0)
+## v1.30.0 — Unreleased
 
 ### Added
 
@@ -19,7 +19,8 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   on the pinned spec. The hook stays; this is the second layer. Security-flagged: a `pull_request_target`
   workflow with a read-only GitHub App token (operator step: environment `provenance-ready`, secret
   `PROVENANCE_APP_PRIVATE_KEY`, variables `PROVENANCE_APP_ID`, `PROVENANCE_WORKSPACE_REPO`). It is not
-  required until `platform-rules-own-repos` adds it.
+  required until `platform-rules-own-repos` adds it, and it must be pinned to the GitHub Actions app
+  (`integration_id` `15368`), because an unpinned required check is satisfied by a fake commit status.
 
 ## v1.29.0 — 2026-12-22
 

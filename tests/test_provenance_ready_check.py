@@ -1,6 +1,6 @@
 """provenance-ready (feat-foundry-merge-gate-provenance-ready-check, AC-PRC-1..14).
 
-Drives scripts/foundry_provenance_ready_check.py over a real throwaway git "workspace" repository
+Drives scripts/foundry_ready_pin_check.py over a real throwaway git "workspace" repository
 (a Ready spec, a Draft spec, a commit on an unmerged branch) with a fake GitHub API, and parses the two
 workflow files as data. Assertions are on computed results, never on the text of the code.
 """
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import foundry_authz as fa  # noqa: E402
 import foundry_contract as fc  # noqa: E402
-import foundry_provenance_ready_check as prc  # noqa: E402
+import foundry_ready_pin_check as prc  # noqa: E402
 
 WF_DIR = os.path.join(ROOT, ".github", "workflows")
 CALLER = os.path.join(WF_DIR, "provenance-ready.yml")
@@ -556,7 +556,7 @@ class TestWorkflowPermissionsAndToken:
         assert "base.ref" not in text and "base.sha" not in text
 
     def test_token_not_in_a_checkout_or_written_to_disk(self):
-        src = open(os.path.join(ROOT, "scripts", "foundry_provenance_ready_check.py")).read()
+        src = open(os.path.join(ROOT, "scripts", "foundry_ready_pin_check.py")).read()
         assert ".git/config" not in src and "extraheader" in src
         for s in _all_steps():
             if str(s.get("uses", "")).startswith("actions/checkout@"):

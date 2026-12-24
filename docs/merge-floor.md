@@ -132,6 +132,11 @@ environment, which only the default branch can use. Setup for the operator: envi
 with secret `PROVENANCE_APP_PRIVATE_KEY` and variables `PROVENANCE_APP_ID` and `PROVENANCE_WORKSPACE_REPO`
 (the workspace repository name). Make the check required only after it has reported on a real PR.
 
+When you make `provenance-ready / provenance-ready` required, pin it to the GitHub Actions app
+(`integration_id` `15368`) in the ruleset's `required_status_checks`. An unpinned required check is
+satisfied by any commit status with the same name, and a fake status can be posted by anyone who can
+write statuses. The pin makes only the real workflow run count.
+
 ### The git-discipline hook
 
 3. **The git-discipline hook** (`hooks/foundry-git-discipline.sh`, PreToolUse) — fast feedback
