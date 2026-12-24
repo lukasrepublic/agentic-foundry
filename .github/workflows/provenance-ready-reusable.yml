@@ -68,4 +68,4 @@ jobs:
           PR_NUMBER: ${{ inputs.pr_number }}
           HEAD_SHA: ${{ inputs.head_sha }}
           WORKSPACE_REPO: ${{ github.repository_owner }}/${{ vars.PROVENANCE_WORKSPACE_REPO }}
-        run: python3 foundry-scripts/scripts/foundry_provenance_ready_check.py
+        run: python3 foundry-scripts/scripts/foundry_ready_pin_check.py
