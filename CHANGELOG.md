@@ -8,6 +8,60 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## Unreleased
+
+### Added
+
+- **A required CI check `done-when` runs the done_when locators of a built atom.** `.github/workflows/done-when.yml`
+  and `scripts/foundry_done_when_check.py` add a `pull_request_target` workflow with three jobs: `plan` (holds the
+  read token, reads the contract at the pinned workspace commit), `run` (runs the `test:`, `cli:`, `file:` and
+  `checkpoint:` locators with no secret) and `done-when` (fails unless both succeeded). The `TaskCompleted` hook
+  stays. The operator creates the GitHub App and the environment `done-when`; see `docs/merge-floor.md`.
+
+### Changed
+
+- **The plugin sets a Claude Code version floor, and the four guard hooks fail closed.** `.claude-plugin/plugin.json`
+  gets `"engines": { "claude-code": ">=2.1.323" }`. In `hooks/hooks.json`, `foundry-git-discipline.sh`,
+  `foundry-cloud-cli-exec-guard.sh`, `foundry-cwd-enforce.sh` and `foundry-task-created.py` each set
+  `"onFailure": "block"` and `"timeout": 30`. When one of them cannot start, crashes, times out or prints invalid
+  output, Claude Code refuses the action. `foundry-plugin-scripts-allow.py` and `foundry-foreground-wait-warn.py`
+  set `"onFailure": "continue"`. No hook script changes. This needs Claude Code 2.1.323 or later.
+  Claude Code 2.0.15 to 2.1.75 reject the plugin manifest and do not load the plugin.
+  Claude Code 2.1.76 to 2.1.322 load the plugin without enforcing the floor.
+  On Claude Code below 2.1.295 the guard hooks are not fail-closed.
+  Claude Code 2.1.295 to 2.1.322 support `onFailure` and strip `engines`.
+  Claude Code 2.1.76 to 2.1.294 do not know `onFailure`. They may ignore the setting, or they may not load
+  `hooks/hooks.json` at all. This is not verified. Only the operator can lift a block, from a
+  terminal outside the session: see docs/how-to/guard-hook-fail-closed.md.
+  Security-review disposition: security review required (it changes how floor hooks fail).
+
+### Added
+
+- **A managed-settings template refuses dangerous git commands for every session on a machine.** The plugin ships
+  `managed-settings/managed-settings.json`. It holds one list, `permissions.deny`. You install it once as a Claude
+  Code managed settings file with `sudo`. A session, a plugin or a project file cannot turn it off. It refuses force
+  push (`--force`, `-f`, `+<refspec>`, `--mirror`; `--force-with-lease` is admitted), deletion of `main` and
+  `release/*`, `gh pr merge --admin`, `--no-verify`, `core.hooksPath` changes, `git filter-repo`, `git filter-branch`
+  and `rm -rf .git`, also behind `env`, `sudo`, `nice`, `timeout`, `xargs`, a path-qualified program and git global
+  options. It also denies the agent's `Edit` and `Write` on the user and project settings files and on
+  `~/.claude/plugins/**`, so you change those files from your own terminal. A new advisory doctor row,
+  `managed-deny`, reads the installed file and the `managed-settings.d/` folder and prints `MISSING`, `DRIFT` or
+  `OK`. It never changes the doctor verdict. The git-discipline hook stays as an early warning. A deny rule is text
+  matching: `bash -c`, `eval`, variables and written scripts are not matched, and the GitHub branch rules and
+  required CI checks stay the control. Template sha256: `79eb11a7560458fde1ec91487b6674f716c363cbd7c2eb4fdc46ae16e6eb4101`.
+  Security-review disposition: security review required (it governs which commands an agent may run).
+  Docs: docs/how-to/install-managed-git-deny.md
+
+- **`provenance-ready` check: the built atom's spec was Ready, on the server.** A new reusable workflow
+  (`.github/workflows/provenance-ready-reusable.yml`, called by `provenance-ready.yml`) reports the check
+  `provenance-ready / provenance-ready` on pull requests into `main` and `release/*`. It reads
+  `.foundry/build-provenance.yaml`, fetches the pinned workspace commit and runs `foundry_authz.spec_state`
+  on the pinned spec. The hook stays; this is the second layer. Security-flagged: a `pull_request_target`
+  workflow with a read-only GitHub App token (operator step: environment `provenance-ready`, secret
+  `PROVENANCE_APP_PRIVATE_KEY`, variables `PROVENANCE_APP_ID`, `PROVENANCE_WORKSPACE_REPO`). It is not
+  required until `platform-rules-own-repos` adds it, and it must be pinned to the GitHub Actions app
+  (`integration_id` `15368`), because an unpinned required check is satisfied by a fake commit status.
+
 ## v1.29.0 — 2026-12-22
 
 ### Added

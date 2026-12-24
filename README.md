@@ -14,6 +14,22 @@ the running app, and your sign-off.
 **Status: v1.29.0.** Built solo, dogfooded daily — Foundry is built *with* Foundry: every release
 you can install was itself specced, Ready-gated, floor-gated, and acceptance-tested through it.
 
+## Requirements
+
+Foundry needs Claude Code 2.1.323 or later. The plugin manifest sets `engines` to `>=2.1.323`, and the four guard
+hooks set `"onFailure": "block"`, so a guard that cannot run refuses the action instead of letting it through.
+What happens on older versions:
+
+- Claude Code 2.0.15 to 2.1.75 reject the plugin manifest and do not load the plugin. Stay on Foundry 1.29.0 or
+  upgrade Claude Code.
+- Claude Code 2.1.76 to 2.1.322 load the plugin without enforcing the floor.
+- On Claude Code below 2.1.295 the guard hooks are not fail-closed.
+- Claude Code 2.1.295 to 2.1.322 support `onFailure`, so the guard hooks are fail-closed there. They strip `engines`.
+- Claude Code 2.1.76 to 2.1.294 do not know `onFailure`. They may ignore the setting, or they may not load
+  `hooks/hooks.json` at all. This is not verified.
+
+If a guard breaks, see [Recover from a guard hook that fails closed](docs/how-to/guard-hook-fail-closed.md).
+
 ## The model
 
 1. **Write a spec.** `/foundry:spec-new` turns a fuzzy ask into an atomic spec with stable
@@ -75,7 +91,7 @@ The core loop, as you would type it:
 > /foundry:dispatch feat-api-rate-limit
   … implementer persona builds it in an isolated worktree → opens a PR
   … your CI + branch protection decide the merge (the plugin's git-discipline hook
-    refuses --admin bypasses and merges ahead of green checks — fail-closed)
+    refuses --admin bypasses and is an early warning; the server branch rules enforce green checks)
 
 > /foundry:certify-local api-v2
   … deploys the release ONCE locally, runs every Story's tagged Playwright journeys
@@ -308,7 +324,7 @@ Honest full comparison: **[docs/comparison.md](docs/comparison.md)**.
 
 ## Built with itself (the numbers)
 
-More than 2000 pytest tests · doctor green in under a second · every third-party GitHub Action
+More than 3000 pytest tests · doctor green in under a second · every third-party GitHub Action
 SHA-pinned · every release specced, reviewed, Ready-gated, floor-gated, and acceptance-tested
 through the tool itself · the changelog documents every security-review disposition per release.
 These claims are **CI-locked** — a doc-drift test fails the build when they stop being true.

@@ -91,6 +91,7 @@ REASONS = {"historical-record", "archived", "generated", "third-party"}
 
 EXCLUDED_DOCS = {
     "docs/archive/**": "archived",
+    "docs/research/**": "historical-record",
     "docs/DESIGN.md": "historical-record",
     "docs/glossary.md": "historical-record",
     "docs/GOVERNANCE-BUDGET.md": "historical-record",
@@ -100,6 +101,7 @@ EXCLUDED_DOCS = {
 # reviewer sees any addition/removal of an exclusion as a two-place diff in this module.
 EXPECTED_EXCLUSIONS = {
     "docs/archive/**": "archived",
+    "docs/research/**": "historical-record",
     "docs/DESIGN.md": "historical-record",
     "docs/glossary.md": "historical-record",
     "docs/GOVERNANCE-BUDGET.md": "historical-record",
@@ -1446,9 +1448,9 @@ COVERED_CLAIMS = [
         "mutation_class": "remove-unit",
         # r1-followups charter (AC-RFU-3): the v1.0 "(twice the ... mark of v1.0)" parenthetical
         # (which carried the "1900"/"1000" tokens) is retired -- the claim is now the single
-        # literal "2000", the largest round number that stays inside the test-count-band's
-        # [half-derived, derived] window (suite ~2024 at authoring time).
-        "tokens": frozenset({"2000"}),
+        # literal "3000", the largest round number that stays inside the test-count-band's
+        # [half-derived, derived] window (suite ~4725 at the provenance-ready review round).
+        "tokens": frozenset({"3000"}),
         "derive": _derive_test_count,
         "check": _check_test_count,
         "make_mutated": _mutate_test_count,
