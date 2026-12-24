@@ -222,9 +222,15 @@ class TestNotApplicable:
         res, _ = check(ws, body="just a fix")
         assert (res.conclusion, res.reason) == ("success", "not applicable")
 
-    def test_spec_line_outside_specs_is_not_a_spec_line(self, ws):
-        res, _ = check(ws, body="Spec: docs/readme.md\n")
-        assert (res.conclusion, res.reason) == ("success", "not applicable")
+    @pytest.mark.parametrize("value", ["TBD", "docs/readme.md", "./specs/x.md", "specs/../x.md",
+                                       "/specs/x.md", "specs"])
+    def test_spec_line_that_is_not_a_specs_path_fails(self, ws, value):
+        res, _ = check(ws, body=f"Spec: {value}\n")
+        assert (res.conclusion, res.reason) == ("failure", "invalid spec trailer")
+
+    def test_invalid_trailer_fails_even_beside_a_valid_one(self, ws):
+        res, _ = check(ws, **good(ws, body=body_for(SPEC_A, "TBD")))
+        assert (res.conclusion, res.reason) == ("failure", "invalid spec trailer")
 
     def test_truncated_file_list_fails(self, ws):
         res, _ = check(ws, body="x", total=400, files=["a"] * 300)
@@ -593,6 +599,77 @@ class TestReusableAndUniqueName:
         """Drift guard: both rules see a `Spec:` line on the same bodies (spec-link-base greps `^Spec: .+`)."""
         spec_link = re.compile(r"^Spec: .+", re.M)
         bodies = [f"Spec: {SPEC_A}\n", "text\nSpec: specs/x.md", "no trailer", f" Spec: {SPEC_A}",
-                  f"inline Spec: {SPEC_A}", "Spec: \n", "Spec:specs/x.md"]
+                  f"inline Spec: {SPEC_A}", "Spec: \n", "Spec:specs/x.md",
+                  "Spec: TBD", "Spec: docs/readme.md", "Spec: ./specs/x.md"]
         for b in bodies:
             assert bool(prc.spec_lines(b)) == bool(spec_link.search(b)), b
+
+
+class TestReviewFixes:
+    """Security-review fixes: previous_filename, missing changed_files, fetcher environment."""
+
+    def _api(self, monkeypatch, pr_json, files_json):
+        import json
+        api = prc.GitHubApi("g", "w")
+
+        def fake_get(path, token, step, accept=""):
+            return json.dumps(files_json if "/files" in path else pr_json).encode()
+        monkeypatch.setattr(api, "_get", fake_get)
+        return api
+
+    def test_renamed_away_marker_counts_as_touched(self, monkeypatch):
+        api = self._api(monkeypatch, {"changed_files": 1},
+                        [{"filename": "moved.yaml", "previous_filename": prc.MARKER_PATH}])
+        total, files = api.pr_files("o/r", 1)
+        assert prc.MARKER_PATH in files and total <= len(files)
+
+    def test_missing_changed_files_fails_closed(self, monkeypatch):
+        api = self._api(monkeypatch, {"body": "x"}, [{"filename": "a"}])
+        with pytest.raises(prc.ApiError):
+            api.pr_files("o/r", 1)
+
+    def test_truncation_still_detected_with_renames(self, monkeypatch):
+        api = self._api(monkeypatch, {"changed_files": 5},
+                        [{"filename": "b", "previous_filename": "a"}])
+        total, files = api.pr_files("o/r", 1)
+        assert total > len(files)
+
+    def _spy(self, monkeypatch, ws, tmp_path):
+        calls = []
+        real = subprocess.run
+
+        def spy(cmd, **kw):
+            calls.append((cmd, kw.get("env") or {}))
+            return real(cmd, **kw)
+        monkeypatch.setattr(prc.subprocess, "run", spy)
+        return calls
+
+    def test_production_fetcher_does_not_widen_file_protocol(self, ws, tmp_path, monkeypatch):
+        calls = self._spy(monkeypatch, ws, tmp_path)
+        try:
+            prc.GitFetcher(ws["dir"], TOKEN).fetch(ws["main"], str(tmp_path / "d"))
+        except prc.ApiError:
+            pass
+        assert calls and not any("protocol.file.allow=always" in c for cmd, _e in calls for c in cmd)
+
+    def test_fetcher_strips_git_trace_variables(self, ws, tmp_path, monkeypatch):
+        for k in ("GIT_TRACE", "GIT_TRACE_CURL", "GIT_TRACE_PACKET", "GIT_CURL_VERBOSE"):
+            monkeypatch.setenv(k, "1")
+        calls = self._spy(monkeypatch, ws, tmp_path)
+        try:
+            prc.GitFetcher(ws["dir"], TOKEN).fetch(ws["main"], str(tmp_path / "d"))
+        except prc.ApiError:
+            pass
+        assert calls
+        for _cmd, env in calls:
+            assert not [k for k in env if k.startswith("GIT_TRACE") or k == "GIT_CURL_VERBOSE"]
+
+    def test_install_step_pins_pyyaml_with_hashes(self):
+        run = next(s["run"] for s in _all_steps() if "pip" in str(s.get("run", "")))
+        assert "--require-hashes" in run and "PyYAML==6.0.3" in run
+        assert len(re.findall(r"--hash=sha256:[0-9a-f]{64}", run)) >= 2
+
+    def test_docs_state_residuals(self):
+        text = open(os.path.join(ROOT, "docs", "merge-floor.md"), encoding="utf-8").read()
+        assert "same-named check" in text and ".github/workflows/**" in text
+        assert "fork barrier" not in text

@@ -3,7 +3,8 @@
 # commit (`github.job_workflow_sha`), never from a pull request ref or the base ref.
 #
 # Operator setup (credential step, not done by this repository):
-#   environment `provenance-ready` (deployment branches: default branch only) holding
+#   environment `provenance-ready` (deployment branches: default branch only; this limits who can reach
+#   the secret, it is not a fork barrier: under pull_request_target no pull request code runs) holding
 #     secret   PROVENANCE_APP_PRIVATE_KEY   private key of a GitHub App
 #     variable PROVENANCE_APP_ID            the App id
 #     variable PROVENANCE_WORKSPACE_REPO    the NAME of the workspace repository (same owner)
@@ -49,7 +50,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned PyYAML
-        run: python3 -m pip install "PyYAML==6.0.3"
+        run: |
+          cat > "$RUNNER_TEMP/requirements.txt" <<'REQ'
+          PyYAML==6.0.3 \
+            --hash=sha256:ba1cc08a7ccde2d2ec775841541641e4548226580ab850948cbfda66a1befcdc \
+            --hash=sha256:9149cad251584d5fb4981be1ecde53a1ca46c891a79788c0df828d2f166bda28 \
+            --hash=sha256:d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f
+          REQ
+          python3 -m pip install --require-hashes --no-deps -r "$RUNNER_TEMP/requirements.txt"
       - name: Mint read-only App token for the workspace repository
         id: app-token
         continue-on-error: true

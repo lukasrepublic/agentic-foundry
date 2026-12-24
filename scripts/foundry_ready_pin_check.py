@@ -78,11 +78,11 @@ def _fail(reason: str, entries=None) -> Result:
 # Applicability
 # --------------------------------------------------------------------------- #
 def spec_lines(body: str) -> list[str]:
-    """Every `Spec: <path under specs/>` line of the body, trimmed."""
+    """Every `Spec: <value>` line of the body, trimmed. Same rule as spec-link-base (`^Spec: .+`)."""
     out = []
     for line in (body or "").splitlines():
         m = _SPEC_LINE.match(line.rstrip("\r"))
-        if m and m.group(1).strip().startswith("specs/"):
+        if m:
             out.append(m.group(1).strip())
     return out
 
@@ -167,6 +167,8 @@ def run_check(*, repo: str, pr: int, head_sha: str, workspace_repo: str, api, fe
 def _run(repo, pr, head_sha, workspace_repo, api, fetcher) -> Result:
     body = api.pr_body(repo, pr)
     named = spec_lines(body)
+    if any(not _normalized_spec_ref(n) for n in named):
+        return _fail("invalid spec trailer")
     total, files = api.pr_files(repo, pr)
     if total > len(files):
         return _fail("file list truncated")
@@ -263,16 +265,23 @@ class GitHubApi:
 
     def pr_files(self, repo, pr):
         d = json.loads(self._get(f"/repos/{repo}/pulls/{pr}", self.pr_token, "read pull request"))
-        total = int(d.get("changed_files", 0))
-        files, page = [], 1
+        try:
+            total = int(d["changed_files"])
+        except (KeyError, TypeError, ValueError):
+            raise ApiError("read pull request", "changed_files absent")
+        files, previous, page, seen = [], [], 1, 0
         while True:
             chunk = json.loads(self._get(f"/repos/{repo}/pulls/{pr}/files?per_page=100&page={page}",
                                          self.pr_token, "read changed files"))
+            seen += len(chunk)
             files.extend(f["filename"] for f in chunk)
+            previous.extend(f["previous_filename"] for f in chunk if f.get("previous_filename"))
             if len(chunk) < 100 or page >= 30:
                 break
             page += 1
-        return total, files
+        if seen < total:
+            return total, files  # truncated: the caller fails closed
+        return total, files + previous  # a renamed-away path counts as touched
 
     def get_marker(self, repo, sha):
         try:
@@ -299,11 +308,12 @@ class GitFetcher:
 
     def fetch(self, sha: str, dest: str) -> None:
         basic = base64.b64encode(f"x-access-token:{self.token}".encode()).decode()
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG")}
+        env = {k: v for k, v in os.environ.items() if not (k.startswith("GIT_CONFIG") or k.startswith("GIT_TRACE")
+                                                          or k == "GIT_CURL_VERBOSE")}
         env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraheader",
                     "GIT_CONFIG_VALUE_0": f"Authorization: basic {basic}",
                     "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1"})
-        base = ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.file.allow=always"]
+        base = ["git", "-c", "core.hooksPath=/dev/null"]
         for args in (["init", "-q", dest],
                      ["-C", dest, "fetch", "-q", "--depth=1", "--no-tags", self.url, sha],
                      ["-C", dest, "checkout", "-q", "--detach", "FETCH_HEAD"]):

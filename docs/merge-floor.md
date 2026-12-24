@@ -128,14 +128,18 @@ change is `not applicable`, so the check only works together with a required `sp
 Its required context is `provenance-ready / provenance-ready`. It runs on `pull_request_target`, reads the PR
 only through the API, and never checks out PR code. The private workspace is read with a short-lived GitHub
 App installation token (`contents: read`, workspace repository only) minted in the `provenance-ready`
-environment, which only the default branch can use. Setup for the operator: environment `provenance-ready`
+environment, which only the default branch can use. That environment policy limits where the secret can be
+used; it is not a barrier against forks. The barrier is that `pull_request_target` runs the workflow from the
+default branch and no pull request code runs. Setup for the operator: environment `provenance-ready`
 with secret `PROVENANCE_APP_PRIVATE_KEY` and variables `PROVENANCE_APP_ID` and `PROVENANCE_WORKSPACE_REPO`
 (the workspace repository name). Make the check required only after it has reported on a real PR.
 
 When you make `provenance-ready / provenance-ready` required, pin it to the GitHub Actions app
 (`integration_id` `15368`) in the ruleset's `required_status_checks`. An unpinned required check is
 satisfied by any commit status with the same name, and a fake status can be posted by anyone who can
-write statuses. The pin makes only the real workflow run count.
+write statuses. The pin stops a status posted with a personal token. It does not stop a
+same-named check from a workflow that the pull request itself adds, because that workflow also runs as the
+GitHub Actions app. This residual stays open: review every change to `.github/workflows/**`.
 
 ### The git-discipline hook
 
