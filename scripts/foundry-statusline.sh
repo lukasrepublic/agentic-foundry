@@ -18,9 +18,10 @@
 #   2. NATIVE TASK: `⊙ <label>` read from the session todos file
 #      `<CLAUDE_CONFIG_DIR||~/.claude>/todos/<sanitized-sessionId>-agent-*.json` (newest mtime, the
 #      `in_progress` entry, `activeForm` with a `content` fallback). Suppressed when none. NO @status.
-#   3. CONTEXT BAR: `tok ███░░ NN%` from `context_window.remaining_percentage` with the 16.5%
-#      auto-compact-buffer transform, color-coded at the context-bar thresholds (green <50 / yellow 50–65 /
-#      orange 65–80 / red+⚠ >80). Omitted when the field is absent/unparseable.
+#   3. CONTEXT BAR: `tok ███░░ NN%` = 100 − `context_window.remaining_percentage`, color-coded at the
+#      context-bar thresholds (green <50 / yellow 50–65 / orange 65–80 / red+⚠ >80). Omitted when the
+#      field is absent/unparseable. Since Claude Code 2.1.336 the native percentage is already relative
+#      to the auto-compact window, so no buffer is subtracted here (doing so double-counted it).
 #   3b. OVER-BUDGET ESCALATION (feat-foundry-session-per-mandate, AC-SPM-1/-2, additive AFTER the tok
 #      bar): when the RAW used-percentage (`100 − remaining_percentage`, distinct from the bar's buffer-
 #      adjusted display value) is >= the configured threshold, append a distinct-glyph/red escalation
@@ -46,7 +47,6 @@ AMBER="${ESC}[33m"
 ORANGE="${ESC}[38;5;208m"
 RED="${ESC}[1;31m"
 RESET="${ESC}[0m"
-AUTO_COMPACT_BUFFER_PCT=16.5
 MAX_STDIN=1048576
 
 # --- stdin: non-TTY guarded + size-bounded so a no-stdin / interactive-TTY call can never hang ---
@@ -136,9 +136,8 @@ if [ -z "$REM" ] && [ "$_HAVE_JQ" -eq 0 ]; then
   [[ $PAYLOAD =~ $_re ]] && REM="${BASH_REMATCH[1]}"
 fi
 if [ -n "$REM" ]; then
-  USED="$(awk -v r="$REM" -v b="$AUTO_COMPACT_BUFFER_PCT" 'BEGIN{
-            ur=(r-b)/(100-b)*100; if(ur<0)ur=0; u=100-ur; u=int(u+0.5);
-            if(u<0)u=0; if(u>100)u=100; print u }' 2>/dev/null)"
+  USED="$(awk -v r="$REM" 'BEGIN{
+            u=int(100-r+0.5); if(u<0)u=0; if(u>100)u=100; print u }' 2>/dev/null)"
   if [ -n "$USED" ]; then
     FILL=$((USED/10)); [ "$FILL" -gt 10 ] && FILL=10; [ "$FILL" -lt 0 ] && FILL=0
     EMPTY=$((10-FILL))
