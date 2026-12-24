@@ -73,14 +73,16 @@ sudo install -m 0644 -o root -g root "$PLUGIN/managed-settings/managed-settings.
 ```
 
 Use the single file `managed-settings.json` only if your system has no managed file yet and you do not want a
-drop-in folder. Run the guard first, so that you never overwrite a file that is there. On Linux and WSL:
+drop-in folder. The command below checks for an existing file and copies only when there is none, so it never
+overwrites a file that is there. On Linux and WSL:
 
 ```sh
-test -e /etc/claude-code/managed-settings.json && echo "exists: use the drop-in" && exit 1
+DEST=/etc/claude-code/managed-settings.json
+[ -e "$DEST" ] && echo "exists: use the drop-in" || \
+  sudo install -m 0644 -o root -g root "$PLUGIN/managed-settings/managed-settings.json" "$DEST"
 ```
 
-On macOS, use the same guard with the path `"/Library/Application Support/ClaudeCode/managed-settings.json"`. Run
-the `sudo install` command for the single file only after the guard prints nothing.
+On macOS, set `DEST="/Library/Application Support/ClaudeCode/managed-settings.json"` and use `-g wheel`.
 
 ## Verify
 
