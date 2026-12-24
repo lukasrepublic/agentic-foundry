@@ -61,9 +61,9 @@ Cases and commands (all `gh pr merge N --auto --squash` accepted, no error outpu
 
 | Case | PR | Setup | `--auto` set (UTC) | State read |
 |---|---|---|---|---|
-| (a) zero check runs | 1 | touches `f-a` only | 04:51:00 | OPEN, `autoMergeRequest` set (read 04:52) |
+| (a) zero check runs | 1 | touches `f-a` only | 04:51:00 | OPEN, `autoMergeRequest` set (read 04:52; still OPEN at 05:08 and 05:18) |
 | (b) check passes | 2 | touches `pass/f`, job `check` ran | 04:51:01 | MERGED at 04:51:13, no further command |
-| (c) pinned | 3 | touches `f-c`; commit status `check`=success posted through the Statuses API (creator not the Actions app); 0 check runs | 04:51:03 | OPEN, `autoMergeRequest` set (read 04:52) |
+| (c) pinned | 3 | touches `f-c`; commit status `check`=success posted through the Statuses API (creator not the Actions app); 0 check runs | 04:51:03 | OPEN, `autoMergeRequest` set (read 04:52; still OPEN at 05:08 and 05:18) |
 | (c) unpinned | 4 | same as (c), base `alt`, ruleset `req-check-unpinned` (id 30396110) with `check` and no `integration_id` | 04:51:40 | MERGED at 04:51:44 |
 
 Results:
@@ -72,10 +72,10 @@ Results:
 - (c) without the pin MERGED on a fake status. This is the gap. A required check that is not pinned to the Actions
   app is satisfied by any commit status with the same name. Gap for atoms `provenance-ready-check` and
   `done-when-check`: pin the app (`integration_id`) on every required check.
-- (a): the charter requires a read at least 10 minutes after `--auto` was set and after (b) merged, so at or after
-  05:02 UTC. At 04:52 it was OPEN. That is not the verdict read. Read to do: `gh pr view 1 --repo
-  lukasrepublic/foundry-t11-scratch-20261224 --json state,autoMergeRequest`. The (c) pinned read (PR 3) is the same
-  later read. The FAIL stands on the unpinned (c) result alone; these two reads can only add further gaps.
+- (a): read at 05:18 UTC, 27 minutes after `--auto` was set and after (b) merged: still OPEN with `autoMergeRequest`
+  set. Auto-merge did not merge a PR that has zero check runs. No gap.
+- (c) pinned: read at 05:18 UTC: still OPEN. The pin to the Actions app held against a fake status. No gap.
+- The FAIL stands on the unpinned (c) result alone.
 
 Operator step (not done by the agent): delete the scratch repo with
 `gh repo delete lukasrepublic/foundry-t11-scratch-20261224`.
