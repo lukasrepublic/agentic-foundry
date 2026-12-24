@@ -223,7 +223,8 @@ class TestNotApplicable:
         assert (res.conclusion, res.reason) == ("success", "not applicable")
 
     @pytest.mark.parametrize("value", ["TBD", "docs/readme.md", "./specs/x.md", "specs/../x.md",
-                                       "/specs/x.md", "specs"])
+                                       "/specs/x.md", "specs", "\r", " \r", "\x0bTBD", "\u2028specs/x.md",
+                                       "specs/a\x85b.md", "specs/a b.md"])
     def test_spec_line_that_is_not_a_specs_path_fails(self, ws, value):
         res, _ = check(ws, body=f"Spec: {value}\n")
         assert (res.conclusion, res.reason) == ("failure", "invalid spec trailer")
@@ -600,9 +601,22 @@ class TestReusableAndUniqueName:
         spec_link = re.compile(r"^Spec: .+", re.M)
         bodies = [f"Spec: {SPEC_A}\n", "text\nSpec: specs/x.md", "no trailer", f" Spec: {SPEC_A}",
                   f"inline Spec: {SPEC_A}", "Spec: \n", "Spec:specs/x.md",
-                  "Spec: TBD", "Spec: docs/readme.md", "Spec: ./specs/x.md"]
+                  "Spec: TBD", "Spec: docs/readme.md", "Spec: ./specs/x.md",
+                  "Spec: \r\n", "a\r\nSpec: \r\nb", "Spec: \x0bTBD", "Spec: \u2028x", "Spec: \x85x",
+                  "Spec: \x0cx", "x\rSpec: specs/x.md"]
         for b in bodies:
             assert bool(prc.spec_lines(b)) == bool(spec_link.search(b)), b
+
+
+class TestTrailerAndRefCharacters:
+    """Second security review: control characters in a Spec line or a marker spec_ref."""
+
+    def test_spec_ref_with_control_character_is_not_normalized(self):
+        for ref in ["specs/a\n::error::x.md", "specs/a\r.md", "specs/a\x1b.md", "specs/a\u2028.md"]:
+            assert not prc._normalized_spec_ref(ref), repr(ref)
+
+    def test_plain_spec_ref_is_normalized(self):
+        assert prc._normalized_spec_ref("specs/features/foundry/x-y/feat-x_1.2.md")
 
 
 class TestReviewFixes:

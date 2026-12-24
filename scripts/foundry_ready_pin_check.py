@@ -37,7 +37,7 @@ MARKER_PATH = ".foundry/build-provenance.yaml"
 MARKER_MAX_BYTES = 256 * 1024
 API_TIMEOUT = 20
 GIT_TIMEOUT = 120
-_SPEC_LINE = re.compile(r"^Spec: (.+)$")
+_REF_CHARS = re.compile(r"[A-Za-z0-9._/-]+")
 _PIN = re.compile(r"^([A-Za-z0-9_.-]+)@([0-9a-f]{40})$")
 
 SUCCESS = "success"
@@ -78,12 +78,15 @@ def _fail(reason: str, entries=None) -> Result:
 # Applicability
 # --------------------------------------------------------------------------- #
 def spec_lines(body: str) -> list[str]:
-    """Every `Spec: <value>` line of the body, trimmed. Same rule as spec-link-base (`^Spec: .+`)."""
+    """Every `Spec: <value>` line of the body, as raw values. Same rule as spec-link-base (`grep '^Spec: .+'`).
+
+    grep splits lines on LF only, so this does too: `str.splitlines()` also splits on CR, VT, FF, NEL and
+    U+2028/U+2029, which let a line pass spec-link-base here and be missed (`not applicable`) by this check.
+    A value is kept as it stands (CR included), so an empty or padded value fails `_normalized_spec_ref`."""
     out = []
-    for line in (body or "").splitlines():
-        m = _SPEC_LINE.match(line.rstrip("\r"))
-        if m:
-            out.append(m.group(1).strip())
+    for line in (body or "").split("\n"):
+        if line.startswith("Spec: ") and len(line) > len("Spec: "):
+            out.append(line[len("Spec: "):])
     return out
 
 
@@ -92,6 +95,10 @@ def spec_lines(body: str) -> list[str]:
 # --------------------------------------------------------------------------- #
 def _normalized_spec_ref(ref) -> bool:
     if not isinstance(ref, str) or not ref or ref != ref.strip():
+        return False
+    # Path characters only: a ref is printed in the check's log and job summary, so a control character
+    # (a newline before `::error::`, for example) must never get that far.
+    if not _REF_CHARS.fullmatch(ref):
         return False
     if ref.startswith("/") or "\\" in ref or "\x00" in ref:
         return False
