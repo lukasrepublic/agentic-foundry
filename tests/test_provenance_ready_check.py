@@ -606,7 +606,8 @@ class TestReusableAndUniqueName:
                   "Spec: \x0cx", "x\rSpec: specs/x.md", "Spec\x00: specs/x.md", "\x00Spec: specs/x.md",
                   "Spec: specs/x.md\r\n"]
         for b in bodies:
-            # spec-link-base reads the body through bash command substitution, which drops NUL bytes.
+            # A stand-in for .github/workflows/btb-gates-base.yml: the body is read with bash `$(gh pr view ...)`,
+            # which drops NUL bytes, then `grep -qE '^Spec: .+'`. Change this test if either step changes.
             assert bool(prc.spec_lines(b)) == bool(spec_link.search(b.replace("\x00", ""))), repr(b)
 
 
