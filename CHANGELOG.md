@@ -8,6 +8,19 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 > Every release is itself specced, Ready-gated, floor-gated, and certified through the tool
 > (Foundry is built with Foundry), and each section records its security-review disposition.
 
+## Unreleased (1.30.0)
+
+### Added
+
+- **`provenance-ready` check: the built atom's spec was Ready, on the server.** A new reusable workflow
+  (`.github/workflows/provenance-ready-reusable.yml`, called by `provenance-ready.yml`) reports the check
+  `provenance-ready / provenance-ready` on pull requests into `main` and `release/*`. It reads
+  `.foundry/build-provenance.yaml`, fetches the pinned workspace commit and runs `foundry_authz.spec_state`
+  on the pinned spec. The hook stays; this is the second layer. Security-flagged: a `pull_request_target`
+  workflow with a read-only GitHub App token (operator step: environment `provenance-ready`, secret
+  `PROVENANCE_APP_PRIVATE_KEY`, variables `PROVENANCE_APP_ID`, `PROVENANCE_WORKSPACE_REPO`). It is not
+  required until `platform-rules-own-repos` adds it.
+
 ## v1.29.0 — 2026-12-22
 
 ### Added
