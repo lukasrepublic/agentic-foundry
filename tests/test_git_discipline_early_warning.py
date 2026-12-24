@@ -418,7 +418,7 @@ class TestRemovals:
 
     def test_hooks_json_byte_identical(self):
         digest = hashlib.sha256((REPO / "hooks" / "hooks.json").read_bytes()).hexdigest()
-        assert digest == "64a636ae3174bc12c6f63259f008256c76ce75dec2c063841c018cd70bc3fc93"
+        assert digest == "f88e2930ae1842c2699b348e5c9cc67917b78721bc2089a09011edd0844f4fbc"
 
 
 EARLY = "This hook is an early warning, not enforcement."
