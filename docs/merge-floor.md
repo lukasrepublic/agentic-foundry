@@ -162,6 +162,12 @@ the validated list as an artifact. The `run` job runs the locators and holds no 
 `DONE_WHEN_APP_PRIVATE_KEY` and variables `DONE_WHEN_APP_ID` and `DONE_WHEN_WORKSPACE_REPO`. The App is
 installed on the workspace repository only, with `Contents: read`.
 
+GitHub takes the workflow file for `pull_request_target` from the default branch (`main`), not from the pull
+request. A pull request into `release/*` is therefore graded by the workflow on `main`. The check first runs on
+release pull requests after the release reaches `main`. The check refuses fork pull requests: the `plan` job
+fails when the head repository is not this repository, before it reads the private workspace or uses the token,
+because a fork would run its own code beside a check that can read private contracts.
+
 Two residuals stay open. The locators and the code behind them run as the pull request wrote it, so a
 `conftest.py` can forge the verdict of the `run` job; it holds no secret, so the damage is a false pass. And a
 pull request that edits the workflow takes effect only after it merges. Your own review of the diff and your

@@ -451,10 +451,21 @@ def _emit(text: str, env) -> None:
             fh.write(text + "\n")
 
 
+def fork_refusal(env):
+    """Return a failing plan when the head repository is not the base repository, else None. Runs before any read."""
+    head, repo = env.get("HEAD_REPO") or "", env.get("REPO") or ""
+    if not head or not repo or head.casefold() != repo.casefold():
+        return _fail("fork pull request refused")
+    return None
+
+
 def main_plan(env) -> int:
     need = ("GH_TOKEN", "WS_TOKEN", "REPO", "PR_NUMBER", "HEAD_SHA", "WORKSPACE_REPO", "PLAN_OUT")
     missing = [k for k in need if not env.get(k)]
-    if missing:
+    refused = fork_refusal(env)
+    if refused is not None:
+        plan = refused
+    elif missing:
         if "WS_TOKEN" in missing:
             plan = _fail("api failure: read token absent")
         else:

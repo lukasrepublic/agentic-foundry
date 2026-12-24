@@ -261,7 +261,7 @@ class TestNotApplicable:
         res, _ = plan(ws, fail="read pull request")
         assert res["status"] == "failure" and res["reason"] != "not applicable"
         out = tmp_path / "p.json"
-        env = {"GH_TOKEN": "g", "REPO": "o/c", "PR_NUMBER": "1", "HEAD_SHA": "h" * 40,
+        env = {"GH_TOKEN": "g", "REPO": "o/c", "HEAD_REPO": "o/c", "PR_NUMBER": "1", "HEAD_SHA": "h" * 40,
                "WORKSPACE_REPO": WS, "PLAN_OUT": str(out)}  # WS_TOKEN absent
         assert dwc.main(["plan"], env) == 1
         assert json.load(open(out))["reason"] == "api failure: read token absent"
@@ -739,3 +739,85 @@ class TestTriggerReusableUniqueNameFailClosed:
         job = load()["jobs"]["done-when"]
         txt = step_texts(job)
         assert "secrets." not in txt and "checkout" not in txt and "environment" not in job
+
+
+# --------------------------------------------------------------------------- #
+class TestForkPullRequestsAreRefused:
+    def env(self, tmp_path, head_repo="owner/code"):
+        e = {"GH_TOKEN": "g", "WS_TOKEN": "w", "REPO": "owner/code", "PR_NUMBER": "7", "HEAD_SHA": "h" * 40,
+             "WORKSPACE_REPO": WS, "PLAN_OUT": str(tmp_path / "plan.json")}
+        if head_repo is not None:
+            e["HEAD_REPO"] = head_repo
+        return e
+
+    @pytest.fixture
+    def no_reads(self, monkeypatch):
+        calls = []
+
+        def boom(*a, **k):
+            calls.append(a)
+            raise AssertionError("workspace or API read before the fork check")
+        monkeypatch.setattr(dwc, "DoneWhenApi", boom)
+        monkeypatch.setattr(prc, "GitFetcher", boom)
+        return calls
+
+    @pytest.mark.parametrize("head", ["stranger/code", "owner/other", None, ""])
+    def test_fork_or_missing_head_repo_fails_before_any_read(self, tmp_path, no_reads, head):
+        env = self.env(tmp_path, head)
+        assert dwc.main(["plan"], env) == 1
+        out = json.load(open(env["PLAN_OUT"]))
+        assert out["status"] == "failure" and "fork" in out["reason"] and out["locators"] == []
+        assert no_reads == []
+
+    def test_same_repository_pull_request_passes_the_gate(self, tmp_path, monkeypatch):
+        reached = []
+
+        def fake_plan_check(**kw):
+            reached.append(kw["repo"])
+            return dwc._plan(dwc.SUCCESS, "not applicable")
+        monkeypatch.setattr(dwc, "plan_check", fake_plan_check)
+        monkeypatch.setattr(dwc, "DoneWhenApi", lambda *a, **k: None)
+        monkeypatch.setattr(prc, "GitFetcher", lambda *a, **k: None)
+        assert dwc.main(["plan"], self.env(tmp_path, "Owner/Code")) == 0
+        assert reached == ["owner/code"]
+
+    def test_failed_plan_makes_run_exit_nonzero_and_the_verdict_fail(self, tmp_path, no_reads):
+        env = self.env(tmp_path, "stranger/code")
+        dwc.main(["plan"], env)
+        assert dwc.main(["run"], {"PLAN_FILE": env["PLAN_OUT"], "CHECKOUT": str(tmp_path)}) == 1
+        script = load()["jobs"]["done-when"]["steps"][0]["run"]
+        r = subprocess.run(["bash", "-c", script], capture_output=True, text=True,
+                           env={"PATH": os.environ["PATH"], "PLAN_RESULT": "failure", "RUN_RESULT": "skipped"})
+        assert r.returncode == 1
+
+    def test_workflow_passes_head_repo_and_mints_no_token_for_a_fork(self):
+        steps = load()["jobs"]["plan"]["steps"]
+        mint = next(s for s in steps if s.get("id") == "app-token")
+        assert "head.repo.full_name" in mint["if"] and "github.repository" in mint["if"]
+        plan_step = next(s for s in steps if "foundry_done_when_check.py plan" in s.get("run", ""))
+        assert "github.event.pull_request.head.repo.full_name" in plan_step["env"]["HEAD_REPO"]
+        assert load()["jobs"]["run"]["needs"] == "plan"
+
+
+class TestRunJobInstallsWithHashes:
+    def install_step(self):
+        return next(s for s in load()["jobs"]["run"]["steps"] if s["name"] == "Install pinned test requirements")
+
+    def test_install_requires_hashes_and_takes_no_unhashed_file(self):
+        run = self.install_step()["run"]
+        assert "--require-hashes" in run
+        assert "foundry-scripts/requirements-dev.txt" not in run
+
+    def test_every_pin_has_a_hash_and_matches_requirements_dev(self):
+        run = self.install_step()["run"]
+        body = run.split("<<'REQ'\n", 1)[1].split("\nREQ", 1)[0]
+        entries = re.findall(r"^([A-Za-z0-9_.-]+)==(\S+) \\\n((?:\s*--hash=sha256:[0-9a-f]{64}(?: \\)?\n?)+)",
+                             body + "\n", re.M)
+        locked = {n.lower().replace("_", "-"): v for n, v, _ in entries}
+        assert entries and all("--hash=sha256:" in h for _, _, h in entries)
+        wanted = {}
+        for line in open(os.path.join(ROOT, "requirements-dev.txt")):
+            m = re.match(r"^([A-Za-z0-9_.-]+)==(\S+)", line)
+            if m:
+                wanted[m.group(1).lower().replace("_", "-")] = m.group(2)
+        assert wanted and all(locked.get(k) == v for k, v in wanted.items())
