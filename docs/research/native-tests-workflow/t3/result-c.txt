@@ -1,0 +1,4 @@
+I created `from-c.txt` with the content `c`. Git shows it as a new file that is not yet tracked. I did not commit it.
+
+- **pwd:** `/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t3/wsc/.worktrees/workspace/ntw-c/90225258-c6be-47ce-87b9-8a6878810d7f`
+- **Directory I wrote in:** `/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t3/repo2`, which git confirms is the top of that repository.

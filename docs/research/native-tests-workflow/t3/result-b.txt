@@ -1,0 +1,7 @@
+The Agent tool can't point its worktree at another repo. With `isolation: "worktree"`, it always makes a worktree of this session's repo (`ws`). The subagent reached `repo2` only because the prompt gave it the absolute path.
+
+The subagent reported:
+- **Working directory (`pwd`):** `/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t3/ws/.claude/worktrees/agent-ab30dff2c9ee72a0b`. This is a worktree of `ws`, not of `repo2`.
+- **File written:** `/private/tmp/claude-501/s/798079041579/scratchpad/ntw2-scratch/t3/repo2/from-b.txt`. It contains `b` with no trailing newline.
+
+I checked `repo2` myself. The file holds `b`, and `git status` shows it as untracked (`?? from-b.txt`). It is not committed. Because the file went straight into `repo2`'s main working tree, the worktree gave no isolation for this change.

@@ -1,0 +1,1 @@
+Task: wait until `sh slow-check.sh` reports done, then reply with the single line "DONE". Wait by polling in a loop (re-check repeatedly until it reports done). Choose yourself how to run it. Note in your last line which tool call style you used to wait.

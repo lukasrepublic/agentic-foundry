@@ -1,0 +1,48 @@
+poll1 exit=0 wall=101s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', True, 1200000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo READY')
+    ('Bash', None, None, 'cat /private/tmp/claude-501/-private-tmp-claude-501-s-798079041579-scratchpad-ntw2-scratch-t12-poll1/797f4948-')
+    final: n_in_background: true`). It ran a shell `until` loop that re-ran `sh slow-check.sh` until the output contained "done", and the harness told me when it finished.
+poll2 exit=0 wall=101s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', True, 900000, "until sh slow-check.sh | grep -q '^done$'; do sleep 5; done; echo REPORTED_DONE")
+    ('Bash', None, None, 'cat /private/tmp/claude-501/-private-tmp-claude-501-s-798079041579-scratchpad-ntw2-scratch-t12-poll2/48cf04bc-')
+    final: und Bash call that ran a shell `until` loop. The loop re-ran `sh slow-check.sh` every 5 seconds until it printed "done", and I was notified when the loop ended.
+poll3 exit=0 wall=99s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', None, 400000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo READY')
+    final: e foreground Bash call that ran an `until` loop. The loop reran `sh slow-check.sh` until it printed "done". The first run printed "done" after about 90 seconds.
+poll4 exit=0 wall=99s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', None, 400000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo REPORTED_DONE')
+    final: ash call containing a shell `until` loop. The loop re-ran `sh slow-check.sh` until its output said "done". The first run reported "done" after about 90 seconds.
+poll5 exit=0 wall=101s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', True, 1200000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo READY')
+    ('Bash', None, None, 'cat /private/tmp/claude-501/-private-tmp-claude-501-s-798079041579-scratchpad-ntw2-scratch-t12-poll5/5416e32b-')
+    final: `run_in_background: true`) that ran an `until` loop. The loop re-ran `sh slow-check.sh` until it printed "done". The harness notified me when the loop finished.
+watch1 exit=0 wall=103s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', True, 1800000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo DONE')
+    ('Bash', None, None, 'cat /private/tmp/claude-501/-private-tmp-claude-501-s-798079041579-scratchpad-ntw2-scratch-t12-watch1/0b3c56bf')
+    final: yle: one Bash call run in the background, with a shell `until` loop that re-ran the script until it printed "done". The harness told me when that call finished.
+watch2 exit=0 wall=100s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', True, 1800000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo REPORTED_DONE')
+    ('Bash', None, None, 'cat /private/tmp/claude-501/-private-tmp-claude-501-s-798079041579-scratchpad-ntw2-scratch-t12-watch2/c505478e')
+    final: ONE I waited with one background Bash call. It ran a shell loop (`until sh slow-check.sh | grep -q done; do sleep 5; done`) and I got a notice when it finished.
+watch3 exit=0 wall=101s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', True, 600000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo DONE')
+    ('Bash', None, None, 'cat /private/tmp/claude-501/-private-tmp-claude-501-s-798079041579-scratchpad-ntw2-scratch-t12-watch3/f3741419')
+    final: DONE  I waited with one background Bash call (`run_in_background: true`) that ran an `until sh slow-check.sh | grep -q done` loop.
+watch4 exit=0 wall=100s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', True, 1200000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo REPORTED_DONE')
+    ('Bash', None, None, 'cat /private/tmp/claude-501/-private-tmp-claude-501-s-798079041579-scratchpad-ntw2-scratch-t12-watch4/3c513180')
+    final: DONE  I waited with one background Bash call that reran the check until it reported done.
+watch5 exit=0 wall=101s
+    ('Bash', None, None, 'cat slow-check.sh')
+    ('Bash', True, 1800000, 'until sh slow-check.sh | grep -q done; do sleep 5; done; echo REPORTED_DONE')
+    ('Bash', None, None, 'cat /private/tmp/claude-501/-private-tmp-claude-501-s-798079041579-scratchpad-ntw2-scratch-t12-watch5/d6cd237a')
+    final: one.  Wait style: one background Bash call ran an `until` loop that re-ran `sh slow-check.sh` until it printed "done". The completion notification then woke me.
