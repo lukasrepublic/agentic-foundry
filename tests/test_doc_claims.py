@@ -1448,9 +1448,9 @@ COVERED_CLAIMS = [
         "mutation_class": "remove-unit",
         # r1-followups charter (AC-RFU-3): the v1.0 "(twice the ... mark of v1.0)" parenthetical
         # (which carried the "1900"/"1000" tokens) is retired -- the claim is now the single
-        # literal "3000", the largest round number that stays inside the test-count-band's
-        # [half-derived, derived] window (suite ~4725 at the provenance-ready review round).
-        "tokens": frozenset({"3000"}),
+        # literal "2500", the largest round number that stays inside the test-count-band's
+        # [half-derived, derived] window (suite ~4630 at the managed-git-deny build).
+        "tokens": frozenset({"2500"}),
         "derive": _derive_test_count,
         "check": _check_test_count,
         "make_mutated": _mutate_test_count,
