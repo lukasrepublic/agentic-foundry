@@ -75,6 +75,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 from datetime import datetime, timezone
 
 _GH_TIMEOUT_SEC = 30            # per-invocation cap on any single `gh` call, mirrors the guard's own.
@@ -186,6 +187,18 @@ def gh_pr_base_ref(pr: int) -> str | None:
     return val if isinstance(val, str) else None
 
 
+def gh_branch_absent(branch: str) -> bool:
+    """True only when GitHub answers 404 for `branch` in the current repository. Any other
+    failure returns False, so the base-branch refusal still applies (fail closed)."""
+    enc = urllib.parse.quote(branch, safe="")
+    try:
+        p = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/branches/{enc}"],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return p.returncode != 0 and "404" in (p.stderr + p.stdout)
+
+
 def integration_branch_base_refusal(pr: int, release_id: str, *, project_dir=None) -> dict | None:
     """AC-BWD-5: refuses (returns a `blocked` result dict) when the release manifest named by
     `release_id` carries an `integration_branch` AND the PR's real base is `main` instead of it --
@@ -208,6 +221,10 @@ def integration_branch_base_refusal(pr: int, release_id: str, *, project_dir=Non
         return None
     base_ref = gh_pr_base_ref(pr)
     if base_ref != "main":
+        return None
+    if gh_branch_absent(integration_branch):
+        # The PR's repository has no such branch: it is not this release's code repository (for
+        # example a workspace spec or docs PR). Its PRs go to main, so there is nothing to refuse.
         return None
     return _result(
         "blocked", pr, [],
