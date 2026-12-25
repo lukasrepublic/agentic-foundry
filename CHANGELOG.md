@@ -10,14 +10,6 @@ All notable changes to Agentic Foundry are documented here (SemVer).
 
 ## Unreleased
 
-### Added
-
-- **A required CI check `done-when` runs the done_when locators of a built atom.** `.github/workflows/done-when.yml`
-  and `scripts/foundry_done_when_check.py` add a `pull_request_target` workflow with three jobs: `plan` (holds the
-  read token, reads the contract at the pinned workspace commit), `run` (runs the `test:`, `cli:`, `file:` and
-  `checkpoint:` locators with no secret) and `done-when` (fails unless both succeeded). The `TaskCompleted` hook
-  stays. The operator creates the GitHub App and the environment `done-when`; see `docs/merge-floor.md`.
-
 ### Changed
 
 - **The plugin sets a Claude Code version floor, and the four guard hooks fail closed.** `.claude-plugin/plugin.json`
@@ -51,16 +43,6 @@ All notable changes to Agentic Foundry are documented here (SemVer).
   required CI checks stay the control. Template sha256: `79eb11a7560458fde1ec91487b6674f716c363cbd7c2eb4fdc46ae16e6eb4101`.
   Security-review disposition: security review required (it governs which commands an agent may run).
   Docs: docs/how-to/install-managed-git-deny.md
-
-- **`provenance-ready` check: the built atom's spec was Ready, on the server.** A new reusable workflow
-  (`.github/workflows/provenance-ready-reusable.yml`, called by `provenance-ready.yml`) reports the check
-  `provenance-ready / provenance-ready` on pull requests into `main` and `release/*`. It reads
-  `.foundry/build-provenance.yaml`, fetches the pinned workspace commit and runs `foundry_authz.spec_state`
-  on the pinned spec. The hook stays; this is the second layer. Security-flagged: a `pull_request_target`
-  workflow with a read-only GitHub App token (operator step: environment `provenance-ready`, secret
-  `PROVENANCE_APP_PRIVATE_KEY`, variables `PROVENANCE_APP_ID`, `PROVENANCE_WORKSPACE_REPO`). It is not
-  required until `platform-rules-own-repos` adds it, and it must be pinned to the GitHub Actions app
-  (`integration_id` `15368`), because an unpinned required check is satisfied by a fake commit status.
 
 ## v1.29.0 — 2026-12-22
 
