@@ -352,6 +352,35 @@ def test_proceeds_normally_when_pr_base_already_matches_integration_branch(tmp_p
     assert _last_json_line(p.stdout)["status"] == "merged"
 
 
+def test_proceeds_when_the_pr_repository_has_no_integration_branch(tmp_path):
+    # A workspace PR to main while a code release is open: the PR's repository has no
+    # release/1.16.0 branch (GitHub answers 404), so the base-branch refusal does not apply.
+    _write_release_manifest(str(tmp_path), "r-bwd6", integration_branch="release/1.16.0")
+    p = _run_mwg(
+        tmp_path, 60, "--release", "r-bwd6", "--timeout-min", "1",
+        GH_STUB_VIEW_JSON=json.dumps({
+            "baseRefName": "main", "mergeStateStatus": "CLEAN", "mergeCommit": {"oid": "ws"},
+        }),
+        GH_STUB_CHECKS_OUTPUT="check-a\tpass\t1s\turl",
+        GH_STUB_BRANCH_EXIT="1", GH_STUB_BRANCH_STDERR="gh: Branch not found (HTTP 404)",
+        CLAUDE_PROJECT_DIR=str(tmp_path),
+    )
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert _last_json_line(p.stdout)["status"] == "merged"
+
+
+def test_still_refuses_when_the_branch_lookup_fails_other_than_404(tmp_path):
+    _write_release_manifest(str(tmp_path), "r-bwd7", integration_branch="release/1.16.0")
+    p = _run_mwg(
+        tmp_path, 61, "--release", "r-bwd7", "--timeout-min", "1",
+        GH_STUB_VIEW_JSON=json.dumps({"baseRefName": "main"}),
+        GH_STUB_BRANCH_EXIT="1", GH_STUB_BRANCH_STDERR="gh: HTTP 502",
+        CLAUDE_PROJECT_DIR=str(tmp_path),
+    )
+    assert p.returncode == 3, p.stdout + p.stderr
+    assert _last_json_line(p.stdout)["status"] == "blocked"
+
+
 def test_proceeds_normally_when_release_names_no_integration_branch(tmp_path):
     _write_release_manifest(str(tmp_path), "r-bwd3")  # no integration_branch at all
     p = _run_mwg(
