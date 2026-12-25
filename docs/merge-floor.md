@@ -141,38 +141,6 @@ write statuses. The pin stops a status posted with a personal token. It does not
 same-named check from a workflow that the pull request itself adds, because that workflow also runs as the
 GitHub Actions app. This residual stays open: review every change to `.github/workflows/**`.
 
-### The `done-when` check (the atom's done_when evidence is made in CI)
-
-`done-when` runs the `done_when` locators of a built atom in CI, so the CI run is the evidence. It does not
-read a record that the builder wrote. The in-session `TaskCompleted` hook stays; this check is a layer that an
-agent cannot switch off. It applies to a pull request that names a spec, that has `.foundry/build-provenance.yaml`
-in its head, or that changes it. A pull request that names a charter is `not applicable`.
-
-The list of locators comes from the acceptance contract at the workspace commit that the marker pins, so the
-pull request cannot shorten it. The check runs the kinds `test:` (pytest, at least one test must pass), `cli:`
-(exit code zero), `file:` (a non-empty regular file inside the checkout) and `checkpoint:` (the surfaces `test:`,
-`cli:` and `file:`, with the operator `count_gte`). It fails on an empty list, an unknown kind, an unknown
-checkpoint, a locator that runs longer than fifteen minutes, and a job that runs longer than forty-five minutes.
-
-It runs code from the pull request, so it has three jobs in one `pull_request_target` workflow. The `plan` job
-holds the short-lived read token, runs only base-repository scripts, reads the pull request as data and passes
-the validated list as an artifact. The `run` job runs the locators and holds no secret, a read-only
-`GITHUB_TOKEN` and no cache. The `done-when` job fails unless both jobs succeeded. Its required context is
-`done-when`. Setup for the operator: environment `done-when` (default branch only) with secret
-`DONE_WHEN_APP_PRIVATE_KEY` and variables `DONE_WHEN_APP_ID` and `DONE_WHEN_WORKSPACE_REPO`. The App is
-installed on the workspace repository only, with `Contents: read`.
-
-GitHub takes the workflow file for `pull_request_target` from the default branch (`main`), not from the pull
-request. A pull request into `release/*` is therefore graded by the workflow on `main`. The check first runs on
-release pull requests after the release reaches `main`. The check refuses fork pull requests: the `plan` job
-fails when the head repository is not this repository, before it reads the private workspace or uses the token,
-because a fork would run its own code beside a check that can read private contracts.
-
-Two residuals stay open. The locators and the code behind them run as the pull request wrote it, so a
-`conftest.py` can forge the verdict of the `run` job; it holds no secret, so the damage is a false pass. And a
-pull request that edits the workflow takes effect only after it merges. Your own review of the diff and your
-test pass cover both. That is a practice, not a control.
-
 ### The git-discipline hook
 
 3. **The git-discipline hook** (`hooks/foundry-git-discipline.sh`, PreToolUse) — fast feedback
